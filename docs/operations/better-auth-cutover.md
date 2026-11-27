@@ -1,0 +1,307 @@
+# Better Auth cutover runbook
+
+Takes Lane Staging, then production (`app.uselane.app`), from Clerk to Better Auth, so that nothing is done from
+memory. Written for increment 6 of [#349](https://github.com/Nikhilsharma-lab/Lane/issues/349) from its runbook
+outline and the spec, [#410](https://github.com/Nikhilsharma-lab/Lane/issues/410) (ticket
+[#414](https://github.com/Nikhilsharma-lab/Lane/issues/414)). Binding decisions: #335 Q1, Q3, Q5, Q7–Q11, Q13, Q15,
+Q16; #345 Q1–Q4; #333 Q9.
+
+Every database and bucket step is a subcommand of the committed cutover kit, `scripts/cutover/kit.mts`. Every step
+Nikhil runs is a wizard script outside the repository, in
+`/Users/nikhilsharma/Documents/Work/lane-build-notes/inc6/wizards/` (section 9 lists them). A test
+(`scripts/cutover/runbook.test.ts`) fails if this page names a kit subcommand, environment or option the kit doesn't
+take, or quotes a pass, stop or failure line the kit doesn't print.
+
+## 1. Dates and go-aheads
+
+- **Production's cutover day: Thursday 2026-12-03** (Nikhil, 2026-11-27). Staging's run comes before it, and
+  production's window opens only after staging's gate passes.
+- **Three go-aheads from Nikhil, each written on #349 or the cutover log:** one for the staging run; one for
+  production after the staging gate passes; one for deleting the Clerk-era dumps in `backups/` that are past 28
+  days. Increment 6's approval covers code and docs only, not these.
+- **The effective date.** Privacy and Terms show the production cutover day (3 December 2026) as their effective
+  date, set in a commit made before the staging build, so the staging run tests the same commit production gets
+  (#335 Q8). If the day moves, the new date is a new commit: rebuild staging from it and rerun the staging checks it
+  affects (the deployed-build checks in 3.9 and Nikhil's look at `/privacy` and `/terms` in 6.1.5) before production.
+- **The window keeps clear of 07:00 UTC**, when `/api/inbox/daily` runs, so the daily job can't write between the
+  export and the emptying. Start an environment's window no earlier than 07:15 UTC, and only if it can finish
+  (rollback budget included) well before the next day's 07:00 UTC. 12:30 IST to 18:00 IST is a safe span.
+- **Who.** **N** is Nikhil, **A** is an agent. Every step that takes a secret, reaches a hosted database or bucket,
+  changes Vercel or uses an external console is Nikhil's, through a wizard. An agent prepares, reads results and
+  writes the cutover log comment, and never sees a secret.
+
+## 2. How the kit runs
+
+- **From the main checkout**, `/Users/nikhilsharma/Documents/Work/Lane`, on the commit being cut over (the Better
+  Auth build's commit). Node runs the kit directly; nothing to install beyond `pnpm install`.
+- **Shape:** `node scripts/cutover/kit.mts <subcommand> <staging|production|rehearsal> [--dir D] [--folder F]`.
+  The working folder (`--dir`) defaults to the git-ignored `backups/better-auth-cutover/`. The runbook always uses
+  the default.
+- **Secrets.** The kit asks for each secret on the terminal: "Copy … to the clipboard, then press Enter." It reads
+  the clipboard and clears it at once. Copy each from the place the prompt names:
+  - the database: Supabase → the project → Connect → **Session pooler** (port 5432), with the password filled in.
+    The kit refuses the transaction pooler (port 6543), the other environment's project, a placeholder such as
+    `[YOUR-PASSWORD]` and any options after `?`. A refusal prints, for example,
+    "That is Supabase's transaction pooler (port 6543). The kit needs the session pooler (port 5432) or the direct
+    connection. Nothing was done." and exits 2;
+  - the bucket: Supabase → the project → Project Settings → API Keys → the **secret key** (`sb_secret_…`);
+  - `rehearse` only: your local Postgres server, `postgresql://<you>@127.0.0.1:5432/postgres`;
+  - the export's passphrase is never on the clipboard: `gpg` asks for it itself. `export` asks three times (twice to
+    encrypt, once to check), `rehearse` and `restore` once each. Use a new passphrase per export, kept only in your
+    password manager.
+- **Exit codes:** 0 ok; 1 stop (the runbook doesn't go on) or failed; 2 refused or misused, with nothing touched and
+  nothing logged.
+- **The step log.** Each run appends one JSON line to `backups/better-auth-cutover/<env>/steps.log` (UTC time,
+  step, result, counts, SHA256s; never a secret) and starts by printing `Last logged step: …`. A session that broke
+  resumes from that line: every subcommand is safe to rerun. The cutover log comment is written from this file.
+- **Exports** sit in `backups/better-auth-cutover/<env>/lane-<env>-<time>/`: the encrypted archive
+  (`….tar.gpg`) and `manifest.json` beside it (counts, newest timestamps, object paths and checksums, no row data).
+  They hold password hashes and sessions from the cutover on (#333 Q9): never commit, copy or share them, and delete
+  each by the date `export` prints.
+
+## 3. Before each window
+
+Do these for staging first, then, after staging's gate and Nikhil's production go-ahead, for production. Nothing in
+this section changes what anyone sees: the Clerk build keeps serving.
+
+| # | Who | Step | It should show | If it doesn't |
+|---|---|---|---|---|
+| 3.1 | A | **The effective-date commit** (section 1), merged to `main` before the staging build. | `/privacy` and `/terms` say "Effective 3 December 2026"; the legal pages' tests pass. | No staging build until it is in. |
+| 3.2 | N | **Staging's schema level with production's at 0054**, before staging's export: wizard `0-staging-schema-diff.sh`, which runs `node scripts/cutover/kit.mts schema-diff staging production` (read-only; asks for both databases). | `Schema diff: ok. Nothing was changed.` | `Schema diff: stop. <n> difference(s). Bring staging level with production by a migration, export first. Nothing was changed.` Bringing staging level is ordinary migration work: an export first (this kit's `export staging` counts), staging only, with its own go-ahead. Then run it again. Production is never changed to match staging. |
+| 3.3 | N | **Production's Google sign-in client** (production only): wizard `1-google-production-client.sh`. A new Web client in the `uselane-production` project, origin `https://app.uselane.app`, the one redirect `https://app.uselane.app/api/auth/callback/google`; the consent screen asks only for openid, email and profile and is published (In production), not limited to test users. The Clerk client there is left alone. | The client ID and secret are in Nikhil's password manager only. | Google shows the full secret once: add a new secret on the client's page and use that. |
+| 3.4 | N | **Turnstile widgets:** wizard `2-turnstile-widgets.sh`. Production: a new widget for `app.uselane.app` only. Staging: the widget from increment 3 for `lane-staging.vercel.app`, or a new one if there isn't one with real keys (increment 5's walk used Cloudflare's test keys). | Site key and secret key in Nikhil's password manager. | Rotate the secret in the widget's settings and use the new one. |
+| 3.5 | N | **Vercel env names, recorded, then the eight names set** on the project's **Production** environment: wizard `3-vercel-env.sh <env>`. It first records the names (never values) already there to `lane-build-notes/inc6/<env>-vercel-env-names-<date>.txt` and says whether Inbox email's names (`LANE_EMAIL_DELIVERY`, `LANE_EMAIL_FROM`, `CRON_SECRET`) are present. Then it sets `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (`https://lane-staging.vercel.app` or `https://app.uselane.app`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `RESEND_API_KEY` (a key from the Resend account that verified `mail.uselane.app`) and `LANE_AUTH_EMAIL_FROM` = `Lane <auth@mail.uselane.app>`. | The names file, and `env list` showing all eight on Production. | A production server doesn't boot without the first six (#398). If `LANE_EMAIL_DELIVERY` and `LANE_EMAIL_FROM` are already set and `RESEND_API_KEY` isn't, the wizard stops: adding the key would switch Inbox email on, which this increment doesn't do. Nikhil decides first. |
+| 3.6 | N | **`BETTER_AUTH_SECRET`**: staging's is the one in the git-ignored `.env.staging.local`, whose SHA256 is the e2e pin (`e2e/helpers/staging-pin.ts`); the wizard checks the fingerprint before it sends it. Production's is new: the wizard generates it with `openssl rand -base64 32` and pipes it straight into Vercel. It is kept nowhere else, not even the password manager. | The wizard says the fingerprint matched (staging) or that a new secret went to Vercel (production). | Staging: a mismatch means the file isn't staging's; the e2e run would refuse to start. Fix the file, never the pin. |
+| 3.7 | N | **The rollback target, recorded and tagged:** wizard `4-deploy-better-auth-build.sh <env>`, first stage. The deployment serving the environment now (`vercel inspect` of its domain), its ID into `lane-build-notes/inc6/cutover-record.env`, and an annotated tag `better-auth-rollback-<env>` on its commit, pushed. (On 2026-11-21 both served `24e077e0`.) | The deployment ID (`dpl_…`) and the tag. | If the serving commit isn't the one you expect, stop and find out why before going on. |
+| 3.8 | N | **The Better Auth build, deployed without the domain:** same wizard. A clean `git archive` of the build commit, linked to the project, then `vercel deploy --prod --skip-domain`. Production gets exactly the commit that passed staging. | A Ready production deployment that serves no domain, its URL and ID recorded. | A failed build changes nothing; fix and deploy again. |
+| 3.9 | N | **The build checked** (same wizard): it boots, `/login` renders Lane's form (title "Sign in · Lane", no Clerk script), and `/api/auth/ok` answers `{"ok":true}`. | All three. | If Vercel's deployment protection answers 401 to `curl`, open the deployment's `/login` and `/api/auth/ok` in a browser signed in to Vercel. A 404 from `/api/auth/ok` means `BETTER_AUTH_SECRET` didn't reach the build: rerun 3.5, then 3.8. |
+| 3.10 | N | **Supabase lets the restore set its replication role** (once per project): in Supabase → SQL Editor, run `select current_user, set_config('session_replication_role', 'replica', true);`. It changes nothing (the setting lasts only for that statement's transaction). | `postgres` and `replica`. | `permission denied to set parameter "session_replication_role"` means `restore` would fail on this project. Stop: the rollback needs another way to load rows before this window opens. |
+| 3.11 | A | **Local tools** on Nikhil's Mac: `pg_dump`, `pg_restore` and `psql` at version 17 (Homebrew), `gpg`, and local Postgres on `127.0.0.1:5432`. The main checkout on the build commit with `pnpm install` done. | `pg_dump --version` says 17. | Install or fix them before the window. |
+
+**Why 3.10 is there.** `restore` loads the export's rows with `pg_restore --data-only` into a plain SQL file, then
+`psql --single-transaction` with `SET LOCAL session_replication_role = replica`, so the tables load in any order
+without foreign-key checks and no trigger rewrites a timestamp. Plain Postgres lets only a superuser set it, and
+Supabase's `postgres` role is not a superuser. Supabase's own backup and restore guide restores data the same way
+(`--command 'SET session_replication_role = replica'`, connected as `postgres`), and its 2022 security notice added
+"set the `session_replication_role` runtime config" to the privileges the `postgres` role keeps. The SQL Editor runs
+as `postgres`. The rehearsal only proves this on a local copy, so 3.10 is the one hosted check before a real rollback
+needs it. Sources are in section 10.
+
+**Timing `restore` against the 30-minute rollback budget.** A rollback is the deploy half (one `vercel rollback`,
+seconds) and `restore`. `restore`'s time grows with the bucket: it removes every file (100 per call), uploads every
+file, then downloads each again to check its SHA256, while the rows are small (a few minutes at most). `export`
+downloads every file once, so: **restore ≈ 3 × export's time + 5 minutes.** The window wizard records each step's
+time. After staging's export, the wizard prints this estimate using staging's file count and export time, and scales
+it by production's file count (from `state production`) before production's window. If either estimate is over
+20 minutes, stop before the outage and decide with Nikhil.
+
+## 4. The window
+
+One environment at a time, staging first. Nikhil runs wizard `5-cutover-window.sh <env>`, which runs every kit step
+below in order from the main checkout, records each step's start, end and exit code (no output, no secret) to
+`lane-build-notes/inc6/<env>-timings.log`, and stops at the first step that doesn't pass. Rerunning the wizard after a
+break offers to start from the step after the last one logged.
+
+| # | Who | Step | It should show | If it doesn't |
+|---|---|---|---|---|
+| 4.1 | N | **Wake check** (staging only): open the Lane Staging project in Supabase. If it says it is paused, Resume project and wait until it is healthy. Then load `https://lane-staging.vercel.app/login`. | The project is active and `/login` loads. | Free projects pause after a week of low activity. Don't start any timed step on a project that is still resuming. |
+| 4.2 | N | **The rollback target is still serving:** the wizard compares the deployment serving the domain with the one recorded in 3.7. | The same `dpl_…`. | Someone deployed since 3.7: record and tag again (3.7) before going on. |
+| 4.3 | N | `node scripts/cutover/kit.mts state <env>`: read-only. Migrations present, rows per `public` table, files in `request-attachments`, case-only duplicate emails, Stripe or Slack IDs. | `State: ok. Nothing was changed.` | `State: stop. Fix what's listed before the export. Nothing was changed.` with `STOP: profiles has <n> email(s) that differ only in case, so 0055's unique index would fail or split a person:`, `STOP: workspace_billing holds a Stripe ID for workspace(s) <ids>; emptying would strand it in Stripe.` or `STOP: slack_connections holds a Slack ID for workspace(s) <ids>; emptying would strand it in Slack.` Settle each with Nikhil (no hand edits in production under time pressure), then start again. Clerk stays live. |
+| 4.4 | N | `node scripts/cutover/kit.mts export <env>`: the dump of `public`, every file in `request-attachments`, the manifest, encrypted with gpg (asks for the passphrase three times). | `Export: ok. The plain copies are removed. Next: rehearse <env>.` and, before it, the archive's SHA256 and "Delete by: <date> (28 days after it was taken). Record that date in the cutover log." | `FAILED: The dump has no data for <tables>. The export was not kept.` or `FAILED: The archive doesn't decrypt to what was encrypted. The export was not kept.`: nothing is kept; run it again. |
+| 4.5 | N | `node scripts/cutover/kit.mts rehearse <env>`: asks for the local server only. Restores the latest export into a throwaway local database and folder, checks every count and checksum, applies 0055 to the copy, then drills the rollback (empty the copy, restore it, check again), and drops the copy. | `Rehearse: ok. Every count and checksum matched <name>, the copy reached 0055, and the rollback drill emptied it and restored it to match again. The copy and its folder are dropped.` | `Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 until a rehearsal passes.` A `STOP:` line above it names the problem: a changed file or count means export again. |
+| 4.6 | N | `node scripts/cutover/kit.mts apply <env>`: only after a passing rehearsal of the latest export; the duplicate-email check, then 0055 with `psql -v ON_ERROR_STOP=1` in one transaction with a lock timeout. The Clerk build ignores 0055. | `Apply: ok. <env> is at 0055. Next: check-writes <env>.` On a rerun: "<env> is already at 0055. Nothing was changed." | `Apply: stop. 0055 didn't run. Nothing was changed.` after `STOP: The latest export of <env> (<name>) hasn't passed a rehearsal with this 0055. Run rehearse <env> first.` or `STOP: <env> isn't at 0054 (latest: <migration>). 0055 comes after 0054 only.` A psql failure rolls the whole file back. 0055 may stay if a later step stops (#410 story 40). |
+| 4.7 | N | `node scripts/cutover/kit.mts check-writes <env>`: read-only, just before the outage. Rows and newest `created_at`/`updated_at` per table and the bucket's files, against the export. | `Check writes: ok. Nothing was written since <name>.` | `Check writes: stop. Something was written after the export. Export <env> again and rehearse it before going on. Nothing was changed.` Go back to 4.4, then 4.5 and 4.7 (4.6 says it is already at 0055). |
+| | | **The outage starts.** The wizard notes the time. Budget: 15 minutes to 4.11. | | |
+| 4.8 | N | `node scripts/cutover/kit.mts empty <env>`: only inside the window (a rehearsed export and a passed `check-writes` for it, or a passed `empty` for it on a rerun). Every table in `public`, read from the catalog now, truncated in one statement in one transaction, sequences restarted. No other schema is touched. | `Empty: ok. Every table in public is at 0 rows. No other schema was touched. Next: empty-bucket <env>.` | `Empty: stop. Nothing was emptied.` after `STOP: There is no export of <env>. The runbook empties only after export, rehearse, apply and check-writes <env> pass.`, `STOP: The latest export of <env> (<name>) hasn't passed a rehearsal. Run rehearse <env>, apply <env> and check-writes <env> first.` or `STOP: The last check-writes <env> didn't pass against the latest export (<name>). Run check-writes <env>; if it stops, export and rehearse again.`: nothing was touched, the outage hasn't really begun; go back. `FAILED: Emptying failed and was rolled back, so nothing was emptied. <postgres error>`: rerun once; a second failure inside the budget is a rollback (section 7). |
+| 4.9 | N | `node scripts/cutover/kit.mts empty-bucket <env>`: every object, any depth, 100 at a time; never the bucket or its settings. Rerun until 0. | `Empty bucket: ok. request-attachments holds 0 files; the bucket and its settings are as they were. Next: promote the Better Auth build, then check-zero <env>.` | `Empty bucket: stop. <n> files are left. Run empty-bucket <env> again until it reports 0.` (with `STOP: A batch of <k> files wasn't all removed: <error>` for each failed batch): the wizard offers to rerun. `Empty bucket: stop. Nothing was removed.` means it was outside the window, as 4.8. |
+| 4.10 | N | **Promote the Better Auth build** recorded in 3.8: `vercel promote <staged deployment ID>` (the wizard runs it with the project's scope). No rebuild: it is the build checked in 3.9. | The domain serves the Better Auth build: `/login` is Lane's form. | A refused or failed promote that isn't fixed inside the budget is a rollback (#335 Q16). A deployment that was promoted before can't be promoted again (a repeat cutover needs a fresh 3.8). |
+| 4.11 | N | `node scripts/cutover/kit.mts check-zero <env>`: read-only. Every table in `public` and the bucket at 0, before anyone signs up. | `Check zero: ok. Every table in public is at 0 rows and request-attachments holds 0 files. Nothing was changed.` | `Check zero: stop. Something is in <env> after the emptying. Roll back with restore <env>, then repeat the cutover. Never delete rows or files by hand.` with `STOP: <table> holds <n> row(s).` or `STOP: request-attachments holds <n> file(s).` Rows after the emptying mean a rollback and a repeat, never a hand deletion (#335 Q10.6). |
+| | | **The outage ends.** The wizard notes the time and the outage's length. | | |
+
+During the outage, don't run `check-writes`: after `empty` it stops (harmlessly; the window stays open for that
+export). A mid-outage rerun of `empty` or `empty-bucket` is fine.
+
+## 5. After the window
+
+Nikhil runs wizard `6-after-window.sh <env>`.
+
+| # | Who | Step | It should show | If it doesn't |
+|---|---|---|---|---|
+| 5.1 | N | **Nikhil signs up first** on the environment's `/signup` (production: with Google, #335 Q7 step 1), creates the workspace in Onboarding and becomes its Admin. No seed script, no SQL. | The new workspace's Requests with its Free Requests and first-run guide, as any new workspace. | Sign-up or workspace creation failing for everyone is the "nobody can sign in" trigger (section 7). |
+| 5.2 | N+A | **Acceptance:** the staging gate (section 6) on staging; the smoke test (section 6.2) on production. | Every check recorded in the cutover log. | Section 7's triggers decide between a fix and a rollback. |
+| 5.3 | N | `node scripts/cutover/kit.mts check-blanks <env>`: read-only, after real sign-ups including Google. | `Check blanks: ok. No profile image, workspace logo or workspace metadata. Nothing was changed.` | `Check blanks: stop. Nothing was changed.` with `STOP: <table>.<column> holds a value in <n> row(s). Lane keeps it empty.` The hook that blanks Google's picture or the workspace fields isn't working: fix forward (not a rollback trigger), then run it again. |
+| 5.4 | A | **The cutover log comment** (section 8), from the step log, the timings log and the acceptance results. | One comment per environment on "Cutover log: Better Auth". | Nothing secret, no token, no exported data in it. |
+
+## 6. Acceptance
+
+### 6.1 The staging gate (#335 Q13; #410 stories 47–55)
+
+All on `lane-staging.vercel.app`, after the wake check (4.1).
+
+1. **Schema parity** (3.2) before staging's export.
+2. **The whole runbook, timed** on staging's own database and bucket: sections 3–5, with the timings log. Staging's
+   outage length is the estimate for production's.
+3. **Every increment 5 e2e suite** against staging (A, after Nikhil's staging go-ahead), from the main checkout:
+   `LANE_E2E_ALLOW_REMOTE=1 E2E_BASE_URL=https://lane-staging.vercel.app pnpm test:e2e`. The target check
+   (`assertE2ETarget`, staging mode) refuses unless the database, storage and `BETTER_AUTH_SECRET` fingerprint are
+   staging's. Its accounts are made by the test-only setup in `e2e/helpers/`, on staging only, never in production.
+   All four roles, every sign-in method, the invitation states, a reset signing out other devices, removal and the
+   last-Admin rule. A failure is fixed in the product or the test as its own commit, which reruns the checks it
+   affects (#335 Q8). The suites have only run against a local database with Cloudflare's test key: if a suite stops
+   at the real Turnstile widget's challenge, record which, and Nikhil checks that flow by hand in 6.1.5.
+4. **The hosted re-checks** (#344):
+   - Supavisor's transaction mode with `prepare: false`: Vercel's `DATABASE_URL` is the transaction pooler; the e2e
+     run and Nikhil's walk passing on it is the check. Any `prepared statement` error in the Vercel logs is a stop.
+   - A real Turnstile key on sign-up, code sends and reset, and none on password or Google sign-in (Nikhil, by
+     hand: the widget appears on those three screens only).
+   - **Speed**, from `hnd1` to `ap-northeast-1` (Nikhil, after his walk has made a few Requests and read an Inbox
+     item): `/Users/nikhilsharma/Documents/Work/lane-build-notes/b9/scripts/staging.sh` (it opens a browser; sign in
+     yourself), then `perf-staging.sh` in the same folder. Results go to `lane-build-notes/inc6/staging-speed/` and
+     `staging-perf/`. Compare `report.md` with the Clerk baseline,
+     [#291's results](https://github.com/Nikhilsharma-lab/Lane/issues/291#issuecomment-7061494472) (for example,
+     sign in signed out: 0.93 s returning on desktop, 5.81 s on the phone). Form ready is the sign-in and sign-up
+     pages' "usable" time. Sign-in itself (submit to the Requests list) isn't timed by the read-only script: Nikhil
+     times three password sign-ins on desktop and records the median. The Server-Timing steps are now `session`,
+     `workspace`, `shell`, `data` and `render` (increment 5 removed `clerk`). Staging's workspace is new and small, so
+     compare per-page times, not data volume.
+   - The hook blanking `logo` and `metadata`, and `image` staying empty: 5.3.
+5. **Nikhil walks the journey** himself: sign up, sign in by password, email code and Google (the staging Google
+   client's redirect for `lane-staging.vercel.app` works), invite, accept, file a Request, an attachment, Settings
+   → Profile and Members, sign out; and `/privacy` and `/terms` show "Effective 3 December 2026".
+
+The gate passes when all five do. Any code change after that reruns the checks it affects, and production gets that
+exact commit, with no soak (#335 Q8).
+
+### 6.2 The production smoke test (#335 Q7)
+
+Nikhil, on `app.uselane.app`, with Google and two plus-addresses:
+
+1. Sign up with Google; create workspace A; you're its Admin.
+2. Invite `+member` as Member: sign up with a password and verify the code.
+3. Invite `+guest` as Guest: sign in with an email code.
+4. `+guest` creates workspace B; A and B can't see each other's Requests, members or files.
+5. Reset `+member`'s password: the other devices are signed out.
+6. Upload an attachment, open it through the signed link, sign out, and check the link stops working as it does
+   today.
+7. Draft recovery survives a reload.
+8. Remove `+guest`: their next click loses access.
+
+Afterwards, delete the `+member` and `+guest` accounts (section 3 of `docs/operations/account-deletion.md`) and
+workspace B (its section 4), which also tests that procedure. Record each in its section 8. Viewer and the
+Member/Guest edge cases are covered on staging only. Better Auth counts `get-session` per address (100): a burst of
+429s from one address during the smoke test points to that, not the cutover.
+
+## 7. Stops, budgets and rollback
+
+- **Budgets (#335 Q16).** Steps 4.1–4.7 that fail stop with no harm: Clerk is live, nothing visible changed, 0055
+  may stay; retry another day. Inside the outage (4.8–4.11), anything not fixed within 15 minutes is a rollback. A
+  rollback has 30 minutes.
+- **Rollback triggers (#335 Q5).** Roll back first and diagnose after, when any of these can't be fixed the same
+  day: workspace isolation is broken; a role can do more than it should; nobody can sign in by any method; the
+  session or role check can be skipped from the client. Everything else is fixed forward. **Nikhil makes the call.**
+- **Procedure:** wizard `rollback.sh <env>`, timed against the 30 minutes.
+  1. **The deploy half:** `vercel rollback <recorded deployment ID>` puts the Clerk deployment recorded in 3.7 back
+     on the domain. It reuses that build and the env it was built with, so it doesn't pick up the Better Auth names;
+     it is never a rebuild. (Vercel calls this an Instant Rollback; `vercel promote` refuses a deployment that was
+     promoted before.) On Hobby it reaches only the immediately previous production deployment, so it works if
+     nothing was promoted after the Better Auth build.
+  2. **The fallback,** when Vercel refuses (for example "To rollback further than the previous production
+     deployment, upgrade to pro."): remove the eight Better Auth names from the project's Production environment
+     first, then deploy the commit tagged `better-auth-rollback-<env>` with `vercel deploy --prod --skip-domain`
+     from a clean `git archive`, check that `/login` is Clerk's, and `vercel promote` it.
+  3. **The data half:** `node scripts/cutover/kit.mts restore <env>`. It asks for the database, then the storage
+     secret key, then gpg asks for the export's passphrase once. It opens the latest export and checks it before
+     touching anything, then empties every `public` table (Better Auth's included, so no password hash or session
+     survives) and the bucket, restores the export's rows into the schema as it stands (0055 stays, #335 Q2),
+     uploads every file under its path and content type, and checks rows, newest timestamps, and each file's SHA256
+     and type against the manifest.
+     - Pass: `Restore: ok. <env> holds exactly what <name> holds: every table's rows and newest timestamps, and every file's SHA256 and content type, matched the manifest. Tables the export doesn't have are empty.`
+     - `Restore: stop. Nothing was emptied or restored.`: the export didn't open (its `STOP:` line says why). Nothing
+       changed.
+     - `Restore: stop. <env> doesn't match <name> yet. Run restore <env> again.`: rerun; each run starts by emptying.
+     - `FAILED: The export's rows didn't restore and were rolled back: every table in public is empty. Run restore again once what psql said is fixed. <psql error>`
+  4. Check `/login` is Clerk's and Nikhil can sign in to his Clerk-era workspace. Record the rollback in the cutover
+     log with its timings.
+- **After a rollback** Vercel turns off auto-assignment of production domains; that's fine, since Lane deploys with
+  `--skip-domain` anyway. A repeat cutover starts again at section 3.7 (a fresh Better Auth deployment, since a
+  promoted one can't be promoted again) and section 4 from the export.
+- **The rollback is possible until Clerk is deleted in increment 7.** It was rehearsed locally only (the rehearsal's
+  drill), never timed on staging (Nikhil, 2026-11-27).
+
+## 8. The cutover log comment
+
+One comment per environment on the "Cutover log: Better Auth" issue (#335 Q9), written by an agent from
+`backups/better-auth-cutover/<env>/steps.log` and `lane-build-notes/inc6/<env>-timings.log` (the after-window
+wizard drafts it to `lane-build-notes/inc6/<env>-cutover-log.md`):
+
+- the checklist of sections 3–6, ticked;
+- the commit, the Better Auth deployment ID and the rollback target's deployment ID and tag;
+- timings: each step's length, the outage's length, form ready, sign-in and queries per page (6.1.4);
+- the export's name, archive SHA256 and row counts per table, and its file count;
+- the export's deletion date (`deleteBy` in the step log's export line);
+- Nikhil's go-ahead for this environment, quoted with its link.
+
+No secret, token, connection string, passphrase or exported data, and no email address beyond Nikhil's own.
+
+## 9. After production
+
+- **The freeze (#335 Q11).** From production's cutover until Clerk is retired (increment 7), production gets only
+  fixes to the cutover. Feature work keeps merging to `main`, which deploys nothing. A cutover fix that is promoted
+  makes the Clerk deployment no longer the immediately previous one, so a later rollback uses 7's fallback.
+- **The Clerk-era dumps** in `backups/` past 28 days are deleted on production's cutover day, behind Nikhil's third
+  go-ahead (#345 Q3): wizard `delete-old-dumps.sh` lists candidates by name and date only (never opening one),
+  deletes the ones Nikhil confirms, and leaves `backups/better-auth-cutover/` alone. Record the deletion in the
+  cutover log by file count and date, never by contents.
+- **The docs PR** after production acceptance (A): records the acceptance date, which starts increment 7's 14 days;
+  changes the phrases in `AGENTS.md` and the other canonical docs that say production moves at increment 6; the FREE
+  PILOT checklist's production lines; and a handoff entry in `docs/SESSION-STATE.md`.
+
+### The wizards
+
+In `/Users/nikhilsharma/Documents/Work/lane-build-notes/inc6/wizards/`; run each with `bash <file> [env]`. None
+prints, logs or stores a secret: each secret goes from the clipboard, a git-ignored env file or `openssl` straight
+into the command that needs it, and the clipboard is cleared after.
+
+| Wizard | Step |
+|---|---|
+| `0-staging-schema-diff.sh` | 3.2 |
+| `1-google-production-client.sh` | 3.3 (production) |
+| `2-turnstile-widgets.sh` | 3.4 |
+| `3-vercel-env.sh <env>` | 3.5, 3.6 |
+| `4-deploy-better-auth-build.sh <env>` | 3.7–3.9 |
+| `5-cutover-window.sh <env>` | 4.1–4.11, and 3.10's estimate |
+| `6-after-window.sh <env>` | 5.1–5.4, 6.1 and 6.2 checklists |
+| `rollback.sh <env>` | 7 |
+| `delete-old-dumps.sh` | 9 |
+
+## 10. Facts this runbook relies on
+
+Fetched 2026-11-27.
+
+- Vercel CLI: [`vercel env`](https://vercel.com/docs/cli/env) (`env list`/`add`/`remove` with `--environment`,
+  values from stdin, Production variables are Secret by default, `--force` overwrites);
+  [`vercel deploy`](https://vercel.com/docs/cli/deploy) (`--prod --skip-domain` doesn't assign the domains; stdout is
+  the deployment URL); [`vercel promote`](https://vercel.com/docs/cli/promote);
+  [promoting deployments](https://vercel.com/docs/deployments/promoting-a-deployment) (a staged production build
+  promotes without a rebuild; a deployment promoted before can't be promoted again: roll back to it);
+  [`vercel rollback`](https://vercel.com/docs/cli/rollback) and
+  [Instant Rollback](https://vercel.com/docs/instant-rollback) (no rebuild, env unchanged; Hobby reaches only the
+  previous production deployment; auto-assignment is turned off afterwards); [`vercel inspect`](https://vercel.com/docs/cli/inspect);
+  [`vercel link`](https://vercel.com/docs/cli/link).
+- Supabase: [connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres) (session
+  pooler on 5432, transaction pooler on 6543 without prepared statements, direct connection for `pg_dump` and
+  restores); [backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+  (`SET session_replication_role = replica` in the restore); [security notice 9314](https://supabase.com/changelog/9314-security-patch-notice)
+  (the `postgres` role may set `session_replication_role`; the SQL Editor runs as `postgres`);
+  [roles and superuser access](https://supabase.com/docs/guides/database/postgres/roles-superuser) (`postgres` isn't a
+  superuser); [API keys](https://supabase.com/docs/guides/api/api-keys) (the secret key, under API Keys);
+  [project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) (Free projects pause after 7 days
+  of low activity; Resume project).
+- Google: [OAuth clients](https://support.google.com/cloud/answer/15549257) (Web application, redirect URIs, the
+  secret shown once, Add Secret); [audience](https://support.google.com/cloud/answer/15549945) (Testing vs In
+  production; name, email and profile need no test-user list).
+- Cloudflare Turnstile: [widget management](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/)
+  and [hostnames](https://developers.cloudflare.com/turnstile/additional-configuration/hostname-management/) (a
+  hostname covers its subdomains; no scheme or path).
+- Resend: [API keys](https://resend.com/docs/dashboard/api-keys/introduction) (a key's value can't be viewed after
+  it's created; sending access, optionally restricted to a domain).

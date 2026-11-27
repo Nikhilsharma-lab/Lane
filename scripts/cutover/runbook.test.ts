@@ -1,0 +1,139 @@
+// #414: the cutover runbook (docs/operations/better-auth-cutover.md) quotes the kit exactly. Every kit command it
+// gives is one the kit takes, with the environments and options it takes, and every pass, stop or failure line it
+// quotes is one the kit prints. When the kit's words change, this fails until the runbook says the same.
+import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const KIT = __dirname;
+const ROOT = path.resolve(KIT, "../..");
+const RUNBOOK = readFileSync(path.join(ROOT, "docs/operations/better-auth-cutover.md"), "utf8");
+const ENVIRONMENTS = ["staging", "production", "rehearsal", "<env>"];
+
+/** What the kit says it takes: with no subcommand it refuses, touching nothing, and prints one usage line per subcommand. */
+function kitUsage(): Map<string, string> {
+  const run = spawnSync(process.execPath, [path.join(KIT, "kit.mts")], { encoding: "utf8", env: { PATH: process.env.PATH } });
+  expect(run.status).toBe(2);
+  const lines = run.stderr.split("\n").filter((line) => line.startsWith("  ")).map((line) => line.trim());
+  return new Map(lines.map((line) => [line.split(" ")[0], line]));
+}
+
+/** The kit's commands as the runbook gives them: each `node scripts/cutover/kit.mts …` inside code, except the shape. */
+function runbookCommands(): string[][] {
+  const commands = [...RUNBOOK.matchAll(/node scripts\/cutover\/kit\.mts ([^`\n]+)/g)].map((match) => match[1].trim());
+  return commands.map((command) => command.split(/\s+/)).filter(([name]) => name !== "<subcommand>");
+}
+
+/** Every inline code span in the runbook that is a line the kit prints: a verdict, a STOP or a FAILED line. */
+function quotedKitLines(): string[] {
+  const spans = [...RUNBOOK.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]);
+  return spans.filter((span) => /^(STOP|FAILED): /.test(span) || /^[A-Z][a-z]+(?: [a-z]+)?: (ok|stop)\. /.test(span));
+}
+
+type Template = Readonly<{ file: string; text: string; pattern: RegExp; literal: number }>;
+
+/** Reads one template literal from `source` at `start` (a backtick); gives back its parts and where it ends. */
+function readTemplate(source: string, start: number): { parts: (string | null)[]; end: number } {
+  const parts: (string | null)[] = [""];
+  let index = start + 1;
+  while (index < source.length && source[index] !== "`") {
+    if (source[index] === "\\") {
+      parts[parts.length - 1] += source[index + 1];
+      index += 2;
+    } else if (source.startsWith("${", index)) {
+      let depth = 1;
+      index += 2;
+      while (depth > 0 && index < source.length) {
+        if (source[index] === "`") index = readTemplate(source, index).end;
+        else if (source[index] === "{") depth++;
+        else if (source[index] === "}") depth--;
+        index++;
+      }
+      parts.push(null, "");
+    } else parts[parts.length - 1] += source[index++];
+  }
+  return { parts, end: index };
+}
+
+/** Every string the kit's code holds (comments left out), with each `${…}` standing for any text. */
+function kitTemplates(): Template[] {
+  const files = readdirSync(KIT, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".mts"));
+  const templates: Template[] = [];
+  for (const file of files) {
+    const code = readFileSync(path.join(KIT, file), "utf8")
+      .split("\n")
+      .filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line))
+      .join("\n");
+    const found: (string | null)[][] = [];
+    for (let index = 0; index < code.length; index++) {
+      if (code[index] !== "`") continue;
+      const { parts, end } = readTemplate(code, index);
+      found.push(parts);
+      index = end;
+    }
+    for (const match of code.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) found.push([match[1]]);
+    for (const parts of found) {
+      const literal = parts.filter((part): part is string => part !== null).join("");
+      const source = parts.map((part) => (part === null ? "(.+?)" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
+      templates.push({ file, text: parts.map((part) => part ?? "${…}").join(""), pattern: new RegExp(`^${source}$`), literal: literal.length });
+    }
+  }
+  return templates;
+}
+
+const TEMPLATES = kitTemplates();
+
+/**
+ * The kit string a quoted line is, if any. A STOP or FAILED line is either one string, or the prefix added to a
+ * string of its own (a problem a check gave back, an error's message). Strings that are mostly `${…}` don't count.
+ */
+function printedBy(quote: string): Template | undefined {
+  const body = quote.replace(/^(STOP|FAILED): /, "");
+  return TEMPLATES.find((template) =>
+    [quote, body].some((line) => template.literal >= 12 && template.literal >= line.length * 0.4 && template.pattern.test(line)));
+}
+
+describe("the cutover runbook gives the kit's commands as the kit takes them", () => {
+  const usage = kitUsage();
+
+  it("names only subcommands the kit has, with the environments and options each takes", () => {
+    const commands = runbookCommands();
+    expect(commands.length).toBeGreaterThan(10);
+    for (const [name, ...rest] of commands) {
+      const line = usage.get(name);
+      expect(line, `the kit has no subcommand ${name}`).toBeDefined();
+      const environments: string[] = [];
+      for (let index = 0; index < rest.length; index++) {
+        if (rest[index].startsWith("--")) {
+          expect(["--dir", ...(line!.includes("--folder") ? ["--folder"] : [])], `${name} doesn't take ${rest[index]}`).toContain(rest[index]);
+          index++;
+        } else environments.push(rest[index]);
+      }
+      const expected = name === "schema-diff" ? ["staging", "production"] : undefined;
+      if (expected) expect(environments).toEqual(expected);
+      else expect(environments, `${name} ${rest.join(" ")}`).toHaveLength(1);
+      for (const environment of environments) expect(ENVIRONMENTS).toContain(environment);
+    }
+  });
+
+  it("gives every subcommand the kit has", () => {
+    const named = new Set(runbookCommands().map(([name]) => name));
+    expect([...usage.keys()].filter((name) => !named.has(name))).toEqual([]);
+  });
+});
+
+describe("the cutover runbook quotes only lines the kit prints", () => {
+  it("finds each quoted pass, stop or failure line among the kit's own strings", () => {
+    const quotes = quotedKitLines();
+    expect(quotes.length).toBeGreaterThan(20);
+    expect(quotes.filter((quote) => !printedBy(quote))).toEqual([]);
+  });
+
+  it("quotes every subcommand's pass line and, where it can stop, its stop line", () => {
+    const quoted = new Set(quotedKitLines().map((quote) => printedBy(quote)?.text));
+    const verdicts = TEMPLATES.filter((template) => template.file.startsWith("commands") && /^[A-Z][a-z]+(?: [a-z]+)?: (ok|stop)\. /.test(template.text));
+    expect(verdicts.length).toBeGreaterThan(15);
+    expect(verdicts.filter((template) => !quoted.has(template.text)).map((template) => `${template.file}: ${template.text}`)).toEqual([]);
+  });
+});
