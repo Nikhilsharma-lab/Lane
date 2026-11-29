@@ -263,9 +263,11 @@ No secret, token, connection string, passphrase or exported data, and no email a
   fixes to the cutover. Feature work keeps merging to `main`, which deploys nothing. A cutover fix that is promoted
   makes the Clerk deployment no longer the immediately previous one, so a later rollback uses 7's fallback.
 - **The Clerk-era dumps** in `backups/` past 28 days are deleted on production's cutover day, behind Nikhil's third
-  go-ahead (#345 Q3): wizard `delete-old-dumps.sh` lists only database dump files (`*.dump`, `*.dump.gpg`,
-  `*.dump.gz`, at any depth, the release kits' folders included) last changed more than 28 days ago, by name and date
-  only (never opening one), never a script, note or folder. It deletes each one Nikhil says yes to, and leaves
+  go-ahead (#345 Q3): wizard `delete-old-dumps.sh` lists only the files that hold Clerk-era rows: database dumps
+  (`*.dump`, `*.dump.gpg`, `*.dump.gz`), the 2026-10-20 production export (`*.tar.gpg`), and the release kits' row
+  snapshots (`*-before.json`, `*-after.json`; Nikhil, 2026-11-29), at any depth, the release kits' folders included,
+  last changed more than 28 days ago. It lists them by name and date only (never opening one), and never a manifest,
+  verification record, script, note or folder. It deletes each one Nikhil says yes to, and leaves
   `backups/better-auth-cutover/` alone. Record the deletion in the cutover log by file count and date, never by
   names or contents.
 - **The docs PR** after production acceptance (A): records the acceptance date, which starts increment 7's 14 days;
