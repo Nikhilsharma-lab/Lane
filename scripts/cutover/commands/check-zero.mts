@@ -3,33 +3,29 @@
 // never to delete it by hand.
 import { BUCKET } from "../bucket.mts";
 import type { Command } from "../command.mts";
-import { readOnly, rowCounts } from "../database.mts";
+import { readOnly, rowCounts, totalRows } from "../database.mts";
 
 export const checkZero: Command = {
   name: "check-zero",
   usage: "check-zero <staging|production|rehearsal> [--folder <lane_rehearsal_… folder>]",
   environments: 1,
   bucket: true,
-  async run({ targets: [target], environment, print, logStep }) {
+  async run({ targets: [target], environment, print, logStep, stop }) {
     const tables = await readOnly(target.database, rowCounts);
     const files = (await target.bucket!.list()).length;
     const notEmpty = Object.fromEntries(Object.entries(tables).filter(([, rows]) => rows > 0));
-    const rows = Object.values(notEmpty).reduce((sum, count) => sum + count, 0);
+    const counts = { tables: Object.keys(tables).length, rows: totalRows(notEmpty), files, notEmpty };
 
-    for (const [table, count] of Object.entries(notEmpty)) print(`STOP: ${table} holds ${count} row(s).`);
-    if (files) print(`STOP: ${BUCKET} holds ${files} file(s).`);
-    const result = rows === 0 && files === 0 ? "ok" : "stop";
-    logStep({
-      step: "check-zero",
-      result,
-      counts: { tables: Object.keys(tables).length, rows, files, notEmpty },
-      ...(result === "stop" ? { detail: "not empty after the emptying" } : {}),
-    });
-    print(
-      result === "ok"
-        ? `Check zero: ok. Every table in public is at 0 rows and ${BUCKET} holds 0 files. Nothing was changed.`
-        : `Check zero: stop. Something is in ${environment} after the emptying. Roll back with restore ${environment}, then repeat the cutover. Never delete rows or files by hand.`,
-    );
-    return result;
+    const problems = [...Object.entries(notEmpty).map(([table, count]) => `${table} holds ${count} row(s).`), ...(files ? [`${BUCKET} holds ${files} file(s).`] : [])];
+    if (problems.length) {
+      return stop(
+        problems,
+        `Check zero: stop. Something is in ${environment} after the emptying. Roll back with restore ${environment}, then repeat the cutover. Never delete rows or files by hand.`,
+        { counts, detail: "not empty after the emptying" },
+      );
+    }
+    logStep({ result: "ok", counts });
+    print(`Check zero: ok. Every table in public is at 0 rows and ${BUCKET} holds 0 files. Nothing was changed.`);
+    return "ok";
   },
 };

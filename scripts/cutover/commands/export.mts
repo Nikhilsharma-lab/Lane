@@ -8,8 +8,8 @@ import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { writeTar } from "../archive.mts";
 import type { Command } from "../command.mts";
-import { connect, type Sql } from "../database.mts";
-import { deleteBy, DUMP, exportName, FILES, fileSha256, KEEP_DAYS, MANIFEST, readTables, writeJsonOnce, type ExportedFile, type ExportRecord, type Manifest } from "../exports.mts";
+import { inTransaction, totalRows } from "../database.mts";
+import { deleteBy, DUMP, exportName, FILES, fileSha256, KEEP_DAYS, MANIFEST, readTables, rowsPerTable, writeJsonOnce, type ExportedFile, type ExportRecord, type Manifest } from "../exports.mts";
 import { decrypt, encrypt } from "../gpg.mts";
 import { presentMigrations } from "../migrations.mts";
 import { listDump, pgConnection, runTool } from "../tools.mts";
@@ -36,21 +36,14 @@ export const exportCommand: Command = {
       // The dump and the manifest's tables are read in one snapshot, so the counts describe exactly what was dumped.
       const pg = pgConnection(target.database, pgpassFile);
       const dumpFile = path.join(plain, DUMP);
-      const sql = connect(target.database);
-      let tables: Manifest["tables"] = {};
-      let latestMigration: string | null = null;
-      try {
-        await sql.begin("isolation level repeatable read read only", async (transaction) => {
-          const read = transaction as unknown as Sql;
-          const [{ snapshot }] = await read<{ snapshot: string }[]>`select pg_export_snapshot() as snapshot`;
-          tables = await readTables(read);
-          latestMigration = (await presentMigrations(read)).at(-1) ?? null;
-          print(`Dumping public from ${target.label}…`);
-          await runTool("pg_dump", [...pg.args, "--dbname", target.database.database, "--format=custom", "--schema=public", "--snapshot", snapshot, "--file", dumpFile], { env: pg.env });
-        });
-      } finally {
-        await sql.end();
-      }
+      const { tables, latestMigration } = await inTransaction(target.database, "isolation level repeatable read read only", async (read) => {
+        const [{ snapshot }] = await read<{ snapshot: string }[]>`select pg_export_snapshot() as snapshot`;
+        const summaries = await readTables(read);
+        const latest = (await presentMigrations(read)).at(-1) ?? null;
+        print(`Dumping public from ${target.label}…`);
+        await runTool("pg_dump", [...pg.args, "--dbname", target.database.database, "--format=custom", "--schema=public", "--snapshot", snapshot, "--file", dumpFile], { env: pg.env });
+        return { tables: summaries, latestMigration: latest };
+      });
       const { tablesWithData } = await listDump(dumpFile, pg.env);
       const undumped = Object.keys(tables).filter((table) => !tablesWithData.has(table));
       if (undumped.length) throw new Error(`The dump has no data for ${undumped.join(", ")}. The export was not kept.`);
@@ -101,10 +94,10 @@ export const exportCommand: Command = {
       writeJsonOnce(path.join(folder, MANIFEST), record);
       finished = true;
 
-      const rows = Object.fromEntries(Object.entries(tables).map(([table, summary]) => [table, summary.rows]));
-      logStep({ step: "export", result: "ok", export: name, counts: { tables: rows, files: files.length }, sha256: { archive: record.archive.sha256, dump: manifest.dump.sha256 } });
+      const rows = rowsPerTable(tables);
+      logStep({ result: "ok", export: name, counts: { tables: rows, files: files.length }, sha256: { archive: record.archive.sha256, dump: manifest.dump.sha256 } });
       print(`Export: ${folder}`);
-      print(`Tables: ${Object.keys(rows).length}, rows: ${Object.values(rows).reduce((sum, count) => sum + count, 0)}; files: ${files.length}`);
+      print(`Tables: ${Object.keys(rows).length}, rows: ${totalRows(rows)}; files: ${files.length}`);
       print(`Archive SHA256: ${record.archive.sha256}`);
       print(`Delete by: ${manifest.deleteBy} (${KEEP_DAYS} days after it was taken). Record that date in the cutover log.`);
       print(`Export: ok. The plain copies are removed. Next: rehearse ${target.environment}.`);

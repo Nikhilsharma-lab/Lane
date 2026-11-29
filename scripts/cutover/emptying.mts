@@ -5,15 +5,13 @@
 // rolls the whole transaction back and empties nothing. The bucket: every object at any depth, removed in batches;
 // the bucket itself and its settings are never touched.
 import type { Bucket } from "./bucket.mts";
-import { connect, publicTable, publicTables, rowCounts, type Sql } from "./database.mts";
+import { inTransaction, publicTable, publicTables, rowCounts } from "./database.mts";
 import type { DatabaseTarget } from "./environments.mts";
 
 /** Empties every table in public in one transaction. Gives back each table's rows before. Throws, emptying nothing, on any failure. */
 export async function emptyTables(target: DatabaseTarget): Promise<Record<string, number>> {
-  const sql = connect(target);
   try {
-    return await sql.begin(async (transaction) => {
-      const write = transaction as unknown as Sql;
+    return await inTransaction(target, "read write", async (write) => {
       // The Clerk build may still be serving while this runs: wait a little for its locks, never for ever.
       await write`set local lock_timeout = '10s'`;
       await write`set local statement_timeout = '120s'`;
@@ -26,8 +24,6 @@ export async function emptyTables(target: DatabaseTarget): Promise<Record<string
     });
   } catch (error) {
     throw new Error(`Emptying failed and was rolled back, so nothing was emptied. ${(error as Error).message}`);
-  } finally {
-    await sql.end();
   }
 }
 

@@ -12,38 +12,31 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { folderBucket } from "../bucket.mts";
-import type { Command, Target } from "../command.mts";
-import { connect, rowCounts } from "../database.mts";
+import type { Command } from "../command.mts";
+import { connect, readOnly, rowCounts } from "../database.mts";
 import { emptyBucket, emptyTables } from "../emptying.mts";
 import type { DatabaseTarget, Environment } from "../environments.mts";
-import { DUMP, FILES, latestExport, MANIFEST, type FoundExport, type Manifest } from "../exports.mts";
-import { applyBetterAuth, betterAuthMigrationSha256, hasBetterAuth, presentMigrations } from "../migrations.mts";
-import { checkAgainstManifest, openArchive, rollBack } from "../rollback.mts";
+import { DUMP, FILES, latestExport, MANIFEST, rowsPerTable, type FoundExport } from "../exports.mts";
+import { applyBetterAuth, betterAuthMigrationSha256, caseDuplicateLines, hasBetterAuth, presentMigrations } from "../migrations.mts";
+import { checkAgainstManifest, openArchive, rollBack, type Rollback } from "../rollback.mts";
 import { forgetThrowaway, leftThrowaways, recordThrowaway } from "../throwaways.mts";
 import { listDump, pgConnection, runTool } from "../tools.mts";
 
-/** A rehearsal's throwaway copy, and what it was made from. */
-export type RehearsalCopy = Readonly<{
-  environment: Environment;
-  /** The copy as a kit target: a lane_rehearsal_kit_… database on the local server, and a folder for the bucket. */
-  target: Target;
-  found: FoundExport;
-  manifest: Manifest;
-  /** The decrypted archive: manifest.json, public.dump and files/<object path>, in the run's owner-only folder. */
-  opened: string;
-  pgpassFile: string;
-  print: (line: string) => void;
-}>;
+/**
+ * A rehearsal's throwaway copy, and what it was made from: what a rollback works on (its target is the copy, a
+ * lane_rehearsal_kit_… database on the local server and a folder for the bucket), and the environment and export.
+ */
+type RehearsalCopy = Rollback & Readonly<{ environment: Environment; found: FoundExport }>;
 
 /** One stage of a rehearsal. It gives back what it found wrong: nothing is a pass. A throw is a failure. */
-export type RehearsalStage = Readonly<{ name: string; run: (copy: RehearsalCopy) => Promise<string[]> }>;
+type RehearsalStage = Readonly<{ name: string; run: (copy: RehearsalCopy) => Promise<string[]> }>;
 
 const COPY_PREFIX = "lane_rehearsal_kit_";
 /** Where each copy's name is recorded until it is dropped (throwaways.mts), in the working folder. */
 const COPY_RECORDS = ".throwaway-copies";
 
 /** Restores the export into the empty copy: the dump (without its own "SCHEMA public"), then every file. */
-export async function restoreIntoCopy(copy: RehearsalCopy): Promise<string[]> {
+async function restoreIntoCopy(copy: RehearsalCopy): Promise<string[]> {
   const pg = pgConnection(copy.target.database, copy.pgpassFile);
   const dump = path.join(copy.opened, DUMP);
   const listFile = path.join(path.dirname(copy.opened), "restore.list");
@@ -55,22 +48,11 @@ export async function restoreIntoCopy(copy: RehearsalCopy): Promise<string[]> {
   return [];
 }
 
-/** Every table's rows and newest timestamps, and every file's path, size, type and SHA256, against the manifest. */
-export async function checkCopy(copy: RehearsalCopy): Promise<string[]> {
-  return checkAgainstManifest(copy.target, copy.manifest);
-}
-
 /** The drill's first half, as `empty` and `empty-bucket` do it: every table in the copy and every file at 0. */
 async function emptyCopy(copy: RehearsalCopy): Promise<string[]> {
   await emptyTables(copy.target.database);
   const { failures } = await emptyBucket(copy.target.bucket!);
-  const sql = connect(copy.target.database);
-  let tables: Record<string, number>;
-  try {
-    tables = await rowCounts(sql);
-  } finally {
-    await sql.end();
-  }
+  const tables = await readOnly(copy.target.database, rowCounts);
   const files = (await copy.target.bucket!.list()).length;
   return [
     ...failures,
@@ -79,31 +61,21 @@ async function emptyCopy(copy: RehearsalCopy): Promise<string[]> {
   ];
 }
 
-/** The drill's second half: the rollback `restore` runs, on the copy at 0055, then the same check against the manifest. */
-async function restoreCopy(copy: RehearsalCopy): Promise<string[]> {
-  return rollBack({ target: copy.target, manifest: copy.manifest, opened: copy.opened, pgpassFile: copy.pgpassFile, print: copy.print });
-}
-
 async function applyToCopy(copy: RehearsalCopy): Promise<string[]> {
   const outcome = await applyBetterAuth(copy.target.database, copy.pgpassFile);
-  if (outcome.outcome === "duplicates") {
-    return [`profiles has ${outcome.duplicates.length} email(s) that differ only in case, so 0055 fails on this data. Run state ${copy.environment} and settle them first.`];
-  }
+  if (outcome.outcome === "duplicates") return [...caseDuplicateLines(outcome.duplicates), `Run state ${copy.environment} and settle them first.`];
   if (outcome.outcome === "already there") copy.print("The export already has 0055.");
-  const sql = connect(copy.target.database);
-  try {
-    return (await hasBetterAuth(sql)) ? [] : ["0055 ran, but the copy doesn't have everything 0055 creates."];
-  } finally {
-    await sql.end();
-  }
+  return (await readOnly(copy.target.database, hasBetterAuth)) ? [] : ["0055 ran, but the copy doesn't have everything 0055 creates."];
 }
 
-export const REHEARSAL_STAGES: readonly RehearsalStage[] = [
+const REHEARSAL_STAGES: readonly RehearsalStage[] = [
   { name: "Restore the export into the copy", run: restoreIntoCopy },
-  { name: "Check the copy against the manifest", run: checkCopy },
+  // Every table's rows and newest timestamps, and every file's path, size, type and SHA256, against the manifest.
+  { name: "Check the copy against the manifest", run: checkAgainstManifest },
   { name: "Apply 0055 to the copy", run: applyToCopy },
   { name: "Rollback drill: empty the copy", run: emptyCopy },
-  { name: "Rollback drill: restore the export into the copy and check it again", run: restoreCopy },
+  // The rollback `restore` runs, on the copy at 0055, then the same check against the manifest.
+  { name: "Rollback drill: restore the export into the copy and check it again", run: rollBack },
 ];
 
 /**
@@ -145,14 +117,10 @@ export const rehearse: Command = {
   environments: 1,
   bucket: false,
   connects: "local server",
-  async run({ environment, localServer, workingFolder, pgpassFile, privateFolder, atExit, print, logStep }) {
+  async run({ environment, localServer, workingFolder, pgpassFile, privateFolder, atExit, print, logStep, stop: stopWith }) {
     const server = localServer!;
-    const stop = (problems: string[], detail: string, found?: FoundExport) => {
-      for (const problem of problems) print(`STOP: ${problem}`);
-      logStep({ step: "rehearse", result: "stop", ...(found ? { export: found.name } : {}), detail });
-      print("Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 until a rehearsal passes.");
-      return "stop" as const;
-    };
+    const stop = (problems: string[], detail: string, found?: FoundExport) =>
+      stopWith(problems, "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 until a rehearsal passes.", { ...(found ? { export: found.name } : {}), detail });
     const found = latestExport(workingFolder, environment);
     if (!found) return stop([`There is no export of ${environment} to rehearse. Run export ${environment} first.`], "no export");
     print(`Rehearsing ${found.name}.`);
@@ -200,22 +168,16 @@ export const rehearse: Command = {
           if (problems.length) return stop(problems, `${stage.name}: ${problems.length} problem(s)`, found);
           print(`${stage.name}: ok`);
         }
-        const sql = connect(copy.target.database);
-        try {
-          copyMigration = (await presentMigrations(sql)).at(-1) ?? null;
-        } finally {
-          await sql.end();
-        }
+        copyMigration = (await readOnly(copy.target.database, presentMigrations)).at(-1) ?? null;
       } finally {
         dropCopy();
       }
 
       const { record } = found;
       logStep({
-        step: "rehearse",
         result: "ok",
         export: found.name,
-        counts: { tables: Object.fromEntries(Object.entries(record.tables).map(([table, summary]) => [table, summary.rows])), files: record.files.length, copyMigration },
+        counts: { tables: rowsPerTable(record.tables), files: record.files.length, copyMigration },
         sha256: { archive: record.archive.sha256, dump: record.dump.sha256, migration: betterAuthMigrationSha256() },
       });
       print(

@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { extractTar } from "./archive.mts";
 import type { Target } from "./command.mts";
-import { connect, type Sql } from "./database.mts";
+import { readOnly, totalRows } from "./database.mts";
 import { emptyBucket, emptyTables } from "./emptying.mts";
 import { DUMP, fileDifferences, fileSha256, FILES, MANIFEST, readTables, tableDifferences, type FoundExport, type Manifest } from "./exports.mts";
 import { decrypt } from "./gpg.mts";
@@ -29,10 +29,10 @@ export async function openArchive(found: FoundExport, opened: string): Promise<s
     names = await extractTar(plain, opened);
   });
   const problems: string[] = [];
-  const beside: Record<string, unknown> = { ...record };
-  delete beside.archive;
-  const inside = JSON.parse(readFileSync(path.join(opened, MANIFEST), "utf8"));
-  if (JSON.stringify(inside) !== JSON.stringify(beside)) problems.push("The manifest inside the archive isn't the one beside it. Export again.");
+  // The manifest beside the archive is the one packed inside it, plus the archive's own checksum.
+  const recorded = Object.fromEntries(Object.entries(record).filter(([key]) => key !== "archive"));
+  const packed = JSON.parse(readFileSync(path.join(opened, MANIFEST), "utf8"));
+  if (JSON.stringify(packed) !== JSON.stringify(recorded)) problems.push("The manifest inside the archive isn't the one beside it. Export again.");
   const expected = [MANIFEST, DUMP, ...record.files.map((file) => `${FILES}/${file.path}`)].sort();
   if (JSON.stringify(names) !== JSON.stringify(expected)) problems.push(`The archive holds ${names.length} entries; its manifest lists ${expected.length}. Export again.`);
   if ((await fileSha256(path.join(opened, DUMP))) !== record.dump.sha256) problems.push("The dump's SHA256 isn't the one in the manifest. Export again.");
@@ -43,14 +43,8 @@ export async function openArchive(found: FoundExport, opened: string): Promise<s
  * Every table's rows and newest timestamps, and every file's path, size, type and SHA256 (downloaded again), against
  * the manifest. A table the export doesn't have counts only if it holds rows.
  */
-export async function checkAgainstManifest(target: Target, manifest: Manifest): Promise<string[]> {
-  const sql = connect(target.database);
-  let tables;
-  try {
-    tables = await sql.begin("read only", (transaction) => readTables(transaction as unknown as Sql));
-  } finally {
-    await sql.end();
-  }
+export async function checkAgainstManifest({ target, manifest }: Pick<Rollback, "target" | "manifest">): Promise<string[]> {
+  const tables = await readOnly(target.database, readTables);
   const bucket = target.bucket!;
   const objects = [];
   for (const object of await bucket.list()) {
@@ -98,7 +92,7 @@ export type Rollback = Readonly<{
 /** Empties the target, restores the export into it and checks it. Gives back what doesn't match; a throw is a failure. */
 export async function rollBack({ target, manifest, opened, pgpassFile, print }: Rollback): Promise<string[]> {
   const before = await emptyTables(target.database);
-  print(`Emptied ${Object.keys(before).length} tables in public (${Object.values(before).reduce((sum, rows) => sum + rows, 0)} rows) in one transaction.`);
+  print(`Emptied ${Object.keys(before).length} tables in public (${totalRows(before)} rows) in one transaction.`);
   const bucket = target.bucket!;
   const emptied = await emptyBucket(bucket);
   if (emptied.left) return [...emptied.failures, `${emptied.left} files are still in ${bucket.description}. Run restore again.`];
@@ -107,5 +101,5 @@ export async function rollBack({ target, manifest, opened, pgpassFile, print }: 
   print("Restored the export's rows into the schema as it stands.");
   for (const file of manifest.files) await bucket.write(file.path, readFileSync(path.join(opened, FILES, file.path)), file.contentType);
   print(`Uploaded ${manifest.files.length} files under their paths and content types.`);
-  return checkAgainstManifest(target, manifest);
+  return checkAgainstManifest({ target, manifest });
 }

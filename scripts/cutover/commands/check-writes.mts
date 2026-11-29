@@ -11,32 +11,24 @@ export const checkWrites: Command = {
   usage: "check-writes <staging|production|rehearsal> [--folder <lane_rehearsal_… folder>]",
   environments: 1,
   bucket: true,
-  async run({ targets: [target], environment, workingFolder, print, logStep }) {
+  async run({ targets: [target], environment, workingFolder, print, logStep, stop }) {
     const found = latestExport(workingFolder, environment);
-    if (!found) {
-      print(`STOP: There is no export of ${environment} to check against. Run export ${environment} first.`);
-      logStep({ step: "check-writes", result: "stop", detail: "no export" });
-      return "stop";
-    }
+    if (!found) return stop([`There is no export of ${environment} to check against. Run export ${environment} first.`], "Check writes: stop. Nothing was changed.", { detail: "no export" });
     const tables = await readOnly(target.database, readTables);
     const objects = await target.bucket!.list();
     const differences = [...tableDifferences(found.record.tables, tables), ...fileDifferences(found.record.files, objects, true)];
 
     print(`Compared ${target.label} with ${found.name}, taken ${found.record.takenAt}.`);
-    for (const difference of differences) print(`STOP: ${difference}`);
-    const result = differences.length ? "stop" : "ok";
-    logStep({
-      step: "check-writes",
-      result,
-      export: found.name,
-      counts: { differences: differences.length },
-      ...(differences.length ? { detail: "the target changed since the export" } : {}),
-    });
-    print(
-      result === "ok"
-        ? `Check writes: ok. Nothing was written since ${found.name}.`
-        : `Check writes: stop. Something was written after the export. Export ${environment} again and rehearse it before going on. Nothing was changed.`,
-    );
-    return result;
+    const counts = { differences: differences.length };
+    if (differences.length) {
+      return stop(differences, `Check writes: stop. Something was written after the export. Export ${environment} again and rehearse it before going on. Nothing was changed.`, {
+        export: found.name,
+        counts,
+        detail: "the target changed since the export",
+      });
+    }
+    logStep({ result: "ok", export: found.name, counts });
+    print(`Check writes: ok. Nothing was written since ${found.name}.`);
+    return "ok";
   },
 };

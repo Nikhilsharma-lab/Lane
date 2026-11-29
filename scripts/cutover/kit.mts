@@ -12,7 +12,7 @@ import { mkdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { folderBucket, supabaseBucket } from "./bucket.mts";
-import type { Command, Target } from "./command.mts";
+import type { Command, LoggedStep, Target } from "./command.mts";
 import { apply } from "./commands/apply.mts";
 import { checkBlanks } from "./commands/check-blanks.mts";
 import { checkWrites } from "./commands/check-writes.mts";
@@ -128,23 +128,27 @@ export async function main(argv: string[]): Promise<number> {
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(signal, closeAndExit);
   process.once("exit", cleanUp);
 
-  let invocation: Invocation | undefined;
-  let resolved = false;
+  // Set once every secret is in: a failure from then on is logged, as the step that failed.
+  let logFailure: ((detail: string) => void) | undefined;
   try {
-    invocation = parse(argv);
-    const workingFolder = path.resolve(invocation.flags["--dir"] ?? DEFAULT_WORKING_FOLDER);
-    session = new SecretSession(workingFolder, systemClipboard());
-    for (const environment of new Set(invocation.environments)) {
-      const last = lastStep(workingFolder, environment);
-      say(process.stdout, last ? `Last logged step: ${describeStep(last)}` : `No step logged yet for ${environment}.`);
-    }
-    const { targets, localServer: server } = await resolveTargets(invocation, session);
-    session.stopAsking();
-    resolved = true;
-    const activeSession = session;
+    const invocation = parse(argv);
+    const { command } = invocation;
     const [environment, against] = invocation.environments;
+    const workingFolder = path.resolve(invocation.flags["--dir"] ?? DEFAULT_WORKING_FOLDER);
+    const activeSession = new SecretSession(workingFolder, systemClipboard());
+    session = activeSession;
+    for (const named of new Set(invocation.environments)) {
+      const last = lastStep(workingFolder, named);
+      say(process.stdout, last ? `Last logged step: ${describeStep(last)}` : `No step logged yet for ${named}.`);
+    }
+    const { targets, localServer: server } = await resolveTargets(invocation, activeSession);
+    activeSession.stopAsking();
+    const logStep = (line: LoggedStep) =>
+      void appendStep(workingFolder, { environment, step: command.name, ...(against ? { against } : {}), ...line }, (text) => activeSession.redact(text));
+    logFailure = (detail) => logStep({ result: "failed", detail });
+    const print = (line: string) => say(process.stdout, line);
     mkdirSync(activeSession.folder, { recursive: true, mode: 0o700 });
-    const result = await invocation.command.run({
+    const result = await command.run({
       environment,
       targets,
       localServer: server,
@@ -152,8 +156,14 @@ export async function main(argv: string[]): Promise<number> {
       pgpassFile: activeSession.pgpassFile,
       privateFolder: activeSession.folder,
       atExit: (undo) => void undos.push(undo),
-      print: (line) => say(process.stdout, line),
-      logStep: (line) => appendStep(workingFolder, { environment, ...(against ? { against } : {}), ...line }, (text) => activeSession.redact(text)),
+      print,
+      logStep,
+      stop: (problems, verdict, line = {}) => {
+        for (const problem of problems) print(`STOP: ${problem}`);
+        logStep({ ...line, result: "stop" });
+        print(verdict);
+        return "stop";
+      },
     });
     return result === "ok" ? 0 : 1;
   } catch (error) {
@@ -163,15 +173,7 @@ export async function main(argv: string[]): Promise<number> {
     }
     const message = error instanceof Error ? error.message : String(error);
     say(process.stderr, `FAILED: ${message}`);
-    if (resolved && invocation && session) {
-      const activeSession = session;
-      const [environment, against] = invocation.environments;
-      appendStep(
-        path.resolve(invocation.flags["--dir"] ?? DEFAULT_WORKING_FOLDER),
-        { environment, step: invocation.command.name, result: "failed", detail: message, ...(against ? { against } : {}) },
-        (text) => activeSession.redact(text),
-      );
-    }
+    logFailure?.(message);
     return 1;
   } finally {
     cleanUp();

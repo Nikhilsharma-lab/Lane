@@ -28,14 +28,14 @@ export const checkBlanks: Command = {
       return values;
     });
     if (!counts) {
-      logStep({ step: "check-blanks", result: "stop", detail: "0055's columns aren't there" });
+      logStep({ result: "stop", detail: "0055's columns aren't there" });
       print("STOP: profiles.image, organizations.logo and organizations.metadata aren't all there. Is 0055 applied?");
       return "stop";
     }
     const filled = COLUMNS.filter(({ key }) => counts[key] > 0);
     for (const { key, table, column } of filled) print(`STOP: ${table}.${column} holds a value in ${counts[key]} row(s). Lane keeps it empty.`);
     const result = filled.length ? "stop" : "ok";
-    logStep({ step: "check-blanks", result, counts });
+    logStep({ result, counts });
     print(result === "ok" ? "Check blanks: ok. No profile image, workspace logo or workspace metadata. Nothing was changed." : "Check blanks: stop. Nothing was changed.");
     return result;
   },

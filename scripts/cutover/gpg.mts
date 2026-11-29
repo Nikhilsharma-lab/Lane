@@ -7,7 +7,8 @@
 import type { Readable } from "node:stream";
 import { runTool } from "./tools.mts";
 
-function asking(env: NodeJS.ProcessEnv) {
+/** How gpg gets the passphrase: from Nikhil on his terminal, or from the tests' stand-in file. */
+function passphraseInput(env: NodeJS.ProcessEnv) {
   const standIn = env.LANE_CUTOVER_PASSPHRASE_FILE;
   // gpg's own environment: HOME and GNUPGHOME find its agent, GPG_TTY and the rest let pinentry ask on the terminal.
   const gpgEnv: NodeJS.ProcessEnv = { ...Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith("PG") && !key.startsWith("LANE_"))), NODE_ENV: env.NODE_ENV };
@@ -18,7 +19,7 @@ function asking(env: NodeJS.ProcessEnv) {
 
 /** Encrypts `plain` into `encrypted`. gpg asks for the passphrase twice. */
 export async function encrypt(plain: string, encrypted: string, env: NodeJS.ProcessEnv = process.env): Promise<void> {
-  const { args, options } = asking(env);
+  const { args, options } = passphraseInput(env);
   await runTool("gpg", [...args, "--no-symkey-cache", "--symmetric", "--cipher-algo", "AES256", "--output", encrypted, plain], options);
 }
 
@@ -27,6 +28,6 @@ export async function encrypt(plain: string, encrypted: string, env: NodeJS.Proc
  * written. gpg checks the archive's integrity at its end; a damaged or altered archive, or a wrong passphrase, throws.
  */
 export async function decrypt(encrypted: string, read: (plain: Readable) => Promise<void>, env: NodeJS.ProcessEnv = process.env): Promise<void> {
-  const { args, options } = asking(env);
+  const { args, options } = passphraseInput(env);
   await runTool("gpg", [...args, "--no-symkey-cache", "--decrypt", encrypted], { ...options, stdout: read });
 }

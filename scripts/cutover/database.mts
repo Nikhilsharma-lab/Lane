@@ -46,14 +46,21 @@ export function connect(target: DatabaseTarget): Sql {
   });
 }
 
-/** Runs `read` in one read-only transaction, so a read-only subcommand can't write even by mistake. */
-export async function readOnly<T>(target: DatabaseTarget, read: (sql: Sql) => Promise<T>): Promise<T> {
+export type TransactionMode = "read only" | "read write" | "isolation level repeatable read read only";
+
+/** Runs `work` in one transaction on a connection of its own, closed afterwards. A throw rolls it back. */
+export async function inTransaction<T>(target: DatabaseTarget, mode: TransactionMode, work: (sql: Sql) => Promise<T>): Promise<T> {
   const sql = connect(target);
   try {
-    return (await sql.begin("read only", (transaction) => read(transaction as unknown as Sql))) as T;
+    return (await sql.begin(mode, (transaction) => work(transaction as unknown as Sql))) as T;
   } finally {
     await sql.end();
   }
+}
+
+/** Runs `read` in one read-only transaction, so a read-only step can't write even by mistake. */
+export function readOnly<T>(target: DatabaseTarget, read: (sql: Sql) => Promise<T>): Promise<T> {
+  return inTransaction(target, "read only", read);
 }
 
 /**
@@ -71,6 +78,11 @@ export async function publicTables(sql: Sql): Promise<string[]> {
 /** A table in `public`, quoted for SQL the kit builds itself (TRUNCATE, count(*)). */
 export function publicTable(name: string): string {
   return `public."${name.replaceAll('"', '""')}"`;
+}
+
+/** All the rows in a table-to-rows map. */
+export function totalRows(rows: Readonly<Record<string, number>>): number {
+  return Object.values(rows).reduce((sum, count) => sum + count, 0);
 }
 
 /** Every base table in `public`, read from the catalog now, with its row count. */

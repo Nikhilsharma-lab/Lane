@@ -43,6 +43,11 @@ export type ExportRecord = Manifest & Readonly<{ archive: Readonly<{ file: strin
 
 export type FoundExport = Readonly<{ name: string; folder: string; record: ExportRecord }>;
 
+/** Each table's rows, from a manifest's tables. */
+export function rowsPerTable(tables: Manifest["tables"]): Record<string, number> {
+  return Object.fromEntries(Object.entries(tables).map(([table, summary]) => [table, summary.rows]));
+}
+
 export function exportName(environment: Environment, takenAt: Date): string {
   return `lane-${environment}-${takenAt.toISOString().replace(/[:.]/g, "-")}`;
 }

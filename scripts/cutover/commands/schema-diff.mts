@@ -99,7 +99,7 @@ export const schemaDiff: Command = {
       print(`No differences between ${first.label} and ${second.label} (${a.size} objects, grants and policies compared).`);
       print("Schema diff: ok. Nothing was changed.");
     }
-    logStep({ step: "schema-diff", result, counts: { differences } });
+    logStep({ result, counts: { differences } });
     return result;
   },
 };

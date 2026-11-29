@@ -2,7 +2,7 @@
 // subcommand, so a subcommand never sees an unchecked target, a raw connection string or a key.
 import type { Bucket } from "./bucket.mts";
 import type { DatabaseTarget, Environment } from "./environments.mts";
-import type { StepLine, StepResult } from "./step-log.mts";
+import type { StepLine, StepName, StepResult } from "./step-log.mts";
 
 export type Target = Readonly<{
   environment: Environment;
@@ -33,12 +33,20 @@ export type CommandContext = Readonly<{
   atExit: (undo: () => void) => void;
   /** Prints a line on stdout, with any secret removed. */
   print: (line: string) => void;
-  /** Appends a line to the first environment's step log. */
-  logStep: (line: Omit<StepLine, "at" | "environment">) => void;
+  /** Appends a line to the first environment's step log, as this subcommand's step. */
+  logStep: (line: LoggedStep) => void;
+  /**
+   * Ends the run with a stop: prints each problem as a `STOP: ` line, logs the stop as this subcommand's step,
+   * prints the verdict (the line the runbook quotes) and gives back "stop".
+   */
+  stop: (problems: readonly string[], verdict: string, line?: Omit<LoggedStep, "result">) => "stop";
 }>;
 
+/** What a subcommand logs: the kit adds the time, the environment and the step's name. */
+export type LoggedStep = Omit<StepLine, "at" | "environment" | "step">;
+
 export type Command = Readonly<{
-  name: string;
+  name: StepName;
   usage: string;
   /** How many environments the subcommand names: one, or two to compare. */
   environments: 1 | 2;

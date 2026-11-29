@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { connect, type Sql } from "./database.mts";
+import { readOnly, type Sql } from "./database.mts";
 import type { DatabaseTarget } from "./environments.mts";
 import { pgConnection, runTool } from "./tools.mts";
 
@@ -70,6 +70,14 @@ export async function caseDuplicateEmails(sql: Sql): Promise<{ email: string; pr
     where email is not null group by lower(email) having count(*) > 1 order by 1`;
 }
 
+/** A stop's lines for emails that differ only in case: what is wrong, then each email and how many profiles hold it. */
+export function caseDuplicateLines(duplicates: readonly { email: string; profiles: number }[]): string[] {
+  return [
+    `profiles has ${duplicates.length} email(s) that differ only in case, so 0055's unique index would fail or split a person:`,
+    ...duplicates.map(({ email, profiles }) => `  ${email} (${profiles} profiles)`),
+  ];
+}
+
 export type BetterAuthOutcome =
   | Readonly<{ outcome: "already there" }>
   | Readonly<{ outcome: "applied" }>
@@ -80,17 +88,9 @@ export type BetterAuthOutcome =
  * otherwise the file through psql -v ON_ERROR_STOP=1. Throws if psql fails, which rolls the whole file back.
  */
 export async function applyBetterAuth(target: DatabaseTarget, pgpassFile: string): Promise<BetterAuthOutcome> {
-  const sql = connect(target);
-  try {
-    const check = await sql.begin("read only", async (transaction) => {
-      const read = transaction as unknown as Sql;
-      return { there: await hasBetterAuth(read), duplicates: await caseDuplicateEmails(read) };
-    });
-    if (check.there) return { outcome: "already there" };
-    if (check.duplicates.length) return { outcome: "duplicates", duplicates: check.duplicates };
-  } finally {
-    await sql.end();
-  }
+  const { alreadyAt0055, duplicates } = await readOnly(target, async (read) => ({ alreadyAt0055: await hasBetterAuth(read), duplicates: await caseDuplicateEmails(read) }));
+  if (alreadyAt0055) return { outcome: "already there" };
+  if (duplicates.length) return { outcome: "duplicates", duplicates };
   const text = readFileSync(BETTER_AUTH_MIGRATION, "utf8");
   // The file's own BEGIN … COMMIT is what makes a failure leave nothing behind; refuse a file that lost it.
   if (!/^BEGIN;$/m.test(text) || !/^SET LOCAL lock_timeout = /m.test(text) || !/^COMMIT;\s*$/m.test(text)) {

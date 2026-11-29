@@ -7,10 +7,14 @@ import type { Environment } from "./environments.mts";
 
 export type StepResult = "ok" | "stop" | "failed";
 
+/** Every step the kit logs: its subcommands' names. A gate that reads the log names one of these, so a typo can't pass. */
+export const STEP_NAMES = ["state", "schema-diff", "export", "rehearse", "apply", "check-writes", "empty", "empty-bucket", "check-zero", "check-blanks", "restore"] as const;
+export type StepName = (typeof STEP_NAMES)[number];
+
 export type StepLine = Readonly<{
   at: string;
   environment: Environment;
-  step: string;
+  step: StepName;
   result: StepResult;
   /** The environment a comparison ran against (schema-diff). */
   against?: Environment;
