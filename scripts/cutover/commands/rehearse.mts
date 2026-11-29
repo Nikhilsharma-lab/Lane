@@ -2,31 +2,34 @@
 // relies on it. It never reaches the environment: it decrypts the export into this run's owner-only folder, restores
 // it into a throwaway lane_rehearsal_kit_… database on the local server (anon and authenticated created first, as the
 // 2026-10-10 runbook did) and a throwaway folder, checks every count and checksum against the manifest, and applies
-// 0055 to the copy. Then it drills the rollback on the copy (#413, story 27): empty it, then restore the export into
-// it as `restore` does, and check it again. The copy and the folder are dropped afterwards, after a pass, a stop, a
-// failure or a signal; a copy whose rehearsal was killed outright is dropped by the next one, by its recorded name.
+// 0055 to the copy. Then it drills the rollback on the copy (#413, story 27): it hands the copy to a role that owns
+// its tables and isn't a superuser, as Supabase's postgres owns Lane's, runs runbook 3.10's check as that role, then,
+// as that role, empties the copy, restores the export into it as `restore` does, and checks it again. The copy, its
+// role (named as the copy) and the folder are dropped afterwards, after a pass, a stop, a failure or a signal; a copy
+// whose rehearsal was killed outright is dropped by the next one, with its role, by its recorded name.
 //
 // The work is a list of stages (REHEARSAL_STAGES), run in order.
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { folderBucket } from "../bucket.mts";
 import type { Command } from "../command.mts";
-import { connect, readOnly, rowCounts } from "../database.mts";
+import { connect, inTransaction, readOnly, rowCounts } from "../database.mts";
 import { emptyBucket, emptyTables } from "../emptying.mts";
 import type { DatabaseTarget, Environment } from "../environments.mts";
 import { DUMP, FILES, latestExport, MANIFEST, rowsPerTable, type FoundExport } from "../exports.mts";
 import { applyBetterAuth, betterAuthMigrationSha256, caseDuplicateLines, hasBetterAuth, presentMigrations } from "../migrations.mts";
-import { checkAgainstManifest, openArchive, rollBack, type Rollback } from "../rollback.mts";
+import { checkAgainstManifest, openArchive, OWNER_CHECK, rollBack, type Rollback } from "../rollback.mts";
 import { forgetThrowaway, leftThrowaways, recordThrowaway } from "../throwaways.mts";
 import { listDump, pgConnection, runTool } from "../tools.mts";
 
 /**
  * A rehearsal's throwaway copy, and what it was made from: what a rollback works on (its target is the copy, a
  * lane_rehearsal_kit_… database on the local server and a folder for the bucket), and the environment and export.
+ * `owner` is the copy as the drill connects to it: as a role named as the copy, which the drill makes its owner.
  */
-type RehearsalCopy = Rollback & Readonly<{ environment: Environment; found: FoundExport }>;
+type RehearsalCopy = Rollback & Readonly<{ environment: Environment; found: FoundExport; owner: DatabaseTarget }>;
 
 /** One stage of a rehearsal. It gives back what it found wrong: nothing is a pass. A throw is a failure. */
 type RehearsalStage = Readonly<{ name: string; run: (copy: RehearsalCopy) => Promise<string[]> }>;
@@ -68,19 +71,55 @@ async function applyToCopy(copy: RehearsalCopy): Promise<string[]> {
   return (await readOnly(copy.target.database, hasBetterAuth)) ? [] : ["0055 ran, but the copy doesn't have everything 0055 creates."];
 }
 
+/**
+ * Makes the drill's role (named as the copy, never a superuser) the owner of every table and function in the copy's
+ * public, as Lane's migrations, run as Supabase's postgres, made it there. Then runs runbook 3.10's check as it.
+ */
+async function handCopyToOwner(copy: RehearsalCopy): Promise<string[]> {
+  const role = copy.owner.user;
+  await inTransaction(copy.target.database, "read write", async (sql) => {
+    await sql.unsafe(`create role "${role}" login nosuperuser nocreatedb nocreaterole noinherit password '${copy.owner.password}'`);
+    await sql.unsafe(`grant usage on schema public to "${role}"`);
+    await sql.unsafe(`DO $$ DECLARE o record; BEGIN
+      FOR o IN SELECT c.oid::regclass AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') LOOP
+        EXECUTE format('ALTER TABLE %s OWNER TO %I', o.name, '${role}');
+      END LOOP;
+      FOR o IN SELECT p.oid::regprocedure AS name FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'
+          AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e') LOOP
+        EXECUTE format('ALTER ROUTINE %s OWNER TO %I', o.name, '${role}');
+      END LOOP;
+    END $$`);
+  });
+  const { result, superuser } = await readOnly(copy.owner, async (sql) => {
+    const [check] = await sql.unsafe(OWNER_CHECK);
+    const [me] = await sql`select rolsuper from pg_roles where rolname = current_user`;
+    return { result: String(check.result), superuser: Boolean(me.rolsuper) };
+  });
+  copy.print(`Runbook 3.10's check, as ${role}: ${result}`);
+  return [
+    ...(superuser ? [`${role} is a superuser, so the drill wouldn't show the restore works as Supabase's postgres.`] : []),
+    ...(/^tables \d+, not owned by you 0, functions you can't run 0$/.test(result) ? [] : [`Runbook 3.10's check didn't pass as ${role}, which owns the copy.`]),
+  ];
+}
+
+/** The copy as the drill's role reaches it: how `restore` reaches Supabase, as postgres. */
+const asOwner = (copy: RehearsalCopy): RehearsalCopy => ({ ...copy, target: { ...copy.target, database: copy.owner } });
+
 const REHEARSAL_STAGES: readonly RehearsalStage[] = [
   { name: "Restore the export into the copy", run: restoreIntoCopy },
   // Every table's rows and newest timestamps, and every file's path, size, type and SHA256, against the manifest.
   { name: "Check the copy against the manifest", run: checkAgainstManifest },
   { name: "Apply 0055 to the copy", run: applyToCopy },
-  { name: "Rollback drill: empty the copy", run: emptyCopy },
-  // The rollback `restore` runs, on the copy at 0055, then the same check against the manifest.
-  { name: "Rollback drill: restore the export into the copy and check it again", run: rollBack },
+  { name: "Rollback drill: hand the copy to a role that owns its tables and isn't a superuser, as Supabase's postgres", run: handCopyToOwner },
+  { name: "Rollback drill: empty the copy", run: (copy) => emptyCopy(asOwner(copy)) },
+  // The rollback `restore` runs, on the copy at 0055, as its owner, then the same check against the manifest.
+  { name: "Rollback drill: restore the export into the copy and check it again", run: (copy) => rollBack(asOwner(copy)) },
 ];
 
 /**
  * Drops the throwaway copies a rehearsal killed outright left behind: each by the exact name it recorded before
- * making it, once its process no longer runs. A database no rehearsal recorded is never touched.
+ * making it, once its process no longer runs, and the drill's role named as it. A database no rehearsal recorded is
+ * never touched.
  */
 async function dropLeftCopies(records: string, server: DatabaseTarget, print: (line: string) => void): Promise<void> {
   const left = leftThrowaways(records, server);
@@ -89,6 +128,7 @@ async function dropLeftCopies(records: string, server: DatabaseTarget, print: (l
   try {
     for (const { database } of left) {
       await sql.unsafe(`drop database if exists "${database}" with (force)`);
+      await sql.unsafe(`drop role if exists "${database}"`);
       forgetThrowaway(records, database);
       print(`Dropped ${database}, a throwaway copy an earlier, stopped rehearsal left.`);
     }
@@ -142,12 +182,17 @@ export const rehearse: Command = {
       const dropCopy = () => {
         if (dropped) return;
         execFileSync("dropdb", [...pg.args, "--maintenance-db", server.database, "--if-exists", "--force", name], { env: pg.env, stdio: "ignore" });
+        // The drill's role owned objects only in the copy, so it drops once the copy has.
+        execFileSync("psql", [...pg.args, "--dbname", server.database, "-X", "-q", "-c", `drop role if exists "${name}"`], { env: pg.env, stdio: "ignore" });
         forgetThrowaway(records, name);
         dropped = true;
       };
       atExit(dropCopy);
       const bucketFolder = path.join(workspace, "lane_rehearsal_bucket");
       mkdirSync(bucketFolder, { mode: 0o700 });
+      // The drill's role signs in with a password made up for this run; its line joins the owner-only pgpass file.
+      const owner: DatabaseTarget = { ...server, database: name, user: name, password: randomBytes(24).toString("hex") };
+      appendFileSync(pgpassFile, `${owner.host}:${owner.port}:${name}:${name}:${owner.password}\n`, { mode: 0o600 });
       const copy: RehearsalCopy = {
         environment,
         target: { environment: "rehearsal", label: "the throwaway copy", database: { ...server, database: name }, bucket: folderBucket(bucketFolder) },
@@ -156,6 +201,7 @@ export const rehearse: Command = {
         opened,
         pgpassFile,
         print,
+        owner,
       };
       // Recorded first, so that if this process is killed outright, the next rehearsal drops it by this name.
       recordThrowaway(records, name, server);

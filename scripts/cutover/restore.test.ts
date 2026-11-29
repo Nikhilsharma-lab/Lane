@@ -28,6 +28,7 @@ import {
   type Owner,
   type Scratch,
 } from "./test-kit";
+import { OWNER_CHECK } from "./rollback.mts";
 
 const NEWEST = "2031-01-02 03:04:05.678901+00";
 
@@ -107,6 +108,25 @@ function expectNoSecret(...runs: KitRun[]): void {
     expect(output).not.toContain(MADE_UP_PASSPHRASE);
   }
 }
+
+describe("runbook 3.10's check", () => {
+  it("reads 0 and 0 for the tables' owner, and counts what anyone else may not do", async () => {
+    const tables = Object.keys(atCutover.rows).length;
+    const run = async (sql: Scratch["sql"], role?: string) =>
+      (
+        await sql.begin("read only", async (tx) => {
+          if (role) await tx.unsafe(`set local role ${role}`);
+          return tx.unsafe(OWNER_CHECK);
+        })
+      )[0].result;
+
+    expect(await run(owner.sql)).toBe(`tables ${tables}, not owned by you 0, functions you can't run 0`);
+    // The local superuser handed its tables over; it may still run every function.
+    expect(await run(scratch.sql)).toBe(`tables ${tables}, not owned by you ${tables}, functions you can't run 0`);
+    // anon owns nothing, and some functions public's checks call have EXECUTE revoked from PUBLIC.
+    expect(await run(scratch.sql, "anon")).toMatch(new RegExp(`^tables ${tables}, not owned by you ${tables}, functions you can't run [1-9]\\d*$`));
+  });
+});
 
 describe("restore", () => {
   it("stops before emptying anything when the archive changed after it was exported", async () => {

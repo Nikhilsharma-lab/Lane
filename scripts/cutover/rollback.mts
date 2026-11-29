@@ -55,6 +55,24 @@ export async function checkAgainstManifest({ target, manifest }: Pick<Rollback, 
 }
 
 /**
+ * Runbook 3.10's check, pasted into Supabase's SQL Editor (which runs as postgres) and run by rehearse's drill as the
+ * copy's owner: read-only, one row. What the restore needs of whoever runs it: to own every table in public (to drop
+ * and add its foreign keys and disable its triggers) and to be allowed to run every function its checks and defaults
+ * call (some have EXECUTE revoked from PUBLIC). Expected: `tables <n>, not owned by you 0, functions you can't run 0`.
+ */
+export const OWNER_CHECK = `select format('tables %s, not owned by you %s, functions you can''t run %s',
+  count(*),
+  count(*) filter (where pg_get_userbyid(c.relowner) <> current_user),
+  (select count(distinct d.refobjid) from pg_depend d
+    left join pg_constraint k on d.classid = 'pg_constraint'::regclass and k.oid = d.objid
+    left join pg_attrdef a on d.classid = 'pg_attrdef'::regclass and a.oid = d.objid
+    join pg_class t on t.oid = coalesce(k.conrelid, a.adrelid)
+    where d.refclassid = 'pg_proc'::regclass and t.relnamespace = 'public'::regnamespace and t.relkind in ('r', 'p')
+      and not has_function_privilege(d.refobjid, 'execute'))) as result
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind in ('r', 'p');`;
+
+/**
  * How the rows load, in psql's one transaction, with nothing a table's owner can't do (Supabase's postgres owns
  * Lane's tables and isn't a superuser; on 2026-11-29 Lane Staging refused it session_replication_role). It reads
  * every foreign key of public's tables, as pg_get_constraintdef gives it with every name qualified, and every user
