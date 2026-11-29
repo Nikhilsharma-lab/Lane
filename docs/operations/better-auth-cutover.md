@@ -16,7 +16,8 @@ take, or quotes a pass, stop or failure line the kit doesn't print.
 
 - **Production's cutover day: Thursday 2026-12-03** (Nikhil, 2026-11-27). Staging's run comes before it, and
   production's window opens only after staging's gate passes.
-- **Three go-aheads from Nikhil, each written on #349 or the cutover log:** one for the staging run; one for
+- **The cutover log** is [#420](https://github.com/Nikhilsharma-lab/Lane/issues/420), "Cutover log: Better Auth".
+- **Three go-aheads from Nikhil, each written on #349 or the cutover log (#420):** one for the staging run; one for
   production after the staging gate passes; one for deleting the Clerk-era dumps in `backups/` that are past 28
   days. Increment 6's approval covers code and docs only, not these.
 - **The effective date.** Privacy and Terms show the production cutover day (3 December 2026) as their effective
@@ -68,7 +69,7 @@ this section changes what anyone sees: the Clerk build keeps serving.
 |---|---|---|---|---|
 | 3.1 | A | **The effective-date commit** (section 1), merged to `main` before the staging build. | `/privacy` and `/terms` say "Effective 3 December 2026"; the legal pages' tests pass. | No staging build until it is in. |
 | 3.2 | N | **Staging's schema level with production's at 0054**, before staging's export: wizard `0-staging-schema-diff.sh`, which runs `node scripts/cutover/kit.mts schema-diff staging production` (read-only; asks for both databases). | `Schema diff: ok. Nothing was changed.` | `Schema diff: stop. <n> difference(s). Bring staging level with production by a migration, export first. Nothing was changed.` Bringing staging level is ordinary migration work: an export first (this kit's `export staging` counts), staging only, with its own go-ahead. Then run it again. Production is never changed to match staging. |
-| 3.3 | N | **Production's Google sign-in client** (production only): wizard `1-google-production-client.sh`. A new Web client in the `uselane-production` project, origin `https://app.uselane.app`, the one redirect `https://app.uselane.app/api/auth/callback/google`; the consent screen asks only for openid, email and profile and is published (In production), not limited to test users. The Clerk client there is left alone. | The client ID and secret are in Nikhil's password manager only. | Google shows the full secret once: add a new secret on the client's page and use that. |
+| 3.3 | N | **Production's Google sign-in client** (production only): wizard `1-google-production-client.sh`. A Web client in a new Google Cloud project, `lane-production-auth`, so the live Clerk sign-in's project (`uselane-production`) and its consent screen aren't edited while Clerk is live. Origin `https://app.uselane.app`, the one redirect `https://app.uselane.app/api/auth/callback/google`; the consent screen asks only for openid, email and profile, has `uselane.app` as its authorized domain, and is published (In production), not limited to test users. No logo, which would start Google's brand verification. | The client ID and secret are in Nikhil's password manager only. | Google shows the full secret once: add a new secret on the client's page and use that. |
 | 3.4 | N | **Turnstile widgets:** wizard `2-turnstile-widgets.sh`. Production: a new widget for `app.uselane.app` only. Staging: the widget from increment 3 for `lane-staging.vercel.app`, or a new one if there isn't one with real keys (increment 5's walk used Cloudflare's test keys). | Site key and secret key in Nikhil's password manager. | Rotate the secret in the widget's settings and use the new one. |
 | 3.5 | N | **Vercel env names, recorded, then the eight names set** on the project's **Production** environment: wizard `3-vercel-env.sh <env>`. It first records the names (never values) already there to `lane-build-notes/inc6/<env>-vercel-env-names-<date>.txt` and says whether Inbox email's names (`LANE_EMAIL_DELIVERY`, `LANE_EMAIL_FROM`, `CRON_SECRET`) are present. Then it sets `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (`https://lane-staging.vercel.app` or `https://app.uselane.app`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `RESEND_API_KEY` (a key from the Resend account that verified `mail.uselane.app`) and `LANE_AUTH_EMAIL_FROM` = `Lane <auth@mail.uselane.app>`. | The names file, and `env list` showing all eight on Production. | A production server doesn't boot without the first six (#398). If `LANE_EMAIL_DELIVERY` and `LANE_EMAIL_FROM` are already set and `RESEND_API_KEY` isn't, the wizard stops: adding the key would switch Inbox email on, which this increment doesn't do. Nikhil decides first. |
 | 3.6 | N | **`BETTER_AUTH_SECRET`**: staging's is the one in the git-ignored `.env.staging.local`, whose SHA256 is the e2e pin (`e2e/helpers/staging-pin.ts`); the wizard checks the fingerprint before it sends it. Production's is new: the wizard generates it with `openssl rand -base64 32` and pipes it straight into Vercel. It is kept nowhere else, not even the password manager. | The wizard says the fingerprint matched (staging) or that a new secret went to Vercel (production). | Staging: a mismatch means the file isn't staging's; the e2e run would refuse to start. Fix the file, never the pin. |
@@ -130,7 +131,7 @@ Nikhil runs wizard `6-after-window.sh <env>`.
 | 5.1 | N | **Nikhil signs up first** on the environment's `/signup` (production: with Google, #335 Q7 step 1), creates the workspace in Onboarding and becomes its Admin. No seed script, no SQL. | The new workspace's Requests with its Free Requests and first-run guide, as any new workspace. | Sign-up or workspace creation failing for everyone is the "nobody can sign in" trigger (section 7). |
 | 5.2 | N+A | **Acceptance:** the staging gate (section 6) on staging; the smoke test (section 6.2) on production. | Every check recorded in the cutover log. | Section 7's triggers decide between a fix and a rollback. |
 | 5.3 | N | `node scripts/cutover/kit.mts check-blanks <env>`: read-only, after real sign-ups including Google. | `Check blanks: ok. No profile image, workspace logo or workspace metadata. Nothing was changed.` | `Check blanks: stop. Nothing was changed.` with `STOP: <table>.<column> holds a value in <n> row(s). Lane keeps it empty.` The hook that blanks Google's picture or the workspace fields isn't working: fix forward (not a rollback trigger), then run it again. |
-| 5.4 | A | **The cutover log comment** (section 8), from the step log, the timings log and the acceptance results. | One comment per environment on "Cutover log: Better Auth". | Nothing secret, no token, no exported data in it. |
+| 5.4 | A | **The cutover log comment** (section 8), from the step log, the timings log and the acceptance results. | One comment per environment on #420, "Cutover log: Better Auth". | Nothing secret, no token, no exported data in it. |
 
 ## 6. Acceptance
 
@@ -230,7 +231,8 @@ Member/Guest edge cases are covered on staging only. Better Auth counts `get-ses
 
 ## 8. The cutover log comment
 
-One comment per environment on the "Cutover log: Better Auth" issue (#335 Q9), written by an agent from
+One comment per environment on the "Cutover log: Better Auth" issue,
+[#420](https://github.com/Nikhilsharma-lab/Lane/issues/420) (#335 Q9), written by an agent from
 `backups/better-auth-cutover/<env>/steps.log` and `lane-build-notes/inc6/<env>-timings.log` (the after-window
 wizard drafts it to `lane-build-notes/inc6/<env>-cutover-log.md`):
 
