@@ -106,4 +106,6 @@ for `rehearse`, `$TMPDIR/lane-cutover-test-databases/` for the tests. When a run
 drops what it recorded once the OS confirms that run's process is gone. This is the one automatic drop during
 ordinary test or kit runs, and it is narrow on purpose: the run only ever removes a database it created and wrote
 down itself, so nothing another session or checkout made can be reached. A database nobody recorded, even one
-with a matching name, is left for the explicit cleanup above.
+with a matching name, is left for the explicit cleanup above. `rehearse`'s rollback drill, and the kit tests that
+restore as a non-superuser, also make a login role named exactly as the throwaway database (it owns that database's
+tables and nothing else); it is dropped right after the database, the same way, by that name.

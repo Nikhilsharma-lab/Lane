@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { OWNER_CHECK } from "./rollback.mts";
 
 const KIT = __dirname;
 const ROOT = path.resolve(KIT, "../..");
@@ -120,6 +121,14 @@ describe("the cutover runbook gives the kit's commands as the kit takes them", (
   it("gives every subcommand the kit has", () => {
     const named = new Set(runbookCommands().map(([name]) => name));
     expect([...usage.keys()].filter((name) => !named.has(name))).toEqual([]);
+  });
+});
+
+describe("the cutover runbook's 3.10 check", () => {
+  it("is the query rehearse's rollback drill runs as the copy's owner, word for word, and only reads", () => {
+    expect(RUNBOOK).toContain(`\`\`\`sql\n${OWNER_CHECK}\n\`\`\``);
+    expect(OWNER_CHECK).toMatch(/^select /);
+    expect(OWNER_CHECK).not.toMatch(/\b(insert|update|delete|alter|drop|create|truncate|grant|revoke|set_config|set)\b/i);
   });
 });
 
