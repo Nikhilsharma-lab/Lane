@@ -117,11 +117,19 @@ describe("export", () => {
 const rehearseSource = (env: Readonly<Record<string, string>> = gnupg.env) => runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env });
 const MIGRATION_0055 = path.resolve(__dirname, "../../src/db/migrations/0055_better_auth.sql");
 
-/** The throwaway copy a rehearsal named, whether that database is still there, and anything left beside the export. */
-async function leftBehind(stdout: string): Promise<{ copy: string; database: boolean; plain: string[] }> {
+/** Whether the local server has a role of that name. */
+async function roleExists(role: string): Promise<boolean> {
+  return (await source.sql`select 1 from pg_roles where rolname = ${role}`).length > 0;
+}
+
+/**
+ * The throwaway copy a rehearsal named, whether that database and the drill's role named as it are still there, and
+ * anything left beside the export.
+ */
+async function leftBehind(stdout: string): Promise<{ copy: string; database: boolean; role: boolean; plain: string[] }> {
   const copy = /^Throwaway copy: (lane_rehearsal_kit_\w+)/m.exec(stdout)?.[1] ?? "";
   const plain = Object.keys(snapshotFolder(dir)).filter((file) => !/^rehearsal\/(steps\.log|lane-rehearsal-[^/]+\/(lane-rehearsal-[^/]+\.tar\.gpg|manifest\.json))$/.test(file));
-  return { copy, database: await databaseExists(source.sql, copy), plain };
+  return { copy, database: await databaseExists(source.sql, copy), role: await roleExists(copy), plain };
 }
 
 /** Changes the export as a test needs, then seals it again so that only that change is wrong with it. */
@@ -145,11 +153,12 @@ describe("rehearse", () => {
 
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/Rehearse: ok/);
-    // #413: after 0055, the rollback drill on the copy: empty, restore as restore does, check again.
+    // #413: after 0055, the rollback drill on the copy: empty, restore as restore does, check again. It runs as a
+    // role that owns the copy's tables and isn't a superuser, as Supabase's postgres, after runbook 3.10's check.
     expect(run.stdout).toMatch(
-      /Apply 0055 to the copy: ok\nRollback drill: empty the copy: ok\nEmptied \d+ tables in public \(0 rows\) in one transaction\.\nRemoved 0 files from [^\n]+\.\nRestored the export's rows into the schema as it stands\.\nUploaded 2 files under their paths and content types\.\nRollback drill: restore the export into the copy and check it again: ok\n/,
+      /Apply 0055 to the copy: ok\nRunbook 3\.10's check, as lane_rehearsal_kit_\w+: tables \d+, not owned by you 0, functions you can't run 0\nRollback drill: hand the copy to a role that owns its tables and isn't a superuser, as Supabase's postgres: ok\nRollback drill: empty the copy: ok\nEmptied \d+ tables in public \(0 rows\) in one transaction\.\nRemoved 0 files from [^\n]+\.\nRestored the export's rows into the schema as it stands\.\nUploaded 2 files under their paths and content types\.\nRollback drill: restore the export into the copy and check it again: ok\n/,
     );
-    expect(await leftBehind(run.stdout)).toEqual({ copy: expect.stringMatching(/^lane_rehearsal_kit_/), database: false, plain: [] });
+    expect(await leftBehind(run.stdout)).toEqual({ copy: expect.stringMatching(/^lane_rehearsal_kit_/), database: false, role: false, plain: [] });
     const rows = Object.fromEntries(Object.entries(record.tables).map(([table, summary]) => [table, (summary as { rows: number }).rows]));
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "rehearse",
@@ -194,7 +203,7 @@ describe("rehearse", () => {
     expect(run.code).toBe(1);
     expect(run.stdout).toMatch(reported);
     expect(run.stdout).toMatch(/Rehearse: stop/);
-    expect(await leftBehind(run.stdout)).toEqual({ copy: expect.stringMatching(/^lane_rehearsal_kit_/), database: false, plain: [] });
+    expect(await leftBehind(run.stdout)).toEqual({ copy: expect.stringMatching(/^lane_rehearsal_kit_/), database: false, role: false, plain: [] });
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "rehearse", result: "stop" });
   }, 60_000);
 
@@ -209,7 +218,7 @@ describe("rehearse", () => {
 
     expect(run.code).toBe(1);
     expect(run.stderr).toMatch(/FAILED: pg_restore failed/);
-    expect(await leftBehind(run.stdout)).toEqual({ copy: expect.stringMatching(/^lane_rehearsal_kit_/), database: false, plain: [] });
+    expect(await leftBehind(run.stdout)).toEqual({ copy: expect.stringMatching(/^lane_rehearsal_kit_/), database: false, role: false, plain: [] });
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "rehearse", result: "failed" });
   }, 60_000);
 
@@ -237,18 +246,21 @@ describe("rehearse", () => {
     const lookalike = `lane_rehearsal_kit_999999_${randomBytes(4).toString("hex")}`;
     await source.sql.unsafe(`create database "${lookalike}" template template0`);
     try {
-      const killed = await runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env: gnupg.env, killWhen: /^Throwaway copy: /m });
+      // Killed once the drill's role, named as the copy, owns the copy's tables.
+      const killed = await runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env: gnupg.env, killWhen: /^Rollback drill: hand the copy[^\n]*: ok$/m });
       const copy = /^Throwaway copy: (lane_rehearsal_kit_\w+)/m.exec(killed.stdout)?.[1] ?? "";
       expect(killed.code).toBeNull();
       expect(await databaseExists(source.sql, copy)).toBe(true);
+      expect(await roleExists(copy)).toBe(true);
 
       const next = await rehearseSource();
 
       expect(next.code).toBe(0);
       expect(next.stdout).toContain(`Dropped ${copy}, a throwaway copy an earlier, stopped rehearsal left.`);
       expect(await databaseExists(source.sql, copy)).toBe(false);
+      expect(await roleExists(copy)).toBe(false);
       expect(await databaseExists(source.sql, lookalike)).toBe(true);
-      expect(await leftBehind(next.stdout)).toEqual({ copy: expect.stringMatching(/^lane_rehearsal_kit_/), database: false, plain: [] });
+      expect(await leftBehind(next.stdout)).toEqual({ copy: expect.stringMatching(/^lane_rehearsal_kit_/), database: false, role: false, plain: [] });
     } finally {
       await source.sql.unsafe(`drop database if exists "${lookalike}" with (force)`);
     }

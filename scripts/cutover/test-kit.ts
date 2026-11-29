@@ -64,6 +64,8 @@ function localServer(): { host: string; port: number } {
 
 function dropScratchDatabase(database: string): void {
   localTool("psql", ["-X", "-q", "--dbname", "postgres", "-c", `drop database if exists "${database}" with (force)`]);
+  // The role handToOwner made, named as the database: it owned objects only in that database, so it drops now.
+  localTool("psql", ["-X", "-q", "--dbname", "postgres", "-c", `drop role if exists "${database}"`]);
   forgetThrowaway(SCRATCH_RECORDS, database);
 }
 
@@ -126,6 +128,43 @@ export async function makeScratch(options: { before0055?: boolean } = {}): Promi
       dropScratchDatabase(database);
     },
   };
+}
+
+export type Owner = Readonly<{
+  /** The scratch database's connection string as its owner, as Nikhil would copy Supabase's for postgres. */
+  url: string;
+  /** A client on the scratch database as its owner. */
+  sql: ReturnType<typeof postgres>;
+}>;
+
+/**
+ * Hands every table and function in the scratch database's public schema to a login role that owns them and isn't
+ * a superuser, as Supabase's postgres owns Lane's and isn't one (on 2026-11-29 it was refused session_replication_role).
+ * The role is named as the database and dropped with it, by that exact name.
+ */
+export async function handToOwner(scratch: Scratch): Promise<Owner> {
+  const role = scratch.database;
+  const psql = (database: string, command: string) => localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", database, "-c", command]);
+  psql("postgres", `create role "${role}" login nosuperuser nocreatedb nocreaterole noinherit password '${MADE_UP_PASSWORD}'`);
+  psql(scratch.database, `grant usage on schema public to "${role}"`);
+  psql(
+    scratch.database,
+    `DO $$ DECLARE t record; BEGIN
+      FOR t IN SELECT c.oid::regclass AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') LOOP
+        EXECUTE format('ALTER TABLE %s OWNER TO %I', t.name, '${role}');
+      END LOOP;
+      -- Lane's migrations, run as postgres, made public's functions too (its checks call some of them).
+      FOR t IN SELECT p.oid::regprocedure AS name FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'
+          AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e') LOOP
+        EXECUTE format('ALTER ROUTINE %s OWNER TO %I', t.name, '${role}');
+      END LOOP;
+    END $$`,
+  );
+  const url = serverUrl(scratch.database);
+  url.username = role;
+  url.password = MADE_UP_PASSWORD;
+  const sql = postgres(url.toString(), { max: 1, prepare: false, onnotice: () => {} });
+  return { url: url.toString(), sql };
 }
 
 /** A working folder for the kit (its step logs and owner-only secret file), removed afterwards. */
@@ -354,4 +393,25 @@ export async function tableDigests(sql: Scratch["sql"]): Promise<Record<string, 
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind in ('r', 'p') order by 1`;
   return Object.fromEntries(rows.map((row) => [row.name, row.digest]));
+}
+
+/**
+ * The public tables' foreign keys and triggers, as the catalog has them: each foreign key's table, name and
+ * definition; each trigger's table, name, enabled state and definition; and how many internal (foreign-key)
+ * triggers each table has, whose names carry OIDs. To show a run left every one as it was.
+ */
+export async function keysAndTriggers(sql: Scratch["sql"]): Promise<string[]> {
+  const rows = await sql<{ line: string }[]>`
+    with tables as (
+      select c.oid from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'p'))
+    select format('foreign key %s %s %s valid=%s', conrelid::regclass, conname, pg_get_constraintdef(oid), convalidated) as line
+      from pg_constraint where contype = 'f' and conrelid in (select oid from tables)
+    union all
+    select format('trigger %s %s %s %s', tgrelid::regclass, tgname, tgenabled, pg_get_triggerdef(oid))
+      from pg_trigger where not tgisinternal and tgrelid in (select oid from tables)
+    union all
+    select format('internal triggers %s %s', tgrelid::regclass, count(*))
+      from pg_trigger where tgisinternal and tgrelid in (select oid from tables) group by tgrelid
+    order by 1`;
+  return rows.map((row) => row.line);
 }

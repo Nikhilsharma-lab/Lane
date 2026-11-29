@@ -78,18 +78,42 @@ this section changes what anyone sees: the Clerk build keeps serving.
 | 3.6 | N | **`BETTER_AUTH_SECRET`**: staging's is the one in the git-ignored `.env.staging.local`, whose SHA256 is the e2e pin (`e2e/helpers/staging-pin.ts`); the wizard checks the fingerprint before it sends it. Production's is new: the wizard generates it with `openssl rand -base64 32` and pipes it straight into Vercel. It is kept nowhere else, not even the password manager. | The wizard says the fingerprint matched (staging) or that a new secret went to Vercel (production). | Staging: a mismatch means the file isn't staging's; the e2e run would refuse to start. Fix the file, never the pin. |
 | 3.7 | N | **The rollback target, recorded and tagged:** wizard `4-deploy-better-auth-build.sh <env>`, first stage. The deployment serving the environment now (`vercel inspect` of its domain), its ID into `lane-build-notes/inc6/cutover-record.env`, and an annotated tag `better-auth-rollback-<env>` on its commit, pushed. (On 2026-11-21 both served `24e077e0`.) | The deployment ID (`dpl_…`) and the tag. | If the serving commit isn't the one you expect, stop and find out why before going on. |
 | 3.8 | N | **The Better Auth build, deployed without the domain:** same wizard. A clean `git archive` of the build commit, linked to the project, then `vercel deploy --prod --skip-domain`. Production gets exactly the commit that passed staging. | A Ready production deployment that serves no domain, its URL and ID recorded. | A failed build changes nothing; fix and deploy again. |
-| 3.9 | N | **The build checked** (same wizard): it boots, `/login` renders Lane's form (title "Sign in · Lane", no Clerk script), and `/api/auth/ok` answers `{"ok":true}`. | All three. | If Vercel's deployment protection answers 401 to `curl`, open the deployment's `/login` and `/api/auth/ok` in a browser signed in to Vercel. A 404 from `/api/auth/ok` means `BETTER_AUTH_SECRET` didn't reach the build: rerun 3.5, then 3.8. |
-| 3.10 | N | **Supabase lets the restore set its replication role** (once per project): wizard `4b-replication-role-check.sh <env>`. It opens the project's SQL Editor and puts `select current_user, set_config('session_replication_role', 'replica', true);` on the clipboard to paste and run. It changes nothing (the setting lasts only for that statement's transaction). On a pass the wizard records the check's time in `lane-build-notes/inc6/cutover-record.env`; the window wizard warns if it isn't there. | `postgres` and `replica`. | `permission denied to set parameter "session_replication_role"` means `restore` would fail on this project. Stop: the rollback needs another way to load rows before this window opens. |
-| 3.11 | A | **Local tools** on Nikhil's Mac: `pg_dump`, `pg_restore` and `psql` at version 17 (Homebrew), `gpg`, and local Postgres on `127.0.0.1:5432`. The main checkout on the build commit with `pnpm install` done. | `pg_dump --version` says 17. | Install or fix them before the window. |
+| 3.9 | N | **The build checked** (same wizard): it boots and `/login` renders Lane's form (title "Sign in · Lane", no Clerk script). That is all that can be checked before the window. `/api/auth` can't be: every `/api/auth` route answers 500 until 0055 exists, because Better Auth keeps its rate limit in the database's `rate_limit` table (`src/lib/auth-server.ts`), and `/api/auth/ok` is one of the routes in `disabledPaths`, so it always answers 404. 4.10 checks `/api/auth` after the promote. | `/login`'s title is "Sign in · Lane" and it has no Clerk script. | A protected deployment answers `curl` with 302 (to Vercel's login) or 401: the wizard then reads `/login` with `vercel curl /login --deployment <url>` from the linked folder, as the logged-in account. If that fails too, open the deployment's `/login` in a browser signed in to Vercel. A build that fails this is never promoted. |
+| 3.10 | N | **The restore's database role owns `public`** (once per project): wizard `4b-replication-role-check.sh <env>`. It opens the project's SQL Editor and puts the read-only query below on the clipboard to paste and run. It changes nothing. On a pass the wizard records the check's time in `lane-build-notes/inc6/cutover-record.env`; the window wizard warns if it isn't there. | One row: `tables <n>, not owned by you 0, functions you can't run 0` (`<n>` is how many tables `public` has: 24 at 0054, 30 once 0055 is applied, one more on production for its legacy waitlist table). | Any other count means `restore` would fail on this project: some table in `public` belongs to another role, or a function a table's check calls isn't `postgres`'s to run. Stop: no window opens until the rollback can run. |
+| 3.11 | A | **Local tools** on Nikhil's Mac: `pg_dump`, `pg_restore` and `psql` at version 17 (Homebrew), `gpg`, and local Postgres on `127.0.0.1:5432`, signed in as a superuser (Homebrew's default user is one: `rehearse` makes and drops a throwaway role for its drill). The main checkout on the build commit with `pnpm install` done. | `pg_dump --version` says 17. | Install or fix them before the window. |
+
+3.10's query (the kit's `OWNER_CHECK`, `scripts/cutover/rollback.mts`; `runbook.test.ts` holds this copy to it):
+
+```sql
+select format('tables %s, not owned by you %s, functions you can''t run %s',
+  count(*),
+  count(*) filter (where pg_get_userbyid(c.relowner) <> current_user),
+  (select count(distinct d.refobjid) from pg_depend d
+    left join pg_constraint k on d.classid = 'pg_constraint'::regclass and k.oid = d.objid
+    left join pg_attrdef a on d.classid = 'pg_attrdef'::regclass and a.oid = d.objid
+    join pg_class t on t.oid = coalesce(k.conrelid, a.adrelid)
+    where d.refclassid = 'pg_proc'::regclass and t.relnamespace = 'public'::regnamespace and t.relkind in ('r', 'p')
+      and not has_function_privilege(d.refobjid, 'execute'))) as result
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind in ('r', 'p');
+```
 
 **Why 3.10 is there.** `restore` loads the export's rows with `pg_restore --data-only` into a plain SQL file, then
-`psql --single-transaction` with `SET LOCAL session_replication_role = replica`, so the tables load in any order
-without foreign-key checks and no trigger rewrites a timestamp. Plain Postgres lets only a superuser set it, and
-Supabase's `postgres` role is not a superuser. Supabase's own backup and restore guide restores data the same way
-(`--command 'SET session_replication_role = replica'`, connected as `postgres`), and its 2022 security notice added
-"set the `session_replication_role` runtime config" to the privileges the `postgres` role keeps. The SQL Editor runs
-as `postgres`. The rehearsal only proves this on a local copy, so 3.10 is the one hosted check before a real rollback
-needs it. Sources are in section 10.
+runs it with `psql --single-transaction`. In that one transaction it first reads every foreign key of `public`'s
+tables (each definition as `pg_get_constraintdef` gives it) and every user trigger's state, drops those keys and
+disables those triggers (`ALTER TABLE … DISABLE TRIGGER USER`), so the tables load in any order and no trigger
+rewrites a timestamp. After the rows it puts each trigger back in its state and adds each key back as it was, which
+checks every row. Any error rolls all of it back. Postgres lets a table's owner do each of these; nothing needs a
+superuser, and Supabase's `postgres` role isn't one. So the restore needs `postgres` to own every table in `public`,
+and to be allowed to run the functions the tables' checks and defaults call (Lane revokes EXECUTE on some of them
+from PUBLIC). The query counts exactly those. The SQL Editor runs as `postgres`, so `current_user` is the role
+`restore` connects as. Lane's migrations ran as `postgres`, which is why it should own them all.
+An earlier kit loaded the rows with `SET LOCAL session_replication_role = replica` instead. On 2026-11-29 Lane
+Staging's SQL Editor, as `postgres`, refused it: `ERROR: 42501: permission denied to set parameter
+"session_replication_role"`, so that restore would have failed on Supabase (it passed locally only because the local
+server runs as a superuser). The rehearsal's rollback drill now runs as a local role that owns the copy's tables and
+isn't a superuser, and runs this query as it first, so the rehearsal proves the hosted path; 3.10 checks the one
+thing it can't, who owns the hosted project's tables. Sources are in section 10.
 
 **Timing `restore` against the 30-minute rollback budget.** A rollback is the deploy half (one `vercel rollback`,
 seconds) and `restore`. `restore`'s time grows with the bucket: it removes every file (100 per call), uploads every
@@ -116,13 +140,13 @@ the time.
 | 4.2 | N | **The rollback target is still serving:** the wizard compares the deployment serving the domain with the one recorded in 3.7. | The same `dpl_…`. | Someone deployed since 3.7: record and tag again (3.7) before going on. |
 | 4.3 | N | `node scripts/cutover/kit.mts state <env>`: read-only. Migrations present, rows per `public` table, files in `request-attachments`, case-only duplicate emails, Stripe or Slack IDs. | `State: ok. Nothing was changed.` | `State: stop. Fix what's listed before the export. Nothing was changed.` with `STOP: profiles has <n> email(s) that differ only in case, so 0055's unique index would fail or split a person:`, `STOP: workspace_billing holds a Stripe ID for workspace(s) <ids>; emptying would strand it in Stripe.` or `STOP: slack_connections holds a Slack ID for workspace(s) <ids>; emptying would strand it in Slack.` Settle each with Nikhil (no hand edits in production under time pressure), then start again. Clerk stays live. |
 | 4.4 | N | `node scripts/cutover/kit.mts export <env>`: the dump of `public`, every file in `request-attachments`, the manifest, encrypted with gpg (asks for the passphrase three times). | `Export: ok. The plain copies are removed. Next: rehearse <env>.` and, before it, the archive's SHA256 and "Delete by: <date> (28 days after it was taken). Record that date in the cutover log." | `FAILED: The dump has no data for <tables>. The export was not kept.` or `FAILED: The archive doesn't decrypt to what was encrypted. The export was not kept.`: nothing is kept; run it again. |
-| 4.5 | N | `node scripts/cutover/kit.mts rehearse <env>`: asks for the local server only. Restores the latest export into a throwaway local database and folder, checks every count and checksum, applies 0055 to the copy, then drills the rollback (empty the copy, restore it, check again), and drops the copy. | `Rehearse: ok. Every count and checksum matched <name>, the copy reached 0055, and the rollback drill emptied it and restored it to match again. The copy and its folder are dropped.` | `Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 until a rehearsal passes.` A `STOP:` line above it names the problem: a changed file or count means export again. |
+| 4.5 | N | `node scripts/cutover/kit.mts rehearse <env>`: asks for the local server only. Restores the latest export into a throwaway local database and folder, checks every count and checksum, applies 0055 to the copy, then drills the rollback as a local role that owns the copy's tables and isn't a superuser, as Supabase's `postgres` (3.10's query first, then empty the copy, restore it, check again), and drops the copy and the role. | `Rehearse: ok. Every count and checksum matched <name>, the copy reached 0055, and the rollback drill emptied it and restored it to match again. The copy and its folder are dropped.` | `Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 until a rehearsal passes.` A `STOP:` line above it names the problem: a changed file or count means export again. |
 | 4.6 | N | `node scripts/cutover/kit.mts apply <env>`: only after a passing rehearsal of the latest export; the duplicate-email check, then 0055 with `psql -v ON_ERROR_STOP=1` in one transaction with a lock timeout. The Clerk build ignores 0055. | `Apply: ok. <env> is at 0055. Next: check-writes <env>.` On a rerun: "<env> is already at 0055. Nothing was changed." | `Apply: stop. 0055 didn't run. Nothing was changed.` after `STOP: The latest export of <env> (<name>) hasn't passed a rehearsal with this 0055. Run rehearse <env> first.` or `STOP: <env> isn't at 0054 (latest: <migration>). 0055 comes after 0054 only.` A psql failure rolls the whole file back. 0055 may stay if a later step stops (#410 story 40). |
 | 4.7 | N | `node scripts/cutover/kit.mts check-writes <env>`: read-only, just before the outage. Rows and newest `created_at`/`updated_at` per table and the bucket's files, against the export. | `Check writes: ok. Nothing was written since <name>.` | `Check writes: stop. Something was written after the export. Export <env> again and rehearse it before going on. Nothing was changed.` Go back to 4.4, then 4.5 and 4.7 (4.6 says it is already at 0055). `Check writes: stop. Nothing was changed.` after `STOP: There is no export of <env> to check against. Run export <env> first.`: start at 4.4. |
 | | | **The outage starts.** The wizard notes the time. Budget: 15 minutes to 4.11. | | |
 | 4.8 | N | `node scripts/cutover/kit.mts empty <env>`: only inside the window (a rehearsed export and a passed `check-writes` for it, or a passed `empty` for it on a rerun until `check-zero` passes; never after a `restore`). Every table in `public`, read from the catalog now, truncated in one statement in one transaction, sequences restarted. No other schema is touched. | `Empty: ok. Every table in public is at 0 rows. No other schema was touched. Next: empty-bucket <env>.` | `Empty: stop. Nothing was emptied.` after `STOP: There is no export of <env>. The runbook empties only after export, rehearse, apply and check-writes <env> pass.`, `STOP: The latest export of <env> (<name>) hasn't passed a rehearsal. Run rehearse <env>, apply <env> and check-writes <env> first.` or `STOP: The last check-writes <env> didn't pass against the latest export (<name>). Run check-writes <env>; if it stops, export and rehearse again.`: nothing was touched, the outage hasn't really begun; go back. `STOP: check-zero <env> passed after the emptying: the outage is over. Emptying again needs a new export: export, rehearse, apply and check-writes <env> first.` or `STOP: restore <env> ran after <name> was taken. After a rollback, export, rehearse, apply and check-writes <env> again before emptying.`: a repeat cutover starts again from 4.3. `FAILED: Emptying failed and was rolled back, so nothing was emptied. <postgres error>`: rerun once; a second failure inside the budget is a rollback (section 7). |
 | 4.9 | N | `node scripts/cutover/kit.mts empty-bucket <env>`: every object, any depth, 100 at a time; never the bucket or its settings. Rerun until 0. | `Empty bucket: ok. request-attachments holds 0 files; the bucket and its settings are as they were. Next: promote the Better Auth build, then check-zero <env>.` | `Empty bucket: stop. <n> files are left. Run empty-bucket <env> again until it reports 0.` (with `STOP: A batch of <k> files wasn't all removed: <error>` for each failed batch): the wizard offers to rerun. `Empty bucket: stop. Nothing was removed.` means it was outside the window, as 4.8. |
-| 4.10 | N | **Promote the Better Auth build** recorded in 3.8: `vercel promote <staged deployment ID>` (the wizard runs it with the project's scope). No rebuild: it is the build checked in 3.9. | The domain serves the Better Auth build: `/login` is Lane's form. | A refused or failed promote that isn't fixed inside the budget is a rollback (#335 Q16). A deployment that was promoted before can't be promoted again (a repeat cutover needs a fresh 3.8). |
+| 4.10 | N | **Promote the Better Auth build** recorded in 3.8: `vercel promote <staged deployment ID>` (the wizard runs it with the project's scope). No rebuild: it is the build checked in 3.9. Then the wizard checks Better Auth itself, which answers now that 0055 is applied: `https://<host>/api/auth/get-session`, with no session cookie. | The domain serves the Better Auth build: `/login` is Lane's form, and `https://<host>/api/auth/get-session` answers 200 with `null`. | A refused or failed promote that isn't fixed inside the budget is a rollback (#335 Q16). A deployment that was promoted before can't be promoted again (a repeat cutover needs a fresh 3.8). A 500 from `get-session` means the build can't reach its tables or its secret; not fixed inside the budget, that is a rollback too. |
 | 4.11 | N | `node scripts/cutover/kit.mts check-zero <env>`: read-only. Every table in `public` and the bucket at 0, before anyone signs up. | `Check zero: ok. Every table in public is at 0 rows and request-attachments holds 0 files. Nothing was changed.` | `Check zero: stop. Something is in <env> after the emptying. Roll back with restore <env>, then repeat the cutover. Never delete rows or files by hand.` with `STOP: <table> holds <n> row(s).` or `STOP: request-attachments holds <n> file(s).` Rows after the emptying mean a rollback and a repeat, never a hand deletion (#335 Q10.6). |
 | | | **The outage ends.** The wizard notes the time and the outage's length. | | |
 
@@ -227,12 +251,15 @@ Member/Guest edge cases are covered on staging only. Better Auth counts `get-ses
      touching anything, then empties every `public` table (Better Auth's included, so no password hash or session
      survives) and the bucket, restores the export's rows into the schema as it stands (0055 stays, #335 Q2),
      uploads every file under its path and content type, and checks rows, newest timestamps, and each file's SHA256
-     and type against the manifest.
+     and type against the manifest. The rows load in one transaction that only the tables' owner needs: it drops
+     `public`'s foreign keys and disables its tables' user triggers, loads the rows, puts each trigger back as it was
+     and adds each foreign key back as it was, which checks every row (section 3, "Why 3.10").
      - Pass: `Restore: ok. <env> holds exactly what <name> holds: every table's rows and newest timestamps, and every file's SHA256 and content type, matched the manifest. Tables the export doesn't have are empty.`
      - `Restore: stop. Nothing was emptied or restored.`: the export didn't open (its `STOP:` line says why). Nothing
        changed.
      - `Restore: stop. <env> doesn't match <name> yet. Run restore <env> again.`: rerun; each run starts by emptying.
-     - `FAILED: The export's rows didn't restore and were rolled back: every table in public is empty. Run restore again once what psql said is fixed. <psql error>`
+     - `FAILED: The export's rows didn't restore and were rolled back: every table in public is empty, and every foreign key and trigger is as it was. Run restore again once what psql said is fixed. <psql error>`
+       psql's error is terse: it names the table and the constraint, never the row.
   4. Check `/login` is Clerk's and Nikhil can sign in to his Clerk-era workspace. Record the rollback in the cutover
      log with its timings.
 - **After a rollback** Vercel turns off auto-assignment of production domains; that's fine, since Lane deploys with
@@ -287,7 +314,7 @@ into the command that needs it, and the clipboard is cleared after.
 | `2-turnstile-widgets.sh` | 3.4 |
 | `3-vercel-env.sh <env>` | 3.5, 3.6 |
 | `4-deploy-better-auth-build.sh <env>` | 3.7–3.9 |
-| `4b-replication-role-check.sh <env>` | 3.10 |
+| `4b-replication-role-check.sh <env>` (named for the check it replaced) | 3.10 |
 | `5-cutover-window.sh <env>` | 4.1–4.11, and the restore estimate (section 3, "Timing `restore`") |
 | `6-after-window.sh <env>` | 5.1–5.4, 6.1 and 6.2 checklists |
 | `rollback.sh <env>` | 7 |
@@ -309,14 +336,21 @@ Fetched 2026-11-27.
   [`vercel link`](https://vercel.com/docs/cli/link).
 - Supabase: [connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres) (session
   pooler on 5432, transaction pooler on 6543 without prepared statements, direct connection for `pg_dump` and
-  restores); [backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
-  (`SET session_replication_role = replica` in the restore); [security notice 9314](https://supabase.com/changelog/9314-security-patch-notice)
-  (the `postgres` role may "set the `session_replication_role` runtime config"; "The SQL Editor will also default to
-  using `postgres` role"; both pages fetched again 2026-11-29 for 3.10's wizard);
+  restores); [security notice 9314](https://supabase.com/changelog/9314-security-patch-notice) ("The SQL Editor will
+  also default to using `postgres` role", fetched again 2026-11-29);
   [roles and superuser access](https://supabase.com/docs/guides/database/postgres/roles-superuser) (`postgres` isn't a
-  superuser); [API keys](https://supabase.com/docs/guides/api/api-keys) (the secret key, under API Keys);
+  superuser). Seen, not read: on 2026-11-29, in Lane Staging's SQL Editor as `postgres`,
+  `select set_config('session_replication_role', 'replica', true)` failed with `ERROR: 42501: permission denied to
+  set parameter "session_replication_role"`, whatever Supabase's backup and restore guide and that notice suggest, so
+  `restore` doesn't set it; [API keys](https://supabase.com/docs/guides/api/api-keys) (the secret key, under API Keys);
   [project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) (Free projects pause after 7 days
   of low activity; Resume project).
+- PostgreSQL 17: [ALTER TABLE](https://www.postgresql.org/docs/17/sql-altertable.html) (a table's owner may drop and
+  add its constraints and disable and enable its user triggers; only internally generated constraint triggers need a
+  superuser, and `DISABLE TRIGGER USER` leaves those alone; adding a foreign key checks every existing row unless
+  `NOT VALID`); [`session_replication_role`](https://www.postgresql.org/docs/17/runtime-config-client.html) (only a
+  superuser or a role granted SET on it may change it). The kit's tests run `restore`, and the rehearsal runs its
+  drill, as a local role that owns the tables and isn't a superuser.
 - Google: [OAuth clients](https://support.google.com/cloud/answer/15549257) (Web application, redirect URIs, the
   secret shown once, Add Secret); [audience](https://support.google.com/cloud/answer/15549945) (Testing vs In
   production; name, email and profile need no test-user list).
