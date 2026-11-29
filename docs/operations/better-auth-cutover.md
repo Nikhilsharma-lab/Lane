@@ -24,9 +24,12 @@ take, or quotes a pass, stop or failure line the kit doesn't print.
   date, set in a commit made before the staging build, so the staging run tests the same commit production gets
   (#335 Q8). If the day moves, the new date is a new commit: rebuild staging from it and rerun the staging checks it
   affects (the deployed-build checks in 3.9 and Nikhil's look at `/privacy` and `/terms` in 6.1.5) before production.
-- **The window keeps clear of 07:00 UTC**, when `/api/inbox/daily` runs, so the daily job can't write between the
-  export and the emptying. Start an environment's window no earlier than 07:15 UTC, and only if it can finish
-  (rollback budget included) well before the next day's 07:00 UTC. 12:30 IST to 18:00 IST is a safe span.
+- **The window keeps clear of 07:00 UTC** (12:30 IST), when `/api/inbox/daily` runs, so the daily job can't write
+  between the export and the emptying. Start an environment's window no earlier than 07:15 UTC (12:45 IST), and only
+  if it can finish, rollback budget included, before the next 07:00 UTC. The window wizard checks both: before it
+  starts or resumes a step before the outage, that 2 hours fit before 07:00 UTC (75 minutes for the steps before the
+  outage, 15 for the outage, 30 for a rollback), and again before the outage starts, that 45 minutes do. Starting
+  between 12:45 IST and 18:00 IST leaves hours to spare.
 - **Who.** **N** is Nikhil, **A** is an agent. Every step that takes a secret, reaches a hosted database or bucket,
   changes Vercel or uses an external console is Nikhil's, through a wizard. An agent prepares, reads results and
   writes the cutover log comment, and never sees a secret.
@@ -71,12 +74,12 @@ this section changes what anyone sees: the Clerk build keeps serving.
 | 3.2 | N | **Staging's schema level with production's at 0054**, before staging's export: wizard `0-staging-schema-diff.sh`, which runs `node scripts/cutover/kit.mts schema-diff staging production` (read-only; asks for both databases). | `Schema diff: ok. Nothing was changed.` | `Schema diff: stop. <n> difference(s). Bring staging level with production by a migration, export first. Nothing was changed.` Bringing staging level is ordinary migration work: an export first (this kit's `export staging` counts), staging only, with its own go-ahead. Then run it again. Production is never changed to match staging. |
 | 3.3 | N | **Production's Google sign-in client** (production only): wizard `1-google-production-client.sh`. A Web client in a new Google Cloud project, `lane-production-auth`, so the live Clerk sign-in's project (`uselane-production`) and its consent screen aren't edited while Clerk is live. Origin `https://app.uselane.app`, the one redirect `https://app.uselane.app/api/auth/callback/google`; the consent screen asks only for openid, email and profile, has `uselane.app` as its authorized domain, and is published (In production), not limited to test users. No logo, which would start Google's brand verification. | The client ID and secret are in Nikhil's password manager only. | Google shows the full secret once: add a new secret on the client's page and use that. |
 | 3.4 | N | **Turnstile widgets:** wizard `2-turnstile-widgets.sh`. Production: a new widget for `app.uselane.app` only. Staging: the widget from increment 3 for `lane-staging.vercel.app`, or a new one if there isn't one with real keys (increment 5's walk used Cloudflare's test keys). | Site key and secret key in Nikhil's password manager. | Rotate the secret in the widget's settings and use the new one. |
-| 3.5 | N | **Vercel env names, recorded, then the eight names set** on the project's **Production** environment: wizard `3-vercel-env.sh <env>`. It first records the names (never values) already there to `lane-build-notes/inc6/<env>-vercel-env-names-<date>.txt` and says whether Inbox email's names (`LANE_EMAIL_DELIVERY`, `LANE_EMAIL_FROM`, `CRON_SECRET`) are present. Then it sets `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (`https://lane-staging.vercel.app` or `https://app.uselane.app`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `RESEND_API_KEY` (a key from the Resend account that verified `mail.uselane.app`) and `LANE_AUTH_EMAIL_FROM` = `Lane <auth@mail.uselane.app>`. | The names file, and `env list` showing all eight on Production. | A production server doesn't boot without the first six (#398). If `LANE_EMAIL_DELIVERY` and `LANE_EMAIL_FROM` are already set and `RESEND_API_KEY` isn't, the wizard stops: adding the key would switch Inbox email on, which this increment doesn't do. Nikhil decides first. |
+| 3.5 | N | **Vercel env names, recorded, then the eight names set** on the project's **Production** environment: wizard `3-vercel-env.sh <env>`. It first records the names (never values) already there to `lane-build-notes/inc6/<env>-vercel-env-names-<date>.txt`, on its first run only (a rerun keeps that file: it is what the rollback's fallback reads), and says whether Inbox email's names (`LANE_EMAIL_DELIVERY`, `LANE_EMAIL_FROM`, `CRON_SECRET`) are present. Then it sets `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (`https://lane-staging.vercel.app` or `https://app.uselane.app`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `RESEND_API_KEY` (a key from the Resend account that verified `mail.uselane.app`) and `LANE_AUTH_EMAIL_FROM` = `Lane <auth@mail.uselane.app>`. | The names file, and `env list` showing all eight on Production. | A production server doesn't boot without the first six (#398). If `LANE_EMAIL_DELIVERY` and `LANE_EMAIL_FROM` are already set and `RESEND_API_KEY` isn't, the wizard stops: adding the key would switch Inbox email on, and this increment neither switches it on nor off. Nikhil decides first, then reruns it. |
 | 3.6 | N | **`BETTER_AUTH_SECRET`**: staging's is the one in the git-ignored `.env.staging.local`, whose SHA256 is the e2e pin (`e2e/helpers/staging-pin.ts`); the wizard checks the fingerprint before it sends it. Production's is new: the wizard generates it with `openssl rand -base64 32` and pipes it straight into Vercel. It is kept nowhere else, not even the password manager. | The wizard says the fingerprint matched (staging) or that a new secret went to Vercel (production). | Staging: a mismatch means the file isn't staging's; the e2e run would refuse to start. Fix the file, never the pin. |
 | 3.7 | N | **The rollback target, recorded and tagged:** wizard `4-deploy-better-auth-build.sh <env>`, first stage. The deployment serving the environment now (`vercel inspect` of its domain), its ID into `lane-build-notes/inc6/cutover-record.env`, and an annotated tag `better-auth-rollback-<env>` on its commit, pushed. (On 2026-11-21 both served `24e077e0`.) | The deployment ID (`dpl_…`) and the tag. | If the serving commit isn't the one you expect, stop and find out why before going on. |
 | 3.8 | N | **The Better Auth build, deployed without the domain:** same wizard. A clean `git archive` of the build commit, linked to the project, then `vercel deploy --prod --skip-domain`. Production gets exactly the commit that passed staging. | A Ready production deployment that serves no domain, its URL and ID recorded. | A failed build changes nothing; fix and deploy again. |
 | 3.9 | N | **The build checked** (same wizard): it boots, `/login` renders Lane's form (title "Sign in · Lane", no Clerk script), and `/api/auth/ok` answers `{"ok":true}`. | All three. | If Vercel's deployment protection answers 401 to `curl`, open the deployment's `/login` and `/api/auth/ok` in a browser signed in to Vercel. A 404 from `/api/auth/ok` means `BETTER_AUTH_SECRET` didn't reach the build: rerun 3.5, then 3.8. |
-| 3.10 | N | **Supabase lets the restore set its replication role** (once per project): in Supabase → SQL Editor, run `select current_user, set_config('session_replication_role', 'replica', true);`. It changes nothing (the setting lasts only for that statement's transaction). | `postgres` and `replica`. | `permission denied to set parameter "session_replication_role"` means `restore` would fail on this project. Stop: the rollback needs another way to load rows before this window opens. |
+| 3.10 | N | **Supabase lets the restore set its replication role** (once per project): wizard `4b-replication-role-check.sh <env>`. It opens the project's SQL Editor and puts `select current_user, set_config('session_replication_role', 'replica', true);` on the clipboard to paste and run. It changes nothing (the setting lasts only for that statement's transaction). On a pass the wizard records the check's time in `lane-build-notes/inc6/cutover-record.env`; the window wizard warns if it isn't there. | `postgres` and `replica`. | `permission denied to set parameter "session_replication_role"` means `restore` would fail on this project. Stop: the rollback needs another way to load rows before this window opens. |
 | 3.11 | A | **Local tools** on Nikhil's Mac: `pg_dump`, `pg_restore` and `psql` at version 17 (Homebrew), `gpg`, and local Postgres on `127.0.0.1:5432`. The main checkout on the build commit with `pnpm install` done. | `pg_dump --version` says 17. | Install or fix them before the window. |
 
 **Why 3.10 is there.** `restore` loads the export's rows with `pg_restore --data-only` into a plain SQL file, then
@@ -92,16 +95,20 @@ needs it. Sources are in section 10.
 seconds) and `restore`. `restore`'s time grows with the bucket: it removes every file (100 per call), uploads every
 file, then downloads each again to check its SHA256, while the rows are small (a few minutes at most). `export`
 downloads every file once, so: **restore ≈ 3 × export's time + 5 minutes.** The window wizard records each step's
-time. After staging's export, the wizard prints this estimate using staging's file count and export time, and scales
-it by production's file count (from `state production`) before production's window. If either estimate is over
-20 minutes, stop before the outage and decide with Nikhil.
+time and prints this estimate after every export, from that export's own time. In production's window it also
+prints one before the export: right after `state production`, it scales staging's export time by production's file
+count from that run (staging's seconds × production's files ÷ staging's files; if staging had no files, it says the
+estimate waits for production's export). If an estimate is over 20 minutes, the wizard stops before the outage for
+Nikhil's call.
 
 ## 4. The window
 
 One environment at a time, staging first. Nikhil runs wizard `5-cutover-window.sh <env>`, which runs every kit step
 below in order from the main checkout, records each step's start, end and exit code (no output, no secret) to
 `lane-build-notes/inc6/<env>-timings.log`, and stops at the first step that doesn't pass. Rerunning the wizard after a
-break offers to start from the step after the last one logged.
+break offers to start from the step after the last one it timed with exit 0 (that step again if it didn't pass; the
+wake check after a finished window or a rollback). Enter takes the offer. A resume inside the outage goes on whatever
+the time.
 
 | # | Who | Step | It should show | If it doesn't |
 |---|---|---|---|---|
@@ -159,7 +166,9 @@ All on `lane-staging.vercel.app`, after the wake check (4.1).
      hand: the widget appears on those three screens only).
    - **Speed**, from `hnd1` to `ap-northeast-1` (Nikhil, after his walk has made a few Requests and read an Inbox
      item): `/Users/nikhilsharma/Documents/Work/lane-build-notes/b9/scripts/staging.sh` (it opens a browser; sign in
-     yourself), then `perf-staging.sh` in the same folder. Results go to `lane-build-notes/inc6/staging-speed/` and
+     yourself), then `perf-staging.sh` in the same folder (it opens one too). Each keeps the signed-in session only
+     in an owner-only temporary folder that it deletes when it ends, however it ends, and compares what staging
+     serves with the build commit 3.8 recorded. Results go to `lane-build-notes/inc6/staging-speed/` and
      `staging-perf/`. Compare `report.md` with the Clerk baseline,
      [#291's results](https://github.com/Nikhilsharma-lab/Lane/issues/291#issuecomment-7061494472) (for example,
      sign in signed out: 0.93 s returning on desktop, 5.81 s on the phone). Form ready is the sign-in and sign-up
@@ -209,8 +218,9 @@ Member/Guest edge cases are covered on staging only. Better Auth counts `get-ses
      promoted before.) On Hobby it reaches only the immediately previous production deployment, so it works if
      nothing was promoted after the Better Auth build.
   2. **The fallback,** when Vercel refuses (for example "To rollback further than the previous production
-     deployment, upgrade to pro."): remove the eight Better Auth names from the project's Production environment
-     first, then deploy the commit tagged `better-auth-rollback-<env>` with `vercel deploy --prod --skip-domain`
+     deployment, upgrade to pro."): remove from the project's Production environment the Better Auth names that
+     increment 6 added, first. The wizard reads them from the names file 3.5 recorded and leaves any name that was
+     there before (a `RESEND_API_KEY` Inbox email already had, say), so Inbox email is as it was. Then deploy the commit tagged `better-auth-rollback-<env>` with `vercel deploy --prod --skip-domain`
      from a clean `git archive`, check that `/login` is Clerk's, and `vercel promote` it.
   3. **The data half:** `node scripts/cutover/kit.mts restore <env>`. It asks for the database, then the storage
      secret key, then gpg asks for the export's passphrase once. It opens the latest export and checks it before
@@ -253,9 +263,11 @@ No secret, token, connection string, passphrase or exported data, and no email a
   fixes to the cutover. Feature work keeps merging to `main`, which deploys nothing. A cutover fix that is promoted
   makes the Clerk deployment no longer the immediately previous one, so a later rollback uses 7's fallback.
 - **The Clerk-era dumps** in `backups/` past 28 days are deleted on production's cutover day, behind Nikhil's third
-  go-ahead (#345 Q3): wizard `delete-old-dumps.sh` lists candidates by name and date only (never opening one),
-  deletes the ones Nikhil confirms, and leaves `backups/better-auth-cutover/` alone. Record the deletion in the
-  cutover log by file count and date, never by contents.
+  go-ahead (#345 Q3): wizard `delete-old-dumps.sh` lists only database dump files (`*.dump`, `*.dump.gpg`,
+  `*.dump.gz`, at any depth, the release kits' folders included) last changed more than 28 days ago, by name and date
+  only (never opening one), never a script, note or folder. It deletes each one Nikhil says yes to, and leaves
+  `backups/better-auth-cutover/` alone. Record the deletion in the cutover log by file count and date, never by
+  names or contents.
 - **The docs PR** after production acceptance (A): records the acceptance date, which starts increment 7's 14 days;
   changes the phrases in `AGENTS.md` and the other canonical docs that say production moves at increment 6; the FREE
   PILOT checklist's production lines; and a handoff entry in `docs/SESSION-STATE.md`.
@@ -273,7 +285,8 @@ into the command that needs it, and the clipboard is cleared after.
 | `2-turnstile-widgets.sh` | 3.4 |
 | `3-vercel-env.sh <env>` | 3.5, 3.6 |
 | `4-deploy-better-auth-build.sh <env>` | 3.7–3.9 |
-| `5-cutover-window.sh <env>` | 4.1–4.11, and 3.10's estimate |
+| `4b-replication-role-check.sh <env>` | 3.10 |
+| `5-cutover-window.sh <env>` | 4.1–4.11, and the restore estimate (section 3, "Timing `restore`") |
 | `6-after-window.sh <env>` | 5.1–5.4, 6.1 and 6.2 checklists |
 | `rollback.sh <env>` | 7 |
 | `delete-old-dumps.sh` | 9 |
@@ -296,7 +309,8 @@ Fetched 2026-11-27.
   pooler on 5432, transaction pooler on 6543 without prepared statements, direct connection for `pg_dump` and
   restores); [backup and restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
   (`SET session_replication_role = replica` in the restore); [security notice 9314](https://supabase.com/changelog/9314-security-patch-notice)
-  (the `postgres` role may set `session_replication_role`; the SQL Editor runs as `postgres`);
+  (the `postgres` role may "set the `session_replication_role` runtime config"; "The SQL Editor will also default to
+  using `postgres` role"; both pages fetched again 2026-11-29 for 3.10's wizard);
   [roles and superuser access](https://supabase.com/docs/guides/database/postgres/roles-superuser) (`postgres` isn't a
   superuser); [API keys](https://supabase.com/docs/guides/api/api-keys) (the secret key, under API Keys);
   [project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) (Free projects pause after 7 days
