@@ -13,7 +13,7 @@ const ENVIRONMENTS = ["staging", "production", "rehearsal", "<env>"];
 
 /** What the kit says it takes: with no subcommand it refuses, touching nothing, and prints one usage line per subcommand. */
 function kitUsage(): Map<string, string> {
-  const run = spawnSync(process.execPath, [path.join(KIT, "kit.mts")], { encoding: "utf8", env: { PATH: process.env.PATH } });
+  const run = spawnSync(process.execPath, [path.join(KIT, "kit.mts")], { encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV } });
   expect(run.status).toBe(2);
   const lines = run.stderr.split("\n").filter((line) => line.startsWith("  ")).map((line) => line.trim());
   return new Map(lines.map((line) => [line.split(" ")[0], line]));
