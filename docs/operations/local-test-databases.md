@@ -95,3 +95,15 @@ for the one confirmed obsolete name with explicit loopback host, port and user,
 with inherited `PG*` routing cleared. Never use wildcard/batch deletion or
 terminate other sessions automatically. This is an operator action, not part of
 test startup.
+
+## Throwaway rehearsal databases
+
+The cutover kit's `rehearse` (`lane_rehearsal_kit_…`) and the kit's tests (`lane_rehearsal_test_…`) make throwaway
+databases on the same local server. They are not checkout targets, and the rules above still hold for them in
+this form: each is dropped by its exact name only, never found by a pattern. Its name is recorded before it is
+created, one file per database (`scripts/cutover/throwaways.mts`): the kit's working folder's `.throwaway-copies/`
+for `rehearse`, `$TMPDIR/lane-cutover-test-databases/` for the tests. When a run is killed outright, the next one
+drops what it recorded once the OS confirms that run's process is gone. This is the one automatic drop during
+ordinary test or kit runs, and it is narrow on purpose: the run only ever removes a database it created and wrote
+down itself, so nothing another session or checkout made can be reached. A database nobody recorded, even one
+with a matching name, is left for the explicit cleanup above.
