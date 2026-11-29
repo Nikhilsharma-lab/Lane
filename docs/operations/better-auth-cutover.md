@@ -227,12 +227,15 @@ Member/Guest edge cases are covered on staging only. Better Auth counts `get-ses
      touching anything, then empties every `public` table (Better Auth's included, so no password hash or session
      survives) and the bucket, restores the export's rows into the schema as it stands (0055 stays, #335 Q2),
      uploads every file under its path and content type, and checks rows, newest timestamps, and each file's SHA256
-     and type against the manifest.
+     and type against the manifest. The rows load in one transaction that only the tables' owner needs: it drops
+     `public`'s foreign keys and disables its tables' user triggers, loads the rows, puts each trigger back as it was
+     and adds each foreign key back as it was, which checks every row (section 3, "Why 3.10").
      - Pass: `Restore: ok. <env> holds exactly what <name> holds: every table's rows and newest timestamps, and every file's SHA256 and content type, matched the manifest. Tables the export doesn't have are empty.`
      - `Restore: stop. Nothing was emptied or restored.`: the export didn't open (its `STOP:` line says why). Nothing
        changed.
      - `Restore: stop. <env> doesn't match <name> yet. Run restore <env> again.`: rerun; each run starts by emptying.
-     - `FAILED: The export's rows didn't restore and were rolled back: every table in public is empty. Run restore again once what psql said is fixed. <psql error>`
+     - `FAILED: The export's rows didn't restore and were rolled back: every table in public is empty, and every foreign key and trigger is as it was. Run restore again once what psql said is fixed. <psql error>`
+       psql's error is terse: it names the table and the constraint, never the row.
   4. Check `/login` is Clerk's and Nikhil can sign in to his Clerk-era workspace. Record the rollback in the cutover
      log with its timings.
 - **After a rollback** Vercel turns off auto-assignment of production domains; that's fine, since Lane deploys with
