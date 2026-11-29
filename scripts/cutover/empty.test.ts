@@ -185,6 +185,19 @@ describe("empty-bucket", () => {
 describe("check-zero", () => {
   const ROLL_BACK = "Check zero: stop. Something is in rehearsal after the emptying. Roll back with restore rehearsal, then repeat the cutover. Never delete rows or files by hand.";
 
+  it("stops on a row the emptying missed, and leaves the window open, so empty can run again", async () => {
+    await scratch.sql`insert into public.profiles (id, full_name, email) values ('user_missed_413', 'Missed', 'missed-413@example.test')`;
+
+    const run = await checkZero();
+    const rerun = await empty();
+
+    expect(run.code).toBe(1);
+    expect(run.stdout).toContain("STOP: profiles holds 1 row(s).");
+    expect(rerun.code).toBe(0);
+    expect(rerun.stdout).toMatch(/Empty: ok\./);
+    expect((await rowsPerTable()).profiles).toBe(0);
+  });
+
   it("passes when every public table and the bucket are at 0, again on a rerun, and changes nothing", async () => {
     const before = { rows: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder) };
 
@@ -230,6 +243,35 @@ describe("check-zero", () => {
       expectNoSecret(run);
     } finally {
       rmSync(path.join(scratch.folder, "org_d"), { recursive: true, force: true });
+    }
+  });
+});
+
+describe("the emptying window", () => {
+  // Runs after check-zero has passed above: the outage is over.
+  it("closes once check-zero has passed: empty and empty-bucket stop, emptying nothing", async () => {
+    await scratch.sql`insert into public.profiles (id, full_name, email) values ('user_signed_up_413', 'Signed up', 'signed-up-413@example.test')`;
+    putFile(scratch.folder, "org_e/request_1/after.txt", "made-up after the outage");
+    try {
+      const before = { rows: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder) };
+
+      const runs = [await empty(), await emptyBucket()];
+
+      for (const run of runs) {
+        expect(run.code).toBe(1);
+        expect(run.stdout).toContain("STOP: check-zero rehearsal passed after the emptying: the outage is over. Emptying again needs a new export: export, rehearse, apply and check-writes rehearsal first.");
+      }
+      expect(runs[0].stdout).toContain("Empty: stop. Nothing was emptied.");
+      expect(runs[1].stdout).toContain("Empty bucket: stop. Nothing was removed.");
+      expect({ rows: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder) }).toEqual(before);
+      expect(stepLog(dir, "rehearsal").slice(-2)).toEqual([
+        expect.objectContaining({ step: "empty", result: "stop", detail: "outside the window" }),
+        expect.objectContaining({ step: "empty-bucket", result: "stop", detail: "outside the window" }),
+      ]);
+      expectNoSecret(...runs);
+    } finally {
+      await scratch.sql`delete from public.profiles where id = 'user_signed_up_413'`;
+      rmSync(path.join(scratch.folder, "org_e"), { recursive: true, force: true });
     }
   });
 });

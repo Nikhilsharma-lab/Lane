@@ -145,4 +145,19 @@ describe("restore", () => {
     expectNoSecret(run, rerun);
     for (const output of [run.stdout, run.stderr]) expect(output).not.toContain("made-up-password-hash-413");
   }, 120_000);
+
+  it("closes the emptying window: after a rollback, empty and empty-bucket stop until a new export is rehearsed and checked", async () => {
+    const { name } = onlyExport(dir, "rehearsal");
+    const before = { rows: await tableDigests(scratch.sql), bucket: bucketState(scratch.folder) };
+
+    const runs = [await runKit(["empty", "rehearsal"], { dir, clipboard: [scratch.url] }), await runKit(["empty-bucket", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] })];
+
+    for (const run of runs) {
+      expect(run.code).toBe(1);
+      expect(run.stdout).toContain(`STOP: restore rehearsal ran after ${name} was taken. After a rollback, export, rehearse, apply and check-writes rehearsal again before emptying.`);
+    }
+    expect({ rows: await tableDigests(scratch.sql), bucket: bucketState(scratch.folder) }).toEqual(before);
+    expect(before.rows).toEqual(atCutover.rows);
+    expectNoSecret(...runs);
+  }, 60_000);
 });
