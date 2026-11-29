@@ -2,6 +2,7 @@
 // folder standing in for request-attachments. Each test checks what is in the export folder, the throwaway copy and
 // the step log, never how the kit got there.
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { appendFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -228,6 +229,29 @@ describe("rehearse", () => {
     const [first, second] = stepLog(dir, "rehearsal").filter((line) => line.step === "rehearse");
     expect(first).toMatchObject({ result: "ok", export: names[1] });
     expect({ ...second, at: first.at }).toEqual(first);
+  }, 120_000);
+
+  it("drops the copy a rehearsal killed outright left, by the name it recorded, and no database it didn't record", async () => {
+    expect((await exportSource()).code).toBe(0);
+    // Named like a copy, for a process that can't be running (macOS pids stop at 99998), but no rehearsal made it.
+    const lookalike = `lane_rehearsal_kit_999999_${randomBytes(4).toString("hex")}`;
+    await source.sql.unsafe(`create database "${lookalike}" template template0`);
+    try {
+      const killed = await runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env: gnupg.env, killWhen: /^Throwaway copy: /m });
+      const copy = /^Throwaway copy: (lane_rehearsal_kit_\w+)/m.exec(killed.stdout)?.[1] ?? "";
+      expect(killed.code).toBeNull();
+      expect(await databaseExists(source.sql, copy)).toBe(true);
+
+      const next = await rehearseSource();
+
+      expect(next.code).toBe(0);
+      expect(next.stdout).toContain(`Dropped ${copy}, a throwaway copy an earlier, stopped rehearsal left.`);
+      expect(await databaseExists(source.sql, copy)).toBe(false);
+      expect(await databaseExists(source.sql, lookalike)).toBe(true);
+      expect(await leftBehind(next.stdout)).toEqual({ copy: expect.stringMatching(/^lane_rehearsal_kit_/), database: false, plain: [] });
+    } finally {
+      await source.sql.unsafe(`drop database if exists "${lookalike}" with (force)`);
+    }
   }, 120_000);
 
   it("stops before restoring anything when the archive changed after it was exported", async () => {

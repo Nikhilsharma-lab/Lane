@@ -1,6 +1,7 @@
 // The cutover kit's test setup (#411): a scratch database copied from this checkout's lane_test database, a scratch
 // folder standing in for the bucket, a working folder for the step log, and a way to run the kit as the runbook
-// does, with a stand-in clipboard. Every scratch thing is dropped afterwards; the shared lane_test is only read.
+// does, with a stand-in clipboard. Every scratch thing is dropped afterwards, by its exact name; one a killed run left
+// is dropped by the next, from its recorded name. The shared lane_test is only read.
 import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -10,6 +11,7 @@ import postgres from "postgres";
 import { buildLocalBaseline } from "../../src/test/local-baseline";
 import { migrationPlan } from "../../src/test/migration-plan";
 import { requireTestDatabase } from "../../src/test/test-database";
+import { forgetThrowaway, leftThrowaways, recordThrowaway } from "./throwaways.mts";
 
 const KIT = path.resolve(__dirname, "kit.mts");
 
@@ -41,16 +43,44 @@ export function localServerUrl(): string {
   return url.toString();
 }
 
+/** Runs a pg tool on the local server with this checkout's test credentials and no inherited PG* setting. */
+function localTool(tool: "psql" | "pg_restore" | "pg_dump", args: string[], input?: string): Buffer {
+  const url = serverUrl("postgres");
+  const env = { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV, PGPASSWORD: decodeURIComponent(url.password), PGPASSFILE: path.join(tmpdir(), "lane-no-pgpass") };
+  const connection = ["--host", url.hostname, "--port", url.port || "5432", "--username", decodeURIComponent(url.username), "--no-password"];
+  return execFileSync(tool, [...connection, ...args], { env, input, stdio: ["pipe", "pipe", "pipe"] });
+}
+
+/**
+ * Where the scratch databases' names are recorded (throwaways.mts) until they are dropped, so that a later run drops,
+ * by exact name, what a test run killed outright left. A database nobody recorded is never dropped.
+ */
+const SCRATCH_RECORDS = path.join(tmpdir(), "lane-cutover-test-databases");
+
+function localServer(): { host: string; port: number } {
+  const url = serverUrl("postgres");
+  return { host: url.hostname, port: Number(url.port || "5432") };
+}
+
+function dropScratchDatabase(database: string): void {
+  localTool("psql", ["-X", "-q", "--dbname", "postgres", "-c", `drop database if exists "${database}" with (force)`]);
+  forgetThrowaway(SCRATCH_RECORDS, database);
+}
+
+/** A new scratch database's name, recorded before it is made. First drops what dead runs recorded and left. */
+function newScratchDatabase(): string {
+  for (const { database } of leftThrowaways(SCRATCH_RECORDS, localServer())) dropScratchDatabase(database);
+  const database = `lane_rehearsal_test_${randomBytes(6).toString("hex")}`;
+  recordThrowaway(SCRATCH_RECORDS, database, localServer());
+  return database;
+}
+
 /**
  * Builds `database` as lane_test is reset (src/test/global-setup.ts), stopping before 0055: an environment as it
  * stands before the cutover applies Better Auth, with the same fixtures.
  */
 function buildBefore0055(database: string): void {
-  const url = serverUrl(database);
-  const env = { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV, PGPASSWORD: decodeURIComponent(url.password), PGPASSFILE: path.join(tmpdir(), "lane-no-pgpass") };
-  const connection = ["--host", url.hostname, "--port", url.port || "5432", "--username", decodeURIComponent(url.username), "--no-password"];
-  const psql = (args: string[], input?: string) =>
-    execFileSync("psql", [...connection, "-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], { env, input, stdio: ["pipe", "pipe", "pipe"] });
+  const psql = (args: string[], input?: string) => localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], input);
   psql(["--dbname", "postgres", "-c", `create database "${database}" template template0`]);
   psql(["--dbname", database, "-c", "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF; IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; END $$"]);
   psql(["--dbname", database], buildLocalBaseline(readFileSync(path.resolve(__dirname, "../../src/db/baseline.sql"), "utf8")));
@@ -64,7 +94,7 @@ function buildBefore0055(database: string): void {
  */
 export async function makeScratch(options: { before0055?: boolean } = {}): Promise<Scratch> {
   const template = requireTestDatabase(process.env.DATABASE_URL).database;
-  const database = `lane_rehearsal_test_${randomBytes(6).toString("hex")}`;
+  const database = newScratchDatabase();
   const admin = postgres(serverUrl("postgres").toString(), { max: 1, prepare: false, onnotice: () => {} });
   try {
     if (options.before0055) buildBefore0055(database);
@@ -93,12 +123,7 @@ export async function makeScratch(options: { before0055?: boolean } = {}): Promi
     drop: async () => {
       await sql.end();
       rmSync(folder, { recursive: true, force: true });
-      const cleanup = postgres(serverUrl("postgres").toString(), { max: 1, prepare: false, onnotice: () => {} });
-      try {
-        await cleanup.unsafe(`drop database if exists "${database}" with (force)`);
-      } finally {
-        await cleanup.end();
-      }
+      dropScratchDatabase(database);
     },
   };
 }
@@ -204,16 +229,13 @@ export function sealExport(exportFolder: string, opened: string, gnupg: Gnupg): 
  * back over the same file, as pg_dump made it. For an export that is missing a row.
  */
 export async function rewriteDump(dumpFile: string, change: (sql: Scratch["sql"]) => Promise<unknown>): Promise<void> {
-  const database = `lane_rehearsal_test_${randomBytes(6).toString("hex")}`;
+  const database = newScratchDatabase();
   const url = serverUrl(database);
-  const env = { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV, PGPASSWORD: decodeURIComponent(url.password), PGPASSFILE: path.join(tmpdir(), "lane-no-pgpass") };
-  const connection = ["--host", url.hostname, "--port", url.port || "5432", "--username", decodeURIComponent(url.username), "--no-password"];
-  const run = (tool: string, args: string[]) => execFileSync(tool, [...connection, ...args], { env, stdio: ["ignore", "pipe", "pipe"] });
-  run("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", "postgres", "-c", `create database "${database}" template template0`]);
   try {
+    localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", "postgres", "-c", `create database "${database}" template template0`]);
     // The dump makes public itself.
-    run("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", database, "-c", "drop schema public"]);
-    run("pg_restore", ["--no-owner", "--no-acl", "--exit-on-error", "--dbname", database, dumpFile]);
+    localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", database, "-c", "drop schema public"]);
+    localTool("pg_restore", ["--no-owner", "--no-acl", "--exit-on-error", "--dbname", database, dumpFile]);
     const sql = postgres(url.toString(), { max: 1, prepare: false, onnotice: () => {} });
     try {
       await change(sql);
@@ -221,9 +243,9 @@ export async function rewriteDump(dumpFile: string, change: (sql: Scratch["sql"]
       await sql.end();
     }
     rmSync(dumpFile);
-    run("pg_dump", ["--dbname", database, "--format=custom", "--schema=public", "--file", dumpFile]);
+    localTool("pg_dump", ["--dbname", database, "--format=custom", "--schema=public", "--file", dumpFile]);
   } finally {
-    run("psql", ["-X", "-q", "--dbname", "postgres", "-c", `drop database if exists "${database}" with (force)`]);
+    dropScratchDatabase(database);
   }
 }
 
@@ -262,10 +284,11 @@ export type KitRun = Readonly<{ code: number | null; stdout: string; stderr: str
  * to be copied, the next value goes on the stand-in clipboard and Enter is pressed. When the values run out, the
  * kit's input is closed. `clipboard` is what the stand-in clipboard holds once the kit has exited. `atPrompt` runs
  * as each prompt appears (0 for the first); returning "terminate" stops the kit with SIGTERM instead of answering.
+ * `killWhen` kills the kit outright (SIGKILL, so nothing of its own cleans up) once its stdout matches.
  */
 export function runKit(
   args: string[],
-  options: { dir: string; clipboard?: string[]; atPrompt?: (index: number) => "terminate" | void; env?: Readonly<Record<string, string>> },
+  options: { dir: string; clipboard?: string[]; atPrompt?: (index: number) => "terminate" | void; killWhen?: RegExp; env?: Readonly<Record<string, string>> },
 ): Promise<KitRun> {
   const clipboardDir = mkdtempSync(path.join(tmpdir(), "lane-cutover-clipboard-"));
   const clipboardFile = path.join(clipboardDir, "clipboard");
@@ -279,7 +302,10 @@ export function runKit(
   let stdout = "";
   let stderr = "";
   let prompts = 0;
-  child.stdout.on("data", (chunk) => (stdout += chunk));
+  child.stdout.on("data", (chunk) => {
+    stdout += chunk;
+    if (options.killWhen?.test(stdout)) child.kill("SIGKILL");
+  });
   child.stderr.on("data", (chunk) => {
     stderr += chunk;
     const asked = stderr.match(/press Enter/g)?.length ?? 0;

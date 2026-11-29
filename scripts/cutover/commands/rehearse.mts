@@ -4,7 +4,7 @@
 // 2026-10-10 runbook did) and a throwaway folder, checks every count and checksum against the manifest, and applies
 // 0055 to the copy. Then it drills the rollback on the copy (#413, story 27): empty it, then restore the export into
 // it as `restore` does, and check it again. The copy and the folder are dropped afterwards, after a pass, a stop, a
-// failure or a signal.
+// failure or a signal; a copy whose rehearsal was killed outright is dropped by the next one, by its recorded name.
 //
 // The work is a list of stages (REHEARSAL_STAGES), run in order.
 import { execFileSync } from "node:child_process";
@@ -19,7 +19,7 @@ import type { DatabaseTarget, Environment } from "../environments.mts";
 import { DUMP, FILES, latestExport, MANIFEST, type FoundExport, type Manifest } from "../exports.mts";
 import { applyBetterAuth, betterAuthMigrationSha256, hasBetterAuth, presentMigrations } from "../migrations.mts";
 import { checkAgainstManifest, openArchive, rollBack } from "../rollback.mts";
-import { alive } from "../secrets.mts";
+import { forgetThrowaway, leftThrowaways, recordThrowaway } from "../throwaways.mts";
 import { listDump, pgConnection, runTool } from "../tools.mts";
 
 /** A rehearsal's throwaway copy, and what it was made from. */
@@ -39,6 +39,8 @@ export type RehearsalCopy = Readonly<{
 export type RehearsalStage = Readonly<{ name: string; run: (copy: RehearsalCopy) => Promise<string[]> }>;
 
 const COPY_PREFIX = "lane_rehearsal_kit_";
+/** Where each copy's name is recorded until it is dropped (throwaways.mts), in the working folder. */
+const COPY_RECORDS = ".throwaway-copies";
 
 /** Restores the export into the empty copy: the dump (without its own "SCHEMA public"), then every file. */
 export async function restoreIntoCopy(copy: RehearsalCopy): Promise<string[]> {
@@ -104,16 +106,19 @@ export const REHEARSAL_STAGES: readonly RehearsalStage[] = [
   { name: "Rollback drill: restore the export into the copy and check it again", run: restoreCopy },
 ];
 
-/** Drops throwaway copies a killed rehearsal left behind (named for a process that no longer runs). */
-async function sweepCopies(server: DatabaseTarget, print: (line: string) => void): Promise<void> {
+/**
+ * Drops the throwaway copies a rehearsal killed outright left behind: each by the exact name it recorded before
+ * making it, once its process no longer runs. A database no rehearsal recorded is never touched.
+ */
+async function dropLeftCopies(records: string, server: DatabaseTarget, print: (line: string) => void): Promise<void> {
+  const left = leftThrowaways(records, server);
+  if (!left.length) return;
   const sql = connect(server);
   try {
-    const rows = await sql<{ datname: string }[]>`select datname from pg_database where datname like ${`${COPY_PREFIX}%`}`;
-    for (const { datname } of rows) {
-      const pid = Number(/^lane_rehearsal_kit_(\d+)_[0-9a-f]+$/.exec(datname)?.[1]);
-      if (!pid || alive(pid)) continue;
-      await sql.unsafe(`drop database if exists "${datname}" with (force)`);
-      print(`Dropped ${datname}, a throwaway copy an earlier, stopped rehearsal left.`);
+    for (const { database } of left) {
+      await sql.unsafe(`drop database if exists "${database}" with (force)`);
+      forgetThrowaway(records, database);
+      print(`Dropped ${database}, a throwaway copy an earlier, stopped rehearsal left.`);
     }
   } finally {
     await sql.end();
@@ -151,7 +156,8 @@ export const rehearse: Command = {
     const found = latestExport(workingFolder, environment);
     if (!found) return stop([`There is no export of ${environment} to rehearse. Run export ${environment} first.`], "no export");
     print(`Rehearsing ${found.name}.`);
-    await sweepCopies(server, print);
+    const records = path.join(workingFolder, COPY_RECORDS);
+    await dropLeftCopies(records, server, print);
 
     const workspace = path.join(privateFolder, "rehearsal");
     const removeWorkspace = () => rmSync(workspace, { recursive: true, force: true });
@@ -168,6 +174,7 @@ export const rehearse: Command = {
       const dropCopy = () => {
         if (dropped) return;
         execFileSync("dropdb", [...pg.args, "--maintenance-db", server.database, "--if-exists", "--force", name], { env: pg.env, stdio: "ignore" });
+        forgetThrowaway(records, name);
         dropped = true;
       };
       atExit(dropCopy);
@@ -182,6 +189,8 @@ export const rehearse: Command = {
         pgpassFile,
         print,
       };
+      // Recorded first, so that if this process is killed outright, the next rehearsal drops it by this name.
+      recordThrowaway(records, name, server);
       await createCopy(server, name);
       print(`Throwaway copy: ${name} and ${bucketFolder}`);
       let copyMigration: string | null = null;
