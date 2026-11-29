@@ -20,7 +20,7 @@ import { DUMP, FILES, latestExport, MANIFEST, type FoundExport, type Manifest } 
 import { applyBetterAuth, betterAuthMigrationSha256, hasBetterAuth, presentMigrations } from "../migrations.mts";
 import { checkAgainstManifest, openArchive, rollBack } from "../rollback.mts";
 import { alive } from "../secrets.mts";
-import { pgConnection, runTool } from "../tools.mts";
+import { listDump, pgConnection, runTool } from "../tools.mts";
 
 /** A rehearsal's throwaway copy, and what it was made from. */
 export type RehearsalCopy = Readonly<{
@@ -44,10 +44,8 @@ const COPY_PREFIX = "lane_rehearsal_kit_";
 export async function restoreIntoCopy(copy: RehearsalCopy): Promise<string[]> {
   const pg = pgConnection(copy.target.database, copy.pgpassFile);
   const dump = path.join(copy.opened, DUMP);
-  // The new database has its own public schema; the dump's would clash with it (2026-10-10 runbook, 3.2).
-  const list = (await runTool("pg_restore", ["--list", dump], { env: pg.env })).split("\n").filter((line) => !/ SCHEMA - public /.test(line));
   const listFile = path.join(path.dirname(copy.opened), "restore.list");
-  writeFileSync(listFile, list.join("\n"), { mode: 0o600 });
+  writeFileSync(listFile, (await listDump(dump, pg.env)).withoutPublicSchema, { mode: 0o600 });
   await runTool("pg_restore", [...pg.args, "--dbname", copy.target.database.database, "--no-owner", "--no-acl", "--exit-on-error", "--use-list", listFile, dump], { env: pg.env });
   for (const file of copy.manifest.files) {
     await copy.target.bucket!.write(file.path, readFileSync(path.join(copy.opened, FILES, file.path)), file.contentType);

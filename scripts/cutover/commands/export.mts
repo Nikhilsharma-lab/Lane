@@ -12,7 +12,7 @@ import { connect, type Sql } from "../database.mts";
 import { deleteBy, DUMP, exportName, FILES, fileSha256, KEEP_DAYS, MANIFEST, readTables, writeJsonOnce, type ExportedFile, type ExportRecord, type Manifest } from "../exports.mts";
 import { decrypt, encrypt } from "../gpg.mts";
 import { presentMigrations } from "../migrations.mts";
-import { pgConnection, runTool } from "../tools.mts";
+import { listDump, pgConnection, runTool } from "../tools.mts";
 
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
@@ -51,8 +51,8 @@ export const exportCommand: Command = {
       } finally {
         await sql.end();
       }
-      const listed = await runTool("pg_restore", ["--list", dumpFile], { env: pg.env });
-      const undumped = Object.keys(tables).filter((table) => !listed.includes(`TABLE DATA public ${table} `));
+      const { tablesWithData } = await listDump(dumpFile, pg.env);
+      const undumped = Object.keys(tables).filter((table) => !tablesWithData.has(table));
       if (undumped.length) throw new Error(`The dump has no data for ${undumped.join(", ")}. The export was not kept.`);
 
       const objects = await target.bucket!.list();

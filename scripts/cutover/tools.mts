@@ -64,3 +64,22 @@ export function pgConnection(target: DatabaseTarget, pgpassFile: string): PgConn
   }
   return { args: ["--host", target.host, "--port", String(target.port), "--username", target.user, "--no-password"], env };
 }
+
+/** What a custom-format dump holds, read from `pg_restore --list`. */
+export type DumpList = Readonly<{
+  /** The tables in public whose rows the dump holds: its TABLE DATA entries. */
+  tablesWithData: ReadonlySet<string>;
+  /**
+   * The list without the dump's own "SCHEMA - public" entry, for `pg_restore --use-list` into a new database, which
+   * has a public schema of its own that the dump's would clash with (2026-10-10 runbook, 3.2).
+   */
+  withoutPublicSchema: string;
+}>;
+
+export async function listDump(dump: string, env: NodeJS.ProcessEnv): Promise<DumpList> {
+  const lines = (await runTool("pg_restore", ["--list", dump], { env })).split("\n");
+  return {
+    tablesWithData: new Set(lines.flatMap((line) => / TABLE DATA public (\S+) /.exec(line)?.[1] ?? [])),
+    withoutPublicSchema: lines.filter((line) => !/ SCHEMA - public /.test(line)).join("\n"),
+  };
+}
