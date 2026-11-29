@@ -121,12 +121,15 @@ describe("refusals", () => {
     { refusal: "a placeholder storage key", args: ["state", "staging"], clipboard: [pooler(STAGING), "[YOUR-SECRET-KEY]"], message: /placeholder/ },
     { refusal: "a rehearsal folder that isn't a throwaway one", args: ["state", "rehearsal", "--folder", "OTHER_FOLDER"], clipboard: [], message: /throwaway one named lane_rehearsal_/ },
     { refusal: "nothing copied before the input closed", args: ["state", "rehearsal", "--folder", "FOLDER"], clipboard: [], message: /input closed/ },
+    // Five characters can't be told from ordinary text, so they couldn't be kept out of what the kit prints.
+    { refusal: "a password too short to redact", args: ["state", "rehearsal", "--folder", "FOLDER"], clipboard: ["SHORT_PASSWORD"], message: /shorter than 6 characters/ },
   ])("refuses $refusal, exiting non-zero and touching nothing", async ({ args, clipboard, message }) => {
     const localAt = (database: string) => Object.assign(new URL(scratch.url), { pathname: `/${database}` }).toString();
     const values: Record<string, string> = {
       LOCAL_REHEARSAL: scratch.url,
       LOCAL_LANE_TEST: localAt(new URL(process.env.DATABASE_URL!).pathname.slice(1)),
       LOCAL_POSTGRES: localAt("postgres"),
+      SHORT_PASSWORD: Object.assign(new URL(scratch.url), { password: "pw5ch" }).toString(),
     };
     const otherFolder = path.join(dir, "attachments");
     mkdirSync(otherFolder);
@@ -144,7 +147,7 @@ describe("refusals", () => {
     expect(run.stderr).toMatch(message);
     expect(run.stderr).toMatch(/Nothing was done/);
     expect({ rows: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder), dir: snapshotFolder(dir) }).toEqual(before);
-    for (const secret of [SECRET, MADE_UP_PASSWORD, "made-up-signature-411", "sb_publishable_made_up_411"]) {
+    for (const secret of [SECRET, MADE_UP_PASSWORD, "made-up-signature-411", "sb_publishable_made_up_411", "pw5ch"]) {
       expect(run.stdout + run.stderr).not.toContain(secret);
     }
   });

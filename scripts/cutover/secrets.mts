@@ -101,9 +101,19 @@ export class SecretSession {
     (this.input as NodeJS.ReadableStream & { pause?: () => void }).pause?.();
   }
 
-  /** Remembers a secret so nothing the kit prints or logs can contain it. */
+  /**
+   * Remembers a secret so nothing the kit prints or logs can contain it. A secret shorter than 6 characters is
+   * refused: it can't be told apart from ordinary text, so it couldn't be kept out, and no real connection string,
+   * key, password or passphrase is that short. Nothing (an empty password on a local server) is nothing to hold.
+   */
   hold(value: string): void {
-    for (const form of [value, value.trim()]) if (form.length >= SHORTEST_REDACTED) this.held.add(form);
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    if (trimmed.length < SHORTEST_REDACTED) {
+      throw new Refusal(`That secret is shorter than ${SHORTEST_REDACTED} characters, too short to keep out of what the kit prints; no real one is. Nothing was done.`);
+    }
+    this.held.add(value);
+    this.held.add(trimmed);
   }
 
   /** Writes a database's credentials to the owner-only file, and remembers its password. */
