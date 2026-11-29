@@ -51,6 +51,27 @@ describe("check-writes", () => {
     }
   }, 60_000);
 
+  it("never passes over a table with rows that the role it connects as can't read: empty would reach it", async () => {
+    // Supabase's postgres role isn't a superuser (it bypasses RLS): a table it has no grant on is one information_schema
+    // leaves out.
+    const reader = `lane_rehearsal_test_reader_${scratch.database.slice(-6)}`;
+    await scratch.sql.unsafe(`create role ${reader} login bypassrls;
+      grant connect on database ${scratch.database} to ${reader}; grant usage on schema public to ${reader};
+      grant select on all tables in schema public to ${reader};
+      create table public.made_up_unreadable_412 (id int); insert into public.made_up_unreadable_412 values (1)`);
+    try {
+      const url = Object.assign(new URL(scratch.url), { username: reader }).toString();
+
+      const run = await runKit(["check-writes", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [url] });
+
+      expect(run.code).toBe(1);
+      expect(run.stdout).not.toMatch(/Check writes: ok/);
+      expect(run.stderr).toMatch(/FAILED: .*made_up_unreadable_412/);
+    } finally {
+      await scratch.sql.unsafe(`drop table public.made_up_unreadable_412; drop owned by ${reader}; drop role ${reader}`);
+    }
+  }, 60_000);
+
   it.each([
     {
       write: "a new row",

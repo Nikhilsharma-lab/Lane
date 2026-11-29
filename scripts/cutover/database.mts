@@ -68,11 +68,16 @@ export async function publicTables(sql: Sql): Promise<string[]> {
   return rows.map((row) => row.name);
 }
 
+/** A table in `public`, quoted for SQL the kit builds itself (TRUNCATE, count(*)). */
+export function publicTable(name: string): string {
+  return `public."${name.replaceAll('"', '""')}"`;
+}
+
 /** Every base table in `public`, read from the catalog now, with its row count. */
 export async function rowCounts(sql: Sql): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
   for (const table of await publicTables(sql)) {
-    const [row] = await sql.unsafe(`select count(*)::bigint as rows from public."${table.replaceAll('"', '""')}"`);
+    const [row] = await sql.unsafe(`select count(*)::bigint as rows from ${publicTable(table)}`);
     counts[table] = Number(row.rows);
   }
   return counts;

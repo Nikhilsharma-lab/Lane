@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { StoredObject } from "./bucket.mts";
-import type { Sql } from "./database.mts";
+import { publicTable, publicTables, type Sql } from "./database.mts";
 import type { Environment } from "./environments.mts";
 
 export const MANIFEST = "manifest.json";
@@ -79,28 +79,27 @@ export function writeJsonOnce(file: string, value: unknown): void {
   renameSync(`${file}.partial`, file);
 }
 
-const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
-
 /**
- * Every base table in `public`, read from the catalog now: its rows and newest created_at and updated_at where it
- * has them. Run inside a transaction: it sets the time zone and date style for that transaction only.
+ * Every base table in `public`, from the same catalog list `empty` truncates (database.mts `publicTables`): its rows
+ * and newest created_at and updated_at where it has them. A table the connected role can't read fails loudly rather
+ * than drop out. Run inside a transaction: it sets the time zone and date style for that transaction only.
  */
 export async function readTables(sql: Sql): Promise<Record<string, TableSummary>> {
   await sql`set local timezone to 'UTC'`;
   await sql`set local datestyle to 'ISO'`;
-  const tables = await sql<{ name: string; created: boolean; updated: boolean }[]>`
-    select t.table_name as name,
-      coalesce(bool_or(c.column_name = 'created_at'), false) as created,
-      coalesce(bool_or(c.column_name = 'updated_at'), false) as updated
-    from information_schema.tables t
-    left join information_schema.columns c on c.table_schema = t.table_schema and c.table_name = t.table_name
-      and c.column_name in ('created_at', 'updated_at')
-    where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
-    group by t.table_name order by t.table_name`;
+  const timestamps = await sql<{ table: string; column: string }[]>`
+    select c.relname as table, a.attname as column
+    from pg_catalog.pg_attribute a
+    join pg_catalog.pg_class c on c.oid = a.attrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('r', 'p') and a.attnum > 0 and not a.attisdropped
+      and a.attname in ('created_at', 'updated_at')`;
+  const has = (table: string, column: string) => timestamps.some((row) => row.table === table && row.column === column);
   const summaries: Record<string, TableSummary> = {};
-  for (const { name, created, updated } of tables) {
+  for (const name of await publicTables(sql)) {
+    const created = has(name, "created_at");
+    const updated = has(name, "updated_at");
     const columns = ["count(*)::bigint as rows", created && "max(created_at)::text as created", updated && "max(updated_at)::text as updated"].filter(Boolean);
-    const [row] = await sql.unsafe(`select ${columns.join(", ")} from public.${quoted(name)}`);
+    const [row] = await sql.unsafe(`select ${columns.join(", ")} from ${publicTable(name)}`);
     summaries[name] = {
       rows: Number(row.rows),
       ...(created ? { newestCreatedAt: row.created } : {}),

@@ -5,10 +5,8 @@
 // rolls the whole transaction back and empties nothing. The bucket: every object at any depth, removed in batches;
 // the bucket itself and its settings are never touched.
 import type { Bucket } from "./bucket.mts";
-import { connect, publicTables, rowCounts, type Sql } from "./database.mts";
+import { connect, publicTable, publicTables, rowCounts, type Sql } from "./database.mts";
 import type { DatabaseTarget } from "./environments.mts";
-
-const quoted = (name: string) => `public."${name.replaceAll('"', '""')}"`;
 
 /** Empties every table in public in one transaction. Gives back each table's rows before. Throws, emptying nothing, on any failure. */
 export async function emptyTables(target: DatabaseTarget): Promise<Record<string, number>> {
@@ -21,7 +19,7 @@ export async function emptyTables(target: DatabaseTarget): Promise<Record<string
       await write`set local statement_timeout = '120s'`;
       const before = await rowCounts(write);
       const tables = await publicTables(write);
-      if (tables.length) await write.unsafe(`truncate table ${tables.map(quoted).join(", ")} restart identity`);
+      if (tables.length) await write.unsafe(`truncate table ${tables.map(publicTable).join(", ")} restart identity`);
       const left = Object.entries(await rowCounts(write)).filter(([, rows]) => rows > 0);
       if (left.length) throw new Error(`${left.map(([table, rows]) => `${table} still holds ${rows} rows`).join(", ")}.`);
       return before;
