@@ -183,6 +183,7 @@ describe("empty-bucket", () => {
 });
 
 describe("check-zero", () => {
+  const PASSED = "Check zero: ok. Every table in public is at 0 rows, Better Auth's request counter aside, and request-attachments holds 0 files. Nothing was changed.";
   const ROLL_BACK = "Check zero: stop. Something is in rehearsal after the emptying. Roll back with restore rehearsal, then repeat the cutover. Never delete rows or files by hand.";
 
   it("stops on a row the emptying missed, and leaves the window open, so empty can run again", async () => {
@@ -206,11 +207,11 @@ describe("check-zero", () => {
 
     for (const run of [first, second]) {
       expect(run.code).toBe(0);
-      expect(run.stdout).toContain("Check zero: ok. Every table in public is at 0 rows and request-attachments holds 0 files. Nothing was changed.");
+      expect(run.stdout).toContain(PASSED);
     }
     expect(stepLog(dir, "rehearsal").slice(-2)).toEqual([
-      expect.objectContaining({ step: "check-zero", result: "ok", counts: { tables: Object.keys(before.rows).length, rows: 0, files: 0, notEmpty: {} } }),
-      expect.objectContaining({ step: "check-zero", result: "ok", counts: { tables: Object.keys(before.rows).length, rows: 0, files: 0, notEmpty: {} } }),
+      expect.objectContaining({ step: "check-zero", result: "ok", counts: { tables: Object.keys(before.rows).length, rows: 0, files: 0, notEmpty: {}, requestCounter: 0 } }),
+      expect.objectContaining({ step: "check-zero", result: "ok", counts: { tables: Object.keys(before.rows).length, rows: 0, files: 0, notEmpty: {}, requestCounter: 0 } }),
     ]);
     expect({ rows: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder) }).toEqual(before);
     expectNoSecret(first, second);
@@ -228,6 +229,22 @@ describe("check-zero", () => {
       expectNoSecret(run);
     } finally {
       await scratch.sql`delete from public.profiles where id = 'user_early_413'`;
+    }
+  });
+
+  // 4.10's own check (get-session) is counted in rate_limit before check-zero runs, as is every /api/auth call.
+  it("passes with rows in rate_limit, Better Auth's request counter, and says so", async () => {
+    await scratch.sql`insert into public.rate_limit (id, key, count, last_request) values ('made-up-413', '203.0.113.7/get-session', 1, 1796025067000)`;
+    try {
+      const run = await checkZero();
+
+      expect(run.code).toBe(0);
+      expect(run.stdout).toContain("rate_limit holds 1 row(s): Better Auth's request counter, written by every /api/auth call since the promote, 4.10's check included. It isn't anyone's data, so check-zero leaves it out.");
+      expect(run.stdout).toContain(PASSED);
+      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "check-zero", result: "ok", counts: { rows: 0, files: 0, notEmpty: {}, requestCounter: 1 } });
+      expectNoSecret(run);
+    } finally {
+      await scratch.sql`delete from public.rate_limit where id = 'made-up-413'`;
     }
   });
 
