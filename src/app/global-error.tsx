@@ -20,12 +20,7 @@ import "./globals.css";
 // not-found render the strip with no provider, and the root boundaries load with
 // every route, so the strip must not import next/link: doing so measured +5.4 KB
 // gzip on every route's first load, over the 2 KB client JS budget.
-export default function GlobalError({
-  error,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function GlobalError({ error }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error("Lane could not render the root layout", { digest: error.digest, message: error.message });
     void reportClientError(error, { boundary: "root-layout", digest: error.digest });

@@ -1,11 +1,11 @@
-import { getMember, getWorkspace, sendAwayMemberless } from "@/lib/ensure-workspace"
-import { readRequestPage } from "@/lib/data/request-page"
-import { requestListHref } from "@/lib/request-workspace"
-import { ListAnnouncerProvider } from "@/components/requests/list-announcer"
-import { RequestUnavailable } from "@/components/requests/request-unavailable"
-import { RequestDetailPane } from "@/components/requests/request-detail-pane"
-import { RequestWorkspaceKeyboard } from "@/components/requests/request-workspace-keyboard"
-import { timePage } from "@/lib/request-timings"
+import { getMember, getWorkspace, sendAwayMemberless } from "@/lib/ensure-workspace";
+import { readRequestPage } from "@/lib/data/request-page";
+import { requestListHref } from "@/lib/request-workspace";
+import { ListAnnouncerProvider } from "@/components/requests/list-announcer";
+import { RequestUnavailable } from "@/components/requests/request-unavailable";
+import { RequestDetailPane } from "@/components/requests/request-detail-pane";
+import { RequestWorkspaceKeyboard } from "@/components/requests/request-workspace-keyboard";
+import { timePage } from "@/lib/request-timings";
 
 /**
  * Canonical /requests/[id] (plan items 1.7 and 2.5). Its own module, apart
@@ -15,33 +15,24 @@ import { timePage } from "@/lib/request-timings"
  * item 2.12). The list reaches these islands on demand, through its preview.
  */
 export async function RequestDetailWorkspace({ selectedRequestId }: { selectedRequestId: string }) {
-  void timePage("Request page")
-  const member = await getMember()
-  if (!member) return sendAwayMemberless()
+  void timePage("Request page");
+  const member = await getMember();
+  if (!member) return sendAwayMemberless();
 
   // Plan items 1.8 and 1.10: the detail read starts from the session seam and runs
   // in parallel with the profile/workspace join, so the page waits for one
   // round trip. It loads only that Request, its comments and its files, with
   // the workspace and guest guards (src/lib/data/requests.ts).
-  const [workspace, selected] = await Promise.all([
-    getWorkspace(),
-    readRequestPage(member, selectedRequestId),
-  ])
-  if (!workspace) return sendAwayMemberless()
+  const [workspace, selected] = await Promise.all([getWorkspace(), readRequestPage(member, selectedRequestId)]);
+  if (!workspace) return sendAwayMemberless();
 
   // The list context lives in the layout's list view state, so returning to
   // "/" restores the status view and Project filter.
-  const returnHref = requestListHref("all")
+  const returnHref = requestListHref("all");
 
   return (
-    <div
-      data-slot="requests-workspace"
-      className="flex min-h-0 flex-1 sm:h-full sm:overflow-hidden"
-    >
-      <RequestWorkspaceKeyboard
-        selectedRequestId={selectedRequestId}
-        returnHref={returnHref}
-      />
+    <div data-slot="requests-workspace" className="flex min-h-0 flex-1 sm:h-full sm:overflow-hidden">
+      <RequestWorkspaceKeyboard selectedRequestId={selectedRequestId} returnHref={returnHref} />
       {selected ? (
         // Plan item 2.5: keyed by Request, so previous and next mount a fresh
         // detail (scrolled to the top, no comment draft carried across). Copy,
@@ -60,7 +51,9 @@ export async function RequestDetailWorkspace({ selectedRequestId }: { selectedRe
             readOnly={member.role === "viewer"}
           />
         </ListAnnouncerProvider>
-      ) : <RequestUnavailable key={selectedRequestId} returnHref={returnHref} requestId={selectedRequestId} />}
+      ) : (
+        <RequestUnavailable key={selectedRequestId} returnHref={returnHref} requestId={selectedRequestId} />
+      )}
     </div>
-  )
+  );
 }

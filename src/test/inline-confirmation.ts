@@ -1,7 +1,7 @@
-import { createElement, type ComponentProps } from "react"
-import type { PermanentActionConfirmation as Real } from "@/components/popup/permanent-action-confirmation"
+import { createElement, type ComponentProps } from "react";
+import type { PermanentActionConfirmation as Real } from "@/components/popup/permanent-action-confirmation";
 
-type Props = ComponentProps<typeof Real>
+type Props = ComponentProps<typeof Real>;
 
 /**
  * A stand-in for `PermanentActionConfirmation` in static-markup tests: Radix renders a dialog's portal only after it
@@ -12,23 +12,26 @@ type Props = ComponentProps<typeof Real>
  * Use: `vi.mock("@/components/popup/permanent-action-confirmation", () => import("@/test/inline-confirmation"))`.
  */
 export function PermanentActionConfirmation(props: Props) {
-  rendered.push(props)
-  if (!props.open) return null
-  return createElement("div", { role: "dialog", "aria-label": props.title, "data-confirmation": "" },
+  rendered.push(props);
+  if (!props.open) return null;
+  return createElement(
+    "div",
+    { role: "dialog", "aria-label": props.title, "data-confirmation": "" },
     createElement("h2", null, props.title),
     createElement("p", null, props.description),
     props.children,
     createElement("button", { type: "button", disabled: props.busy || undefined }, "Cancel"),
-    createElement("button", { type: "button", "data-confirm": "" }, props.confirmLabel))
+    createElement("button", { type: "button", "data-confirm": "" }, props.confirmLabel),
+  );
 }
 
-const rendered: Props[] = []
+const rendered: Props[] = [];
 
 /** The props of the confirmations rendered since the last `forgetConfirmations`, in render order. */
 export function renderedConfirmations(): readonly Props[] {
-  return rendered
+  return rendered;
 }
 
 export function forgetConfirmations() {
-  rendered.length = 0
+  rendered.length = 0;
 }

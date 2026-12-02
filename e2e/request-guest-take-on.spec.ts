@@ -14,9 +14,19 @@ import { provisionAndSignIn } from "./helpers/auth";
 
 /** A goal measured as a conversion rate: 62% now, 80% after release. */
 const GOAL = {
-  kind: "measurement", version: 4,
+  kind: "measurement",
+  version: 4,
   primary: { key: "conversion", name: "", unit: "percent", current: 62, target: 80, noBaseline: false, check: "" },
-  measurement: { audience: "all", audienceName: "", platform: "all", platformName: "", windowDays: 30, exactDates: false, startDate: "", endDate: "" },
+  measurement: {
+    audience: "all",
+    audienceName: "",
+    platform: "all",
+    platformName: "",
+    windowDays: 30,
+    exactDates: false,
+    startDate: "",
+    endDate: "",
+  },
   guardrails: [],
 };
 
@@ -34,20 +44,29 @@ async function expectVisibleReason(page: Page, reason: string) {
 /** Calls the compiled pickUpRequest server action from the page, as a crafted request would, and reads its answer. */
 async function callPickUp(page: Page, requestId: string, orgId: string) {
   const { id } = await compiledUndoAction("pick-up");
-  return page.evaluate(async ({ id, requestId, orgId }) => {
-    const response = await fetch(location.pathname, {
-      method: "POST",
-      headers: { "Next-Action": id, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" },
-      body: JSON.stringify([requestId, { orgId }]),
-    });
-    const body = await response.text();
-    for (const line of body.split("\n")) {
-      const match = /^[\da-f]+:(.+)$/.exec(line);
-      if (!match) continue;
-      try { const value = JSON.parse(match[1]); if (value?.success === true || typeof value?.error === "string") return value as { success?: true; error?: string }; } catch { /* Not JSON. */ }
-    }
-    throw new Error(`No action result (status ${response.status})`);
-  }, { id, requestId, orgId });
+  return page.evaluate(
+    async ({ id, requestId, orgId }) => {
+      const response = await fetch(location.pathname, {
+        method: "POST",
+        headers: { "Next-Action": id, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify([requestId, { orgId }]),
+      });
+      const body = await response.text();
+      for (const line of body.split("\n")) {
+        const match = /^[\da-f]+:(.+)$/.exec(line);
+        if (!match) continue;
+        try {
+          const value = JSON.parse(match[1]);
+          if (value?.success === true || typeof value?.error === "string")
+            return value as { success?: true; error?: string };
+        } catch {
+          /* Not JSON. */
+        }
+      }
+      throw new Error(`No action result (status ${response.status})`);
+    },
+    { id, requestId, orgId },
+  );
 }
 
 test("a taken-on Guest submission can't be picked up before its goal is set (Z2)", async ({ page }) => {
@@ -65,7 +84,9 @@ test("a taken-on Guest submission can't be picked up before its goal is set (Z2)
       [{ id: requestId }] = await sql<{ id: string }[]>`
         INSERT INTO requests ${sql({ org_id: orgId, title: "Invoices need a PDF download", description: "Finance can't file invoices that only open in the browser.", created_by: guestId, guest_submission: true })}
         RETURNING id`;
-    } finally { await sql.end(); }
+    } finally {
+      await sql.end();
+    }
 
     // The list's preview reads the Request first, so a stale copy would be in its memory after the take-on.
     await page.goto("/");
@@ -73,7 +94,9 @@ test("a taken-on Guest submission can't be picked up before its goal is set (Z2)
     const preview = page.getByRole("region", { name: "Request preview" });
     const previewSlot = preview.locator('[data-slot="request-lifecycle-actions"]');
     await row.locator("[data-request-code]").click();
-    await expect(previewSlot.getByText("Take this Guest submission on before picking it up.", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(
+      previewSlot.getByText("Take this Guest submission on before picking it up.", { exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
 
     // In-app navigation keeps the preview's memory of it.
     await preview.getByRole("link", { name: "Open full page" }).click();
@@ -82,7 +105,10 @@ test("a taken-on Guest submission can't be picked up before its goal is set (Z2)
     await expectVisibleReason(page, "Take this Guest submission on before picking it up.");
 
     // Take it on; the goal editor opens at once. Leave it without setting the goal.
-    await page.getByRole("region", { name: "Guest submission" }).getByRole("button", { name: "Take this on", exact: true }).click();
+    await page
+      .getByRole("region", { name: "Guest submission" })
+      .getByRole("button", { name: "Take this on", exact: true })
+      .click();
     const editor = page.getByRole("dialog", { name: "Set the goal" });
     await expect(editor).toBeVisible({ timeout: 20_000 });
     // Z3: one name for the goal dialog: "Set the goal", its "Goal" section and Save goal.
@@ -96,8 +122,10 @@ test("a taken-on Guest submission can't be picked up before its goal is set (Z2)
     // Back in the list within the preview's 30 seconds of memory, the preview says the same, not what it read first.
     await page.goBack();
     await expect(row).toBeVisible();
-    if (!await preview.isVisible()) await row.locator("[data-request-code]").click();
-    await expect(previewSlot.getByText("Set the goal before picking up this Request.", { exact: true })).toBeVisible({ timeout: 20_000 });
+    if (!(await preview.isVisible())) await row.locator("[data-request-code]").click();
+    await expect(previewSlot.getByText("Set the goal before picking up this Request.", { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(previewSlot.getByRole("button", { name: "Pick up", exact: true })).toBeDisabled();
 
     // The server refuses the move with the same words.
@@ -108,14 +136,25 @@ test("a taken-on Guest submission can't be picked up before its goal is set (Z2)
 
     // Once the goal is saved, Pick up is offered.
     const db = e2eDatabase();
-    try { await db`UPDATE requests SET expected_impact = ${db.json(GOAL)} WHERE id = ${requestId}`; } finally { await db.end(); }
+    try {
+      await db`UPDATE requests SET expected_impact = ${db.json(GOAL)} WHERE id = ${requestId}`;
+    } finally {
+      await db.end();
+    }
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(strip(page).getByRole("button", { name: "Pick up", exact: true })).toBeEnabled();
   } finally {
-    if (user) try { await cleanupTestWorkspace(user.id); } finally {
-      await deleteTestUser(user.id);
-      const sql = e2eDatabase();
-      try { await sql`DELETE FROM profiles WHERE id = ${guestId}`; } finally { await sql.end(); }
-    }
+    if (user)
+      try {
+        await cleanupTestWorkspace(user.id);
+      } finally {
+        await deleteTestUser(user.id);
+        const sql = e2eDatabase();
+        try {
+          await sql`DELETE FROM profiles WHERE id = ${guestId}`;
+        } finally {
+          await sql.end();
+        }
+      }
   }
 });

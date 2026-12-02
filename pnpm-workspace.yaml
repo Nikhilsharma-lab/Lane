@@ -1,5 +1,5 @@
 allowBuilds:
-  '@sentry/cli': false
+  "@sentry/cli": false
   bufferutil: false
   core-js: false
   esbuild: true

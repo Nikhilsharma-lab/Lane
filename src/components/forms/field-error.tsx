@@ -1,4 +1,4 @@
-import styles from "./field-error.module.css"
+import styles from "./field-error.module.css";
 
 /**
  * #260 (polish bar §4): the error under one field whose Arc control has no `error` prop of its own (Arc
@@ -7,6 +7,10 @@ import styles from "./field-error.module.css"
  * `aria-describedby`. Errors that aren't about one field use a toast or the offline line instead.
  */
 export function FieldError({ id, children }: { id?: string; children?: string | null | false }) {
-  if (!children) return null
-  return <p id={id} className={styles.error} role="alert">{children}</p>
+  if (!children) return null;
+  return (
+    <p id={id} className={styles.error} role="alert">
+      {children}
+    </p>
+  );
 }

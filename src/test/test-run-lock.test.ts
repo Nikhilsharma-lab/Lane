@@ -25,11 +25,16 @@ it("exclusively owns one server/port/database until its own release, including l
 // Node 20 CI cannot import TypeScript directly. Compile the real standalone lock
 // module with the existing TypeScript dependency; child processes run that code.
 const compiled = path.join(lockDirectory, "lock.mjs");
-writeFileSync(compiled, ts.transpileModule(readFileSync(path.join(import.meta.dirname, "test-run-lock.ts"), "utf8"), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
-}).outputText);
+writeFileSync(
+  compiled,
+  ts.transpileModule(readFileSync(path.join(import.meta.dirname, "test-run-lock.ts"), "utf8"), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
+  }).outputText,
+);
 const runner = path.join(lockDirectory, "runner.mjs");
-writeFileSync(runner, `import { acquireTestRunLock } from './lock.mjs';
+writeFileSync(
+  runner,
+  `import { acquireTestRunLock } from './lock.mjs';
 import { spawn } from 'node:child_process';
 try {
   const lock = acquireTestRunLock(JSON.parse(process.argv[2]), process.argv[3]);
@@ -44,23 +49,35 @@ try {
     if (message === 'release') { lock.release(); process.send('released'); }
   });
 } catch (error) { process.send(error.message); process.exit(2); }
-`);
+`,
+);
 const children = new Set<ChildProcess>();
 afterEach(async () => {
-  await Promise.all([...children].map(async child => {
-    const alive = child.exitCode === null && child.signalCode === null;
-    try { process.kill(-child.pid!, "SIGKILL"); } catch { /* Already gone. */ }
-    if (alive) await once(child, "exit");
-  }));
+  await Promise.all(
+    [...children].map(async (child) => {
+      const alive = child.exitCode === null && child.signalCode === null;
+      try {
+        process.kill(-child.pid!, "SIGKILL");
+      } catch {
+        /* Already gone. */
+      }
+      if (alive) await once(child, "exit");
+    }),
+  );
   children.clear();
 });
 async function owner(directory: string) {
-  const child = spawn(process.execPath, [runner, JSON.stringify(target), directory], { detached: true, stdio: ["ignore", "pipe", "pipe", "ipc"] });
+  const child = spawn(process.execPath, [runner, JSON.stringify(target), directory], {
+    detached: true,
+    stdio: ["ignore", "pipe", "pipe", "ipc"],
+  });
   children.add(child);
   const [message] = await once(child, "message");
   return { child, message };
 }
-function freshLocks() { return mkdtempSync(path.join(lockDirectory, "case-")); }
+function freshLocks() {
+  return mkdtempSync(path.join(lockDirectory, "case-"));
+}
 
 it("refuses a competing process and releases ownership at normal process exit", async () => {
   const directory = freshLocks();
@@ -80,16 +97,24 @@ it("recovers a crashed owner only once when separate processes race", async () =
   first.child.kill("SIGKILL");
   await once(first.child, "exit");
   const contenders = await Promise.all([owner(directory), owner(directory), owner(directory)]);
-  expect(contenders.filter(result => result.message === "owned")).toHaveLength(1);
-  expect(contenders.filter(result => /already running/.test(result.message))).toHaveLength(2);
+  expect(contenders.filter((result) => result.message === "owned")).toHaveLength(1);
+  expect(contenders.filter((result) => /already running/.test(result.message))).toHaveLength(2);
 });
 
-it.each(["foreign-boot", "foreign-target", "missing-checkout", "missing-token", "malformed-token", "reused-pid", "malformed"])("leaves ambiguous %s ownership for manual recovery", async condition => {
+it.each([
+  "foreign-boot",
+  "foreign-target",
+  "missing-checkout",
+  "missing-token",
+  "malformed-token",
+  "reused-pid",
+  "malformed",
+])("leaves ambiguous %s ownership for manual recovery", async (condition) => {
   const directory = freshLocks();
   const first = await owner(directory);
   first.child.kill("SIGKILL");
   await once(first.child, "exit");
-  const file = path.join(directory, readdirSync(directory).find(name => name.endsWith(".json"))!);
+  const file = path.join(directory, readdirSync(directory).find((name) => name.endsWith(".json"))!);
   const metadata = JSON.parse(readFileSync(file, "utf8"));
   if (condition === "foreign-boot") metadata.machine = "unrecognized-boot";
   if (condition === "foreign-target") metadata.database = "lane_test_other";
@@ -120,20 +145,23 @@ it("does not recover an abandoned acquisition/recovery guard", async () => {
   expect(first.message).toBe("owned");
   first.child.kill("SIGKILL");
   await once(first.child, "exit");
-  const file = readdirSync(directory).find(name => name.endsWith(".json"))!;
+  const file = readdirSync(directory).find((name) => name.endsWith(".json"))!;
   mkdirSync(path.join(directory, file.replace(/\.json$/, ".guard")));
   expect((await owner(directory)).message).toMatch(/manual recovery/);
 });
 
-it.each(["crash", "exit"])("retains ownership after owner %s while an orphaned worker remains alive", async ending => {
-  const directory = freshLocks();
-  const first = await owner(directory);
-  expect(first.message).toBe("owned");
-  first.child.send("worker");
-  const [workerPid] = await once(first.child, "message");
-  expect(typeof workerPid).toBe("number");
-  if (ending === "crash") first.child.kill("SIGKILL");
-  else first.child.send("exit");
-  await once(first.child, "exit");
-  expect((await owner(directory)).message).toMatch(/manual recovery/);
-});
+it.each(["crash", "exit"])(
+  "retains ownership after owner %s while an orphaned worker remains alive",
+  async (ending) => {
+    const directory = freshLocks();
+    const first = await owner(directory);
+    expect(first.message).toBe("owned");
+    first.child.send("worker");
+    const [workerPid] = await once(first.child, "message");
+    expect(typeof workerPid).toBe("number");
+    if (ending === "crash") first.child.kill("SIGKILL");
+    else first.child.send("exit");
+    await once(first.child, "exit");
+    expect((await owner(directory)).message).toMatch(/manual recovery/);
+  },
+);

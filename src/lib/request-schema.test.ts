@@ -9,7 +9,28 @@ import {
   DESCRIPTION_MAX,
 } from "./request-schema";
 
-const validImpact = { kind: "measurement" as const, version: 2 as const, primary: { key: "conversion" as const, name: "", unit: "percent" as const, current: 62, target: 80, noBaseline: false, check: "" as const }, measurement: { audience: "all" as const, platform: "web" as const, windowDays: 30 as const, exactDates: false, startDate: "", endDate: "" }, guardrails: [] };
+const validImpact = {
+  kind: "measurement" as const,
+  version: 2 as const,
+  primary: {
+    key: "conversion" as const,
+    name: "",
+    unit: "percent" as const,
+    current: 62,
+    target: 80,
+    noBaseline: false,
+    check: "" as const,
+  },
+  measurement: {
+    audience: "all" as const,
+    platform: "web" as const,
+    windowDays: 30 as const,
+    exactDates: false,
+    startDate: "",
+    endDate: "",
+  },
+  guardrails: [],
+};
 
 describe("requestSchema", () => {
   it("valid input passes", () => {
@@ -39,9 +60,7 @@ describe("requestSchema", () => {
     });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].message).toBe(
-        `Use at least ${TITLE_MIN} characters for the title`
-      );
+      expect(result.error.issues[0].message).toBe(`Use at least ${TITLE_MIN} characters for the title`);
     }
   });
 
@@ -75,9 +94,7 @@ describe("requestSchema", () => {
     });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].message).toBe(
-        `Description must be at most ${DESCRIPTION_MAX} characters`
-      );
+      expect(result.error.issues[0].message).toBe(`Description must be at most ${DESCRIPTION_MAX} characters`);
     }
   });
 
@@ -156,9 +173,7 @@ describe("editedProblemSchema", () => {
     const result = editedProblemSchema.safeParse("x".repeat(DESCRIPTION_MAX + 1));
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].message).toBe(
-        `Use no more than ${DESCRIPTION_MAX} characters for the problem`
-      );
+      expect(result.error.issues[0].message).toBe(`Use no more than ${DESCRIPTION_MAX} characters for the problem`);
     }
   });
 
@@ -166,39 +181,83 @@ describe("editedProblemSchema", () => {
     const result = problemFramingSchema.safeParse("   ");
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].message).toBe(
-        `Describe the problem in at least ${DESCRIPTION_MIN} characters`
-      );
+      expect(result.error.issues[0].message).toBe(`Describe the problem in at least ${DESCRIPTION_MIN} characters`);
     }
   });
 });
 
-
 describe("Request properties", () => {
-  const valid = { expectedImpact: validImpact, title: "Pricing is confusing", description: "People cannot compare the plans confidently.", affectedPeople: "", desiredChange: "", observedEvidence: "", uncertainty: "", usefulLink: "" };
+  const valid = {
+    expectedImpact: validImpact,
+    title: "Pricing is confusing",
+    description: "People cannot compare the plans confidently.",
+    affectedPeople: "",
+    desiredChange: "",
+    observedEvidence: "",
+    uncertainty: "",
+    usefulLink: "",
+  };
   it("keeps old requests unclassified and without a project", () => {
     expect(requestSchema.parse(valid)).toMatchObject({ projectId: null, requestType: null });
   });
   it("preserves a chosen project and type", () => {
-    expect(requestSchema.parse({ ...valid, projectId: "00000000-0000-4000-a000-000000000001", requestType: "bug" })).toMatchObject({ projectId: "00000000-0000-4000-a000-000000000001", requestType: "bug" });
+    expect(
+      requestSchema.parse({ ...valid, projectId: "00000000-0000-4000-a000-000000000001", requestType: "bug" }),
+    ).toMatchObject({ projectId: "00000000-0000-4000-a000-000000000001", requestType: "bug" });
   });
-  it.each([{ projectId: "not-an-id" }, { requestType: "urgent" }])("rejects invalid property values %j", (properties) => {
-    expect(requestSchema.safeParse({ ...valid, ...properties }).success).toBe(false);
-  });
+  it.each([{ projectId: "not-an-id" }, { requestType: "urgent" }])(
+    "rejects invalid property values %j",
+    (properties) => {
+      expect(requestSchema.safeParse({ ...valid, ...properties }).success).toBe(false);
+    },
+  );
 });
 
-
 describe("required expected impact", () => {
-  const request = { title: "Pricing confusion", description: "Customers cannot compare the plans.", affectedPeople: "", desiredChange: "", observedEvidence: "", uncertainty: "", usefulLink: "" };
+  const request = {
+    title: "Pricing confusion",
+    description: "Customers cannot compare the plans.",
+    affectedPeople: "",
+    desiredChange: "",
+    observedEvidence: "",
+    uncertainty: "",
+    usefulLink: "",
+  };
   it("rejects a new review without impact rather than inventing a target", () => {
     const result = requestSchema.safeParse(request);
     expect(result.success).toBe(false);
     if (!result.success) expect(result.error.issues[0].path[0]).toBe("expectedImpact");
   });
   it("rejects an incomplete metric prediction", () => {
-    expect(requestSchema.safeParse({ ...request, expectedImpact: { kind: "metric", metric: "Conversion", baseline: null, target: null, unit: "%", source: "Analytics", reviewAfterDays: null } }).success).toBe(false);
+    expect(
+      requestSchema.safeParse({
+        ...request,
+        expectedImpact: {
+          kind: "metric",
+          metric: "Conversion",
+          baseline: null,
+          target: null,
+          unit: "%",
+          source: "Analytics",
+          reviewAfterDays: null,
+        },
+      }).success,
+    ).toBe(false);
     // A complete older kind is still refused on a new Request: only a measurement plan creates one.
-    for (const older of [{ kind: "metric", metric: "Conversion", baseline: 50, target: 70, unit: "%", source: "Analytics", reviewAfterDays: 30 }, { kind: "verification", result: "Checkout works", source: "QA", reviewAfterDays: 7 }])
-      expect(requestSchema.safeParse({ ...request, expectedImpact: older }).error?.issues[0].message).toBe("Choose what to measure for this Request");
+    for (const older of [
+      {
+        kind: "metric",
+        metric: "Conversion",
+        baseline: 50,
+        target: 70,
+        unit: "%",
+        source: "Analytics",
+        reviewAfterDays: 30,
+      },
+      { kind: "verification", result: "Checkout works", source: "QA", reviewAfterDays: 7 },
+    ])
+      expect(requestSchema.safeParse({ ...request, expectedImpact: older }).error?.issues[0].message).toBe(
+        "Choose what to measure for this Request",
+      );
   });
 });

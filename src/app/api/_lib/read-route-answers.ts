@@ -16,7 +16,10 @@ export const frameAnswer = ({ userId, role }: MemberAuth): FrameAnswer => ({ use
  * What a frame was answered: who and which role, `workspace` when the session isn't in its workspace any more, or null
  * for any other answer, such as a firewall's 403 or a network's sign-in page, which says nothing about the session.
  */
-export function readFrameAnswer(status: number, body: { code?: unknown; userId?: unknown; role?: unknown }): "workspace" | { userId: string; role: string } | null {
+export function readFrameAnswer(
+  status: number,
+  body: { code?: unknown; userId?: unknown; role?: unknown },
+): "workspace" | { userId: string; role: string } | null {
   if (status === 403) return body.code === WORKSPACE_CHANGED_CODE ? "workspace" : null;
   const { userId, role } = body;
   return status === 200 && typeof userId === "string" && typeof role === "string" ? { userId, role } : null;

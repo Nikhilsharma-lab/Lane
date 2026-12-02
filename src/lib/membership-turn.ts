@@ -1,9 +1,9 @@
-import "server-only"
-import { sql } from "drizzle-orm"
-import { db } from "@/db"
+import "server-only";
+import { sql } from "drizzle-orm";
+import { db } from "@/db";
 
 /** The end of this server's queue of changes. */
-let last: Promise<unknown> = Promise.resolve()
+let last: Promise<unknown> = Promise.resolve();
 
 /**
  * Runs a membership change that could take away a workspace's last Admin (leaving, removing, a role change) while no
@@ -18,11 +18,11 @@ let last: Promise<unknown> = Promise.resolve()
 export function inMembershipTurn<T>(orgId: string, change: () => Promise<T>): Promise<T> {
   const turn = last.then(() =>
     db.transaction(async (tx) => {
-      await tx.execute(sql`set local lock_timeout = '5s'`)
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`lane-membership:${orgId}`}))`)
-      return change()
+      await tx.execute(sql`set local lock_timeout = '5s'`);
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`lane-membership:${orgId}`}))`);
+      return change();
     }),
-  )
-  last = turn.catch(() => {})
-  return turn
+  );
+  last = turn.catch(() => {});
+  return turn;
 }

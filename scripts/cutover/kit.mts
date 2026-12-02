@@ -39,14 +39,33 @@ import {
 import { SecretSession, systemClipboard } from "./secrets.mts";
 import { appendStep, describeStep, lastStep } from "./step-log.mts";
 
-export const COMMANDS: readonly Command[] = [state, schemaDiff, exportCommand, rehearse, apply, checkWrites, empty, emptyBucketCommand, checkZero, checkBlanks, restore];
+export const COMMANDS: readonly Command[] = [
+  state,
+  schemaDiff,
+  exportCommand,
+  rehearse,
+  apply,
+  checkWrites,
+  empty,
+  emptyBucketCommand,
+  checkZero,
+  checkBlanks,
+  restore,
+];
 const DEFAULT_WORKING_FOLDER = path.resolve(import.meta.dirname, "../../backups/better-auth-cutover");
 const FLAGS = ["--dir", "--folder"] as const;
 
-type Invocation = Readonly<{ command: Command; environments: Environment[]; flags: Partial<Record<(typeof FLAGS)[number], string>> }>;
+type Invocation = Readonly<{
+  command: Command;
+  environments: Environment[];
+  flags: Partial<Record<(typeof FLAGS)[number], string>>;
+}>;
 
 function usage(): string {
-  return ["Usage: node scripts/cutover/kit.mts <subcommand> <environment> [options]", ...COMMANDS.map((command) => `  ${command.usage}`)].join("\n");
+  return [
+    "Usage: node scripts/cutover/kit.mts <subcommand> <environment> [options]",
+    ...COMMANDS.map((command) => `  ${command.usage}`),
+  ].join("\n");
 }
 
 function parse(argv: string[]): Invocation {
@@ -55,14 +74,17 @@ function parse(argv: string[]): Invocation {
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index];
     if (!argument.startsWith("--")) positional.push(argument);
-    else if ((FLAGS as readonly string[]).includes(argument) && argv[index + 1] !== undefined) flags[argument as (typeof FLAGS)[number]] = argv[++index];
+    else if ((FLAGS as readonly string[]).includes(argument) && argv[index + 1] !== undefined)
+      flags[argument as (typeof FLAGS)[number]] = argv[++index];
     else throw new Refusal(`Unknown option ${argument}.\n${usage()}`);
   }
   const [name, ...environments] = positional;
   const command = COMMANDS.find((candidate) => candidate.name === name);
   if (!command) throw new Refusal(usage());
   if (environments.length !== command.environments || !environments.every(isEnvironment)) {
-    throw new Refusal(`${command.name} names ${command.environments === 1 ? "one environment" : "two environments"}: staging, production or rehearsal.\n  ${command.usage}`);
+    throw new Refusal(
+      `${command.name} names ${command.environments === 1 ? "one environment" : "two environments"}: staging, production or rehearsal.\n  ${command.usage}`,
+    );
   }
   if (flags["--folder"] && !(command.bucket && environments[0] === "rehearsal")) {
     throw new Refusal("--folder is only for a rehearsal's bucket. Nothing was done.");
@@ -75,10 +97,14 @@ function databaseLabel(environment: Environment, label: string): string {
   return `${ENVIRONMENT_NAMES[environment]}'s database connection string (Supabase → ${PROJECT_REFS[environment]} → Connect → Session pooler, password filled in)`;
 }
 
-const LOCAL_SERVER_LABEL = "the connection string of your local Postgres server, for the throwaway copy (postgresql://<you>@127.0.0.1:5432/postgres)";
+const LOCAL_SERVER_LABEL =
+  "the connection string of your local Postgres server, for the throwaway copy (postgresql://<you>@127.0.0.1:5432/postgres)";
 
 /** Checks every target and takes every secret, refusing before anything is touched. */
-async function resolveTargets(invocation: Invocation, session: SecretSession): Promise<{ targets: Target[]; localServer?: DatabaseTarget }> {
+async function resolveTargets(
+  invocation: Invocation,
+  session: SecretSession,
+): Promise<{ targets: Target[]; localServer?: DatabaseTarget }> {
   const { command, environments, flags } = invocation;
   if (command.connects === "local server") {
     const server = localServer(await session.ask(LOCAL_SERVER_LABEL));
@@ -87,7 +113,10 @@ async function resolveTargets(invocation: Invocation, session: SecretSession): P
     return { targets: [], localServer: server };
   }
   const labels = environments.map((environment, index) =>
-    environments.indexOf(environment) !== environments.lastIndexOf(environment) ? `${environment} ${index + 1}` : environment);
+    environments.indexOf(environment) !== environments.lastIndexOf(environment)
+      ? `${environment} ${index + 1}`
+      : environment,
+  );
   // The folder isn't secret, so it's checked before anything is asked for.
   const folder = command.bucket && environments[0] === "rehearsal" ? rehearsalFolder(flags["--folder"]) : undefined;
   const targets: Target[] = [];
@@ -122,7 +151,10 @@ export async function main(argv: string[]): Promise<number> {
   const say = (stream: NodeJS.WriteStream, text: string) => stream.write(`${session ? session.redact(text) : text}\n`);
   const closeAndExit = (signal: NodeJS.Signals) => {
     cleanUp();
-    say(process.stderr, `Stopped by ${signal}. The secret file and anything plain the step held are deleted. Rerun the step to carry on.`);
+    say(
+      process.stderr,
+      `Stopped by ${signal}. The secret file and anything plain the step held are deleted. Rerun the step to carry on.`,
+    );
     process.exit(130);
   };
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(signal, closeAndExit);
@@ -144,7 +176,11 @@ export async function main(argv: string[]): Promise<number> {
     const { targets, localServer: server } = await resolveTargets(invocation, activeSession);
     activeSession.stopAsking();
     const logStep = (line: LoggedStep) =>
-      void appendStep(workingFolder, { environment, step: command.name, ...(against ? { against } : {}), ...line }, (text) => activeSession.redact(text));
+      void appendStep(
+        workingFolder,
+        { environment, step: command.name, ...(against ? { against } : {}), ...line },
+        (text) => activeSession.redact(text),
+      );
     logFailure = (detail) => logStep({ result: "failed", detail });
     const print = (line: string) => say(process.stdout, line);
     mkdirSync(activeSession.folder, { recursive: true, mode: 0o700 });
@@ -180,5 +216,6 @@ export async function main(argv: string[]): Promise<number> {
   }
 }
 
-const invokedDirectly = process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+const invokedDirectly =
+  process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (invokedDirectly) process.exitCode = await main(process.argv.slice(2));

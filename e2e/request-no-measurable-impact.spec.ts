@@ -30,7 +30,9 @@ async function seedRequest(userId: string, title: string) {
 
 const strip = (page: Page) => page.locator('[data-slot="request-lifecycle-actions"]:visible');
 
-test("#309: Pick up, Mark Done with no Is it live?, then Close without a result as Can’t be measured", async ({ page }) => {
+test("#309: Pick up, Mark Done with no Is it live?, then Close without a result as Can’t be measured", async ({
+  page,
+}) => {
   test.setTimeout(240_000);
   const user = await createTestUser("no-measurable-impact");
   try {
@@ -72,7 +74,11 @@ test("#309: Pick up, Mark Done with no Is it live?, then Close without a result 
   } finally {
     // A closed Request's rows are immutable, so its workspace stays; its person's sessions and sign-in methods go either way.
     try {
-      await cleanupTestWorkspace(user.id).catch(error => console.warn(`[e2e] kept the local rows of ${user.id}'s workspace:`, (error as Error).message));
-    } finally { await deleteTestUser(user.id); }
+      await cleanupTestWorkspace(user.id).catch((error) =>
+        console.warn(`[e2e] kept the local rows of ${user.id}'s workspace:`, (error as Error).message),
+      );
+    } finally {
+      await deleteTestUser(user.id);
+    }
   }
 });

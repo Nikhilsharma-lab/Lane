@@ -23,21 +23,27 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const { item } = await searchParams;
   const keep = isUuid(item) ? item : undefined;
 
-  const [inbox, unread, workspace] = await Promise.all([timed("data", () => loadInbox(member, undefined, { keep })), timed("data", () => countInboxUnread(member)), getWorkspace()]);
+  const [inbox, unread, workspace] = await Promise.all([
+    timed("data", () => loadInbox(member, undefined, { keep })),
+    timed("data", () => countInboxUnread(member)),
+    getWorkspace(),
+  ]);
   const name = workspace?.fullName ?? "";
   const items = inbox.forYourInformation.map(toInboxItem);
   const needsYou = getsNeedsYou(member);
 
-  return <InboxScreen
-    orgId={member.orgId}
-    initialNeedsYou={inbox.needsYou.map(toNeedsYouItem)}
-    showNeedsYou={needsYou}
-    allClear={inboxAllClear(needsYou)}
-    delivery={needsYou ? inboxDeliveryLink() : undefined}
-    initialItems={items}
-    initialUnread={Math.max(unread, items.filter(row => row.readAt === null).length)}
-    isGuest={member.role === "guest"}
-    viewer={{ id: member.userId, name, isAdmin: member.role === "admin", readOnly: member.role === "viewer" }}
-    requestLoading={<RequestDetailLoading />}
-  />;
+  return (
+    <InboxScreen
+      orgId={member.orgId}
+      initialNeedsYou={inbox.needsYou.map(toNeedsYouItem)}
+      showNeedsYou={needsYou}
+      allClear={inboxAllClear(needsYou)}
+      delivery={needsYou ? inboxDeliveryLink() : undefined}
+      initialItems={items}
+      initialUnread={Math.max(unread, items.filter((row) => row.readAt === null).length)}
+      isGuest={member.role === "guest"}
+      viewer={{ id: member.userId, name, isAdmin: member.role === "admin", readOnly: member.role === "viewer" }}
+      requestLoading={<RequestDetailLoading />}
+    />
+  );
 }

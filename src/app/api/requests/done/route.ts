@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 
   try {
     const status = access.params.get("status") ?? "all";
-    const view: FinishedView = FINISHED_VIEWS.find(item => item === status) ?? "all";
+    const view: FinishedView = FINISHED_VIEWS.find((item) => item === status) ?? "all";
     return json(await loadOlderFinishedRequests(access.auth, access.params.get("before") ?? "", view));
   } catch (error) {
     console.error("[api/requests/done] list failed", { kind: error instanceof Error ? error.name : "UnknownError" });

@@ -32,15 +32,19 @@ vi.mock("@/lib/auth-guard", () => ({
 vi.mock("@/lib/supabase/admin", () => ({
   createServiceClient: () => {
     if (state.clientFailure) throw new Error("Storage client unavailable");
-    return { storage: { from: () => ({
-      createSignedUploadUrl: async (_path: string, options: unknown) => {
-        state.signingOptions.push(options);
-        if (state.signingFailure) throw new Error("Storage signer unavailable");
-        return state.returnedFailure
-          ? { data: null, error: new Error("Storage declined signing") }
-          : { data: { signedUrl: state.signedUrl }, error: null };
+    return {
+      storage: {
+        from: () => ({
+          createSignedUploadUrl: async (_path: string, options: unknown) => {
+            state.signingOptions.push(options);
+            if (state.signingFailure) throw new Error("Storage signer unavailable");
+            return state.returnedFailure
+              ? { data: null, error: new Error("Storage declined signing") }
+              : { data: { signedUrl: state.signedUrl }, error: null };
+          },
+        }),
       },
-    }) } };
+    };
   },
 }));
 
@@ -48,12 +52,23 @@ vi.mock("@/db", async () => {
   const schema = await import("@/db/schema");
   const tx = {
     execute: async () => undefined,
-    select: () => ({ from: () => ({ where: async () => [{
-      fileCount: state.rows.filter((row) => row.requestId === REQUEST_ID).length,
-      totalBytes: state.rows.filter((row) => row.requestId === REQUEST_ID)
-        .reduce((sum, row) => sum + row.sizeBytes, 0),
-    }] }) }),
-    insert: () => ({ values: async (row: Reservation) => { state.rows.push(row); } }),
+    select: () => ({
+      from: () => ({
+        where: async () => [
+          {
+            fileCount: state.rows.filter((row) => row.requestId === REQUEST_ID).length,
+            totalBytes: state.rows
+              .filter((row) => row.requestId === REQUEST_ID)
+              .reduce((sum, row) => sum + row.sizeBytes, 0),
+          },
+        ],
+      }),
+    }),
+    insert: () => ({
+      values: async (row: Reservation) => {
+        state.rows.push(row);
+      },
+    }),
   };
   return {
     ...schema,
@@ -63,22 +78,28 @@ vi.mock("@/db", async () => {
         if (state.queryFailure) throw new Error("Reservation transaction unavailable");
         return run(tx);
       },
-      update: () => ({ set: (values: Partial<Reservation>) => ({ where: (predicate: SQL) => ({
-        returning: async () => {
-          if (state.expiryWriteFailure) throw new Error("Expiry persistence unavailable");
-          if (state.expiryWriteMissing) return [];
-          const rows = state.rows.filter((row) => matches(row, predicate));
-          rows.forEach((row) => Object.assign(row, values));
-          return rows.map((row) => ({ id: row.id }));
+      update: () => ({
+        set: (values: Partial<Reservation>) => ({
+          where: (predicate: SQL) => ({
+            returning: async () => {
+              if (state.expiryWriteFailure) throw new Error("Expiry persistence unavailable");
+              if (state.expiryWriteMissing) return [];
+              const rows = state.rows.filter((row) => matches(row, predicate));
+              rows.forEach((row) => Object.assign(row, values));
+              return rows.map((row) => ({ id: row.id }));
+            },
+          }),
+        }),
+      }),
+      delete: () => ({
+        where: async (predicate: SQL) => {
+          state.cleanupAttempts += 1;
+          if (state.cleanupFailure) throw new Error("Cleanup database unavailable");
+          // Interpret the real Drizzle predicate against in-memory rows, so a
+          // broadened cleanup would actually remove the unrelated fixture.
+          state.rows = state.rows.filter((row) => !matches(row, predicate));
         },
-      }) }) }),
-      delete: () => ({ where: async (predicate: SQL) => {
-        state.cleanupAttempts += 1;
-        if (state.cleanupFailure) throw new Error("Cleanup database unavailable");
-        // Interpret the real Drizzle predicate against in-memory rows, so a
-        // broadened cleanup would actually remove the unrelated fixture.
-        state.rows = state.rows.filter((row) => !matches(row, predicate));
-      } }),
+      }),
     },
   };
 });
@@ -86,9 +107,12 @@ vi.mock("@/db", async () => {
 function matches(row: Reservation, predicate: SQL) {
   const query = new PgDialect().sqlToQuery(predicate);
   const fields = { id: "id", org_id: "orgId", request_id: "requestId", uploaded_by: "uploadedBy" } as const;
-  return [...query.sql.matchAll(/"(id|org_id|request_id|uploaded_by)" = \$(\d+)/g)]
-    .every((match) => row[fields[match[1] as keyof typeof fields]] === query.params[Number(match[2]) - 1])
-    && (!query.sql.includes('"uploaded_at" is null') || !row.uploadedAt);
+  return (
+    [...query.sql.matchAll(/"(id|org_id|request_id|uploaded_by)" = \$(\d+)/g)].every(
+      (match) => row[fields[match[1] as keyof typeof fields]] === query.params[Number(match[2]) - 1],
+    ) &&
+    (!query.sql.includes('"uploaded_at" is null') || !row.uploadedAt)
+  );
 }
 
 function signedUrl(payload: unknown) {
@@ -98,12 +122,18 @@ function signedUrl(payload: unknown) {
 
 const REQUEST_ID = "11111111-1111-4111-8111-111111111111";
 const other: Reservation = {
-  id: "22222222-2222-4222-8222-222222222222", orgId: "other-org",
-  requestId: "33333333-3333-4333-8333-333333333333", uploadedBy: "other-user", sizeBytes: 100,
+  id: "22222222-2222-4222-8222-222222222222",
+  orgId: "other-org",
+  requestId: "33333333-3333-4333-8333-333333333333",
+  uploadedBy: "other-user",
+  sizeBytes: 100,
 };
 const existing: Reservation = {
-  id: "44444444-4444-4444-8444-444444444444", orgId: "org-test",
-  requestId: REQUEST_ID, uploadedBy: "user-test", sizeBytes: 100,
+  id: "44444444-4444-4444-8444-444444444444",
+  orgId: "org-test",
+  requestId: REQUEST_ID,
+  uploadedBy: "user-test",
+  sizeBytes: 100,
 };
 const input = { requestId: REQUEST_ID, fileName: "evidence.txt", mimeType: "text/plain", sizeBytes: 100 };
 
@@ -137,7 +167,7 @@ describe("attachment reservation cleanup", () => {
       const retry = await prepareAttachmentUpload(input, { orgId: "org-test" });
       expect(retry).toMatchObject({ success: true });
       expect(state.rows).toHaveLength(3);
-    }
+    },
   );
 
   it("records the provider expiry before returning a non-overwriting upload capability", async () => {
@@ -146,7 +176,9 @@ describe("attachment reservation cleanup", () => {
     expect(result).toMatchObject({ success: true, signedUrl: state.signedUrl });
     if (!result.success) throw new Error("Expected prepared upload");
     expect(state.rows.find((row) => row.id === result.attachmentId)).toMatchObject({
-      orgId: "org-test", uploadedBy: "user-test", requestId: REQUEST_ID,
+      orgId: "org-test",
+      uploadedBy: "user-test",
+      requestId: REQUEST_ID,
       uploadExpiresAt: new Date("2026-10-11T12:00:00.000Z"),
     });
     expect(state.signingOptions).toEqual([{ upsert: false }]);
@@ -178,8 +210,10 @@ describe("attachment reservation cleanup", () => {
     const { prepareAttachmentUpload } = await import("./attachment-actions");
     state.signingFailure = true;
     for (let attempt = 0; attempt < 6; attempt += 1) {
-      expect(await prepareAttachmentUpload(input, { orgId: "org-test" }))
-        .toMatchObject({ success: false, error: { code: "storage_unavailable" } });
+      expect(await prepareAttachmentUpload(input, { orgId: "org-test" })).toMatchObject({
+        success: false,
+        error: { code: "storage_unavailable" },
+      });
     }
     expect(state.rows).toEqual([other, existing]);
   });

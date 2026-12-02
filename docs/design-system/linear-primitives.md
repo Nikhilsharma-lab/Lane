@@ -14,45 +14,45 @@ The initial token capture used computed styles and CSSOM, not screenshot colour 
 
 ## Applied mapping
 
-| Role | Linear source |
-| --- | --- |
-| Sidebar canvas | Sidebar `bgBase` |
-| Content surface | Content `bgBase` |
-| Group heading | Content `bgShade` |
-| Main text / secondary text | `labelTitle` / `labelMuted` |
-| Floating surface / text / border | Menu `bgBase` / `labelBase` / `bgBorder` |
-| Default border / stronger control border | `bgBorder` / `bgBorderStrong` |
-| Persistent selection | Content `bgSelected` with `labelTitle` |
-| Selected pill/avatar stroke | Content `bgBorderStrong`, 1px |
-| Link and emphasis | `labelLink` |
-| Checkbox fill / glyph | `controlPrimary` / `controlPrimaryLabel` |
-| Main button | Neutral inverse pair: `labelTitle` / `bgBase` |
-| Project markers | Linear blue/green/purple/yellow/orange base roles and muted neutral |
+| Role                                     | Linear source                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| Sidebar canvas                           | Sidebar `bgBase`                                                    |
+| Content surface                          | Content `bgBase`                                                    |
+| Group heading                            | Content `bgShade`                                                   |
+| Main text / secondary text               | `labelTitle` / `labelMuted`                                         |
+| Floating surface / text / border         | Menu `bgBase` / `labelBase` / `bgBorder`                            |
+| Default border / stronger control border | `bgBorder` / `bgBorderStrong`                                       |
+| Persistent selection                     | Content `bgSelected` with `labelTitle`                              |
+| Selected pill/avatar stroke              | Content `bgBorderStrong`, 1px                                       |
+| Link and emphasis                        | `labelLink`                                                         |
+| Checkbox fill / glyph                    | `controlPrimary` / `controlPrimaryLabel`                            |
+| Main button                              | Neutral inverse pair: `labelTitle` / `bgBase`                       |
+| Project markers                          | Linear blue/green/purple/yellow/orange base roles and muted neutral |
 
 Examples of exact applied values:
 
-| Surface | Light | Dark |
-| --- | --- | --- |
-| Content | `lch(97.94% 0.5 282)` | `lch(5.52% 0.4 272)` |
-| Sidebar | `lch(94.44% 0.5 282 / 1)` | `lch(2.595% 0.4 272 / 1)` |
-| Floating menu | `lch(100% 0 282)` | `lch(12.72% 0.85 272)` |
-| Selected row | `lch(92.254% 5.903 282.518 / 1)` | `lch(12.141% 17.792 286.445 / 1)` |
+| Surface       | Light                            | Dark                              |
+| ------------- | -------------------------------- | --------------------------------- |
+| Content       | `lch(97.94% 0.5 282)`            | `lch(5.52% 0.4 272)`              |
+| Sidebar       | `lch(94.44% 0.5 282 / 1)`        | `lch(2.595% 0.4 272 / 1)`         |
+| Floating menu | `lch(100% 0 282)`                | `lch(12.72% 0.85 272)`            |
+| Selected row  | `lch(92.254% 5.903 282.518 / 1)` | `lch(12.141% 17.792 286.445 / 1)` |
 
 The source record is authoritative for exact precision. No custom hex palette, screenshot approximation or Geist colour ramp participates in this preview.
 
 ## Geometry and typography
 
-| Element | Verified source measurement / application |
-| --- | --- |
-| Request row | 44px height, 8px corners; single line at every width |
-| Metadata pill | 24px visual height, 8px inline padding, 12px type at weight 450 |
-| Checkbox square | 14px visual size, 3px corners, independent hit area |
-| Desktop toolbar control | 28px visual height |
-| Sidebar link | 28px desktop height, 8px corners |
-| Pane and popup | 12px corners; popup border 0.5px |
-| Menu item | 32px desktop height; 13px type / 19.5px line height |
-| Header strip | 43.5px |
-| Request title | 13px / weight 500 / normal line height |
+| Element                 | Verified source measurement / application                       |
+| ----------------------- | --------------------------------------------------------------- |
+| Request row             | 44px height, 8px corners; single line at every width            |
+| Metadata pill           | 24px visual height, 8px inline padding, 12px type at weight 450 |
+| Checkbox square         | 14px visual size, 3px corners, independent hit area             |
+| Desktop toolbar control | 28px visual height                                              |
+| Sidebar link            | 28px desktop height, 8px corners                                |
+| Pane and popup          | 12px corners; popup border 0.5px                                |
+| Menu item               | 32px desktop height; 13px type / 19.5px line height             |
+| Header strip            | 43.5px                                                          |
+| Request title           | 13px / weight 500 / normal line height                          |
 
 The existing Inter font remains. Font-size definitions and input/control corners also have static ThemeHelper evidence; these are distinguished from measured DOM geometry. The finite spacing vocabulary (4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96px) is found in actual source padding/margin/gap declarations. It is an application adapter, not a claim that Linear publishes a universal spacing scale. Arc components and motion remain; compact row composition and progressive metadata hiding are Lane adaptations.
 
@@ -60,11 +60,11 @@ The existing Inter font remains. Font-size definitions and input/control corners
 
 On 2026-10-08 the actual Linear My issues list was inspected again in Chrome, including the Priority submenu and several viewport widths. Computed styles are recorded in `linear-row-live-audit-2026-10-08.json`. Linear's original Light appearance was restored after temporary Dark inspection. These are applied DOM/CSSOM values, not screenshot samples.
 
-| Pill role | Light | Dark | Adapter |
-| --- | --- | --- | --- |
-| Fill | `lch(97.94% 0.5 282)` | `lch(5.52% 0.4 272)` | Content `bgBase`, identical to the unselected content surface |
-| Stroke | `lch(84.44% 0 282)` | `lch(16.32% 1.48 272)` | Content `bgBorderSolid`, 0.5px |
-| Label | `lch(39.176% 1.25 282)` | `lch(61.803% 1.2 272)` | Content `labelMuted`, 12px / 450 |
+| Pill role | Light                   | Dark                   | Adapter                                                       |
+| --------- | ----------------------- | ---------------------- | ------------------------------------------------------------- |
+| Fill      | `lch(97.94% 0.5 282)`   | `lch(5.52% 0.4 272)`   | Content `bgBase`, identical to the unselected content surface |
+| Stroke    | `lch(84.44% 0 282)`     | `lch(16.32% 1.48 272)` | Content `bgBorderSolid`, 0.5px                                |
+| Label     | `lch(39.176% 1.25 282)` | `lch(61.803% 1.2 272)` | Content `labelMuted`, 12px / 450                              |
 
 Do not map list pills to `bgShade` or tinted status backgrounds. Put status before the title as a glyph: neutral Open ring, sourced yellow In Progress ring, primary-colour Done check. Keep Project/Request type glyphs distinct; pill labels remain neutral. The source's custom Bug marker was `rgb(235,87,87)` and its project glyph was workspace-specific, so these are observations rather than a universal colour scale. Lane continues to use the captured Linear utility roles for its own Project/type markers. Submitted date is plain text after the avatar, not a pill.
 
@@ -119,7 +119,6 @@ Manual browser checks compared Linear in both themes, exercised the Priority sub
 
 Final TypeScript, focused ESLint, Arc provenance, whitespace, static Storybook build and isolated production compile checks passed. The initial sandboxed Storybook build could not fetch Google Fonts; the permitted network retry passed. This remains local fixture verification. Screenshots of the updated rows and menu are in `artifacts/linear-row-review-2026-10-08/`; exact source measurements are in `linear-row-live-audit-2026-10-08.json`.
 
-
 ## Toolbar and narrow-row refinements — 2026-10-08
 
 The follow-up remains opt-in Requests/sidebar Storybook work. The group + and summary controls are gated by `RequestRowPresentation`; production does not supply it. No new backend field/action, route, lifecycle or Request-detail surface was introduced.
@@ -135,7 +134,6 @@ The follow-up remains opt-in Requests/sidebar Storybook work. The group + and su
 
 The live Linear audit and additional feature decisions are recorded in `../superpowers/plans/2026-10-08-request-properties-follow-up.md`. Existing Arc Button, SegmentedControl, FilterMenu, Popover, ChipGroup, Select, Avatar, Drawer and the composer are reused. Summary count rows compose native button semantics with the installed Arc button styles; no registry source files were changed in this refinement.
 
-
 ### Follow-up verification
 
 All 19 Linear preview stories passed at 390px and 1440px in Light and Dark (76 runs). Requests, Responsive rows and List summary passed at 320/768/1024px in both modes (18 runs). These include composer opening from all three status headers with Escape/focus return, all three summary filters and clearing, summary focus, actual Status visibility, avatar contrast/height and the existing selection/menu checks. Normal Arc Requests/selection/sidebar regressions passed 52/52 at desktop Light; selection/sidebar passed 18/18 at phone Dark.
@@ -143,7 +141,6 @@ All 19 Linear preview stories passed at 390px and 1440px in Light and Dark (76 r
 Manual CUA review confirmed compact 28×44/24×44/24×44 prefix targets, 44px rows and no document overflow at 390px; Light and Dark phone appearance and the desktop summary were inspected. Filter/Display were manually opened in Lane and the In Progress group + loaded the existing Intake fields including Expected impact. The live Linear reference was left in Light with temporary filters and panels cleared. Temporary preview viewport overrides were reset at handoff.
 
 TypeScript, focused ESLint, Arc provenance (63 recorded files, 29 existing adaptations), whitespace, static Storybook build and isolated `.next-audit` webpack production build passed. Logs and a compact verification record are in `artifacts/linear-refinements-2026-10-08/`. This is local fixture verification, not hosted production evidence or approval of a visual baseline.
-
 
 ## Drawer, status chips and Projects folder — 2026-10-08
 

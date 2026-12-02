@@ -14,14 +14,14 @@
 
 Nikhil confirmed working phase by phase. He subsequently corrected the sequence: review the first-time experience before the populated Requests page. The initial Requests copy pass was not a complete first-time journey review. Phase numbers below now follow that correction; the later page inventory remains a coverage checklist, not permission to skip ahead.
 
-| Phase | Outcome | State |
-| --- | --- | --- |
-| 1 — Product foundation | Agree the first audience, costly problem, useful result and honest launch promise | Shared product/journey record, expected/actual impact, period summaries and trio agreement confirmed; recruitable audience and launch cut remain open |
-| 2 — First-time experience | Review signup/verification → workspace create/join → role selection → empty Requests landing, including invited users | Earlier bounded work retained; complete journey acceptance and hosted checks remain open |
-| 3 — First Request | Expected impact at creation → review → saved Request awaiting named trio agreement | Current: impact creation/review/detail implemented and locally verified; named trio agreement remains target only |
-| 4 — Returning and everyday use | Refine login/recovery, populated Requests, detail, discussion and progression | Follows Phase 3; initial list copy pass retained for later review |
-| 5 — Supporting surfaces | Refine Members, Profile, notifications, shared navigation and failure states | Follows Phase 4 |
-| 6 — Market readiness | Align marketing, observe prospective users and close the release gates | Follows Phase 5 |
+| Phase                          | Outcome                                                                                                               | State                                                                                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 — Product foundation         | Agree the first audience, costly problem, useful result and honest launch promise                                     | Shared product/journey record, expected/actual impact, period summaries and trio agreement confirmed; recruitable audience and launch cut remain open |
+| 2 — First-time experience      | Review signup/verification → workspace create/join → role selection → empty Requests landing, including invited users | Earlier bounded work retained; complete journey acceptance and hosted checks remain open                                                              |
+| 3 — First Request              | Expected impact at creation → review → saved Request awaiting named trio agreement                                    | Current: impact creation/review/detail implemented and locally verified; named trio agreement remains target only                                     |
+| 4 — Returning and everyday use | Refine login/recovery, populated Requests, detail, discussion and progression                                         | Follows Phase 3; initial list copy pass retained for later review                                                                                     |
+| 5 — Supporting surfaces        | Refine Members, Profile, notifications, shared navigation and failure states                                          | Follows Phase 4                                                                                                                                       |
+| 6 — Market readiness           | Align marketing, observe prospective users and close the release gates                                                | Follows Phase 5                                                                                                                                       |
 
 ### Phase 1 decision brief — discussion draft
 
@@ -43,14 +43,14 @@ Nikhil confirmed working phase by phase. He subsequently corrected the sequence:
 
 Source: Nikhil's account in this conversation. These are reported experiences, not independently verified incidents or claims about every PM/team. No customer interviews or market validation have occurred during this review.
 
-| Reported experience | Underlying problem to test | Possible product response — proposal only |
-| --- | --- | --- |
-| PMs arrive with “make this change” and expect it to be followed as given | Design has delivery responsibility without meaningful participation in defining the problem or approach | Preserve the proposed solution as context; give participants an explicit chance to clarify, question and agree before commitment |
-| Requests arrive randomly and PMs approach designers individually | Work and commitments can bypass shared visibility | Make a shared Request the agreed record for a commitment; do not assume software can prevent conversations outside Lane |
-| Each PM pressures designers to prioritize their work above others | Existing commitments and tradeoffs are insufficiently visible; conflict relies on design-head intervention | Make shared commitments, agreed timing and the consequences of reprioritization visible; avoid requiring the design head to arbitrate every Request |
-| No stated metric, desired result or definition of success | The team cannot judge whether work is worthwhile or successful | Agree a specific observable result and relevant evidence; permit honest unknowns or discovery rather than demanding invented numerical targets |
-| Some numbers are reportedly fabricated or exaggerated to expedite work | Unsupported claims can be presented as established evidence | Distinguish claim, source, assumption and uncertainty; allow challenge/correction. AI must not certify truth or score a person's honesty |
-| After launch PMs move on without telling designers what changed | The team loses the connection between delivered work and results | Record an outcome owner and an agreed review point, then return results or a truthful exception to the shared Request |
+| Reported experience                                                      | Underlying problem to test                                                                                 | Possible product response — proposal only                                                                                                           |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PMs arrive with “make this change” and expect it to be followed as given | Design has delivery responsibility without meaningful participation in defining the problem or approach    | Preserve the proposed solution as context; give participants an explicit chance to clarify, question and agree before commitment                    |
+| Requests arrive randomly and PMs approach designers individually         | Work and commitments can bypass shared visibility                                                          | Make a shared Request the agreed record for a commitment; do not assume software can prevent conversations outside Lane                             |
+| Each PM pressures designers to prioritize their work above others        | Existing commitments and tradeoffs are insufficiently visible; conflict relies on design-head intervention | Make shared commitments, agreed timing and the consequences of reprioritization visible; avoid requiring the design head to arbitrate every Request |
+| No stated metric, desired result or definition of success                | The team cannot judge whether work is worthwhile or successful                                             | Agree a specific observable result and relevant evidence; permit honest unknowns or discovery rather than demanding invented numerical targets      |
+| Some numbers are reportedly fabricated or exaggerated to expedite work   | Unsupported claims can be presented as established evidence                                                | Distinguish claim, source, assumption and uncertainty; allow challenge/correction. AI must not certify truth or score a person's honesty            |
+| After launch PMs move on without telling designers what changed          | The team loses the connection between delivered work and results                                           | Record an outcome owner and an agreed review point, then return results or a truthful exception to the shared Request                               |
 
 **Revised problem hypothesis:** designers are asked to execute commitments without a shared decision about the problem, priority or success, and without a reliable return of evidence after release. Better request wording addresses only one part.
 
@@ -156,8 +156,8 @@ Each page record contains: current evidence; job; candidate copy; keep/change/re
 
 **Job:** help a person bring a real design request into Lane and understand what will happen to it. Teaching Lane's whole method is secondary.
 
-| Keep | Consider changing | Candidate to remove or move |
-| --- | --- | --- |
+| Keep                                                                                                            | Consider changing                                                                                                            | Candidate to remove or move                                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | One obvious create action; honest optional-details guidance; accessible example; permission-aware invite access | Lead with the user's next action; explain when a Request is saved/shared; make the concrete example the optional explanation | Repeated “clarify the problem” introductions; the always-visible three-step lesson; repeated invitation explanation when the existing invite entry is sufficient |
 
 **Candidate copy, not approved or applied:**

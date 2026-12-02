@@ -18,7 +18,11 @@ export function IntakeLauncher({ guide }: { guide?: ReactNode }) {
         icon={<SquarePen data-icon-size="2xl" strokeWidth={1.5} />}
         action={
           // The composer returns focus here when it opened by itself (new-request-provider.tsx).
-          <NewRequestLink data-intake-launcher="" guided={Boolean(guide)} className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.md}`}>
+          <NewRequestLink
+            data-intake-launcher=""
+            guided={Boolean(guide)}
+            className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.md}`}
+          >
             New Request
           </NewRequestLink>
         }

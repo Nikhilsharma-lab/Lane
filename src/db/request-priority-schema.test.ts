@@ -39,14 +39,19 @@ describe("saved Request priority (migration 0019)", () => {
     const created = await insertRequest();
     for (const value of ["urgent", "high", "medium", "low", "none"]) {
       await connection`update requests set priority = ${value}::request_priority where id = ${created.id}`;
-      const [saved] = await connection`select priority::text as priority, status::text as status from requests where id = ${created.id}`;
+      const [saved] =
+        await connection`select priority::text as priority, status::text as status from requests where id = ${created.id}`;
       expect(saved).toEqual({ priority: value, status: "open" });
     }
   });
 
   it("rejects values outside the fixed set and never accepts null", async () => {
     const created = await insertRequest();
-    await expect(connection`update requests set priority = 'critical' where id = ${created.id}`).rejects.toMatchObject({ code: "22P02" });
-    await expect(connection`update requests set priority = null where id = ${created.id}`).rejects.toMatchObject({ code: "23502" });
+    await expect(connection`update requests set priority = 'critical' where id = ${created.id}`).rejects.toMatchObject({
+      code: "22P02",
+    });
+    await expect(connection`update requests set priority = null where id = ${created.id}`).rejects.toMatchObject({
+      code: "23502",
+    });
   });
 });

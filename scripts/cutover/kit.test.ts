@@ -3,7 +3,17 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { MADE_UP_PASSWORD, makeScratch, makeWorkingFolder, putFile, runKit, snapshotFolder, stepLog, tableDigests, type Scratch } from "./test-kit";
+import {
+  MADE_UP_PASSWORD,
+  makeScratch,
+  makeWorkingFolder,
+  putFile,
+  runKit,
+  snapshotFolder,
+  stepLog,
+  tableDigests,
+  type Scratch,
+} from "./test-kit";
 
 let scratch: Scratch;
 let dir: string;
@@ -30,10 +40,15 @@ describe("state", () => {
     await scratch.sql`create table public.made_up_later (id int)`;
     await scratch.sql`insert into public.made_up_later values (1), (2), (3)`;
     try {
-      const rows = Object.fromEntries(Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, Number(digest.split(":")[0])]));
+      const rows = Object.fromEntries(
+        Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, Number(digest.split(":")[0])]),
+      );
 
       // Copied from a dashboard with a character nobody sees on its end (2026-10-26).
-      const run = await runKit(["state", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [`${scratch.url}\u2028\n`] });
+      const run = await runKit(["state", "rehearsal", "--folder", scratch.folder], {
+        dir,
+        clipboard: [`${scratch.url}\u2028\n`],
+      });
 
       expect(run.code).toBe(0);
       expect(run.clipboard).toBe("");
@@ -56,7 +71,8 @@ describe("state", () => {
   it.each([
     {
       stop: "two profiles emails that differ only in case",
-      message: /STOP: profiles has 1 email\(s\) that differ only in case[\s\S]*case\.probe@example\.test \(2 profiles\)/,
+      message:
+        /STOP: profiles has 1 email\(s\) that differ only in case[\s\S]*case\.probe@example\.test \(2 profiles\)/,
       counts: { caseDuplicateEmails: 1, stripeIds: 0, slackIds: 0 },
       arrange: async (sql: Scratch["sql"]) => {
         await sql`insert into public.profiles (id, full_name, email) values
@@ -70,7 +86,8 @@ describe("state", () => {
       counts: { caseDuplicateEmails: 0, stripeIds: 1, slackIds: 0 },
       arrange: async (sql: Scratch["sql"]) => {
         await sql`update public.workspace_billing set provider_customer_id = 'cus_made_up_411' where org_id = 'org_agreement_legacy'`;
-        return async () => void (await sql`update public.workspace_billing set provider_customer_id = null where org_id = 'org_agreement_legacy'`);
+        return async () =>
+          void (await sql`update public.workspace_billing set provider_customer_id = null where org_id = 'org_agreement_legacy'`);
       },
     },
     {
@@ -91,7 +108,9 @@ describe("state", () => {
       expect(run.code).toBe(1);
       expect(run.stdout).toMatch(message);
       expect(run.stdout).toMatch(/State: stop/);
-      expect(stepLog(dir, "rehearsal")).toEqual([expect.objectContaining({ step: "state", result: "stop", counts: expect.objectContaining(counts) })]);
+      expect(stepLog(dir, "rehearsal")).toEqual([
+        expect.objectContaining({ step: "state", result: "stop", counts: expect.objectContaining(counts) }),
+      ]);
     } finally {
       await undo();
     }
@@ -102,27 +121,106 @@ describe("state", () => {
 const STAGING = "jznepeqghjixcrpuddym";
 const PRODUCTION = "tcfwabpoiydvfqxhtkur";
 const SECRET = "made-up-hosted-password-411";
-const pooler = (ref: string, port = 5432) => `postgresql://postgres.${ref}:${SECRET}@aws-0-ap-northeast-1.pooler.supabase.com:${port}/postgres`;
-const jwt = (claims: object) => ["e30", Buffer.from(JSON.stringify(claims)).toString("base64url"), "made-up-signature-411"].join(".");
+const pooler = (ref: string, port = 5432) =>
+  `postgresql://postgres.${ref}:${SECRET}@aws-0-ap-northeast-1.pooler.supabase.com:${port}/postgres`;
+const jwt = (claims: object) =>
+  ["e30", Buffer.from(JSON.stringify(claims)).toString("base64url"), "made-up-signature-411"].join(".");
 
 describe("refusals", () => {
   it.each([
-    { refusal: "production's database named as staging", args: ["state", "staging"], clipboard: [pooler(PRODUCTION)], message: /That is Lane production's database/ },
-    { refusal: "staging's direct connection named as production", args: ["state", "production"], clipboard: [`postgresql://postgres:${SECRET}@db.${STAGING}.supabase.co:5432/postgres`], message: /That is Lane Staging's database/ },
-    { refusal: "the transaction pooler", args: ["state", "staging"], clipboard: [pooler(STAGING, 6543)], message: /transaction pooler/ },
-    { refusal: "a project that is neither", args: ["state", "staging"], clipboard: [pooler("abcdefghijklmnopqrst")], message: /isn't Lane Staging's database/ },
-    { refusal: "a local database for staging", args: ["state", "staging"], clipboard: ["LOCAL_REHEARSAL"], message: /isn't Lane Staging's database/ },
-    { refusal: "the shared local test database as a rehearsal", args: ["state", "rehearsal", "--folder", "FOLDER"], clipboard: ["LOCAL_LANE_TEST"], message: /throwaway local database named lane_rehearsal_/ },
-    { refusal: "a local database that isn't a rehearsal one", args: ["state", "rehearsal", "--folder", "FOLDER"], clipboard: ["LOCAL_POSTGRES"], message: /throwaway local database named lane_rehearsal_/ },
-    { refusal: "an empty connection string", args: ["state", "staging"], clipboard: ["  \n"], message: /no connection string/ },
-    { refusal: "the [YOUR-PASSWORD] placeholder", args: ["state", "staging"], clipboard: [`postgresql://postgres.${STAGING}:[YOUR-PASSWORD]@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres`], message: /placeholder/ },
-    { refusal: "production's storage key for staging", args: ["state", "staging"], clipboard: [pooler(STAGING), jwt({ iss: "supabase", ref: PRODUCTION, role: "service_role" })], message: /That is Lane production's storage key/ },
-    { refusal: "a publishable key for storage", args: ["state", "staging"], clipboard: [pooler(STAGING), "sb_publishable_made_up_411"], message: /isn't Lane Staging's Supabase secret key/ },
-    { refusal: "a placeholder storage key", args: ["state", "staging"], clipboard: [pooler(STAGING), "[YOUR-SECRET-KEY]"], message: /placeholder/ },
-    { refusal: "a rehearsal folder that isn't a throwaway one", args: ["state", "rehearsal", "--folder", "OTHER_FOLDER"], clipboard: [], message: /throwaway one named lane_rehearsal_/ },
-    { refusal: "nothing copied before the input closed", args: ["state", "rehearsal", "--folder", "FOLDER"], clipboard: [], message: /input closed/ },
+    {
+      refusal: "production's database named as staging",
+      args: ["state", "staging"],
+      clipboard: [pooler(PRODUCTION)],
+      message: /That is Lane production's database/,
+    },
+    {
+      refusal: "staging's direct connection named as production",
+      args: ["state", "production"],
+      clipboard: [`postgresql://postgres:${SECRET}@db.${STAGING}.supabase.co:5432/postgres`],
+      message: /That is Lane Staging's database/,
+    },
+    {
+      refusal: "the transaction pooler",
+      args: ["state", "staging"],
+      clipboard: [pooler(STAGING, 6543)],
+      message: /transaction pooler/,
+    },
+    {
+      refusal: "a project that is neither",
+      args: ["state", "staging"],
+      clipboard: [pooler("abcdefghijklmnopqrst")],
+      message: /isn't Lane Staging's database/,
+    },
+    {
+      refusal: "a local database for staging",
+      args: ["state", "staging"],
+      clipboard: ["LOCAL_REHEARSAL"],
+      message: /isn't Lane Staging's database/,
+    },
+    {
+      refusal: "the shared local test database as a rehearsal",
+      args: ["state", "rehearsal", "--folder", "FOLDER"],
+      clipboard: ["LOCAL_LANE_TEST"],
+      message: /throwaway local database named lane_rehearsal_/,
+    },
+    {
+      refusal: "a local database that isn't a rehearsal one",
+      args: ["state", "rehearsal", "--folder", "FOLDER"],
+      clipboard: ["LOCAL_POSTGRES"],
+      message: /throwaway local database named lane_rehearsal_/,
+    },
+    {
+      refusal: "an empty connection string",
+      args: ["state", "staging"],
+      clipboard: ["  \n"],
+      message: /no connection string/,
+    },
+    {
+      refusal: "the [YOUR-PASSWORD] placeholder",
+      args: ["state", "staging"],
+      clipboard: [
+        `postgresql://postgres.${STAGING}:[YOUR-PASSWORD]@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres`,
+      ],
+      message: /placeholder/,
+    },
+    {
+      refusal: "production's storage key for staging",
+      args: ["state", "staging"],
+      clipboard: [pooler(STAGING), jwt({ iss: "supabase", ref: PRODUCTION, role: "service_role" })],
+      message: /That is Lane production's storage key/,
+    },
+    {
+      refusal: "a publishable key for storage",
+      args: ["state", "staging"],
+      clipboard: [pooler(STAGING), "sb_publishable_made_up_411"],
+      message: /isn't Lane Staging's Supabase secret key/,
+    },
+    {
+      refusal: "a placeholder storage key",
+      args: ["state", "staging"],
+      clipboard: [pooler(STAGING), "[YOUR-SECRET-KEY]"],
+      message: /placeholder/,
+    },
+    {
+      refusal: "a rehearsal folder that isn't a throwaway one",
+      args: ["state", "rehearsal", "--folder", "OTHER_FOLDER"],
+      clipboard: [],
+      message: /throwaway one named lane_rehearsal_/,
+    },
+    {
+      refusal: "nothing copied before the input closed",
+      args: ["state", "rehearsal", "--folder", "FOLDER"],
+      clipboard: [],
+      message: /input closed/,
+    },
     // Five characters can't be told from ordinary text, so they couldn't be kept out of what the kit prints.
-    { refusal: "a password too short to redact", args: ["state", "rehearsal", "--folder", "FOLDER"], clipboard: ["SHORT_PASSWORD"], message: /shorter than 6 characters/ },
+    {
+      refusal: "a password too short to redact",
+      args: ["state", "rehearsal", "--folder", "FOLDER"],
+      clipboard: ["SHORT_PASSWORD"],
+      message: /shorter than 6 characters/,
+    },
   ])("refuses $refusal, exiting non-zero and touching nothing", async ({ args, clipboard, message }) => {
     const localAt = (database: string) => Object.assign(new URL(scratch.url), { pathname: `/${database}` }).toString();
     const values: Record<string, string> = {
@@ -137,16 +235,30 @@ describe("refusals", () => {
     // An earlier session's line in every log, which a refusal must leave as it was.
     for (const environment of ["staging", "production", "rehearsal"]) {
       mkdirSync(path.join(dir, environment));
-      writeFileSync(path.join(dir, environment, "steps.log"), `{"at":"2026-11-27T00:00:00.000Z","environment":"${environment}","step":"state","result":"ok"}\n`);
+      writeFileSync(
+        path.join(dir, environment, "steps.log"),
+        `{"at":"2026-11-27T00:00:00.000Z","environment":"${environment}","step":"state","result":"ok"}\n`,
+      );
     }
-    const before = { rows: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder), dir: snapshotFolder(dir) };
+    const before = {
+      rows: await tableDigests(scratch.sql),
+      folder: snapshotFolder(scratch.folder),
+      dir: snapshotFolder(dir),
+    };
 
-    const run = await runKit(args.map((arg) => folders[arg] ?? arg), { dir, clipboard: clipboard.map((value) => values[value] ?? value) });
+    const run = await runKit(
+      args.map((arg) => folders[arg] ?? arg),
+      { dir, clipboard: clipboard.map((value) => values[value] ?? value) },
+    );
 
     expect(run.code).toBe(2);
     expect(run.stderr).toMatch(message);
     expect(run.stderr).toMatch(/Nothing was done/);
-    expect({ rows: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder), dir: snapshotFolder(dir) }).toEqual(before);
+    expect({
+      rows: await tableDigests(scratch.sql),
+      folder: snapshotFolder(scratch.folder),
+      dir: snapshotFolder(dir),
+    }).toEqual(before);
     for (const secret of [SECRET, MADE_UP_PASSWORD, "made-up-signature-411", "sb_publishable_made_up_411", "pw5ch"]) {
       expect(run.stdout + run.stderr).not.toContain(secret);
     }
@@ -160,24 +272,32 @@ describe("check-blanks", () => {
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/Check blanks: ok/);
     expect(stepLog(dir, "rehearsal")).toEqual([
-      expect.objectContaining({ environment: "rehearsal", step: "check-blanks", result: "ok", counts: { profileImages: 0, workspaceLogos: 0, workspaceMetadata: 0 } }),
+      expect.objectContaining({
+        environment: "rehearsal",
+        step: "check-blanks",
+        result: "ok",
+        counts: { profileImages: 0, workspaceLogos: 0, workspaceMetadata: 0 },
+      }),
     ]);
   });
 
   it.each([
     {
       column: "profiles.image",
-      set: (sql: Scratch["sql"]) => sql`update public.profiles set image = 'https://lh3.googleusercontent.com/a/made-up' where id = (select min(id) from public.profiles)`,
+      set: (sql: Scratch["sql"]) =>
+        sql`update public.profiles set image = 'https://lh3.googleusercontent.com/a/made-up' where id = (select min(id) from public.profiles)`,
       counts: { profileImages: 1, workspaceLogos: 0, workspaceMetadata: 0 },
     },
     {
       column: "organizations.logo",
-      set: (sql: Scratch["sql"]) => sql`update public.organizations set logo = 'https://example.test/logo.png' where id = 'org_agreement_legacy'`,
+      set: (sql: Scratch["sql"]) =>
+        sql`update public.organizations set logo = 'https://example.test/logo.png' where id = 'org_agreement_legacy'`,
       counts: { profileImages: 0, workspaceLogos: 1, workspaceMetadata: 0 },
     },
     {
       column: "organizations.metadata",
-      set: (sql: Scratch["sql"]) => sql`update public.organizations set metadata = '' where id = 'org_agreement_legacy'`,
+      set: (sql: Scratch["sql"]) =>
+        sql`update public.organizations set metadata = '' where id = 'org_agreement_legacy'`,
       counts: { profileImages: 0, workspaceLogos: 0, workspaceMetadata: 1 },
     },
   ])("fails when $column holds a value", async ({ column, set, counts }) => {
@@ -187,7 +307,9 @@ describe("check-blanks", () => {
 
       expect(run.code).toBe(1);
       expect(run.stdout).toContain(`STOP: ${column} holds a value in 1 row`);
-      expect(stepLog(dir, "rehearsal")).toEqual([expect.objectContaining({ step: "check-blanks", result: "stop", counts })]);
+      expect(stepLog(dir, "rehearsal")).toEqual([
+        expect.objectContaining({ step: "check-blanks", result: "stop", counts }),
+      ]);
     } finally {
       await scratch.sql`update public.profiles set image = null`;
       await scratch.sql`update public.organizations set logo = null, metadata = null`;
@@ -208,7 +330,13 @@ describe("schema-diff", () => {
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/No differences between rehearsal 1 and rehearsal 2/);
     expect(stepLog(dir, "rehearsal")).toEqual([
-      expect.objectContaining({ environment: "rehearsal", against: "rehearsal", step: "schema-diff", result: "ok", counts: { differences: 0 } }),
+      expect.objectContaining({
+        environment: "rehearsal",
+        against: "rehearsal",
+        step: "schema-diff",
+        result: "ok",
+        counts: { differences: 0 },
+      }),
     ]);
   });
 
@@ -220,7 +348,8 @@ describe("schema-diff", () => {
     },
     {
       difference: "a policy only one has",
-      arrange: async () => void (await scratch.sql`create policy made_up_policy on public.projects for select to authenticated using (true)`),
+      arrange: async () =>
+        void (await scratch.sql`create policy made_up_policy on public.projects for select to authenticated using (true)`),
       reported: /only in rehearsal 1: policy made_up_policy on public\.projects/,
     },
     {
@@ -229,7 +358,8 @@ describe("schema-diff", () => {
         await scratch.sql`create policy made_up_policy on public.projects for select to authenticated using (true)`;
         await other.sql`create policy made_up_policy on public.projects for select to authenticated using (false)`;
       },
-      reported: /differs: policy made_up_policy on public\.projects\n {4}rehearsal 1: .*USING \(true\)\n {4}rehearsal 2: .*USING \(false\)/,
+      reported:
+        /differs: policy made_up_policy on public\.projects\n {4}rehearsal 1: .*USING \(true\)\n {4}rehearsal 2: .*USING \(false\)/,
     },
   ])("reports $difference", async ({ arrange, reported }) => {
     await arrange();
@@ -239,7 +369,9 @@ describe("schema-diff", () => {
       expect(run.code).toBe(1);
       expect(run.stdout).toMatch(reported);
       expect(run.stdout).toMatch(/Schema diff: stop/);
-      expect(stepLog(dir, "rehearsal")).toEqual([expect.objectContaining({ step: "schema-diff", result: "stop", counts: { differences: 1 } })]);
+      expect(stepLog(dir, "rehearsal")).toEqual([
+        expect.objectContaining({ step: "schema-diff", result: "stop", counts: { differences: 1 } }),
+      ]);
     } finally {
       await scratch.sql`drop policy if exists made_up_policy on public.projects`;
     }
@@ -253,31 +385,38 @@ const SUBCOMMANDS = [
 ];
 
 /** Whatever the kit left in its working folder besides step logs: the secret file, if it wasn't deleted. */
-const leftovers = () => Object.keys(snapshotFolder(dir)).filter((file) => !/^(rehearsal|staging|production)\/steps\.log$/.test(file));
+const leftovers = () =>
+  Object.keys(snapshotFolder(dir)).filter((file) => !/^(rehearsal|staging|production)\/steps\.log$/.test(file));
 
 describe("secrets", () => {
-  it.each(SUBCOMMANDS)("$subcommand prints and logs no secret, and deletes the secret file when it's done", async ({ args, copies }) => {
-    const password = decodeURIComponent(new URL(scratch.url).password);
-    let pgpass: { mode: number; holdsPassword: boolean } | undefined;
+  it.each(SUBCOMMANDS)(
+    "$subcommand prints and logs no secret, and deletes the secret file when it's done",
+    async ({ args, copies }) => {
+      const password = decodeURIComponent(new URL(scratch.url).password);
+      let pgpass: { mode: number; holdsPassword: boolean } | undefined;
 
-    const run = await runKit(args(), {
-      dir,
-      clipboard: Array(copies).fill(scratch.url),
-      // Once the first connection string is in, the owner-only file holds it.
-      atPrompt: (index) => {
-        if (index !== copies - 1 || copies === 1) return;
-        const [file] = leftovers();
-        pgpass = { mode: statSync(path.join(dir, file)).mode & 0o777, holdsPassword: readFileSync(path.join(dir, file), "utf8").includes(password) };
-      },
-    });
+      const run = await runKit(args(), {
+        dir,
+        clipboard: Array(copies).fill(scratch.url),
+        // Once the first connection string is in, the owner-only file holds it.
+        atPrompt: (index) => {
+          if (index !== copies - 1 || copies === 1) return;
+          const [file] = leftovers();
+          pgpass = {
+            mode: statSync(path.join(dir, file)).mode & 0o777,
+            holdsPassword: readFileSync(path.join(dir, file), "utf8").includes(password),
+          };
+        },
+      });
 
-    expect(run.code).toBe(0);
-    expect(run.clipboard).toBe("");
-    const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
-    for (const output of [run.stdout, run.stderr, log]) expect(output).not.toContain(password);
-    if (copies === 2) expect(pgpass).toEqual({ mode: 0o600, holdsPassword: true });
-    expect(leftovers()).toEqual([]);
-  });
+      expect(run.code).toBe(0);
+      expect(run.clipboard).toBe("");
+      const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
+      for (const output of [run.stdout, run.stderr, log]) expect(output).not.toContain(password);
+      if (copies === 2) expect(pgpass).toEqual({ mode: 0o600, holdsPassword: true });
+      expect(leftovers()).toEqual([]);
+    },
+  );
 
   it.each([
     ...SUBCOMMANDS,
@@ -286,21 +425,37 @@ describe("secrets", () => {
     { subcommand: "apply", args: () => ["apply", "rehearsal"], copies: 1 },
     // #413's subcommand that reaches a database first (empty, empty-bucket and restore read the step log first).
     { subcommand: "check-zero", args: () => ["check-zero", "rehearsal", "--folder", scratch.folder], copies: 1 },
-  ])("$subcommand deletes the secret file when it fails, and logs the failure without the secret", async ({ subcommand, args, copies }) => {
-    const missing = Object.assign(new URL(scratch.url), { pathname: "/lane_rehearsal_missing_411", password: SECRET }).toString();
+  ])(
+    "$subcommand deletes the secret file when it fails, and logs the failure without the secret",
+    async ({ subcommand, args, copies }) => {
+      const missing = Object.assign(new URL(scratch.url), {
+        pathname: "/lane_rehearsal_missing_411",
+        password: SECRET,
+      }).toString();
 
-    const run = await runKit(args(), { dir, clipboard: Array(copies).fill(missing) });
+      const run = await runKit(args(), { dir, clipboard: Array(copies).fill(missing) });
 
-    expect(run.code).toBe(1);
-    expect(run.stderr).toMatch(/FAILED: .*lane_rehearsal_missing_411/);
-    expect(stepLog(dir, "rehearsal")).toEqual([expect.objectContaining({ step: subcommand, result: "failed", detail: expect.stringContaining("does not exist") })]);
-    const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
-    for (const output of [run.stdout, run.stderr, log]) expect(output).not.toContain(SECRET);
-    expect(leftovers()).toEqual([]);
-  });
+      expect(run.code).toBe(1);
+      expect(run.stderr).toMatch(/FAILED: .*lane_rehearsal_missing_411/);
+      expect(stepLog(dir, "rehearsal")).toEqual([
+        expect.objectContaining({
+          step: subcommand,
+          result: "failed",
+          detail: expect.stringContaining("does not exist"),
+        }),
+      ]);
+      const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
+      for (const output of [run.stdout, run.stderr, log]) expect(output).not.toContain(SECRET);
+      expect(leftovers()).toEqual([]);
+    },
+  );
 
   it("deletes the secret file when the session is stopped mid-step", async () => {
-    const run = await runKit(["schema-diff", "rehearsal", "rehearsal"], { dir, clipboard: [scratch.url], atPrompt: (index) => (index === 1 ? "terminate" : undefined) });
+    const run = await runKit(["schema-diff", "rehearsal", "rehearsal"], {
+      dir,
+      clipboard: [scratch.url],
+      atPrompt: (index) => (index === 1 ? "terminate" : undefined),
+    });
 
     expect(run.code).not.toBe(0);
     expect(run.stderr).toMatch(/Stopped by SIGTERM/);
@@ -309,20 +464,24 @@ describe("secrets", () => {
 });
 
 describe("reruns", () => {
-  it.each(SUBCOMMANDS)("$subcommand gives the same result again, and writes nothing to the database or the folder", async ({ subcommand, args, copies }) => {
-    const before = { database: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder) };
+  it.each(SUBCOMMANDS)(
+    "$subcommand gives the same result again, and writes nothing to the database or the folder",
+    async ({ subcommand, args, copies }) => {
+      const before = { database: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder) };
 
-    const first = await runKit(args(), { dir, clipboard: Array(copies).fill(scratch.url) });
-    const second = await runKit(args(), { dir, clipboard: Array(copies).fill(scratch.url) });
+      const first = await runKit(args(), { dir, clipboard: Array(copies).fill(scratch.url) });
+      const second = await runKit(args(), { dir, clipboard: Array(copies).fill(scratch.url) });
 
-    expect(first.code).toBe(0);
-    expect(second.code).toBe(first.code);
-    const report = (stdout: string) => stdout.split("\n").filter((line) => !/^(Last logged step|No step logged yet)/.test(line));
-    expect(report(second.stdout)).toEqual(report(first.stdout));
-    // The rerun starts from the last line the first run logged.
-    expect(second.stdout).toMatch(new RegExp(`^Last logged step: \\S+Z rehearsal ${subcommand}.*: ok$`, "m"));
-    const [one, two] = stepLog(dir, "rehearsal");
-    expect({ ...two, at: one.at }).toEqual(one);
-    expect({ database: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder) }).toEqual(before);
-  });
+      expect(first.code).toBe(0);
+      expect(second.code).toBe(first.code);
+      const report = (stdout: string) =>
+        stdout.split("\n").filter((line) => !/^(Last logged step|No step logged yet)/.test(line));
+      expect(report(second.stdout)).toEqual(report(first.stdout));
+      // The rerun starts from the last line the first run logged.
+      expect(second.stdout).toMatch(new RegExp(`^Last logged step: \\S+Z rehearsal ${subcommand}.*: ok$`, "m"));
+      const [one, two] = stepLog(dir, "rehearsal");
+      expect({ ...two, at: one.at }).toEqual(one);
+      expect({ database: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder) }).toEqual(before);
+    },
+  );
 });

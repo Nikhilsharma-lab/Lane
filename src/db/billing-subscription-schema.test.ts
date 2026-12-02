@@ -23,14 +23,19 @@ afterAll(async () => {
 describe("a plan's end", () => {
   it("is held for a paying plan, with when the provider last changed it", async () => {
     await connection`update workspace_billing set plan_state = 'paying', plan_ends_at = now() + interval '30 days', subscription_changed_at = now() where org_id = ${ORG}`;
-    const [row] = await connection`select plan_ends_at, subscription_changed_at from workspace_billing where org_id = ${ORG}`;
+    const [row] =
+      await connection`select plan_ends_at, subscription_changed_at from workspace_billing where org_id = ${ORG}`;
     expect(row.plan_ends_at).toBeInstanceOf(Date);
     expect(row.subscription_changed_at).toBeInstanceOf(Date);
   });
 
   it("is refused for a plan that isn't paying", async () => {
-    await expect(connection`update workspace_billing set plan_state = 'lapsed' where org_id = ${ORG}`).rejects.toMatchObject({ code: "23514" });
-    await expect(connection`update workspace_billing set plan_state = 'free' where org_id = ${ORG}`).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`update workspace_billing set plan_state = 'lapsed' where org_id = ${ORG}`,
+    ).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`update workspace_billing set plan_state = 'free' where org_id = ${ORG}`,
+    ).rejects.toMatchObject({ code: "23514" });
     await connection`update workspace_billing set plan_state = 'lapsed', plan_ends_at = null where org_id = ${ORG}`;
   });
 });

@@ -14,7 +14,9 @@ export const requestExpectedImpactRevisions = pgTable(
     /** Exactly one of a measured plan or the "No measurable impact" choice (migration 0036). */
     expectedImpact: jsonb("expected_impact").$type<ExpectedImpact>(),
     noMeasurableImpactReason: text("no_measurable_impact_reason"),
-    authorId: text("author_id").notNull().references(() => profiles.id),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => profiles.id),
     recordedAs: text("recorded_as").$type<"created" | "revised" | "backfilled">().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

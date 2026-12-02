@@ -5,7 +5,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vite
 import type { WorkspacePermission } from "@/lib/auth-guard";
 import { createTriageToken } from "@/lib/triage-token";
 
-const session = vi.hoisted(() => ({ userId: "create_owner", orgId: "org_create_reviewers", role: "member" as WorkspacePermission }));
+const session = vi.hoisted(() => ({
+  userId: "create_owner",
+  orgId: "org_create_reviewers",
+  role: "member" as WorkspacePermission,
+}));
 const users = ["create_owner", "create_design", "create_dev", "create_guest", "create_viewer"];
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
@@ -17,8 +21,25 @@ const [owner, designer, developer, guest, viewer] = users;
 const roles = Object.fromEntries(users.map((id) => [id, id === guest ? "guest" : id === viewer ? "viewer" : "member"]));
 const member = (userId: string) => ({ kind: "member", userId });
 const invite = { kind: "invitation", invitationId: "inv_create", email: "invited@example.test" };
-const impact = { kind: "metric" as const, metric: "Signup completion", baseline: null, target: 70, unit: "%", source: "Signup funnel", reviewAfterDays: 30 };
-const draft = { title: "Signup loses customers", description: "Customers abandon signup before finishing.", affectedPeople: "", desiredChange: "", observedEvidence: "", uncertainty: "", usefulLink: "", expectedImpact: impact };
+const impact = {
+  kind: "metric" as const,
+  metric: "Signup completion",
+  baseline: null,
+  target: 70,
+  unit: "%",
+  source: "Signup funnel",
+  reviewAfterDays: 30,
+};
+const draft = {
+  title: "Signup loses customers",
+  description: "Customers abandon signup before finishing.",
+  affectedPeople: "",
+  desiredChange: "",
+  observedEvidence: "",
+  uncertainty: "",
+  usefulLink: "",
+  expectedImpact: impact,
+};
 const triage = { classification: "problem" as const, reframedProblem: null, extractedSolution: null };
 
 function reviewedDraft(userId = owner) {
@@ -31,7 +52,11 @@ async function create(nominees: unknown, userId = owner, role: WorkspacePermissi
   session.userId = userId;
   session.role = role;
   const { token, requestId } = reviewedDraft(userId);
-  const result = await saveRequest({ token, editedProblemText: null }, { orgId }, nominees === undefined ? undefined : { nominees, note });
+  const result = await saveRequest(
+    { token, editedProblemText: null },
+    { orgId },
+    nominees === undefined ? undefined : { nominees, note },
+  );
   return { result, requestId };
 }
 const requestExists = async (id: string) => (await connection`select 1 from requests where id=${id}`).length > 0;
@@ -80,7 +105,10 @@ it("the optional question is saved on each reviewer and sent with their notifica
 
 it("a question over 500 characters is rejected and the Request is not created", async () => {
   const { result, requestId } = await create([member(designer)], owner, "member", "x".repeat(501));
-  expect(result).toEqual({ success: false, error: { code: "validation", field: "reviewers", message: "Keep the question to 500 characters." } });
+  expect(result).toEqual({
+    success: false,
+    error: { code: "validation", field: "reviewers", message: "Keep the question to 500 characters." },
+  });
   expect(await requestExists(requestId)).toBe(false);
 });
 
@@ -120,9 +148,19 @@ it("a guest can create a Request but can't add reviewers", async () => {
 it("only Admins and Members can be Reviewers: Guests, Viewers, email addresses and invitations are refused and nothing is created", async () => {
   await addMembers(orgId, { [developer]: "admin" });
   for (const role of ["member", "admin"] as const)
-    for (const reviewers of [[member(guest)], [member(viewer)], [invite], [{ kind: "email", email: "someone@example.test" }], ["someone@example.test"], [member(designer), invite]]) {
+    for (const reviewers of [
+      [member(guest)],
+      [member(viewer)],
+      [invite],
+      [{ kind: "email", email: "someone@example.test" }],
+      ["someone@example.test"],
+      [member(designer), invite],
+    ]) {
       const { result, requestId } = await create(reviewers, owner, role);
-      expect(result).toEqual({ success: false, error: { code: "validation", field: "reviewers", message: "Only Admins and Members can be Reviewers." } });
+      expect(result).toEqual({
+        success: false,
+        error: { code: "validation", field: "reviewers", message: "Only Admins and Members can be Reviewers." },
+      });
       expect(await requestExists(requestId)).toBe(false);
     }
   const { result, requestId } = await create([member(developer), member(designer)], owner, "admin");
@@ -136,7 +174,10 @@ it("a retried create does not add the reviewers or notify them twice", async () 
   const picks = { nominees: [member(designer)], note: "" };
   const first = await saveRequest({ token, editedProblemText: null }, { orgId }, picks);
   expect(first).toMatchObject({ success: true, requestId });
-  expect(await saveRequest({ token, editedProblemText: null }, { orgId }, picks)).toMatchObject({ success: true, requestId });
+  expect(await saveRequest({ token, editedProblemText: null }, { orgId }, picks)).toMatchObject({
+    success: true,
+    requestId,
+  });
   expect(await reviewersOf(requestId)).toHaveLength(1);
   expect(await notificationsFor(requestId)).toHaveLength(1);
 });

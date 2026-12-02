@@ -20,9 +20,14 @@ export async function takeOnGuestSubmission(context: RequestChangeContext) {
       failed: "Couldn’t take this on. Try again.",
     },
     // Taking on is recorded on the Request itself; the person who holds it replays any retry.
-    replayOf: (_tx, request, auth) => request.takenOnBy === auth.userId
-      ? { actorId: auth.userId, fingerprint: fingerprintOf(fingerprint), result: { success: true as const, revision: request.agreementRevision } }
-      : undefined,
+    replayOf: (_tx, request, auth) =>
+      request.takenOnBy === auth.userId
+        ? {
+            actorId: auth.userId,
+            fingerprint: fingerprintOf(fingerprint),
+            result: { success: true as const, revision: request.agreementRevision },
+          }
+        : undefined,
     apply: async (tx, { request, auth, roster }) => {
       insist(request.guestSubmission, "Only a Guest submission can be taken on.");
       if (request.takenOnBy) refuse(`${await personName(tx, roster, request.takenOnBy)} already took this on.`);
@@ -35,6 +40,7 @@ export async function takeOnGuestSubmission(context: RequestChangeContext) {
     },
   });
   // The Guest's first of their two emails (#206's delivery module), after the response.
-  if ("success" in result) deliverGuestEmailAfterResponse({ orgId: context.orgId, requestId: context.requestId, kind: "taken_on" });
+  if ("success" in result)
+    deliverGuestEmailAfterResponse({ orgId: context.orgId, requestId: context.requestId, kind: "taken_on" });
   return result;
 }

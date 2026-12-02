@@ -80,13 +80,7 @@ export function contentSecurityPolicyDirectives(
     ["default-src", ["'self'"]],
     [
       "script-src",
-      [
-        "'self'",
-        "'unsafe-inline'",
-        ...(options.development ? ["'unsafe-eval'"] : []),
-        TURNSTILE,
-        ...VERCEL_HOSTS,
-      ],
+      ["'self'", "'unsafe-inline'", ...(options.development ? ["'unsafe-eval'"] : []), TURNSTILE, ...VERCEL_HOSTS],
     ],
     ["style-src", ["'self'", "'unsafe-inline'", GOOGLE_FONT_STYLES]],
     ["font-src", ["'self'", "data:", GOOGLE_FONT_FILES]],

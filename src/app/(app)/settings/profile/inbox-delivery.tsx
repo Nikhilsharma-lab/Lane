@@ -9,8 +9,18 @@ import { DeliveryForm } from "./delivery-form";
  * this workspace (Email when nothing is saved), with Slack DM offered while Slack is connected (#207). A Guest
  * or a Viewer (#210) is never asked to act, so gets no section and nothing is read for them.
  */
-export async function inboxDeliveryPanel(workspace: Pick<WorkspaceContext, "orgId" | "userId" | "email" | "role">): Promise<ReactNode> {
+export async function inboxDeliveryPanel(
+  workspace: Pick<WorkspaceContext, "orgId" | "userId" | "email" | "role">,
+): Promise<ReactNode> {
   if (!canChangeThings(workspace.role)) return undefined;
   const state = await readDeliveryState(workspace);
-  return <DeliveryForm initialChoice={state.choice} slackOffered={state.slackOffered} choseSlack={state.choseSlack} email={workspace.email ?? ""} orgId={workspace.orgId} />;
+  return (
+    <DeliveryForm
+      initialChoice={state.choice}
+      slackOffered={state.slackOffered}
+      choseSlack={state.choseSlack}
+      email={workspace.email ?? ""}
+      orgId={workspace.orgId}
+    />
+  );
 }

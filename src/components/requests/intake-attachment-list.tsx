@@ -49,7 +49,12 @@ function AttachmentIcon({ file }: { file: File }) {
 }
 
 function AttachmentRow<T extends IntakeAttachmentItem>({
-  item, mode, disabled, onRemove, onRetry, removeRef,
+  item,
+  mode,
+  disabled,
+  onRemove,
+  onRetry,
+  removeRef,
 }: Omit<FileListProps<T>, "items" | "emptyFocusRef"> & {
   item: T;
   removeRef: (node: HTMLButtonElement | null) => void;
@@ -58,9 +63,14 @@ function AttachmentRow<T extends IntakeAttachmentItem>({
   const present = useIsPresent();
   const recovering = mode === "recovery" && item.status === "failed";
   const percentage = Math.round(Math.min(Math.max(item.progress, 0), 100));
-  const status = item.status === "queued" ? "Waiting"
-    : item.status === "uploaded" ? "Uploaded"
-      : item.status === "failed" ? "Upload failed" : `${percentage}% uploaded`;
+  const status =
+    item.status === "queued"
+      ? "Waiting"
+      : item.status === "uploaded"
+        ? "Uploaded"
+        : item.status === "failed"
+          ? "Upload failed"
+          : `${percentage}% uploaded`;
 
   return (
     <m.li
@@ -70,40 +80,83 @@ function AttachmentRow<T extends IntakeAttachmentItem>({
       inert={!present || undefined}
       initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
       animate={{ height: "auto", opacity: 1 }}
-      exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0, transition: { height: motionTokens.spring.smooth, opacity: exit } }}
+      exit={
+        reduce
+          ? { opacity: 0 }
+          : { height: 0, opacity: 0, transition: { height: motionTokens.spring.smooth, opacity: exit } }
+      }
       transition={reduce ? { duration: 0 } : { height: motionTokens.spring.smooth, opacity: enter }}
     >
       <div className={styles.fileItem}>
-        <span className={styles.fileIcon}><AttachmentIcon file={item.file} /></span>
+        <span className={styles.fileIcon}>
+          <AttachmentIcon file={item.file} />
+        </span>
         <div className={styles.fileCopy}>
           <strong title={item.file.name}>{item.file.name}</strong>
           <div className={styles.meta}>
             <span>{formatAttachmentSize(item.file.size)}</span>
-            {mode !== "queued" && <>
-              <span aria-hidden="true">·</span>
-              <span data-status={item.status}>{status}</span>
-            </>}
+            {mode !== "queued" && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span data-status={item.status}>{status}</span>
+              </>
+            )}
           </div>
           {mode !== "queued" && item.status === "uploading" && (
             <Progress value={item.progress} aria-label={`Uploading ${item.file.name}`} className={styles.progress} />
           )}
           {item.error && <p className={styles.error}>{item.error}</p>}
-          {recovering && <div className={styles.actions}>
-            {onRetry && <Button type="button" size="sm" variant="secondary" disabled={disabled} onClick={() => void onRetry(item)}>
-              <RotateCcw strokeWidth={1.75} aria-hidden="true" />Retry upload
-            </Button>}
-            {onRemove && <Button ref={removeRef} type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => void onRemove(item)}>
-              <Trash2 strokeWidth={1.75} aria-hidden="true" />Remove
-            </Button>}
-          </div>}
+          {recovering && (
+            <div className={styles.actions}>
+              {onRetry && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={disabled}
+                  onClick={() => void onRetry(item)}
+                >
+                  <RotateCcw strokeWidth={1.75} aria-hidden="true" />
+                  Retry upload
+                </Button>
+              )}
+              {onRemove && (
+                <Button
+                  ref={removeRef}
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={disabled}
+                  onClick={() => void onRemove(item)}
+                >
+                  <Trash2 strokeWidth={1.75} aria-hidden="true" />
+                  Remove
+                </Button>
+              )}
+            </div>
+          )}
         </div>
         {mode !== "queued" && item.status === "uploaded" && (
-          <m.span className={styles.ready} initial={reduce ? { opacity: 0 } : { opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} transition={reduce ? { duration: 0 } : motionTokens.spring.snappy}>
+          <m.span
+            className={styles.ready}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={reduce ? { duration: 0 } : motionTokens.spring.snappy}
+          >
             <Check strokeWidth={1.75} aria-hidden="true" />
           </m.span>
         )}
         {mode === "queued" && onRemove && (
-          <Button ref={removeRef} type="button" size="sm" variant="ghost" className={styles.remove} aria-label={`Remove ${item.file.name}`} disabled={disabled} onClick={() => void onRemove(item)}>
+          <Button
+            ref={removeRef}
+            type="button"
+            size="sm"
+            variant="ghost"
+            className={styles.remove}
+            aria-label={`Remove ${item.file.name}`}
+            disabled={disabled}
+            onClick={() => void onRemove(item)}
+          >
             <X strokeWidth={1.75} aria-hidden="true" />
           </Button>
         )}
@@ -119,23 +172,36 @@ export function IntakeAttachmentList<T extends IntakeAttachmentItem>(props: Inta
 
 /** The files a reload stopped, by name. The recovery heading takes focus and says what happened, so the list adds no announcement. */
 function LostAttachmentList({ items }: { items: readonly LostAttachmentItem[] }) {
-  return <div className={styles.root} hidden={items.length === 0}>
-    <ul className={styles.fileList} aria-label="Files that weren’t added">
-      {items.map((item) => <li key={item.key} className={styles.fileRow} aria-label={item.name}>
-        <div className={styles.fileItem}>
-          <span className={styles.fileIcon}><File strokeWidth={1.75} aria-hidden="true" /></span>
-          <div className={styles.fileCopy}>
-            <strong title={item.name}>{item.name}</strong>
-            <div className={styles.meta}><span>Not added</span></div>
-          </div>
-        </div>
-      </li>)}
-    </ul>
-  </div>;
+  return (
+    <div className={styles.root} hidden={items.length === 0}>
+      <ul className={styles.fileList} aria-label="Files that weren’t added">
+        {items.map((item) => (
+          <li key={item.key} className={styles.fileRow} aria-label={item.name}>
+            <div className={styles.fileItem}>
+              <span className={styles.fileIcon}>
+                <File strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className={styles.fileCopy}>
+                <strong title={item.name}>{item.name}</strong>
+                <div className={styles.meta}>
+                  <span>Not added</span>
+                </div>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function FileAttachmentList<T extends IntakeAttachmentItem>({
-  items, mode, disabled = false, onRemove, onRetry, emptyFocusRef,
+  items,
+  mode,
+  disabled = false,
+  onRemove,
+  onRetry,
+  emptyFocusRef,
 }: FileListProps<T>) {
   const removeRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingFocus = useRef<{ removed: string; neighbors: string[]; settled: boolean } | null>(null);
@@ -157,10 +223,17 @@ function FileAttachmentList<T extends IntakeAttachmentItem>({
     let pending: typeof pendingFocus.current = null;
     if (document.activeElement === removeRefs.current.get(item.key)) {
       const index = items.findIndex((candidate) => candidate.key === item.key);
-      pending = { removed: item.key, settled: false, neighbors: [
-        ...items.slice(index + 1).map((candidate) => candidate.key),
-        ...items.slice(0, index).reverse().map((candidate) => candidate.key),
-      ] };
+      pending = {
+        removed: item.key,
+        settled: false,
+        neighbors: [
+          ...items.slice(index + 1).map((candidate) => candidate.key),
+          ...items
+            .slice(0, index)
+            .reverse()
+            .map((candidate) => candidate.key),
+        ],
+      };
       pendingFocus.current = pending;
     }
     try {
@@ -177,19 +250,34 @@ function FileAttachmentList<T extends IntakeAttachmentItem>({
 
   const uploaded = items.filter((item) => item.status === "uploaded").length;
   const failed = items.filter((item) => item.status === "failed").length;
-  const announcement = mode === "queued"
-    ? `${items.length} ${items.length === 1 ? "file" : "files"} selected.`
-    : `${uploaded} of ${items.length} files uploaded.${failed ? ` ${failed} ${failed === 1 ? "file needs" : "files need"} attention.` : ""}`;
+  const announcement =
+    mode === "queued"
+      ? `${items.length} ${items.length === 1 ? "file" : "files"} selected.`
+      : `${uploaded} of ${items.length} files uploaded.${failed ? ` ${failed} ${failed === 1 ? "file needs" : "files need"} attention.` : ""}`;
 
-  return <div className={styles.root} hidden={items.length === 0}>
-    <p role="status" aria-atomic="true" className={styles.srOnly}>{announcement}</p>
-    <ul className={styles.fileList} aria-label={mode === "queued" ? "Files ready to upload" : "Request file uploads"}>
-      <AnimatePresence initial={false}>
-        {items.map((item) => <AttachmentRow
-          key={item.key} item={item} mode={mode} disabled={disabled} onRetry={onRetry} onRemove={onRemove ? remove : undefined}
-          removeRef={(node) => { if (node) removeRefs.current.set(item.key, node); else removeRefs.current.delete(item.key); }}
-        />)}
-      </AnimatePresence>
-    </ul>
-  </div>;
+  return (
+    <div className={styles.root} hidden={items.length === 0}>
+      <p role="status" aria-atomic="true" className={styles.srOnly}>
+        {announcement}
+      </p>
+      <ul className={styles.fileList} aria-label={mode === "queued" ? "Files ready to upload" : "Request file uploads"}>
+        <AnimatePresence initial={false}>
+          {items.map((item) => (
+            <AttachmentRow
+              key={item.key}
+              item={item}
+              mode={mode}
+              disabled={disabled}
+              onRetry={onRetry}
+              onRemove={onRemove ? remove : undefined}
+              removeRef={(node) => {
+                if (node) removeRefs.current.set(item.key, node);
+                else removeRefs.current.delete(item.key);
+              }}
+            />
+          ))}
+        </AnimatePresence>
+      </ul>
+    </div>
+  );
 }

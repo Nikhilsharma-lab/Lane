@@ -4,12 +4,18 @@ import { reportsSpeedInsights, withoutQueryOrHash } from "./speed-insights";
 
 describe("reportsSpeedInsights", () => {
   it("reports from the production deployment at app.uselane.app", () => {
-    expect(reportsSpeedInsights({ VERCEL_ENV: "production", NEXT_PUBLIC_APP_URL: "https://app.uselane.app" })).toBe(true);
-    expect(reportsSpeedInsights({ VERCEL_ENV: "production", NEXT_PUBLIC_APP_URL: "https://app.uselane.app/" })).toBe(true);
+    expect(reportsSpeedInsights({ VERCEL_ENV: "production", NEXT_PUBLIC_APP_URL: "https://app.uselane.app" })).toBe(
+      true,
+    );
+    expect(reportsSpeedInsights({ VERCEL_ENV: "production", NEXT_PUBLIC_APP_URL: "https://app.uselane.app/" })).toBe(
+      true,
+    );
   });
 
   it("stays off on staging, previews, local builds and a missing or garbled app URL", () => {
-    expect(reportsSpeedInsights({ VERCEL_ENV: "production", NEXT_PUBLIC_APP_URL: "https://lane-staging.vercel.app" })).toBe(false);
+    expect(
+      reportsSpeedInsights({ VERCEL_ENV: "production", NEXT_PUBLIC_APP_URL: "https://lane-staging.vercel.app" }),
+    ).toBe(false);
     expect(reportsSpeedInsights({ VERCEL_ENV: "preview", NEXT_PUBLIC_APP_URL: "https://app.uselane.app" })).toBe(false);
     expect(reportsSpeedInsights({ NEXT_PUBLIC_APP_URL: "http://localhost:3000" })).toBe(false);
     expect(reportsSpeedInsights({ VERCEL_ENV: "production" })).toBe(false);

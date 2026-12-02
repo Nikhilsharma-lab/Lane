@@ -17,5 +17,9 @@ import { LazyMotion, domAnimation } from "motion/react";
  * can't slip in; production builds skip the check.
  */
 export function MotionFeatures({ children }: { children: ReactNode }) {
-  return <LazyMotion features={domAnimation} strict>{children}</LazyMotion>;
+  return (
+    <LazyMotion features={domAnimation} strict>
+      {children}
+    </LazyMotion>
+  );
 }

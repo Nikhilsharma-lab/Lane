@@ -46,16 +46,16 @@ The current implementation has useful semantic hooks, but this is more than a pa
 
 ## Ownership after approval
 
-| Area | Proposed authority |
-| --- | --- |
-| Surface, text, utility, selection, hover and control colours | Verified Linear values for the chosen theme/context |
-| Border colours, strengths and widths | Verified Linear roles and matching control geometry |
-| Spacing, padding, gaps, heights and radii | Verified values from matching Linear components, with source context |
-| Font sizes, weights, line heights | Proposed Linear metrics with the existing Inter font |
-| React components, APIs, keyboard mechanics and portals | Existing Arc implementation |
-| Motion, resize/peek controllers and reduced motion | Existing Arc/Lane behaviour |
-| Shadows | Disabled under the user's existing instruction |
-| Product content, routes, permissions and workflows | Lane |
+| Area                                                         | Proposed authority                                                   |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Surface, text, utility, selection, hover and control colours | Verified Linear values for the chosen theme/context                  |
+| Border colours, strengths and widths                         | Verified Linear roles and matching control geometry                  |
+| Spacing, padding, gaps, heights and radii                    | Verified values from matching Linear components, with source context |
+| Font sizes, weights, line heights                            | Proposed Linear metrics with the existing Inter font                 |
+| React components, APIs, keyboard mechanics and portals       | Existing Arc implementation                                          |
+| Motion, resize/peek controllers and reduced motion           | Existing Arc/Lane behaviour                                          |
+| Shadows                                                      | Disabled under the user's existing instruction                       |
+| Product content, routes, permissions and workflows           | Lane                                                                 |
 
 The production definition of design authority changes only after the preview is accepted. Arc remains the component source; Linear becomes the approved visual-value source for the migrated scope.
 
@@ -76,18 +76,18 @@ Use this source-record contract:
 
 ```ts
 type PrimitiveEvidence = {
-  token: string
-  category: "color" | "spacing" | "size" | "border" | "radius" | "typography"
-  mode: "light" | "dark" | "both"
-  context: "canvas" | "content" | "sidebar" | "menu" | "request-row" | "control"
-  state: "default" | "hover" | "selected" | "selected-hover" | "focus" | "disabled" | "open"
-  value: string
-  sourceVariable?: string
-  sourceFileOrUrl: string
-  sourceSelector: string
-  sourceLocation: string
-  verification: "applied-in-browser" | "declaration-only"
-}
+  token: string;
+  category: "color" | "spacing" | "size" | "border" | "radius" | "typography";
+  mode: "light" | "dark" | "both";
+  context: "canvas" | "content" | "sidebar" | "menu" | "request-row" | "control";
+  state: "default" | "hover" | "selected" | "selected-hover" | "focus" | "disabled" | "open";
+  value: string;
+  sourceVariable?: string;
+  sourceFileOrUrl: string;
+  sourceSelector: string;
+  sourceLocation: string;
+  verification: "applied-in-browser" | "declaration-only";
+};
 ```
 
 Only `applied-in-browser` records populate the first preview's final mapping. Declaration-only entries remain research evidence. Do not invent a universal 4px Linear scale from unrelated component values.
@@ -166,13 +166,12 @@ These aliases are a mapping proposal, not evidence that similarly named Linear r
 Existing behavioural assertion pattern to retain in the new story:
 
 ```tsx
-const rows = within(canvas.getByRole("list", { name: "Open Requests" }))
-  .getAllByRole("listitem")
-await userEvent.click(within(rows[0]).getByRole("checkbox"))
-await userEvent.click(within(rows[1]).getByRole("checkbox"))
-expect(getComputedStyle(rows[0]).borderBottomLeftRadius).toBe("0px")
-expect(getComputedStyle(rows[1]).borderTopLeftRadius).toBe("0px")
-expect(canvas.getByRole("toolbar", { name: "Selected Requests" })).toBeVisible()
+const rows = within(canvas.getByRole("list", { name: "Open Requests" })).getAllByRole("listitem");
+await userEvent.click(within(rows[0]).getByRole("checkbox"));
+await userEvent.click(within(rows[1]).getByRole("checkbox"));
+expect(getComputedStyle(rows[0]).borderBottomLeftRadius).toBe("0px");
+expect(getComputedStyle(rows[1]).borderTopLeftRadius).toBe("0px");
+expect(canvas.getByRole("toolbar", { name: "Selected Requests" })).toBeVisible();
 ```
 
 Run the focused story suite in each theme/width, then the existing affected interaction stories:

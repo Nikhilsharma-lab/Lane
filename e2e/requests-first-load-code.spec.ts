@@ -20,9 +20,10 @@ type LoadOrderWindow = Window & { __loadOrder?: { load?: number; idle?: number }
 async function timing(page: Page): Promise<Timing> {
   return page.evaluate(() => {
     const order = (window as LoadOrderWindow).__loadOrder!;
-    const scripts = performance.getEntriesByType("resource")
-      .filter(entry => /\.js(\?|$)/.test(entry.name))
-      .map(entry => ({ name: new URL(entry.name).pathname, start: entry.startTime }));
+    const scripts = performance
+      .getEntriesByType("resource")
+      .filter((entry) => /\.js(\?|$)/.test(entry.name))
+      .map((entry) => ({ name: new URL(entry.name).pathname, start: entry.startTime }));
     return { load: order.load!, idle: order.idle!, scripts };
   });
 }
@@ -34,39 +35,59 @@ async function pressedTransform(page: Page) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(150);
-  const transform = await button.evaluate(element => getComputedStyle(element).transform);
+  const transform = await button.evaluate((element) => getComputedStyle(element).transform);
   // Let go away from the button, so the press is no click.
   await page.mouse.move(box.x + box.width / 2, box.y + 400);
   await page.mouse.up();
   return transform;
 }
-const scaleOf = (transform: string) => transform === "none" ? 1 : Number(/^matrix\(([^,]+),/.exec(transform)?.[1] ?? 1);
+const scaleOf = (transform: string) =>
+  transform === "none" ? 1 : Number(/^matrix\(([^,]+),/.exec(transform)?.[1] ?? 1);
 
-test("the Requests list's first load carries no form checking, and Motion's features come with the page", async ({ browser, page }, testInfo) => {
+test("the Requests list's first load carries no form checking, and Motion's features come with the page", async ({
+  browser,
+  page,
+}, testInfo) => {
   test.setTimeout(240_000);
   const user = await createTestUser("first-load-code");
   try {
-    await provisionAndSignIn(page, user, { name: "First Load PM", workspaceName: "Lane E2E First load code", role: "pm" });
+    await provisionAndSignIn(page, user, {
+      name: "First Load PM",
+      workspaceName: "Lane E2E First load code",
+      role: "pm",
+    });
     for (let i = 0; i < 3; i++) await seedTestRequest(user.id, `First load Request ${i + 1}`);
 
     // Registered before any of Lane's scripts, so this idle callback is the first one queued after `load`.
     await page.addInitScript(() => {
       const order: { load?: number; idle?: number } = {};
       (window as LoadOrderWindow).__loadOrder = order;
-      addEventListener("load", () => {
-        order.load = performance.now();
-        const idle = () => { order.idle = performance.now(); };
-        if (typeof window.requestIdleCallback === "function") requestIdleCallback(idle); else setTimeout(idle, 1);
-      }, { once: true });
+      addEventListener(
+        "load",
+        () => {
+          order.load = performance.now();
+          const idle = () => {
+            order.idle = performance.now();
+          };
+          if (typeof window.requestIdleCallback === "function") requestIdleCallback(idle);
+          else setTimeout(idle, 1);
+        },
+        { once: true },
+      );
     });
     const bodies = new Map<string, Promise<string>>();
-    page.on("response", response => {
+    page.on("response", (response) => {
       const url = new URL(response.url());
-      if (/\/_next\/static\/.+\.js$/.test(url.pathname) && !bodies.has(url.pathname)) bodies.set(url.pathname, response.text().catch(() => ""));
+      if (/\/_next\/static\/.+\.js$/.test(url.pathname) && !bodies.has(url.pathname))
+        bodies.set(
+          url.pathname,
+          response.text().catch(() => ""),
+        );
     });
     const carrying = async (scripts: Timing["scripts"], marker: RegExp) => {
       const found: string[] = [];
-      for (const script of scripts) if (marker.test(await (bodies.get(script.name) ?? Promise.resolve("")))) found.push(script.name);
+      for (const script of scripts)
+        if (marker.test(await (bodies.get(script.name) ?? Promise.resolve("")))) found.push(script.name);
       return found;
     };
     // A cold first visit: nothing from the browser's cache.
@@ -76,21 +97,27 @@ test("the Requests list's first load carries no form checking, and Motion's feat
     await page.setViewportSize({ width: 1440, height: 900 });
 
     await test.step("first load: no zod; Motion's layout and drag are in it, and no Motion code follows", async () => {
-      const documentResponse = page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === "/");
+      const documentResponse = page.waitForResponse(
+        (response) => response.request().isNavigationRequest() && new URL(response.url()).pathname === "/",
+      );
       await page.goto("/", { waitUntil: "load", timeout: 60_000 });
       // The page's first load is the code its HTML asks for (script tags and the client components it streams), as
       // the code-size baseline counts it. Popups that load ahead on their own (the New Request form) are not part of it.
       const html = await (await documentResponse).text();
-      const firstLoadNames = new Set([...html.matchAll(/\/_next\/static\/chunks\/[\w.-]+\.js/g)].map(match => match[0]));
+      const firstLoadNames = new Set(
+        [...html.matchAll(/\/_next\/static\/chunks\/[\w.-]+\.js/g)].map((match) => match[0]),
+      );
       await expect(page.getByText("First load Request 1").first()).toBeVisible();
-      await expect.poll(() => page.evaluate(() => (window as LoadOrderWindow).__loadOrder?.idle ?? null), { timeout: 30_000 }).not.toBeNull();
-      const firstLoad = (await timing(page)).scripts.filter(script => firstLoadNames.has(script.name));
+      await expect
+        .poll(() => page.evaluate(() => (window as LoadOrderWindow).__loadOrder?.idle ?? null), { timeout: 30_000 })
+        .not.toBeNull();
+      const firstLoad = (await timing(page)).scripts.filter((script) => firstLoadNames.has(script.name));
       expect(firstLoad.length).toBeGreaterThan(10);
       expect(await carrying(firstLoad, ZOD)).toEqual([]);
       expect((await carrying(firstLoad, MOTION_FEATURES)).length).toBeGreaterThan(0);
       // Three more seconds after idle: whatever the page fetches on its own by then carries no Motion code.
       await page.waitForTimeout(3_000);
-      const later = (await timing(page)).scripts.filter(script => !firstLoadNames.has(script.name));
+      const later = (await timing(page)).scripts.filter((script) => !firstLoadNames.has(script.name));
       expect(await carrying(later, MOTION_FEATURES)).toEqual([]);
     });
 
@@ -120,9 +147,9 @@ test("the Requests list's first load carries no form checking, and Motion's feat
       const response = (await signIn.goto("/login", { waitUntil: "load", timeout: 60_000 }))!;
       expect(new URL(response.url()).pathname).toBe("/login");
       const html = await response.text();
-      const names = [...new Set([...html.matchAll(/\/_next\/static\/chunks\/[\w.-]+\.js/g)].map(match => match[0]))];
+      const names = [...new Set([...html.matchAll(/\/_next\/static\/chunks\/[\w.-]+\.js/g)].map((match) => match[0]))];
       expect(names.length).toBeGreaterThan(5);
-      const bodies = await Promise.all(names.map(async name => (await signIn.request.get(name)).text()));
+      const bodies = await Promise.all(names.map(async (name) => (await signIn.request.get(name)).text()));
       expect(names.filter((_, index) => MOTION_FEATURES.test(bodies[index]))).toEqual([]);
       await visitor.close();
     });

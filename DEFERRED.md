@@ -25,8 +25,8 @@ not authorize implementing these unrelated deferrals.
   styling lives in one place.~~ RESOLVED: `src/lib/request-status.ts` (`statusLabel`:1, `statusVariant`:10),
   imported by both board and detail pages (grep re-verified 2026-07-12). Commit f7df09e, merged dce3359 —
   "launch list items 6+7". Checkbox was never ticked; ledger caught up 2026-07-12. — Day 3 #4.
-- ~~**Card hierarchy → reframed problem leads.** The card currently leads with the solution *title* and buries
-  the reframed *problem*. For a problem-first board, the problem leads; title is secondary.~~ RESOLVED:
+- ~~**Card hierarchy → reframed problem leads.** The card currently leads with the solution _title_ and buries
+  the reframed _problem_. For a problem-first board, the problem leads; title is secondary.~~ RESOLVED:
   board card renders `req.reframedProblem` as the `font-medium` lead link with title secondary
   (`src/app/(app)/page.tsx:140-149`, "Reframed · " marker :161; re-verified 2026-07-12). Same commit
   f7df09e. Checkbox never ticked; ledger caught up 2026-07-12. — board design review.
@@ -77,7 +77,7 @@ not authorize implementing these unrelated deferrals.
   Requests." past it, plus the latest `DONE_PAGE_SIZE = 50` finished ones (Done, Measuring, Closed) and
   each finished status's full count. The list shows 25 per group with a Show more per group; a finished
   group's Show more pages older finished Requests through `/api/requests/done` (cursor), so finished work
-  is no longer capped. What's absent: a cursor for *active* Requests past the 200 cap (they stop
+  is no longer capped. What's absent: a cursor for _active_ Requests past the 200 cap (they stop
   displaying, and the Open and In progress counts stop at what's loaded). Decision: DEFER — Lane
   launches invite-only to early design teams whose active boards are dozens, not hundreds; the failure mode at the cap is graceful (oldest
   items stop displaying, no crash) on a board where stale requests get closed; building cursor
@@ -133,14 +133,14 @@ not authorize implementing these unrelated deferrals.
   - Security note: requires importing the service client into app code, which `admin.ts:5-6`
     currently forbids ("NEVER import this from app or client code") — that guard must be consciously
     revisited at build time, not silently overridden.
-  **IMPLEMENTED 2026-07-12:** ordinary signups pause on `/signup/check-email`, resend has a 60-second
-  cooldown, callback destinations use the hardened internal-path validator, and only a pending,
-  unexpired, server-verified invite with matching email can create a pre-confirmed account. Unit/forge
-  coverage includes normal, transitional autoconfirm, valid invite, mismatched email, expired invite,
-  resend, and encoded open-redirect cases. **LIVE VERIFIED:** production app URL corrected from the placeholder
-  to `https://www.uselane.app` and redeployed; Supabase Site URL + callback allowlist confirmed; Confirm email
-  enabled; real self-signup delivered and confirmed into onboarding; real server-verified invite bypassed
-  confirmation, accepted, and reached the correct board.
+    **IMPLEMENTED 2026-07-12:** ordinary signups pause on `/signup/check-email`, resend has a 60-second
+    cooldown, callback destinations use the hardened internal-path validator, and only a pending,
+    unexpired, server-verified invite with matching email can create a pre-confirmed account. Unit/forge
+    coverage includes normal, transitional autoconfirm, valid invite, mismatched email, expired invite,
+    resend, and encoded open-redirect cases. **LIVE VERIFIED:** production app URL corrected from the placeholder
+    to `https://www.uselane.app` and redeployed; Supabase Site URL + callback allowlist confirmed; Confirm email
+    enabled; real self-signup delivered and confirmed into onboarding; real server-verified invite bypassed
+    confirmation, accepted, and reached the correct board.
 - ~~**OPERATIONAL — provision custom SMTP (Resend or similar).**~~ RESOLVED 2026-07-12: Resend is connected
   to Supabase custom SMTP as `Lane <auth@uselane.app>`; delivery appears in Resend logs. SPF and DKIM are
   verified, `_dmarc.uselane.app` publicly resolves to `v=DMARC1; p=none;`, and tracking was not configured.
@@ -437,7 +437,7 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
 
 ## LOW PRIORITY / maybe never
 
-- ~~**Auth form DRY.** login/signup are ~95% duplicated. Only worth extracting *if* a third auth screen
+- ~~**Auth form DRY.** login/signup are ~95% duplicated. Only worth extracting _if_ a third auth screen
   (password reset) is added. Until then, two small files is fine.~~ RESOLVED: sign-in, sign-up and reset share one
   auth form and one code step (`src/components/auth/better-auth/`, increment 4, #376); increment 5 mounts them and
   deletes the duplicated files (#388). — Day 1 #6.

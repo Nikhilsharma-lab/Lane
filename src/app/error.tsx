@@ -13,13 +13,7 @@ import frame from "./app-frame.module.css";
 // auto-pauses; plan item 1.12), but not only that, so it names no cause (#271, A121). The root layout stays
 // mounted, so the theme attributes and the fonts are still in place.
 // The (app) shell is not, so the page strip shows its title with no trail (plan item 2.0).
-export default function RootError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function RootError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error("Lane could not render the workspace", { digest: error.digest, message: error.message });
     void reportClientError(error, { boundary: "workspace", digest: error.digest });
@@ -35,8 +29,12 @@ export default function RootError({
           icon={<CircleAlert aria-hidden="true" />}
           action={
             <>
-              <Button variant="secondary" onClick={reset}>Try again</Button>
-              <Button variant="ghost" onClick={() => window.location.reload()}>Reload</Button>
+              <Button variant="secondary" onClick={reset}>
+                Try again
+              </Button>
+              <Button variant="ghost" onClick={() => window.location.reload()}>
+                Reload
+              </Button>
             </>
           }
         />

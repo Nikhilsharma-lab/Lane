@@ -26,12 +26,17 @@ export async function setFirstPassword(newPassword: string, context: Context): P
 export async function signOutDevice(deviceId: string, context: Context): Promise<AuthAnswer> {
   const own = await activeMemberOrCode(context.orgId);
   if ("ok" in own) return own;
-  const [device] = typeof deviceId !== "string" ? [] : await db
-    .select({ token: session.token })
-    .from(session)
-    .where(and(eq(session.id, deviceId), eq(session.userId, own.userId), gt(session.expiresAt, sql`now()`)));
+  const [device] =
+    typeof deviceId !== "string"
+      ? []
+      : await db
+          .select({ token: session.token })
+          .from(session)
+          .where(and(eq(session.id, deviceId), eq(session.userId, own.userId), gt(session.expiresAt, sql`now()`)));
   if (!device) return { ok: false, code: "DEVICE_NOT_FOUND" };
-  return done(await askAuthServer((api, asCaller) => api.revokeSession({ ...asCaller, body: { token: device.token } })));
+  return done(
+    await askAuthServer((api, asCaller) => api.revokeSession({ ...asCaller, body: { token: device.token } })),
+  );
 }
 
 /** Signs out every device of the person's but this one. */

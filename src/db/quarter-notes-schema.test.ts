@@ -26,7 +26,13 @@ const write = (org: string, year: number, quarter: number, body: string) =>
 describe("Quarter notes", () => {
   it("stores plain text with its last editor and edit time", async () => {
     const [note] = await write(ORG, 2026, 3, "We shipped the new checkout.\nDetails: https://example.test/q3");
-    expect(note).toMatchObject({ org_id: ORG, year: 2026, quarter: 3, body: "We shipped the new checkout.\nDetails: https://example.test/q3", edited_by: ADMIN });
+    expect(note).toMatchObject({
+      org_id: ORG,
+      year: 2026,
+      quarter: 3,
+      body: "We shipped the new checkout.\nDetails: https://example.test/q3",
+      edited_by: ADMIN,
+    });
     expect(note.edited_at).toBeInstanceOf(Date);
   });
 
@@ -38,11 +44,18 @@ describe("Quarter notes", () => {
   });
 
   it("refuses a quarter outside 1 to 4, an unlikely year, and blank, padded or overlong text", async () => {
-    for (const [year, quarter] of [[2026, 0], [2026, 5], [1999, 1], [3000, 1]])
+    for (const [year, quarter] of [
+      [2026, 0],
+      [2026, 5],
+      [1999, 1],
+      [3000, 1],
+    ])
       await expect(write(ORG, year, quarter, "Note")).rejects.toMatchObject({ code: "23514" });
     for (const body of ["", "   ", " padded", "x".repeat(4001)])
       await expect(write(ORG, 2024, 1, body)).rejects.toMatchObject({ code: "23514" });
-    await expect(connection`insert into quarter_notes (org_id, year, quarter, body, edited_by) values (${ORG}, 2024, 1, 'Note', '')`).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`insert into quarter_notes (org_id, year, quarter, body, edited_by) values (${ORG}, 2024, 1, 'Note', '')`,
+    ).rejects.toMatchObject({ code: "23514" });
     await write(ORG, 2024, 1, "x".repeat(4000));
   });
 
@@ -57,7 +70,8 @@ describe("Quarter notes", () => {
   it("is closed to direct database clients, like every Lane table", async () => {
     const [table] = await connection`select relrowsecurity from pg_class where oid = 'public.quarter_notes'::regclass`;
     expect(table.relrowsecurity).toBe(true);
-    const grants = await connection`select grantee from information_schema.role_table_grants where table_name = 'quarter_notes' and grantee in ('PUBLIC', 'anon', 'authenticated')`;
+    const grants =
+      await connection`select grantee from information_schema.role_table_grants where table_name = 'quarter_notes' and grantee in ('PUBLIC', 'anon', 'authenticated')`;
     expect(grants).toHaveLength(0);
   });
 });

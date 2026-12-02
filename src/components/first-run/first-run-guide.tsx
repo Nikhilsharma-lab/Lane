@@ -9,14 +9,22 @@ import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
 import { callAction } from "@/lib/action-call";
 import { thrownMessage } from "@/lib/failure-messages";
 import type { WorkspaceFreeRequests } from "@/lib/billing";
-import { FIRST_REQUEST_STEPS, type FirstRequestStep, type FirstRunChange, type FirstRunView } from "@/lib/first-run-rules";
+import {
+  FIRST_REQUEST_STEPS,
+  type FirstRequestStep,
+  type FirstRunChange,
+  type FirstRunView,
+} from "@/lib/first-run-rules";
 import { FIRST_RUN_HELP } from "@/lib/first-run-help-link";
 import { FirstRunGuideView, STEP_TITLES } from "./first-run-guide-view";
 import { clearHelpHash, consumeFocusRequest, useFirstRunHelp } from "./first-run-help";
 
 /** Loaded when an Admin reaches the Reviewers step, so the form adds nothing to the page's first load. */
 // #263 (A210): its own loading slot keeps the wait inside the form, so the guide (and the focused Next step) never hides while it loads.
-const FirstRunInviteForm = dynamic(() => import("./first-run-invite-form").then(module => module.FirstRunInviteForm), { loading: () => null });
+const FirstRunInviteForm = dynamic(
+  () => import("./first-run-invite-form").then((module) => module.FirstRunInviteForm),
+  { loading: () => null },
+);
 
 const FAILED = "Couldn’t save your first run. Try again.";
 
@@ -37,7 +45,15 @@ export type FirstRunGuideProps = {
  * and saves skip and finish, after which the page renders without it and the shell's polite region says where to
  * find it again. Help's "First-run guide" link brings focus back to it.
  */
-export function FirstRunGuide({ orgId, view, workspaceName, free, invite, readsNeedsYou, placement }: FirstRunGuideProps) {
+export function FirstRunGuide({
+  orgId,
+  view,
+  workspaceName,
+  free,
+  invite,
+  readsNeedsYou,
+  placement,
+}: FirstRunGuideProps) {
   const [step, setStep] = useState<FirstRequestStep>(view.guide === "first_request" ? view.step : "framing");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,28 +67,47 @@ export function FirstRunGuide({ orgId, view, workspaceName, free, invite, readsN
     heading?.scrollIntoView({ block: "nearest" });
     heading?.focus({ preventScroll: true });
   }, []);
-  useEffect(() => { if (consumeFocusRequest()) focusGuide(); }, [focusGuide]);
-  useFirstRunHelp(useCallback(() => { clearHelpHash(); focusGuide(); }, [focusGuide]));
+  useEffect(() => {
+    if (consumeFocusRequest()) focusGuide();
+  }, [focusGuide]);
+  useFirstRunHelp(
+    useCallback(() => {
+      clearHelpHash();
+      focusGuide();
+    }, [focusGuide]),
+  );
 
   /** Saves one change; the error, if any, comes back for the caller to show. */
-  const save = useCallback(async (change: FirstRunChange): Promise<string | null> => {
-    try {
-      const answer = await callAction(() => updateFirstRun(change, { orgId }));
-      return "error" in answer ? answer.error : null;
-    } catch (thrown) {
-      return thrownMessage(thrown, FAILED);
-    }
-  }, [orgId]);
+  const save = useCallback(
+    async (change: FirstRunChange): Promise<string | null> => {
+      try {
+        const answer = await callAction(() => updateFirstRun(change, { orgId }));
+        return "error" in answer ? answer.error : null;
+      } catch (thrown) {
+        return thrownMessage(thrown, FAILED);
+      }
+    },
+    [orgId],
+  );
   /** Work saved in the background (a step read) reports a failure as a toast; the guide carries on. */
-  const inBackground = (saving: Promise<string | null>) => { void saving.then(failed => { if (failed) toast({ type: "error", title: failed }); }); };
+  const inBackground = (saving: Promise<string | null>) => {
+    void saving.then((failed) => {
+      if (failed) toast({ type: "error", title: failed });
+    });
+  };
 
   const close = async (change: "skip" | "finish") => {
     setBusy(true);
     setError(null);
     const failed = await save({ change });
     setBusy(false);
-    if (failed) { setError(failed); return; }
-    announce(`${change === "skip" ? "First-run guide skipped" : "First-run guide finished"}. Find it again under ${FIRST_RUN_HELP.label} in your account menu.`);
+    if (failed) {
+      setError(failed);
+      return;
+    }
+    announce(
+      `${change === "skip" ? "First-run guide skipped" : "First-run guide finished"}. Find it again under ${FIRST_RUN_HELP.label} in your account menu.`,
+    );
     document.getElementById("lane-main")?.focus({ preventScroll: true });
   };
 
@@ -86,7 +121,11 @@ export function FirstRunGuide({ orgId, view, workspaceName, free, invite, readsN
   const moved = useRef(false);
   const move = (to: FirstRequestStep) => {
     // Moving on means this step was read. A220: going Back saves the step gone back to, so a reload reopens there.
-    saveInOrder(FIRST_REQUEST_STEPS.indexOf(to) > FIRST_REQUEST_STEPS.indexOf(step) ? { change: "step", step } : { change: "back", step: to });
+    saveInOrder(
+      FIRST_REQUEST_STEPS.indexOf(to) > FIRST_REQUEST_STEPS.indexOf(step)
+        ? { change: "step", step }
+        : { change: "back", step: to },
+    );
     moved.current = true;
     setStep(to);
     announce(`Step ${FIRST_REQUEST_STEPS.indexOf(to) + 1} of ${FIRST_REQUEST_STEPS.length}: ${STEP_TITLES[to]}`);
@@ -98,19 +137,51 @@ export function FirstRunGuide({ orgId, view, workspaceName, free, invite, readsN
     moved.current = false;
     root.current?.querySelector<HTMLElement>("[data-first-run-step] h3")?.focus({ preventScroll: true });
   }, [step, showSteps]);
-  const showAgain = () => { moved.current = true; setStep(FIRST_REQUEST_STEPS[0]); setShowSteps(true); };
+  const showAgain = () => {
+    moved.current = true;
+    setStep(FIRST_REQUEST_STEPS[0]);
+    setShowSteps(true);
+  };
 
-  const inviteForm = invite && step === "reviewers"
-    ? <FirstRunInviteForm confirmPaidSeats={invite.confirmPaidSeats}
-        onInvite={(email, role, confirmedPaidSeat) => callAction(() => inviteToWorkspace({ email, role, confirmedPaidSeat }, { orgId }))} />
-    : undefined;
+  const inviteForm =
+    invite && step === "reviewers" ? (
+      <FirstRunInviteForm
+        confirmPaidSeats={invite.confirmPaidSeats}
+        onInvite={(email, role, confirmedPaidSeat) =>
+          callAction(() => inviteToWorkspace({ email, role, confirmedPaidSeat }, { orgId }))
+        }
+      />
+    ) : undefined;
 
-  return <div ref={root} id="first-run">
-    <FirstRunGuideView view={view} step={step} workspaceName={workspaceName} free={free} inviteForm={inviteForm} readsNeedsYou={readsNeedsYou}
-      placement={placement} busy={busy} error={error} showSteps={showSteps} onShowSteps={showAgain} onStep={move}
-      onSkip={() => { void close("skip"); }} onFinish={() => { void close("finish"); }}
-      // Opening the Inbox is the joined guide's one step, so it finishes the guide on the way there.
-      onOpenInbox={() => inBackground(save({ change: "step", step: "inbox" }).then(failed => failed ?? save({ change: "finish" })))}
-      onFile={() => { if (view.guide === "first_request") inBackground(save({ change: "step", step })); }} />
-  </div>;
+  return (
+    <div ref={root} id="first-run">
+      <FirstRunGuideView
+        view={view}
+        step={step}
+        workspaceName={workspaceName}
+        free={free}
+        inviteForm={inviteForm}
+        readsNeedsYou={readsNeedsYou}
+        placement={placement}
+        busy={busy}
+        error={error}
+        showSteps={showSteps}
+        onShowSteps={showAgain}
+        onStep={move}
+        onSkip={() => {
+          void close("skip");
+        }}
+        onFinish={() => {
+          void close("finish");
+        }}
+        // Opening the Inbox is the joined guide's one step, so it finishes the guide on the way there.
+        onOpenInbox={() =>
+          inBackground(save({ change: "step", step: "inbox" }).then((failed) => failed ?? save({ change: "finish" })))
+        }
+        onFile={() => {
+          if (view.guide === "first_request") inBackground(save({ change: "step", step }));
+        }}
+      />
+    </div>
+  );
 }

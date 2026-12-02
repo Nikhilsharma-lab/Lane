@@ -5,7 +5,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const ORG = "org_expected_impact_history";
 const USER = "user_expected_impact_history";
 const CREATOR = "user_expected_impact_history_creator";
-const metric = { kind: "metric", metric: "Signup completion", baseline: null, target: 70, unit: "%", source: "Signup funnel", reviewAfterDays: 30 };
+const metric = {
+  kind: "metric",
+  metric: "Signup completion",
+  baseline: null,
+  target: 70,
+  unit: "%",
+  source: "Signup funnel",
+  reviewAfterDays: 30,
+};
 let connection: ReturnType<typeof postgres>;
 
 beforeAll(async () => {
@@ -23,16 +31,23 @@ afterAll(async () => {
 });
 
 const insertRequest = async (impact: unknown) => {
-  const [row] = await connection`insert into requests (org_id,title,description,created_by,expected_impact) values (${ORG},'History','Request',${CREATOR},${impact === null ? null : connection.json(impact as never)}::jsonb) returning id`;
+  const [row] =
+    await connection`insert into requests (org_id,title,description,created_by,expected_impact) values (${ORG},'History','Request',${CREATOR},${impact === null ? null : connection.json(impact as never)}::jsonb) returning id`;
   return row.id as string;
 };
-const revisionsOf = (requestId: string) => connection`select revision, expected_impact, author_id, recorded_as, created_at from request_expected_impact_revisions where request_id = ${requestId} order by revision`;
+const revisionsOf = (requestId: string) =>
+  connection`select revision, expected_impact, author_id, recorded_as, created_at from request_expected_impact_revisions where request_id = ${requestId} order by revision`;
 
 describe("Expected impact history on create", () => {
   it("records the first revision with the creator and the time it was saved", async () => {
     const id = await insertRequest(metric);
     const [revision] = await revisionsOf(id);
-    expect(revision).toMatchObject({ revision: 1, expected_impact: metric, author_id: CREATOR, recorded_as: "created" });
+    expect(revision).toMatchObject({
+      revision: 1,
+      expected_impact: metric,
+      author_id: CREATOR,
+      recorded_as: "created",
+    });
     expect(revision.created_at).toBeInstanceOf(Date);
   });
   it("records nothing for a Request saved without an Expected impact", async () => {
@@ -44,18 +59,24 @@ describe("Expected impact history on create", () => {
 describe("Expected impact history is kept", () => {
   it("refuses to change a recorded revision", async () => {
     const id = await insertRequest(metric);
-    await expect(connection`update request_expected_impact_revisions set expected_impact = '{"kind":"metric"}'::jsonb where request_id = ${id}`).rejects.toThrow("immutable");
+    await expect(
+      connection`update request_expected_impact_revisions set expected_impact = '{"kind":"metric"}'::jsonb where request_id = ${id}`,
+    ).rejects.toThrow("immutable");
     const [revision] = await revisionsOf(id);
     expect(revision.expected_impact).toEqual(metric);
   });
   it("refuses to delete a revision while its Request exists", async () => {
     const id = await insertRequest(metric);
-    await expect(connection`delete from request_expected_impact_revisions where request_id = ${id}`).rejects.toThrow("kept");
+    await expect(connection`delete from request_expected_impact_revisions where request_id = ${id}`).rejects.toThrow(
+      "kept",
+    );
     expect(await revisionsOf(id)).toHaveLength(1);
   });
   it("keeps one row per revision number for each Request", async () => {
     const id = await insertRequest(metric);
-    await expect(connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,author_id,recorded_as) values (${ORG},${id},1,${connection.json(metric)}::jsonb,${USER},'revised')`).rejects.toMatchObject({ code: "23505" });
+    await expect(
+      connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,author_id,recorded_as) values (${ORG},${id},1,${connection.json(metric)}::jsonb,${USER},'revised')`,
+    ).rejects.toMatchObject({ code: "23505" });
   });
   it("removes a Request's history with the Request when it is deleted before pickup", async () => {
     const id = await insertRequest(metric);
@@ -77,8 +98,12 @@ describe("Expected impact history revisions", () => {
   });
   it("rejects a revision with an unknown recording kind or a non-object impact", async () => {
     const id = await insertRequest(metric);
-    await expect(connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,author_id,recorded_as) values (${ORG},${id},2,${connection.json(metric)}::jsonb,${USER},'guessed')`).rejects.toMatchObject({ code: "23514" });
-    await expect(connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,author_id,recorded_as) values (${ORG},${id},3,${connection.json("text")}::jsonb,${USER},'revised')`).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,author_id,recorded_as) values (${ORG},${id},2,${connection.json(metric)}::jsonb,${USER},'guessed')`,
+    ).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,author_id,recorded_as) values (${ORG},${id},3,${connection.json("text")}::jsonb,${USER},'revised')`,
+    ).rejects.toMatchObject({ code: "23514" });
   });
 });
 
@@ -92,7 +117,11 @@ describe("Expected impact history backfill", () => {
     const withImpact = rows.filter((row) => row.has_impact);
     const without = rows.filter((row) => !row.has_impact);
     expect(withImpact.length).toBeGreaterThan(0);
-    expect(withImpact.every((row) => row.revision === 1 && row.recorded_as === "backfilled" && row.author_id === "user_test_admin_a")).toBe(true);
+    expect(
+      withImpact.every(
+        (row) => row.revision === 1 && row.recorded_as === "backfilled" && row.author_id === "user_test_admin_a",
+      ),
+    ).toBe(true);
     expect(without.every((row) => row.revision === null)).toBe(true);
   });
 });

@@ -27,15 +27,24 @@ type WorkspaceSwitchDependencies = {
 export const SWITCH_TIMEOUT_MS = 15_000;
 
 function requireListed({ items }: WorkspaceSwitchSnapshot, id: string) {
-  if (!items.some(item => item.id === id)) {
+  if (!items.some((item) => item.id === id)) {
     throw new ShownFailure("This workspace is no longer available. Refresh the workspace list and try again.");
   }
 }
 
 /** The server decides who may open a workspace; this only protects the move between two. */
-export function createWorkspaceSwitch({ getSnapshot, switchTo, beforeSwitch, onPendingChange, replace, isOffline = () => false, watchOffline = () => () => {}, timeoutMs = SWITCH_TIMEOUT_MS }: WorkspaceSwitchDependencies): (id: string) => Promise<void> {
+export function createWorkspaceSwitch({
+  getSnapshot,
+  switchTo,
+  beforeSwitch,
+  onPendingChange,
+  replace,
+  isOffline = () => false,
+  watchOffline = () => () => {},
+  timeoutMs = SWITCH_TIMEOUT_MS,
+}: WorkspaceSwitchDependencies): (id: string) => Promise<void> {
   let pending = false;
-  return async id => {
+  return async (id) => {
     if (pending) return;
     const initial = getSnapshot();
     if (id === initial.currentId) return;
@@ -58,16 +67,23 @@ export function createWorkspaceSwitch({ getSnapshot, switchTo, beforeSwitch, onP
       let stopWaiting = () => {};
       const outcome = await Promise.race([
         activation,
-        new Promise<"offline" | "late">(resolve => {
+        new Promise<"offline" | "late">((resolve) => {
           const timer = setTimeout(() => resolve("late"), timeoutMs);
           const unwatch = watchOffline(() => resolve("offline"));
-          stopWaiting = () => { clearTimeout(timer); unwatch(); };
+          stopWaiting = () => {
+            clearTimeout(timer);
+            unwatch();
+          };
         }),
       ]).finally(() => stopWaiting());
       if (outcome === "offline" || outcome === "late") {
         // Should that switch go through after all, the session goes back to the workspace still on screen, unless
         // another switch has started since: that one decides.
-        activation.then(answer => { if (answer.ok && !pending) return switchTo(initial.currentId); }).catch(() => {});
+        activation
+          .then((answer) => {
+            if (answer.ok && !pending) return switchTo(initial.currentId);
+          })
+          .catch(() => {});
         throw outcome === "offline" ? new OfflineError() : new Error("Couldn’t switch workspace. Try again.");
       }
       if (!outcome.ok) throw new Error("Couldn’t switch workspace. Try again.");

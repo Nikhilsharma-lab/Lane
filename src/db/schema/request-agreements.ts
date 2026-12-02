@@ -1,14 +1,4 @@
-import {
-  pgTable,
-  uuid,
-  text,
-  integer,
-  timestamp,
-  jsonb,
-  unique,
-  foreignKey,
-  index,
-} from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, integer, timestamp, jsonb, unique, foreignKey, index } from "drizzle-orm/pg-core";
 import { requests } from "./requests";
 import type { Reviewer } from "@/lib/request-reviewer-rules";
 export const requestAgreements = pgTable(
@@ -47,9 +37,7 @@ export const requestAgreementEvents = pgTable(
         result: { success: true; revision: number };
       }>()
       .notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique().on(t.requestId, t.revision),

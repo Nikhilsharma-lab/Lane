@@ -11,7 +11,11 @@ import { settingsMetadata } from "../settings-metadata";
 
 export const metadata = settingsMetadata;
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ section?: string; slack?: string; checkout?: string; error?: string }> }) {
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string; slack?: string; checkout?: string; error?: string }>;
+}) {
   void timePage("Settings: Profile");
   const workspace = await getWorkspace();
   if (!workspace) return sendAwayMemberless();
@@ -23,13 +27,20 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   // is why connecting Google changed nothing). Their signed-in devices stream in after the page.
   const { section, slack, checkout, error } = await searchParams;
   const panels = await sharedPanels(workspace, { slack, checkout, googleError: error });
-  return <>
-      <SettingsCommandAdapter billingEnforced={billingEnforced()} membership={workspace.role} workspaceName={workspace.workspaceName} workspaceId={workspace.orgId} initialSection={section}
+  return (
+    <>
+      <SettingsCommandAdapter
+        billingEnforced={billingEnforced()}
+        membership={workspace.role}
+        workspaceName={workspace.workspaceName}
+        workspaceId={workspace.orgId}
+        initialSection={section}
         members={membersPanel(workspace)}
         role={<ProfileForm initialRole={workspace.profileRole} orgId={workspace.orgId} />}
         appearance={<ThemePreference compact />}
         {...panels}
       />
       <SettingsEarlySearch />
-    </>;
+    </>
+  );
 }

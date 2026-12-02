@@ -17,9 +17,8 @@ async function migrationClientOptions() {
   if (!credentials) throw new Error("Missing test credentials");
   // Drizzle Kit 0.31.10's actual constructor boundary: when url is present it
   // drops sibling ssl options. Exercise that branch with the real lazy driver.
-  const client = "url" in credentials
-    ? postgres(credentials.url as string, { max: 1 })
-    : postgres({ ...credentials, max: 1 });
+  const client =
+    "url" in credentials ? postgres(credentials.url as string, { max: 1 }) : postgres({ ...credentials, max: 1 });
   return client.options;
 }
 
@@ -34,7 +33,12 @@ describe("migration connection certificate verification", () => {
   it("preserves encoded credentials, database name and port when using explicit TLS options", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://postgres.test:pass%3Awith%40symbols@database.example:6543/lane%2Dtest");
     expect(await migrationClientOptions()).toMatchObject({
-      host: ["database.example"], port: [6543], user: "postgres.test", pass: "pass:with@symbols", database: "lane-test", ssl: { rejectUnauthorized: true },
+      host: ["database.example"],
+      port: [6543],
+      user: "postgres.test",
+      pass: "pass:with@symbols",
+      database: "lane-test",
+      ssl: { rejectUnauthorized: true },
     });
   });
   it("passes the same normalized CA certificate to migrations", async () => {

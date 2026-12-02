@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import { useState, type ReactNode } from "react"
-import { PHONE_PANEL, usePhonePanel } from "@/lib/use-media-query"
-import { popupCode, usePopupCode } from "./lazy-popup"
-import type { PhoneSheetProps } from "./phone-sheet"
+import { useState, type ReactNode } from "react";
+import { PHONE_PANEL, usePhonePanel } from "@/lib/use-media-query";
+import { popupCode, usePopupCode } from "./lazy-popup";
+import type { PhoneSheetProps } from "./phone-sheet";
 
 /**
  * #263: the one part of Lane's popups that waits for the page to settle (load-behaviour.ts): the switch to the phone
@@ -11,13 +11,18 @@ import type { PhoneSheetProps } from "./phone-sheet"
  * page.
  */
 
-const sheetCode = popupCode(() => import("./phone-sheet"))
+const sheetCode = popupCode(() => import("./phone-sheet"));
 
 // Build 4: on a phone the panel's code is fetched as soon as this module is here (load-behaviour.ts brings it once
 // the page has loaded and is idle, or at the first press), not at the first open, which waited for it with nothing on
 // screen. For the browser tests: from `ready` on, a popup on a phone opens as the panel.
 if (typeof window !== "undefined" && window.matchMedia(PHONE_PANEL).matches) {
-  sheetCode.load().then(() => { document.documentElement.dataset.popupSheet = "ready" }, () => undefined)
+  sheetCode.load().then(
+    () => {
+      document.documentElement.dataset.popupSheet = "ready";
+    },
+    () => undefined,
+  );
 }
 
 /**
@@ -26,11 +31,11 @@ if (typeof window !== "undefined" && window.matchMedia(PHONE_PANEL).matches) {
  * centred dialog stands in, so an open never waits for it.
  */
 export function AdaptiveForm({ open, desktop, sheet }: { open: boolean; desktop: ReactNode; sheet: PhoneSheetProps }) {
-  const phoneNow = usePhonePanel()
-  const [failed, setFailed] = useState(false)
-  const phoneSheet = usePopupCode(sheetCode, phoneNow && !failed, () => setFailed(true))
-  const sheetNow = phoneNow && !failed && phoneSheet !== null
-  const [asSheet, setAsSheet] = useState(sheetNow)
-  if (!open && asSheet !== sheetNow) setAsSheet(sheetNow)
-  return asSheet && phoneSheet ? <phoneSheet.default {...sheet} /> : desktop
+  const phoneNow = usePhonePanel();
+  const [failed, setFailed] = useState(false);
+  const phoneSheet = usePopupCode(sheetCode, phoneNow && !failed, () => setFailed(true));
+  const sheetNow = phoneNow && !failed && phoneSheet !== null;
+  const [asSheet, setAsSheet] = useState(sheetNow);
+  if (!open && asSheet !== sheetNow) setAsSheet(sheetNow);
+  return asSheet && phoneSheet ? <phoneSheet.default {...sheet} /> : desktop;
 }

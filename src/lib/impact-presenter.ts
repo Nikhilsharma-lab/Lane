@@ -6,36 +6,43 @@
  * says a result the same way as the Request's Journey.
  */
 import type { DueItem, Prediction, RequestEntry, ResultView, Verdict } from "./impact-read-model";
-import { changeAmountText, goalValueText, passFailCountText, passFailText, resultAgainstGoal, resultValueText } from "./result-phrasing";
+import {
+  changeAmountText,
+  goalValueText,
+  passFailCountText,
+  passFailText,
+  resultAgainstGoal,
+  resultValueText,
+} from "./result-phrasing";
 
 /** The one empty-state wording for a period, a Project or a chart with nothing measured (spec US35). */
 export const NOTHING_MEASURED = "Nothing measured this period yet";
 export const NOT_RECORDED = "Not recorded";
 
-const resultsText = (count: number) => `${count} ${count === 1 ? "result" : "results"}`
+const resultsText = (count: number) => `${count} ${count === 1 ? "result" : "results"}`;
 
 /**
  * A total of changes the read model summed for one line, with how many results it counts: "−165 minutes from 1
  * result", "+30 in total from 2 results". "In total" only when more than one result is counted (#282).
  */
 export function totalText(change: number, unit: string, count: number): string {
-  return `${changeAmountText(change, unit)}${count > 1 ? " in total" : ""} from ${resultsText(count)}`
+  return `${changeAmountText(change, unit)}${count > 1 ? " in total" : ""} from ${resultsText(count)}`;
 }
 
 /** The one set of verdict labels: Passed, Didn’t pass, or Not recorded. */
 export function verdictText(verdict: Verdict | null): string {
-  return verdict === null ? NOT_RECORDED : passFailText(verdict === "good")
+  return verdict === null ? NOT_RECORDED : passFailText(verdict === "good");
 }
 
 /** Pass/fail results counted together: "1 passed, 0 didn’t pass". */
 export function passFailTotalText(verdicts: { good: number; bad: number }): string {
-  return passFailCountText({ passed: verdicts.good, didntPass: verdicts.bad })
+  return passFailCountText({ passed: verdicts.good, didntPass: verdicts.bad });
 }
 
 /** The actual value: a verdict for a Verified result, else the value with its unit. */
 export function actualText(result: ResultView): string {
-  if (result.form === "pass_fail") return verdictText(result.verdict)
-  return result.actual !== null ? resultValueText(result.actual, result.unit) : NOT_RECORDED
+  if (result.form === "pass_fail") return verdictText(result.verdict);
+  return result.actual !== null ? resultValueText(result.actual, result.unit) : NOT_RECORDED;
 }
 
 /**
@@ -43,23 +50,29 @@ export function actualText(result: ResultView): string {
  * release): "Reached 75 minutes, 15 past the goal", "Reached 80% (goal 80%)" with no start; Passed or Didn’t pass.
  */
 export function resultText(result: ResultView): string {
-  if (result.form === "pass_fail" || result.actual === null) return actualText(result)
-  return resultAgainstGoal(result.actual, { unit: result.unit, baseline: result.plannedBaseline, target: result.predictedTarget })
+  if (result.form === "pass_fail" || result.actual === null) return actualText(result);
+  return resultAgainstGoal(result.actual, {
+    unit: result.unit,
+    baseline: result.plannedBaseline,
+    target: result.predictedTarget,
+  });
 }
 
 /** The one name a value recorded at release carries in every view. */
-export const BEFORE_RELEASE = "Before release"
+export const BEFORE_RELEASE = "Before release";
 
 /**
  * The value before release, when it was recorded at release. A legacy release's planning baseline isn't shown on its
  * own: it reads as the goal's "from" value (#282).
  */
-export function beforeReleaseText(result: Pick<ResultView, "form" | "unit" | "baseline" | "baselineSource">): string | null {
-  if (result.form !== "numeric" || result.baselineSource !== "release" || result.baseline === null) return null
-  return resultValueText(result.baseline, result.unit)
+export function beforeReleaseText(
+  result: Pick<ResultView, "form" | "unit" | "baseline" | "baselineSource">,
+): string | null {
+  if (result.form !== "numeric" || result.baselineSource !== "release" || result.baseline === null) return null;
+  return resultValueText(result.baseline, result.unit);
 }
 
-export const NO_GOAL = "No goal set"
+export const NO_GOAL = "No goal set";
 
 /**
  * #261, #282: a Request's goal as its end value, with where it started: "80% (from 62%)", "80%" when the start isn't
@@ -68,12 +81,14 @@ export const NO_GOAL = "No goal set"
  * goal is phrased: every view shows it beside the word "Goal", in the Request's summary, Impact, the Metrics library
  * and Iterations.
  */
-export function goalText(goal: Pick<Prediction, "form" | "metric" | "unit" | "baseline" | "target"> & { predictedChange?: number | null }): string {
-  if (goal.form === "pass_fail") return goal.metric
-  const change = goal.predictedChange ?? null
-  if (goal.target === null && change !== null && goal.baseline === null) return changeAmountText(change, goal.unit)
-  const target = goal.target ?? (change !== null && goal.baseline !== null ? goal.baseline + change : null)
-  return goalValueText({ unit: goal.unit, baseline: goal.baseline, target })
+export function goalText(
+  goal: Pick<Prediction, "form" | "metric" | "unit" | "baseline" | "target"> & { predictedChange?: number | null },
+): string {
+  if (goal.form === "pass_fail") return goal.metric;
+  const change = goal.predictedChange ?? null;
+  if (goal.target === null && change !== null && goal.baseline === null) return changeAmountText(change, goal.unit);
+  const target = goal.target ?? (change !== null && goal.baseline !== null ? goal.baseline + change : null);
+  return goalValueText({ unit: goal.unit, baseline: goal.baseline, target });
 }
 
 /** What an entry is, once, for every view: a measured result, still due, closed without a result, operational, or predicted only. */
@@ -85,11 +100,17 @@ export type EntryKind =
   | { kind: "predicted"; predicted: Prediction }
   | { kind: "none" };
 
-export function entryKindOf(entry: Pick<RequestEntry, "result" | "stillDue" | "closedWithoutResult" | "operationalReason" | "predicted">): EntryKind {
+export function entryKindOf(
+  entry: Pick<RequestEntry, "result" | "stillDue" | "closedWithoutResult" | "operationalReason" | "predicted">,
+): EntryKind {
   if (entry.result) return { kind: "result", result: entry.result };
   if (entry.stillDue) return { kind: "still_due", due: entry.stillDue };
   // A close with no details still has its reason: "Closed without a result: Rolled back", never a bare colon.
-  if (entry.closedWithoutResult) return { kind: "closed_without_result", reason: entry.closedWithoutResult.reason.trim() || entry.closedWithoutResult.label };
+  if (entry.closedWithoutResult)
+    return {
+      kind: "closed_without_result",
+      reason: entry.closedWithoutResult.reason.trim() || entry.closedWithoutResult.label,
+    };
   if (entry.operationalReason) return { kind: "operational", reason: entry.operationalReason };
   if (entry.predicted) return { kind: "predicted", predicted: entry.predicted };
   return { kind: "none" };

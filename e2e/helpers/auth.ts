@@ -10,7 +10,7 @@ export async function provisionAndSignIn(
     name: string;
     workspaceName: string;
     role?: "pm" | "designer" | "developer";
-  }
+  },
 ): Promise<string> {
   const orgId = await provisionTestWorkspace({
     userId: user.id,

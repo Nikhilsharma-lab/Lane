@@ -13,7 +13,8 @@ describe("workspace Labels read adapter", () => {
     const newer = Promise.withResolvers<Awaited<ReturnType<typeof listLabels>>>();
     vi.mocked(listLabels).mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
     const catalogue = createWorkspaceLabels("workspace-a", { labels: DEFAULT_LABELS, canCreate: true });
-    const a = catalogue.getSnapshot().reload(), b = catalogue.getSnapshot().reload();
+    const a = catalogue.getSnapshot().reload(),
+      b = catalogue.getSnapshot().reload();
     const current: RequestLabel = { id: "new", name: "Current", colour: "blue", projectId: null };
     newer.resolve({ success: true, labels: [current], canCreate: false });
     await b;
@@ -32,7 +33,11 @@ describe("workspace Labels read adapter", () => {
     await loading;
     expect(catalogue.getSnapshot().entries).toEqual([...DEFAULT_LABELS, created]);
     const acknowledged: RequestLabel = { ...created, name: "Saved name", colour: "green" };
-    vi.mocked(listLabels).mockResolvedValueOnce({ success: true, labels: [acknowledged, ...DEFAULT_LABELS], canCreate: false });
+    vi.mocked(listLabels).mockResolvedValueOnce({
+      success: true,
+      labels: [acknowledged, ...DEFAULT_LABELS],
+      canCreate: false,
+    });
     await catalogue.getSnapshot().reload();
     expect(catalogue.getSnapshot()).toMatchObject({ entries: [acknowledged, ...DEFAULT_LABELS], metadata: false });
     vi.mocked(listLabels).mockResolvedValueOnce({ success: true, labels: DEFAULT_LABELS, canCreate: false });
@@ -49,12 +54,22 @@ describe("workspace Labels read adapter", () => {
     const loading = stale.reload();
     unmount();
     const remount = catalogue.subscribe(() => {});
-    expect(catalogue.getSnapshot()).toMatchObject({ entries: DEFAULT_LABELS, metadata: false, loading: false, error: null });
+    expect(catalogue.getSnapshot()).toMatchObject({
+      entries: DEFAULT_LABELS,
+      metadata: false,
+      loading: false,
+      error: null,
+    });
     stale.add({ id: "late", name: "Late creation", colour: "blue" });
     await stale.reload();
     pending.resolve({ success: true, labels: [], canCreate: true });
     await loading;
-    expect(catalogue.getSnapshot()).toMatchObject({ entries: DEFAULT_LABELS, metadata: false, loading: false, error: null });
+    expect(catalogue.getSnapshot()).toMatchObject({
+      entries: DEFAULT_LABELS,
+      metadata: false,
+      loading: false,
+      error: null,
+    });
     vi.mocked(listLabels).mockResolvedValueOnce({ success: true, labels: [], canCreate: true });
     await catalogue.getSnapshot().reload();
     expect(catalogue.getSnapshot()).toMatchObject({ entries: [], metadata: true });
@@ -65,11 +80,18 @@ describe("workspace Labels read adapter", () => {
     const catalogue = createWorkspaceLabels("workspace-a", { labels: DEFAULT_LABELS, canCreate: true });
     catalogue.getSnapshot().add(scoped);
     catalogue.getSnapshot().add(DEFAULT_LABELS[0]);
-    expect(catalogue.getSnapshot().entries.map(entry => entry.id)).toEqual(["improvement", "new_feature", "scoped", "bug"]);
-    vi.mocked(listLabels).mockResolvedValueOnce({ success: true, labels: [...DEFAULT_LABELS, scoped], canCreate: false });
+    expect(catalogue.getSnapshot().entries.map((entry) => entry.id)).toEqual([
+      "improvement",
+      "new_feature",
+      "scoped",
+      "bug",
+    ]);
+    vi.mocked(listLabels).mockResolvedValueOnce({
+      success: true,
+      labels: [...DEFAULT_LABELS, scoped],
+      canCreate: false,
+    });
     await catalogue.getSnapshot().reload();
     expect(catalogue.getSnapshot()).toMatchObject({ entries: [...DEFAULT_LABELS, scoped], metadata: false });
   });
-
-
 });

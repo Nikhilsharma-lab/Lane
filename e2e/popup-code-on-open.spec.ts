@@ -28,7 +28,9 @@ async function blockScriptsCarrying(page: Page, marker: string) {
   return () => page.unroute("**/*", handler);
 }
 
-test("a popup whose code can't load says so inside Lane, keeps typed text, and opens on Try again", async ({ page }) => {
+test("a popup whose code can't load says so inside Lane, keeps typed text, and opens on Try again", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   const user = await createTestUser("popup-code");
   try {
@@ -73,7 +75,11 @@ test("a popup whose code can't load says so inside Lane, keeps typed text, and o
       // With the code back, Escape asks first, as it always has.
       await unblock();
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("alertdialog", { name: "Discard what you typed?" }).or(page.getByRole("dialog", { name: "Discard what you typed?" }))).toBeVisible();
+      await expect(
+        page
+          .getByRole("alertdialog", { name: "Discard what you typed?" })
+          .or(page.getByRole("dialog", { name: "Discard what you typed?" })),
+      ).toBeVisible();
     });
   } finally {
     await cleanupTestWorkspace(user.id);

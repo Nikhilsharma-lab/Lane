@@ -26,31 +26,29 @@ export function buildLocalBaseline(baseline: string): string {
   // Use pg_dump object boundaries, not semicolons: function bodies contain
   // multiple statements and must survive byte-for-byte (apart from whitespace
   // surrounding the object). Reject drift before the caller resets its database.
-  const headers = [...baseline.matchAll(
-    /^--\r?\n-- Name: ([^\r\n]+); Type: ([^;\r\n]+); Schema: ([^;\r\n]+); Owner: [^\r\n]*\r?\n--(?:\r?\n|$)/gm
-  )];
+  const headers = [
+    ...baseline.matchAll(
+      /^--\r?\n-- Name: ([^\r\n]+); Type: ([^;\r\n]+); Schema: ([^;\r\n]+); Owner: [^\r\n]*\r?\n--(?:\r?\n|$)/gm,
+    ),
+  ];
   const sections = headers.map((header, index) => ({
     name: header[1],
     type: header[2],
     schema: header[3],
-    sql: baseline.slice(
-      header.index + header[0].length,
-      headers[index + 1]?.index ?? baseline.length,
-    ).trim(),
+    sql: baseline.slice(header.index + header[0].length, headers[index + 1]?.index ?? baseline.length).trim(),
   }));
 
   const definitions = prerequisites.map(({ name, type }) => {
-    const matches = sections.filter((section) =>
-      section.name === name && section.type === type && section.schema === "public"
+    const matches = sections.filter(
+      (section) => section.name === name && section.type === type && section.schema === "public",
     );
     if (matches.length !== 1) {
       throw new Error(`[test-setup] Expected exactly one canonical public.${name} ${type}; found ${matches.length}.`);
     }
 
     const sql = matches[0].sql;
-    const start = type === "TYPE"
-      ? `CREATE TYPE public.${name} AS ENUM (`
-      : `CREATE FUNCTION public.${name} RETURNS trigger`;
+    const start =
+      type === "TYPE" ? `CREATE TYPE public.${name} AS ENUM (` : `CREATE FUNCTION public.${name} RETURNS trigger`;
     if (!sql.startsWith(start) || !sql.endsWith(";")) {
       throw new Error(`[test-setup] Invalid canonical definition for public.${name}.`);
     }

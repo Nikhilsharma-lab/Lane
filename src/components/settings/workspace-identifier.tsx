@@ -15,8 +15,20 @@ export function WorkspaceIdentifier({ value }: { value: string }) {
       setStatus("Couldn’t copy. Select the ID and copy it manually.");
     }
   }
-  return <SettingsRow label="Workspace ID" hint="Use this identifier when contacting support."
-    control={<Button variant="secondary" size="sm" onClick={copy}>Copy workspace ID</Button>}>
-    <p className={`${styles.rowHint} ${styles.identifier}`}>{value}</p><p role="status" className={`${styles.rowHint} ${styles.feedback}`}>{status}</p>
-  </SettingsRow>;
+  return (
+    <SettingsRow
+      label="Workspace ID"
+      hint="Use this identifier when contacting support."
+      control={
+        <Button variant="secondary" size="sm" onClick={copy}>
+          Copy workspace ID
+        </Button>
+      }
+    >
+      <p className={`${styles.rowHint} ${styles.identifier}`}>{value}</p>
+      <p role="status" className={`${styles.rowHint} ${styles.feedback}`}>
+        {status}
+      </p>
+    </SettingsRow>
+  );
 }

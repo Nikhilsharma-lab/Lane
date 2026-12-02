@@ -18,16 +18,24 @@ export async function captureAction(page: Page, marker: string, act: () => Promi
     const id = request.method() === "POST" ? request.headers()["next-action"] : undefined;
     const body = id && request.postData();
     if (!id || !body || !body.includes(marker)) return route.fallback();
-    captured.resolve({ url: request.url(), id, contentType: request.headers()["content-type"] ?? "text/plain;charset=UTF-8", body });
+    captured.resolve({
+      url: request.url(),
+      id,
+      contentType: request.headers()["content-type"] ?? "text/plain;charset=UTF-8",
+      body,
+    });
     await route.abort("failed");
   };
   await page.route("**/*", handler);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await act();
-    return await Promise.race([captured.promise, new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`No action with ${marker} was sent within 15 s.`)), 15_000);
-    })]);
+    return await Promise.race([
+      captured.promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`No action with ${marker} was sent within 15 s.`)), 15_000);
+      }),
+    ]);
   } finally {
     clearTimeout(timer);
     await page.unroute("**/*", handler);
@@ -35,14 +43,23 @@ export async function captureAction(page: Page, marker: string, act: () => Promi
 }
 
 /** Sends the action straight to the server with this page's cookies, `swap` changed in its payload. Returns its answer. */
-export async function sendAs(page: Page, action: CapturedAction, swap: Record<string, string> = {}): Promise<ActionAnswer> {
+export async function sendAs(
+  page: Page,
+  action: CapturedAction,
+  swap: Record<string, string> = {},
+): Promise<ActionAnswer> {
   let body = action.body;
   for (const [from, to] of Object.entries(swap)) {
     expect(body, "the payload holds what is swapped").toContain(from);
     body = body.replaceAll(from, to);
   }
   const response = await page.request.post(action.url, {
-    headers: { "Next-Action": action.id, "Content-Type": action.contentType, Accept: "text/x-component", Origin: new URL(action.url).origin },
+    headers: {
+      "Next-Action": action.id,
+      "Content-Type": action.contentType,
+      Accept: "text/x-component",
+      Origin: new URL(action.url).origin,
+    },
     data: body,
     maxRedirects: 0,
   });

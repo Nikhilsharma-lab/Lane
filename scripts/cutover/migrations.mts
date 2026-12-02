@@ -10,27 +10,44 @@ import { pgConnection, runTool } from "./tools.mts";
 
 // What each migration leaves behind, as the 0035–0053 release kit probed them. 0040 and 0044 change only rows.
 export const SIGNS: Readonly<Record<string, string>> = {
-  "0034": "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='done_at'",
-  "0035": "select count(*) from information_schema.tables where table_schema='public' and table_name='request_expected_impact_revisions'",
-  "0036": "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='no_measurable_impact_reason'",
-  "0037": "select count(*) from information_schema.tables where table_schema='public' and table_name='metric_definitions'",
-  "0038": "select count(*) from information_schema.tables where table_schema='public' and table_name='metric_definition_aliases'",
-  "0039": "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='prediction_definition_ids'",
+  "0034":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='done_at'",
+  "0035":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='request_expected_impact_revisions'",
+  "0036":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='no_measurable_impact_reason'",
+  "0037":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='metric_definitions'",
+  "0038":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='metric_definition_aliases'",
+  "0039":
+    "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='prediction_definition_ids'",
   "0041": "select count(*) from information_schema.tables where table_schema='public' and table_name='delivery_log'",
-  "0042": "select count(*) from information_schema.tables where table_schema='public' and table_name='slack_connections'",
+  "0042":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='slack_connections'",
   "0043": "select count(*) from information_schema.tables where table_schema='public' and table_name='quarter_notes'",
-  "0045": "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='guest_submission'",
-  "0046": "select count(*) from information_schema.tables where table_schema='public' and table_name='workspace_billing'",
-  "0047": "select count(*) from information_schema.columns where table_schema='public' and table_name='workspace_billing' and column_name='billing_period'",
-  "0048": "select count(*) from information_schema.columns where table_schema='public' and table_name='workspace_billing' and column_name='billed_seats'",
-  "0049": "select count(*) from information_schema.columns where table_schema='public' and table_name='workspace_billing' and column_name='plan_ends_at'",
-  "0050": "select count(*) from information_schema.tables where table_schema='public' and table_name='first_run_progress'",
-  "0051": "select count(*) from information_schema.tables where table_schema='public' and table_name='same_problem_members'",
+  "0045":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='guest_submission'",
+  "0046":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='workspace_billing'",
+  "0047":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='workspace_billing' and column_name='billing_period'",
+  "0048":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='workspace_billing' and column_name='billed_seats'",
+  "0049":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='workspace_billing' and column_name='plan_ends_at'",
+  "0050":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='first_run_progress'",
+  "0051":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='same_problem_members'",
   "0052": "select count(*) from information_schema.tables where table_schema='public' and table_name='saved_views'",
-  "0053": "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='valid_corrected_value'",
+  "0053":
+    "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='valid_corrected_value'",
   // 0054 adds the custom pass/fail check to the v5 validator.
-  "0054": "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='request_measurement_valid_v5' and p.prosrc like '%''recovery'',''custom''%'",
-  "0055": "select count(*) from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='email_verified'",
+  "0054":
+    "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='request_measurement_valid_v5' and p.prosrc like '%''recovery'',''custom''%'",
+  "0055":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='email_verified'",
 };
 
 /** The migrations whose signs are present, in order. */
@@ -88,19 +105,30 @@ export type BetterAuthOutcome =
  * otherwise the file through psql -v ON_ERROR_STOP=1. Throws if psql fails, which rolls the whole file back.
  */
 export async function applyBetterAuth(target: DatabaseTarget, pgpassFile: string): Promise<BetterAuthOutcome> {
-  const { alreadyAt0055, duplicates } = await readOnly(target, async (read) => ({ alreadyAt0055: await hasBetterAuth(read), duplicates: await caseDuplicateEmails(read) }));
+  const { alreadyAt0055, duplicates } = await readOnly(target, async (read) => ({
+    alreadyAt0055: await hasBetterAuth(read),
+    duplicates: await caseDuplicateEmails(read),
+  }));
   if (alreadyAt0055) return { outcome: "already there" };
   if (duplicates.length) return { outcome: "duplicates", duplicates };
   const text = readFileSync(BETTER_AUTH_MIGRATION, "utf8");
   // The file's own BEGIN … COMMIT is what makes a failure leave nothing behind; refuse a file that lost it.
   if (!/^BEGIN;$/m.test(text) || !/^SET LOCAL lock_timeout = /m.test(text) || !/^COMMIT;\s*$/m.test(text)) {
-    throw new Error("0055 no longer runs in one transaction with a lock timeout (BEGIN; SET LOCAL lock_timeout …; COMMIT;). Nothing was applied.");
+    throw new Error(
+      "0055 no longer runs in one transaction with a lock timeout (BEGIN; SET LOCAL lock_timeout …; COMMIT;). Nothing was applied.",
+    );
   }
   const pg = pgConnection(target, pgpassFile);
   try {
-    await runTool("psql", [...pg.args, "--dbname", target.database, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", BETTER_AUTH_MIGRATION], { env: pg.env });
+    await runTool(
+      "psql",
+      [...pg.args, "--dbname", target.database, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", BETTER_AUTH_MIGRATION],
+      { env: pg.env },
+    );
   } catch (error) {
-    throw new Error(`0055 stopped at its first error and was rolled back, so the database is as it was. ${(error as Error).message}`);
+    throw new Error(
+      `0055 stopped at its first error and was rolled back, so the database is as it was. ${(error as Error).message}`,
+    );
   }
   return { outcome: "applied" };
 }

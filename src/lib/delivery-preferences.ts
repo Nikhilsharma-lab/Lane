@@ -42,5 +42,8 @@ export async function saveDeliveryChoice({ orgId, userId }: WorkspacePerson, cha
   await db
     .insert(deliveryPreferences)
     .values({ orgId, userId, channel, updatedAt: new Date() })
-    .onConflictDoUpdate({ target: [deliveryPreferences.orgId, deliveryPreferences.userId], set: { channel, updatedAt: new Date() } });
+    .onConflictDoUpdate({
+      target: [deliveryPreferences.orgId, deliveryPreferences.userId],
+      set: { channel, updatedAt: new Date() },
+    });
 }

@@ -1,14 +1,34 @@
 import { describe, expect, it } from "vitest";
 import type { MetricChoice } from "./metric-definition-rules";
 import { expectedImpactDraftSchema, newRequestImpactSchema } from "./request-impact";
-import { createEmptyMeasurementPlan, createMeasurementGuardrail, measurementMetricLabel, measurementPlanSchema, pickDefinition } from "./request-measurement";
+import {
+  createEmptyMeasurementPlan,
+  createMeasurementGuardrail,
+  measurementMetricLabel,
+  measurementPlanSchema,
+  pickDefinition,
+} from "./request-measurement";
 import { upgradePlanMetrics } from "./request-measurement-editor";
 import { savedMetricsOf } from "./saved-metrics";
 
 // #198: predictions and guardrails pick a Metric definition; the plan keeps a reference plus a copy of
 // the definition's name and unit at prediction time (saved-prediction version 5).
-const SIGNUPS: MetricChoice = { id: "6f1c1f4e-6f8e-4b38-9c39-3f3b1f6f4a01", name: "Signups", unit: "count", link: null, howCounted: null, archived: false };
-const ERRORS: MetricChoice = { id: "6f1c1f4e-6f8e-4b38-9c39-3f3b1f6f4a02", name: "User error rate", unit: "percent", link: "https://example.test/errors", howCounted: "Share of sessions with an error.", archived: false };
+const SIGNUPS: MetricChoice = {
+  id: "6f1c1f4e-6f8e-4b38-9c39-3f3b1f6f4a01",
+  name: "Signups",
+  unit: "count",
+  link: null,
+  howCounted: null,
+  archived: false,
+};
+const ERRORS: MetricChoice = {
+  id: "6f1c1f4e-6f8e-4b38-9c39-3f3b1f6f4a02",
+  name: "User error rate",
+  unit: "percent",
+  link: "https://example.test/errors",
+  howCounted: "Share of sessions with an error.",
+  archived: false,
+};
 
 function v5() {
   const plan = createEmptyMeasurementPlan();
@@ -21,26 +41,63 @@ describe("prediction v5", () => {
   it("starts new predictions on v5 and stores the definition reference with its name and unit", () => {
     expect(createEmptyMeasurementPlan().version).toBe(5);
     const plan = measurementPlanSchema.parse(v5());
-    expect(plan.primary).toMatchObject({ key: "definition", definitionId: SIGNUPS.id, name: "Signups", unit: "count", current: 120, target: 150 });
-    expect(plan.guardrails[0]).toMatchObject({ key: "definition", definitionId: ERRORS.id, name: "User error rate", unit: "percent", limit: 3 });
+    expect(plan.primary).toMatchObject({
+      key: "definition",
+      definitionId: SIGNUPS.id,
+      name: "Signups",
+      unit: "count",
+      current: 120,
+      target: 150,
+    });
+    expect(plan.guardrails[0]).toMatchObject({
+      key: "definition",
+      definitionId: ERRORS.id,
+      name: "User error rate",
+      unit: "percent",
+      limit: 3,
+    });
     expect(measurementMetricLabel(plan.primary)).toBe("Signups");
   });
 
   it("keeps the Pass/fail check as its own choice that names no definition", () => {
-    const plan = { ...v5(), primary: { key: "check" as const, definitionId: null, name: "", unit: "" as const, current: null, target: null, noBaseline: false, check: "keyboard" as const } };
+    const plan = {
+      ...v5(),
+      primary: {
+        key: "check" as const,
+        definitionId: null,
+        name: "",
+        unit: "" as const,
+        current: null,
+        target: null,
+        noBaseline: false,
+        check: "keyboard" as const,
+      },
+    };
     expect(measurementPlanSchema.safeParse(plan).success).toBe(true);
-    expect(measurementPlanSchema.safeParse({ ...plan, primary: { ...plan.primary, definitionId: SIGNUPS.id } }).success).toBe(false);
-    expect(measurementPlanSchema.safeParse({ ...v5(), guardrails: [{ ...v5().guardrails[0], key: "check" }] }).success).toBe(false);
+    expect(
+      measurementPlanSchema.safeParse({ ...plan, primary: { ...plan.primary, definitionId: SIGNUPS.id } }).success,
+    ).toBe(false);
+    expect(
+      measurementPlanSchema.safeParse({ ...v5(), guardrails: [{ ...v5().guardrails[0], key: "check" }] }).success,
+    ).toBe(false);
   });
 
   it("refuses typed and built-in metrics in v5, and a metric without its reference", () => {
-    for (const key of ["custom", "conversion"]) expect(measurementPlanSchema.safeParse({ ...v5(), primary: { ...v5().primary, key } }).success).toBe(false);
-    expect(measurementPlanSchema.safeParse({ ...v5(), primary: { ...v5().primary, definitionId: null } }).success).toBe(false);
+    for (const key of ["custom", "conversion"])
+      expect(measurementPlanSchema.safeParse({ ...v5(), primary: { ...v5().primary, key } }).success).toBe(false);
+    expect(measurementPlanSchema.safeParse({ ...v5(), primary: { ...v5().primary, definitionId: null } }).success).toBe(
+      false,
+    );
     expect(measurementPlanSchema.safeParse({ ...v5(), version: 4 }).success).toBe(false);
   });
 
   it("refuses a typed metric on a new Request", () => {
-    const typed = { ...v5(), version: 4, primary: { ...v5().primary, key: "custom", definitionId: undefined, name: "Signups" }, guardrails: [] };
+    const typed = {
+      ...v5(),
+      version: 4,
+      primary: { ...v5().primary, key: "custom", definitionId: undefined, name: "Signups" },
+      guardrails: [],
+    };
     expect(measurementPlanSchema.safeParse(typed).success).toBe(true);
     expect(newRequestImpactSchema.safeParse(typed).success).toBe(false);
     expect(newRequestImpactSchema.safeParse(v5()).success).toBe(true);
@@ -61,11 +118,35 @@ describe("prediction v5", () => {
 
 describe("editing an older plan", () => {
   const v4 = {
-    ...createEmptyMeasurementPlan(), version: 4 as const,
-    primary: { key: "conversion" as const, name: "", unit: "percent" as const, current: 10, target: 12, noBaseline: false, check: "" as const },
-    guardrails: [{ key: "custom" as const, name: "Refunds", unit: "count" as const, current: null, noBaseline: false as const, operator: "at_most" as const, limit: 4 }],
+    ...createEmptyMeasurementPlan(),
+    version: 4 as const,
+    primary: {
+      key: "conversion" as const,
+      name: "",
+      unit: "percent" as const,
+      current: 10,
+      target: 12,
+      noBaseline: false,
+      check: "" as const,
+    },
+    guardrails: [
+      {
+        key: "custom" as const,
+        name: "Refunds",
+        unit: "count" as const,
+        current: null,
+        noBaseline: false as const,
+        operator: "at_most" as const,
+        limit: 4,
+      },
+    ],
   };
-  const CONVERSION: MetricChoice = { ...SIGNUPS, id: "6f1c1f4e-6f8e-4b38-9c39-3f3b1f6f4a03", name: "Conversion rate", unit: "percent" };
+  const CONVERSION: MetricChoice = {
+    ...SIGNUPS,
+    id: "6f1c1f4e-6f8e-4b38-9c39-3f3b1f6f4a03",
+    name: "Conversion rate",
+    unit: "percent",
+  };
   const REFUNDS: MetricChoice = { ...SIGNUPS, id: "6f1c1f4e-6f8e-4b38-9c39-3f3b1f6f4a04", name: "Refunds" };
 
   it("moves every metric onto the definition the library resolved it to, keeping the numbers", () => {
@@ -73,8 +154,17 @@ describe("editing an older plan", () => {
     expect(unresolved).toEqual([]);
     expect(measurementPlanSchema.parse(plan)).toMatchObject({
       version: 5,
-      primary: { key: "definition", definitionId: CONVERSION.id, name: "Conversion rate", unit: "percent", current: 10, target: 12 },
-      guardrails: [{ key: "definition", definitionId: REFUNDS.id, name: "Refunds", unit: "count", operator: "at_most", limit: 4 }],
+      primary: {
+        key: "definition",
+        definitionId: CONVERSION.id,
+        name: "Conversion rate",
+        unit: "percent",
+        current: 10,
+        target: 12,
+      },
+      guardrails: [
+        { key: "definition", definitionId: REFUNDS.id, name: "Refunds", unit: "count", operator: "at_most", limit: 4 },
+      ],
     });
   });
 

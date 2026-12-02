@@ -18,9 +18,11 @@ const storedCode = (code: string) => `${createHash("sha256").update(code).digest
  */
 export async function replaceEmailCode(email: string, type: CodeType, code = "246810"): Promise<string> {
   assertReservedEmail(email);
-  const { count } = await withE2EDatabase((sql) => sql`
+  const { count } = await withE2EDatabase(
+    (sql) => sql`
     update verification set value = ${storedCode(code)} where identifier = ${identifierOf(type, email)} and expires_at > now()
-  `);
+  `,
+  );
   if (count === 0) throw new Error(`[e2e] No ${type} code is waiting for that address.`);
   return code;
 }

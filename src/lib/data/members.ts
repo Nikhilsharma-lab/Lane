@@ -16,7 +16,12 @@ async function loadPeople({ orgId }: WorkspaceScope): Promise<WorkspaceMember[]>
     .innerJoin(profiles, eq(profiles.id, member.userId))
     .where(eq(member.organizationId, orgId))
     .orderBy(desc(member.createdAt), member.id);
-  return rows.map(({ userId, role, name, email }) => ({ userId, name: name || email || userId, email, role: laneRole(role) }));
+  return rows.map(({ userId, role, name, email }) => ({
+    userId,
+    name: name || email || userId,
+    email,
+    role: laneRole(role),
+  }));
 }
 
 /** An expired invitation isn't waiting any more: its link no longer works, and the address can be invited again. */
@@ -24,7 +29,9 @@ async function loadWorkspaceInvitations({ orgId }: WorkspaceScope): Promise<Pend
   const rows = await db
     .select({ id: invitation.id, email: invitation.email, role: invitation.role })
     .from(invitation)
-    .where(and(eq(invitation.organizationId, orgId), eq(invitation.status, "pending"), gt(invitation.expiresAt, sql`now()`)))
+    .where(
+      and(eq(invitation.organizationId, orgId), eq(invitation.status, "pending"), gt(invitation.expiresAt, sql`now()`)),
+    )
     .orderBy(desc(invitation.createdAt), invitation.id);
   return rows.map(({ role, ...row }) => ({ ...row, role: laneRole(role) }));
 }
@@ -34,6 +41,9 @@ async function loadWorkspaceInvitations({ orgId }: WorkspaceScope): Promise<Pend
  * pending invitations, which only an Admin is given. The caller has checked that they may see Members.
  */
 export async function loadMembers(workspace: WorkspaceScope, viewerRole: WorkspacePermission): Promise<MemberLists> {
-  const [people, invitations] = await Promise.all([loadPeople(workspace), managesWorkspace(viewerRole) ? loadWorkspaceInvitations(workspace) : []]);
+  const [people, invitations] = await Promise.all([
+    loadPeople(workspace),
+    managesWorkspace(viewerRole) ? loadWorkspaceInvitations(workspace) : [],
+  ]);
   return { people, invitations };
 }

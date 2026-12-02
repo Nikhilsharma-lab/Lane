@@ -8,12 +8,20 @@ import { createTestUser, deleteTestUser, readTestSession, signInTestUser } from 
 const email = (page: Page) => page.getByLabel("Email address", { exact: true });
 const sendCode = (page: Page) => page.getByRole("button", { name: "Send reset code", exact: true });
 
-test("a reset by code signs the person in here, and out of their other browser on its next click", async ({ page, browser }) => {
+test("a reset by code signs the person in here, and out of their other browser on its next click", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(180_000);
   const user = await createTestUser("reset");
   const otherContext = await browser.newContext();
   try {
-    const orgId = await provisionTestWorkspace({ userId: user.id, email: user.email, name: "Lane E2E", workspaceName: "Lane E2E reset" });
+    const orgId = await provisionTestWorkspace({
+      userId: user.id,
+      email: user.email,
+      name: "Lane E2E",
+      workspaceName: "Lane E2E reset",
+    });
     const other = await otherContext.newPage();
     await signInTestUser(other, user, orgId);
     await other.goto("/");
@@ -35,21 +43,28 @@ test("a reset by code signs the person in here, and out of their other browser o
     await passHumanCheck(page);
     await page.getByRole("button", { name: "Save new password", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Password saved", exact: true })).toBeVisible();
-    await expect(page.getByText("You’re signed in here, and signed out on your other devices.", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("You’re signed in here, and signed out on your other devices.", { exact: true }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("heading", { name: "Requests", exact: true })).toBeVisible();
     expect((await readTestSession(page))?.userId).toBe(user.id);
 
     // The other browser's page was open all along. Its next click asks it to sign in, and the old password is refused.
-    await other.getByRole("complementary", { name: "Workspace sidebar" }).getByRole("link", { name: /^Inbox\b/ }).click();
+    await other
+      .getByRole("complementary", { name: "Workspace sidebar" })
+      .getByRole("link", { name: /^Inbox\b/ })
+      .click();
     await expect(other).toHaveURL(`/login?${new URLSearchParams({ redirect_url: "/inbox" })}`);
     expect(await readTestSession(other)).toBeNull();
     await formReady(other);
     await email(other).fill(user.email);
     await other.getByLabel("Password", { exact: true }).fill(user.password);
     await other.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(other.getByLabel("Password", { exact: true })).toHaveAccessibleDescription("That email and password don’t match. Try again, or email yourself a code.");
+    await expect(other.getByLabel("Password", { exact: true })).toHaveAccessibleDescription(
+      "That email and password don’t match. Try again, or email yourself a code.",
+    );
   } finally {
     await otherContext.close();
     await cleanupTestWorkspace(user.id);

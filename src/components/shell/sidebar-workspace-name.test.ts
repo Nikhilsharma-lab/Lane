@@ -7,7 +7,11 @@ const place = vi.hoisted(() => ({ pathname: "/", status: "all" as string | null,
 
 vi.mock("next/navigation", () => ({
   usePathname: () => place.pathname,
-  useSearchParams: () => new URLSearchParams({ ...(place.status === null ? {} : { status: place.status }), ...(place.project ? { project: place.project } : {}) }),
+  useSearchParams: () =>
+    new URLSearchParams({
+      ...(place.status === null ? {} : { status: place.status }),
+      ...(place.project ? { project: place.project } : {}),
+    }),
   useRouter: () => ({ push: vi.fn() }),
 }));
 // The Inbox bell has its own database boundary and is unrelated to the label.
@@ -27,20 +31,28 @@ beforeEach(() => {
 
 function renderSidebar(role: "admin" | "member" | "guest" = "member") {
   // The (app) layout always provides the workspace's Projects.
-  return renderToStaticMarkup(createElement(AppProviders, { orgId: "org_active" }, createElement(Sidebar, {
-    workspaceName: "Saved workspace name",
-    fullName: "Test Member",
-    email: "member@example.test",
-    role,
-    orgId: "org_active",
-    userId: "user_1",
-    workspaces: [{ id: "org_active", name: "Saved workspace name" }],
-  })));
+  return renderToStaticMarkup(
+    createElement(
+      AppProviders,
+      { orgId: "org_active" },
+      createElement(Sidebar, {
+        workspaceName: "Saved workspace name",
+        fullName: "Test Member",
+        email: "member@example.test",
+        role,
+        orgId: "org_active",
+        userId: "user_1",
+        workspaces: [{ id: "org_active", name: "Saved workspace name" }],
+      }),
+    ),
+  );
 }
 
 // Locate the labelled group without depending on library classes or slots.
 function renderedGroup(html: string, label: string): string | undefined {
-  const opening = new RegExp(`<([a-z][a-z0-9]*)\\b(?=[^>]*\\brole="group")(?=[^>]*\\baria-label="${label}")[^>]*>`).exec(html);
+  const opening = new RegExp(
+    `<([a-z][a-z0-9]*)\\b(?=[^>]*\\brole="group")(?=[^>]*\\baria-label="${label}")[^>]*>`,
+  ).exec(html);
   if (!opening || opening.index === undefined) return;
   const region = html.slice(opening.index);
   let depth = 0;
@@ -61,7 +73,6 @@ it("renders a labelled primary navigation with the current page", () => {
   expect(html).toContain('aria-current="page"');
 });
 
-
 describe("approved Requests navigation", () => {
   it("provides Intake and the workspace Requests destination", () => {
     const html = renderSidebar();
@@ -78,7 +89,8 @@ describe("approved Requests navigation", () => {
     expect(html).not.toContain('href="/settings/profile"');
   });
   it("keeps the workspace Requests destination current inside a status-filtered detail", () => {
-    place.pathname = "/requests/example"; place.status = "in_progress";
+    place.pathname = "/requests/example";
+    place.status = "in_progress";
     const html = renderSidebar();
     expect(html).toMatch(/<a(?=[^>]*href="\/")(?=[^>]*aria-current="page")[^>]*>/);
   });
@@ -108,24 +120,39 @@ describe("approved Requests navigation", () => {
 });
 
 it("links accessible Projects and retains the Project selection within a Request detail", () => {
-  place.status = "in_progress"; place.project = "11111111-1111-4111-8111-111111111111";
-  const html = renderToStaticMarkup(createElement(AppProviders, null, createElement(SidebarView, {
-    workspaceName: "Lane Studio", fullName: "Test Member", email: "member@example.test",
-    role: "member", pathname: "/requests/example",
-    projects: [{ id: "11111111-1111-4111-8111-111111111111", name: "Website", description: null }],
-    notifications: null,
-  })));
+  place.status = "in_progress";
+  place.project = "11111111-1111-4111-8111-111111111111";
+  const html = renderToStaticMarkup(
+    createElement(
+      AppProviders,
+      null,
+      createElement(SidebarView, {
+        workspaceName: "Lane Studio",
+        fullName: "Test Member",
+        email: "member@example.test",
+        role: "member",
+        pathname: "/requests/example",
+        projects: [{ id: "11111111-1111-4111-8111-111111111111", name: "Website", description: null }],
+        notifications: null,
+      }),
+    ),
+  );
   expect(html).toContain('aria-label="Projects"');
-  expect(html).toMatch(/<a(?=[^>]*href="\/\?status=in_progress&amp;project=11111111-1111-4111-8111-111111111111")(?=[^>]*aria-current="page")[^>]*>/);
+  expect(html).toMatch(
+    /<a(?=[^>]*href="\/\?status=in_progress&amp;project=11111111-1111-4111-8111-111111111111")(?=[^>]*aria-current="page")[^>]*>/,
+  );
   expect(html).toContain("Website");
   expect(html).toContain('href="/?status=in_progress&amp;project=none"');
 });
 
 // #159: the Impact Dashboard is one entry in the workspace navigation, for every role (a guest sees only their own work on it).
 describe("Impact Dashboard navigation (#159)", () => {
-  it.each(["admin", "member", "guest"] as const)("lists the Impact screen in the workspace navigation for a workspace %s", (role) => {
-    const html = renderSidebar(role);
-    expect(html).toMatch(/<a(?=[^>]*href="\/impact")[^>]*>/);
-    expect(html).toContain("Impact");
-  });
+  it.each(["admin", "member", "guest"] as const)(
+    "lists the Impact screen in the workspace navigation for a workspace %s",
+    (role) => {
+      const html = renderSidebar(role);
+      expect(html).toMatch(/<a(?=[^>]*href="\/impact")[^>]*>/);
+      expect(html).toContain("Impact");
+    },
+  );
 });

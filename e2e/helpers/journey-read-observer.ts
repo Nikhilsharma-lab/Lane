@@ -13,18 +13,39 @@ export async function observeJourneyReads(page: Page, orgId: string, requestId: 
     try {
       const args = JSON.parse(request.postData() ?? "null");
       if (!Array.isArray(args) || args.length !== 2 || args[0] !== requestId || args[1]?.orgId !== orgId) return;
-    } catch { return; }
+    } catch {
+      return;
+    }
     const row = { sequence: ++count, dispatchedAt: new Date().toISOString() };
-    if (reads.length < 64) { reads.push(row); pending.set(request, row); }
+    if (reads.length < 64) {
+      reads.push(row);
+      pending.set(request, row);
+    }
   };
   const onResponse = (response: Response) => {
     const row = pending.get(response.request());
-    if (row) { row.respondedAt = new Date().toISOString(); row.status = response.status(); pending.delete(response.request()); }
+    if (row) {
+      row.respondedAt = new Date().toISOString();
+      row.status = response.status();
+      pending.delete(response.request());
+    }
   };
-  page.on("request", onRequest); page.on("response", onResponse);
+  page.on("request", onRequest);
+  page.on("response", onResponse);
   return {
     count: () => count,
-    snapshot: () => ({ ...identity, requestId, orgId, startedAt, count, reads, scope: "Observed after initial detail readiness; initial navigation reads are not counted." }),
-    stop: () => { page.off("request", onRequest); page.off("response", onResponse); },
+    snapshot: () => ({
+      ...identity,
+      requestId,
+      orgId,
+      startedAt,
+      count,
+      reads,
+      scope: "Observed after initial detail readiness; initial navigation reads are not counted.",
+    }),
+    stop: () => {
+      page.off("request", onRequest);
+      page.off("response", onResponse);
+    },
   };
 }

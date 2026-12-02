@@ -7,53 +7,215 @@
   min-width: 0;
 }
 /* The dialog's body hands its height to the composer, which owns the gutters and the scrolling. */
-.dialog { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.dialog .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-5) var(--composer-gutter) var(--space-6); overscroll-behavior: contain; scrollbar-width: auto; }
-@media (max-width: 40rem) { .composer { --composer-gutter: var(--space-4); } }
+.dialog {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.dialog .scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5) var(--composer-gutter) var(--space-6);
+  overscroll-behavior: contain;
+  scrollbar-width: auto;
+}
+@media (max-width: 40rem) {
+  .composer {
+    --composer-gutter: var(--space-4);
+  }
+}
 
-.composer .title { font-size: var(--text-lg); font-weight: var(--weight-medium); line-height: var(--leading-body); }
+.composer .title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-body);
+}
 /* Three lines to start, growing with the text to about sixteen, then it scrolls. Browsers without
  * field-sizing keep rows={3}. */
-.composer .description { min-height: calc(var(--lane-line-unit) * 3); max-height: calc(var(--lane-line-unit) * 16); overflow-y: auto; font-size: var(--text-base); font-weight: var(--weight-normal); line-height: var(--leading-body); field-sizing: content; }
+.composer .description {
+  min-height: calc(var(--lane-line-unit) * 3);
+  max-height: calc(var(--lane-line-unit) * 16);
+  overflow-y: auto;
+  font-size: var(--text-base);
+  font-weight: var(--weight-normal);
+  line-height: var(--leading-body);
+  field-sizing: content;
+}
 
-.footer { position: sticky; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: var(--space-2); padding-block: var(--space-3); border-top: var(--border-width) solid var(--border); background: var(--composer-surface); }
-.dialog .footer { flex: none; padding-inline: var(--composer-gutter); }
-.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
-.lead { margin-inline-end: auto; }
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-top: var(--border-width) solid var(--border);
+  background: var(--composer-surface);
+}
+.dialog .footer {
+  flex: none;
+  padding-inline: var(--composer-gutter);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.lead {
+  margin-inline-end: auto;
+}
 /* Says why Review Request waits; it takes the row's free space and wraps above the actions when narrow. */
-.footerNote { flex: 1 1 calc(var(--spacing) * 64); margin: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); }
+.footerNote {
+  flex: 1 1 calc(var(--spacing) * 64);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
 /* The key hint is decoration for pointer users; the button carries aria-keyshortcuts. */
-.shortcut { display: none; }
-@media (hover: hover) and (pointer: fine) { .shortcut { display: inline-grid; } }
+.shortcut {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .shortcut {
+    display: inline-grid;
+  }
+}
 
-.propertyContent { display: inline-flex; align-items: center; gap: var(--space-2); }
-.propertyContent > svg { width: var(--icon-size, var(--icon-size-md)); height: var(--icon-size, var(--icon-size-md)); flex: none; color: var(--accent); }
+.propertyContent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.propertyContent > svg {
+  width: var(--icon-size, var(--icon-size-md));
+  height: var(--icon-size, var(--icon-size-md));
+  flex: none;
+  color: var(--accent);
+}
 
-.form, .context, .impact { display: grid; min-width: 0; align-content: start; gap: var(--space-5); }
-.form { gap: var(--space-6); }
-.form[hidden] { display: none; }
-.impact { border-top: var(--border-width) solid var(--border-subtle); padding-top: var(--space-5); }
-.impactHeading { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); }
-.composer .title { field-sizing: content; min-height: calc(var(--lane-line-unit) * 1); max-height: calc(var(--lane-line-unit) * 4); overflow-y: auto; overflow-wrap: anywhere; }
-.footer { padding-bottom: max(var(--space-3), env(safe-area-inset-bottom)); }
+.form,
+.context,
+.impact {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-5);
+}
+.form {
+  gap: var(--space-6);
+}
+.form[hidden] {
+  display: none;
+}
+.impact {
+  border-top: var(--border-width) solid var(--border-subtle);
+  padding-top: var(--space-5);
+}
+.impactHeading {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.composer .title {
+  field-sizing: content;
+  min-height: calc(var(--lane-line-unit) * 1);
+  max-height: calc(var(--lane-line-unit) * 4);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.footer {
+  padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+}
 @media (pointer: coarse), (max-width: 640px) {
-  .composer input, .composer textarea { font-size: var(--text-base); }
+  .composer input,
+  .composer textarea {
+    font-size: var(--text-base);
+  }
 }
 /* #280 (B9): the footer names the review answers a save will clear, on its own line above the actions. */
-.resetNote { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); text-wrap: pretty; }
+.resetNote {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
 /* #280: before and after for each saved part an edit's re-check would change or remove. */
-.framingChanges { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--border-width) solid var(--border); border-radius: var(--radius-control); }
-.framingChangeList { display: grid; gap: var(--space-4); margin: 0; }
-.framingChange { display: grid; gap: var(--space-1); min-width: 0; }
-.framingChange dd { display: grid; grid-template-columns: calc(var(--spacing) * 14) minmax(0, 1fr); gap: var(--space-2); margin: 0; font-size: var(--text-sm); line-height: var(--leading-body); }
-.framingChangeWhen { color: var(--text-secondary); }
+.framingChanges {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+}
+.framingChangeList {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+.framingChange {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.framingChange dd {
+  display: grid;
+  grid-template-columns: calc(var(--spacing) * 14) minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.framingChangeWhen {
+  color: var(--text-secondary);
+}
 /* #285 (C12): the properties row; every chip in it is one touch target tall on touch screens. */
-.properties { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
-@media (pointer: coarse) { .properties button { min-height: var(--size-inner-xlarge); } }
+.properties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+@media (pointer: coarse) {
+  .properties button {
+    min-height: var(--size-inner-xlarge);
+  }
+}
 /* #285 (C25): a first-run hint reads as a hint: muted, with an info icon, across the form's full width. The review
  * step's saving note uses the same look, set apart from the field above it. */
-.hint, .note { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; color: var(--text-muted); font-size: var(--text-sm); line-height: var(--leading-body); text-wrap: pretty; }
-.hint > svg, .note > svg { flex: none; width: var(--icon-size-sm); height: calc(var(--text-sm) * var(--leading-body)); }
-.note { margin-top: var(--space-3); }
+.hint,
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+.hint > svg,
+.note > svg {
+  flex: none;
+  width: var(--icon-size-sm);
+  height: calc(var(--text-sm) * var(--leading-body));
+}
+.note {
+  margin-top: var(--space-3);
+}
 /* A step's opening line keeps to a readable measure. */
-.intro { max-width: var(--lane-prose-width); margin: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); text-wrap: pretty; }
+.intro {
+  max-width: var(--lane-prose-width);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}

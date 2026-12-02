@@ -49,7 +49,11 @@ export function connect(target: DatabaseTarget): Sql {
 export type TransactionMode = "read only" | "read write" | "isolation level repeatable read read only";
 
 /** Runs `work` in one transaction on a connection of its own, closed afterwards. A throw rolls it back. */
-export async function inTransaction<T>(target: DatabaseTarget, mode: TransactionMode, work: (sql: Sql) => Promise<T>): Promise<T> {
+export async function inTransaction<T>(
+  target: DatabaseTarget,
+  mode: TransactionMode,
+  work: (sql: Sql) => Promise<T>,
+): Promise<T> {
   const sql = connect(target);
   try {
     return (await sql.begin(mode, (transaction) => work(transaction as unknown as Sql))) as T;

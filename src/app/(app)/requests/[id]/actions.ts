@@ -18,11 +18,12 @@ import { isUuid } from "@/lib/uuid";
 async function transitionOne(
   move: "pick-up" | "done",
   requestId: string,
-  context: { orgId: string }
-): Promise<{success?: boolean; error?: string; sessionExpired?: true; noMeasurableImpact?: true}> {
+  context: { orgId: string },
+): Promise<{ success?: boolean; error?: string; sessionExpired?: true; noMeasurableImpact?: true }> {
   if (!isUuid(requestId)) return { error: "Not found" };
   const outcome = await transitionRequests(move, [requestId], context);
-  if (outcome.error) return { error: outcome.error, ...(outcome.sessionExpired ? { sessionExpired: true as const } : {}) };
+  if (outcome.error)
+    return { error: outcome.error, ...(outcome.sessionExpired ? { sessionExpired: true as const } : {}) };
   if (!outcome.moved.length) return { error: outcome.failed[0]?.error ?? "Not found" };
   // #309: there's no release to record, so the browser asks no "Is it live?".
   return outcome.noMeasurableImpactIds?.length ? { success: true, noMeasurableImpact: true } : { success: true };
@@ -47,11 +48,7 @@ export async function markDoneMany(requestIds: string[], context: { orgId: strin
 }
 
 const commentSchema = z.object({
-  body: z
-    .string()
-    .trim()
-    .min(1, "Comment cannot be empty")
-    .max(5000, "Comment must be 5,000 characters or fewer"),
+  body: z.string().trim().min(1, "Comment cannot be empty").max(5000, "Comment must be 5,000 characters or fewer"),
 });
 
 /** Returns a Request that was just marked Done to In progress: the undo for
@@ -62,10 +59,7 @@ const commentSchema = z.object({
  * unrelated edit can't restart the window), the status row and its Done
  * notification change together in one statement, and Closed outcomes are a
  * later lifecycle state that never reopens this way. */
-export async function undoMarkDone(
-  requestId: string,
-  context: { orgId: string }
-) {
+export async function undoMarkDone(requestId: string, context: { orgId: string }) {
   if (!isUuid(requestId)) return { error: "Not found" };
   const auth = await guardCanChange(context.orgId, CANNOT_CHANGE_REQUESTS);
   if ("error" in auth) return auth;
@@ -111,8 +105,7 @@ export async function undoMarkDone(
       return { error: "Undo is only offered right after a Request is marked Done. Further work needs a new Request." };
     }
     return {
-      error:
-        "This Request changed before Lane could undo. Refresh and try again.",
+      error: "This Request changed before Lane could undo. Refresh and try again.",
     };
   }
 
@@ -132,11 +125,7 @@ export async function undoMarkDone(
  * comment and its notifications commit or fail together, so a failed
  * notification insert now fails the comment instead of being logged and
  * dropped. The new comment's id comes back for the pending-comment overlay. */
-export async function addComment(
-  requestId: string,
-  formData: FormData,
-  context: { orgId: string }
-) {
+export async function addComment(requestId: string, formData: FormData, context: { orgId: string }) {
   if (!isUuid(requestId)) return { error: "Not found" };
   const auth = await guardCanContribute(context.orgId, "Not found");
   if ("error" in auth) return auth;
@@ -178,10 +167,7 @@ export async function addComment(
   };
 }
 
-export async function getAttachmentDownloadUrl(
-  attachmentId: string,
-  context: { orgId: string }
-) {
+export async function getAttachmentDownloadUrl(attachmentId: string, context: { orgId: string }) {
   if (!isUuid(attachmentId)) return { error: "File not found" };
   // #265: the private-attachment read, timed as "Attachment download" (a log line; an action has no header).
   const timings = callTimings("Attachment download");
@@ -195,27 +181,29 @@ export async function getAttachmentDownloadUrl(
 async function attachmentDownloadUrl(
   attachmentId: string,
   context: { orgId: string },
-  time: ReturnType<typeof callTimings>["time"]
+  time: ReturnType<typeof callTimings>["time"],
 ) {
   const auth = await time("session", () => guardActiveMember(context.orgId, "File not found"));
   if ("error" in auth) return auth;
 
-  const [attachment] = await time("data", () => db
-    .select({
-      storagePath: requestAttachments.storagePath,
-      fileName: requestAttachments.fileName,
-    })
-    .from(requestAttachments)
-    .innerJoin(requests, eq(requestAttachments.requestId, requests.id))
-    .where(
-      and(
-        eq(requestAttachments.id, attachmentId),
-        eq(requestAttachments.orgId, auth.orgId),
-        seeable(auth),
-        sql`${requestAttachments.uploadedAt} is not null`
+  const [attachment] = await time("data", () =>
+    db
+      .select({
+        storagePath: requestAttachments.storagePath,
+        fileName: requestAttachments.fileName,
+      })
+      .from(requestAttachments)
+      .innerJoin(requests, eq(requestAttachments.requestId, requests.id))
+      .where(
+        and(
+          eq(requestAttachments.id, attachmentId),
+          eq(requestAttachments.orgId, auth.orgId),
+          seeable(auth),
+          sql`${requestAttachments.uploadedAt} is not null`,
+        ),
       )
-    )
-    .limit(1));
+      .limit(1),
+  );
 
   if (!attachment) return { error: "File not found" };
 
@@ -230,11 +218,7 @@ async function attachmentDownloadUrl(
 /** Priority is a triage signal on the row. It never changes status,
  * assignment or what anyone may do. Whoever can change the Request sets it,
  * as the full editor does. */
-export async function setRequestPriority(
-  requestId: string,
-  priority: unknown,
-  context: { orgId: string }
-) {
+export async function setRequestPriority(requestId: string, priority: unknown, context: { orgId: string }) {
   if (!isUuid(requestId)) return { error: "Not found" };
   const parsed = requestPrioritySchema.safeParse(priority);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -244,7 +228,14 @@ export async function setRequestPriority(
   const [updated] = await db
     .update(requests)
     .set({ priority: parsed.data })
-    .where(and(eq(requests.id, requestId), changeable(auth), eq(requests.status, "open"), sql`${requests.exceptionClosure} is null`))
+    .where(
+      and(
+        eq(requests.id, requestId),
+        changeable(auth),
+        eq(requests.status, "open"),
+        sql`${requests.exceptionClosure} is null`,
+      ),
+    )
     .returning({ priority: requests.priority });
 
   if (!updated) return { error: "Request not found" };
@@ -259,25 +250,30 @@ export async function setRequestPriority(
  * Once work starts, a Request can only end with a result or a reason. */
 export async function deleteRequest(
   requestId: string,
-  context: { orgId: string }
+  context: { orgId: string },
 ): Promise<{ success: true } | { error: string; sessionExpired?: true }> {
   if (!isUuid(requestId)) return { error: "Not found" };
   const auth = await guardCanContribute(context.orgId, "Not found");
   if ("error" in auth) return auth;
 
   const result = await db.transaction(async (tx): Promise<{ error: string } | { files: string[] }> => {
-    const [request] = await tx.select({ status: requests.status, createdBy: requests.createdBy, takenOnBy: requests.takenOnBy })
+    const [request] = await tx
+      .select({ status: requests.status, createdBy: requests.createdBy, takenOnBy: requests.takenOnBy })
       .from(requests)
       .where(and(eq(requests.id, requestId), seeable(auth)))
       .for("update");
     if (!request) return { error: "Not found" };
     if (!canChange(auth, request)) return { error: "Only the Requester or a workspace admin can delete this Request." };
-    if (request.status !== "open") return { error: "Work has started, so this Request can’t be deleted. Close it without a result instead." };
-    const files = await tx.select({ storagePath: requestAttachments.storagePath })
+    if (request.status !== "open")
+      return { error: "Work has started, so this Request can’t be deleted. Close it without a result instead." };
+    const files = await tx
+      .select({ storagePath: requestAttachments.storagePath })
       .from(requestAttachments)
       .where(and(eq(requestAttachments.requestId, requestId), eq(requestAttachments.orgId, auth.orgId)));
-    await tx.delete(requests).where(and(eq(requests.id, requestId), eq(requests.orgId, auth.orgId), eq(requests.status, "open")));
-    return { files: files.map(f => f.storagePath) };
+    await tx
+      .delete(requests)
+      .where(and(eq(requests.id, requestId), eq(requests.orgId, auth.orgId), eq(requests.status, "open")));
+    return { files: files.map((f) => f.storagePath) };
   });
   if ("error" in result) return result;
 

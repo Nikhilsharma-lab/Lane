@@ -1,11 +1,7 @@
 import { injectSpeedInsights } from "@vercel/speed-insights";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  buildContentSecurityPolicy,
-  contentSecurityPolicyDirectives,
-  securityHeaders,
-} from "./security-headers";
+import { buildContentSecurityPolicy, contentSecurityPolicyDirectives, securityHeaders } from "./security-headers";
 
 function directiveMap(csp: string): Map<string, string[]> {
   const map = new Map<string, string[]>();
@@ -86,9 +82,14 @@ describe("buildContentSecurityPolicy", () => {
 
   // Clerk is out of the app (#398): its instance hosts, its hosted pages' wildcard and its image host.
   it("names no Clerk host in any directive", () => {
-    const everything = { development: true, supabaseUrl: "https://project.supabase.co", errorReportingDsn: "https://key@app.glitchtip.com/1" };
+    const everything = {
+      development: true,
+      supabaseUrl: "https://project.supabase.co",
+      errorReportingDsn: "https://key@app.glitchtip.com/1",
+    };
     for (const policy of [buildContentSecurityPolicy(), buildContentSecurityPolicy(everything)]) {
-      for (const [name, sources] of directiveMap(policy)) expect(sources.join(" "), name).not.toMatch(/clerk|uselane\.app/i);
+      for (const [name, sources] of directiveMap(policy))
+        expect(sources.join(" "), name).not.toMatch(/clerk|uselane\.app/i);
     }
   });
 
@@ -108,9 +109,7 @@ describe("buildContentSecurityPolicy", () => {
 
     // Garbage or non-https values are ignored rather than breaking the header.
     expect(buildContentSecurityPolicy({ supabaseUrl: "not a url" })).toBe(buildContentSecurityPolicy());
-    expect(buildContentSecurityPolicy({ supabaseUrl: "http://localhost:54321" })).toBe(
-      buildContentSecurityPolicy(),
-    );
+    expect(buildContentSecurityPolicy({ supabaseUrl: "http://localhost:54321" })).toBe(buildContentSecurityPolicy());
   });
 
   it("adds the error-monitoring host from the DSN, without the key, only when set", () => {

@@ -12,8 +12,13 @@ export type Throwaway = Readonly<{ database: string; pid: number; host: string; 
 const THROWAWAY_NAME = new RegExp(`^${REHEARSAL_PREFIX}[a-z0-9_]+$`);
 
 /** Records a throwaway database about to be made by this process on `server`. */
-export function recordThrowaway(folder: string, database: string, server: Readonly<{ host: string; port: number }>): void {
-  if (!THROWAWAY_NAME.test(database)) throw new Error(`${database} isn't a throwaway database name (${REHEARSAL_PREFIX}…).`);
+export function recordThrowaway(
+  folder: string,
+  database: string,
+  server: Readonly<{ host: string; port: number }>,
+): void {
+  if (!THROWAWAY_NAME.test(database))
+    throw new Error(`${database} isn't a throwaway database name (${REHEARSAL_PREFIX}…).`);
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const entry: Throwaway = { database, pid: process.pid, host: server.host, port: server.port };
   writeFileSync(path.join(folder, `${database}.json`), JSON.stringify(entry), { mode: 0o600 });

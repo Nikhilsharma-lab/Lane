@@ -50,15 +50,19 @@ describe("The Metrics library of a workspace", () => {
       expect(definition.howCounted).toMatch(/\S/);
       expect(definition).toMatchObject({ link: null, archivedAt: null, mergedIntoId: null, createdBy: null });
     }
-    expect(definitions.map(definition => definition.name)).not.toContain("Pass/fail check");
+    expect(definitions.map((definition) => definition.name)).not.toContain("Pass/fail check");
   });
 
   it("never gets the starter metrics twice, however often or at once it is read", async () => {
     const workspace = await newWorkspace();
-    await Promise.all([listMetricDefinitions(workspace), listMetricDefinitions(workspace), listMetricDefinitions(workspace)]);
+    await Promise.all([
+      listMetricDefinitions(workspace),
+      listMetricDefinitions(workspace),
+      listMetricDefinitions(workspace),
+    ]);
     await listMetricDefinitions(workspace);
     const definitions = await listMetricDefinitions(workspace, { includeArchived: true });
-    expect(definitions.map(definition => definition.name)).toEqual(STARTERS.map(starter => starter.name));
+    expect(definitions.map((definition) => definition.name)).toEqual(STARTERS.map((starter) => starter.name));
   });
 
   it("doesn't bring back a starter metric that was renamed or archived", async () => {
@@ -68,55 +72,99 @@ describe("The Metrics library of a workspace", () => {
     await connection`update metric_definitions set name = 'Checkout conversion' where org_id = ${workspace.orgId} and name = 'Conversion rate'`;
     await connection`update metric_definitions set archived_at = now() where org_id = ${workspace.orgId} and name = 'Action count'`;
     const active = await listMetricDefinitions(workspace);
-    expect(active.map(definition => definition.name)).toEqual(["Checkout conversion", "Customer satisfaction", "Feature adoption rate", "Median time to convert", "Support contact rate", "User error rate"]);
+    expect(active.map((definition) => definition.name)).toEqual([
+      "Checkout conversion",
+      "Customer satisfaction",
+      "Feature adoption rate",
+      "Median time to convert",
+      "Support contact rate",
+      "User error rate",
+    ]);
     const all = await listMetricDefinitions(workspace, { includeArchived: true });
     expect(all).toHaveLength(7);
-    expect(all.find(definition => definition.name === "Action count")?.archivedAt).toBeInstanceOf(Date);
+    expect(all.find((definition) => definition.name === "Action count")?.archivedAt).toBeInstanceOf(Date);
   });
 
   it("lists only its own workspace's definitions", async () => {
     const mine = await newWorkspace();
     const theirs = await newWorkspace();
     await connection`insert into metric_definitions (org_id,name,unit,link,created_by) values (${theirs.orgId},'Trial starts','count','https://analytics.example.test/trials',${MAKER})`;
-    expect((await listMetricDefinitions(theirs)).map(definition => definition.name)).toContain("Trial starts");
+    expect((await listMetricDefinitions(theirs)).map((definition) => definition.name)).toContain("Trial starts");
     const listed = await listMetricDefinitions(mine);
-    expect(listed.map(definition => definition.name)).toEqual(STARTERS.map(starter => starter.name));
+    expect(listed.map((definition) => definition.name)).toEqual(STARTERS.map((starter) => starter.name));
   });
 
   it("keeps a definition's link and how-it's-counted line", async () => {
     const workspace = await newWorkspace();
     await connection`insert into metric_definitions (org_id,name,unit,link,how_counted,created_by) values (${workspace.orgId},'Trial starts','count','https://analytics.example.test/trials','Trials started per week.',${MAKER})`;
-    const trial = (await listMetricDefinitions(workspace)).find(definition => definition.name === "Trial starts");
-    expect(trial).toMatchObject({ unit: "count", link: "https://analytics.example.test/trials", howCounted: "Trials started per week.", createdBy: MAKER });
+    const trial = (await listMetricDefinitions(workspace)).find((definition) => definition.name === "Trial starts");
+    expect(trial).toMatchObject({
+      unit: "count",
+      link: "https://analytics.example.test/trials",
+      howCounted: "Trials started per week.",
+      createdBy: MAKER,
+    });
   });
 });
 
 describe("Resolving metrics saved on Requests (#200)", () => {
   const plan = (primary: Record<string, unknown>, guardrails: Record<string, unknown>[] = []) => ({
-    kind: "measurement", version: 4,
+    kind: "measurement",
+    version: 4,
     primary: { name: "", current: 1, target: 2, noBaseline: false, check: "", ...primary },
     measurement: { audience: "all", platform: "all", windowDays: 30, exactDates: false, startDate: "", endDate: "" },
-    guardrails: guardrails.map((guardrail) => ({ name: "", current: null, noBaseline: false, operator: "at_most", limit: 5, ...guardrail })),
+    guardrails: guardrails.map((guardrail) => ({
+      name: "",
+      current: null,
+      noBaseline: false,
+      operator: "at_most",
+      limit: 5,
+      ...guardrail,
+    })),
   });
   async function typedDefinition(orgId: string, name: string, unit: string, typed = name) {
-    const [definition] = await connection`insert into metric_definitions (org_id,name,unit,created_by) values (${orgId},${name},${unit},${MAKER}) returning id`;
+    const [definition] =
+      await connection`insert into metric_definitions (org_id,name,unit,created_by) values (${orgId},${name},${unit},${MAKER}) returning id`;
     await connection`insert into metric_definition_aliases (org_id,definition_id,typed_name,unit) values (${orgId},${definition.id},public.metric_alias_name(${typed}),public.metric_alias_unit(${unit}))`;
     return definition.id as string;
   }
 
   it("resolves a built-in metric in its starter unit to the starter metric, even in a workspace the migration never saw", async () => {
     const workspace = await newWorkspace();
-    const [[main, guardrail]] = await resolveSavedMetrics(workspace, [plan({ key: "duration", unit: "seconds" }, [{ key: "events", unit: "count" }])]);
-    expect(main).toMatchObject({ role: "primary", position: 0, savedName: "Median time to convert", definition: { name: "Median time to convert", unit: "seconds" } });
-    expect(guardrail).toMatchObject({ role: "guardrail", position: 1, savedName: "Action count", definition: { name: "Action count", unit: "count" } });
+    const [[main, guardrail]] = await resolveSavedMetrics(workspace, [
+      plan({ key: "duration", unit: "seconds" }, [{ key: "events", unit: "count" }]),
+    ]);
+    expect(main).toMatchObject({
+      role: "primary",
+      position: 0,
+      savedName: "Median time to convert",
+      definition: { name: "Median time to convert", unit: "seconds" },
+    });
+    expect(guardrail).toMatchObject({
+      role: "guardrail",
+      position: 1,
+      savedName: "Action count",
+      definition: { name: "Action count", unit: "count" },
+    });
   });
 
   it("resolves typed names whatever their case and spacing, and older units by their meaning", async () => {
     const workspace = await newWorkspace();
     await typedDefinition(workspace.orgId, "Trial starts", "percent");
-    const legacy = { kind: "metric", metric: "  trial   STARTS ", baseline: 1, target: 2, unit: "%", source: "", reviewAfterDays: 30 };
+    const legacy = {
+      kind: "metric",
+      metric: "  trial   STARTS ",
+      baseline: 1,
+      target: 2,
+      unit: "%",
+      source: "",
+      reviewAfterDays: 30,
+    };
     const [[metric]] = await resolveSavedMetrics(workspace, [legacy]);
-    expect(metric).toMatchObject({ savedName: "trial   STARTS", definition: { name: "Trial starts", unit: "percent" } });
+    expect(metric).toMatchObject({
+      savedName: "trial   STARTS",
+      definition: { name: "Trial starts", unit: "percent" },
+    });
   });
 
   it("follows a merge to the kept definition and still resolves an archived one", async () => {
@@ -126,7 +174,9 @@ describe("Resolving metrics saved on Requests (#200)", () => {
     const archived = await typedDefinition(workspace.orgId, "Refunds", "count");
     await connection`update metric_definitions set merged_into_id = ${kept} where id = ${merged}`;
     await connection`update metric_definitions set archived_at = now() where id = ${archived}`;
-    const [[purchases, refunds]] = await resolveSavedMetrics(workspace, [plan({ key: "custom", name: "Purchases", unit: "count" }, [{ key: "custom", name: "Refunds", unit: "count" }])]);
+    const [[purchases, refunds]] = await resolveSavedMetrics(workspace, [
+      plan({ key: "custom", name: "Purchases", unit: "count" }, [{ key: "custom", name: "Refunds", unit: "count" }]),
+    ]);
     expect(purchases.definition).toMatchObject({ id: kept, name: "Orders" });
     expect(refunds.definition?.id).toBe(archived);
     expect(refunds.definition?.archivedAt).toBeInstanceOf(Date);
@@ -150,10 +200,18 @@ describe("Resolving metrics saved on Requests (#200)", () => {
 describe("Metric definition history", () => {
   it("records each starter metric's creation by Lane", async () => {
     const workspace = await newWorkspace();
-    const [conversion] = (await listMetricDefinitions(workspace)).filter(definition => definition.name === "Conversion rate");
+    const [conversion] = (await listMetricDefinitions(workspace)).filter(
+      (definition) => definition.name === "Conversion rate",
+    );
     const history = await readMetricDefinitionHistory(workspace, conversion.id);
     expect(history).toHaveLength(1);
-    expect(history[0]).toMatchObject({ revision: 1, kind: "created", before: null, authorId: null, after: { name: "Conversion rate", unit: "percent", link: null } });
+    expect(history[0]).toMatchObject({
+      revision: 1,
+      kind: "created",
+      before: null,
+      authorId: null,
+      after: { name: "Conversion rate", unit: "percent", link: null },
+    });
     expect(history[0].createdAt).toBeInstanceOf(Date);
   });
 

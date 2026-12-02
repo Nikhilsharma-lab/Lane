@@ -6,14 +6,14 @@ approved Lane palette and installed Arc components remain the visual authority.
 
 ## Findings and changes
 
-| Finding | Resolution |
-| --- | --- |
-| The dismissed first-run guide left an empty padded wrapper. The divider began 16px below the page strip. | Collapse only an empty slot. The reopen listener stays mounted and a visible guide retains its spacing. Browser measurement: page-strip bottom and pane top both 57px. |
-| The toolbar used window breakpoints; a 434px pane could lose its Request code. | Use the dock's inline-size container. Edit/Delete fold to labelled icons; copy actions move into the installed Arc menu on narrow panes. Close, saved code, open-full-page and lifecycle action remain visible. |
-| Below the sidebar breakpoint, the nested strip reserved a nonexistent sidebar control. | An explicit null expand slot renders no placeholder. The main page still reserves its real control. Added PageStrip coverage. |
-| A long title in a fixed header could consume the reading area on short screens. | Header and panels share one scroller beneath the fixed toolbar; skeleton uses the same layout. Verified 768×480 with a long title and independent pane scrolling. |
-| Header/body insets differed from toolbar insets; unbroken names could overflow. | Shared token-based reading insets, constrained metadata/title wrapping and fixed icon shrink behavior. |
-| Keyboard tab outlines could be clipped by the horizontal tab strip. | Draw the focus outline inside the trigger. Keep Radix Arrow/Home/End behavior and mounted inactive panels. |
+| Finding                                                                                                  | Resolution                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The dismissed first-run guide left an empty padded wrapper. The divider began 16px below the page strip. | Collapse only an empty slot. The reopen listener stays mounted and a visible guide retains its spacing. Browser measurement: page-strip bottom and pane top both 57px.                                          |
+| The toolbar used window breakpoints; a 434px pane could lose its Request code.                           | Use the dock's inline-size container. Edit/Delete fold to labelled icons; copy actions move into the installed Arc menu on narrow panes. Close, saved code, open-full-page and lifecycle action remain visible. |
+| Below the sidebar breakpoint, the nested strip reserved a nonexistent sidebar control.                   | An explicit null expand slot renders no placeholder. The main page still reserves its real control. Added PageStrip coverage.                                                                                   |
+| A long title in a fixed header could consume the reading area on short screens.                          | Header and panels share one scroller beneath the fixed toolbar; skeleton uses the same layout. Verified 768×480 with a long title and independent pane scrolling.                                               |
+| Header/body insets differed from toolbar insets; unbroken names could overflow.                          | Shared token-based reading insets, constrained metadata/title wrapping and fixed icon shrink behavior.                                                                                                          |
+| Keyboard tab outlines could be clipped by the horizontal tab strip.                                      | Draw the focus outline inside the trigger. Keep Radix Arrow/Home/End behavior and mounted inactive panels.                                                                                                      |
 
 ## Design review
 

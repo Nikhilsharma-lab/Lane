@@ -14,9 +14,15 @@ const ENVIRONMENTS = ["staging", "production", "rehearsal", "<env>"];
 
 /** What the kit says it takes: with no subcommand it refuses, touching nothing, and prints one usage line per subcommand. */
 function kitUsage(): Map<string, string> {
-  const run = spawnSync(process.execPath, [path.join(KIT, "kit.mts")], { encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV } });
+  const run = spawnSync(process.execPath, [path.join(KIT, "kit.mts")], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV },
+  });
   expect(run.status).toBe(2);
-  const lines = run.stderr.split("\n").filter((line) => line.startsWith("  ")).map((line) => line.trim());
+  const lines = run.stderr
+    .split("\n")
+    .filter((line) => line.startsWith("  "))
+    .map((line) => line.trim());
   return new Map(lines.map((line) => [line.split(" ")[0], line]));
 }
 
@@ -76,8 +82,15 @@ function kitTemplates(): Template[] {
     for (const match of code.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) found.push([match[1]]);
     for (const parts of found) {
       const literal = parts.filter((part): part is string => part !== null).join("");
-      const source = parts.map((part) => (part === null ? "(.+?)" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
-      templates.push({ file, text: parts.map((part) => part ?? "${…}").join(""), pattern: new RegExp(`^${source}$`), literal: literal.length });
+      const source = parts
+        .map((part) => (part === null ? "(.+?)" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+        .join("");
+      templates.push({
+        file,
+        text: parts.map((part) => part ?? "${…}").join(""),
+        pattern: new RegExp(`^${source}$`),
+        literal: literal.length,
+      });
     }
   }
   return templates;
@@ -92,7 +105,10 @@ const TEMPLATES = kitTemplates();
 function printedBy(quote: string): Template | undefined {
   const body = quote.replace(/^(STOP|FAILED): /, "");
   return TEMPLATES.find((template) =>
-    [quote, body].some((line) => template.literal >= 12 && template.literal >= line.length * 0.4 && template.pattern.test(line)));
+    [quote, body].some(
+      (line) => template.literal >= 12 && template.literal >= line.length * 0.4 && template.pattern.test(line),
+    ),
+  );
 }
 
 describe("the cutover runbook gives the kit's commands as the kit takes them", () => {
@@ -107,7 +123,10 @@ describe("the cutover runbook gives the kit's commands as the kit takes them", (
       const environments: string[] = [];
       for (let index = 0; index < rest.length; index++) {
         if (rest[index].startsWith("--")) {
-          expect(["--dir", ...(line!.includes("--folder") ? ["--folder"] : [])], `${name} doesn't take ${rest[index]}`).toContain(rest[index]);
+          expect(
+            ["--dir", ...(line!.includes("--folder") ? ["--folder"] : [])],
+            `${name} doesn't take ${rest[index]}`,
+          ).toContain(rest[index]);
           index++;
         } else environments.push(rest[index]);
       }
@@ -128,7 +147,9 @@ describe("the cutover runbook's 3.10 check", () => {
   it("is the query rehearse's rollback drill runs as the copy's owner, word for word, and only reads", () => {
     expect(RUNBOOK).toContain(`\`\`\`sql\n${OWNER_CHECK}\n\`\`\``);
     expect(OWNER_CHECK).toMatch(/^select /);
-    expect(OWNER_CHECK).not.toMatch(/\b(insert|update|delete|alter|drop|create|truncate|grant|revoke|set_config|set)\b/i);
+    expect(OWNER_CHECK).not.toMatch(
+      /\b(insert|update|delete|alter|drop|create|truncate|grant|revoke|set_config|set)\b/i,
+    );
   });
 });
 
@@ -141,8 +162,13 @@ describe("the cutover runbook quotes only lines the kit prints", () => {
 
   it("quotes every subcommand's pass line and, where it can stop, its stop line", () => {
     const quoted = new Set(quotedKitLines().map((quote) => printedBy(quote)?.text));
-    const verdicts = TEMPLATES.filter((template) => template.file.startsWith("commands") && /^[A-Z][a-z]+(?: [a-z]+)?: (ok|stop)\. /.test(template.text));
+    const verdicts = TEMPLATES.filter(
+      (template) =>
+        template.file.startsWith("commands") && /^[A-Z][a-z]+(?: [a-z]+)?: (ok|stop)\. /.test(template.text),
+    );
     expect(verdicts.length).toBeGreaterThan(15);
-    expect(verdicts.filter((template) => !quoted.has(template.text)).map((template) => `${template.file}: ${template.text}`)).toEqual([]);
+    expect(
+      verdicts.filter((template) => !quoted.has(template.text)).map((template) => `${template.file}: ${template.text}`),
+    ).toEqual([]);
   });
 });

@@ -16,7 +16,8 @@ const connection = postgres(url.toString(), { max: 1, prepare: false, onnotice: 
 
 beforeAll(async () => {
   // This file needs all 50 places: every other test file gives back the places it takes.
-  const [{ taken }] = await connection`select count(*)::int as taken from workspace_billing where founding_starts_at is not null or founding_reserved_until > now()`;
+  const [{ taken }] =
+    await connection`select count(*)::int as taken from workspace_billing where founding_starts_at is not null or founding_reserved_until > now()`;
   if (taken > 0) throw Error("Founding places already taken outside this file");
   for (const id of ORGS) {
     await connection`insert into organizations(id,name,slug) values (${id},'Founding schema',${id})`;
@@ -30,7 +31,8 @@ afterAll(async () => {
 
 const reserve = (org: string, until = "now() + interval '1 hour'") =>
   connection.unsafe(`update workspace_billing set founding_reserved_until = ${until} where org_id = $1`, [org]);
-const start = (org: string) => connection`update workspace_billing set founding_starts_at = now(), plan_state = 'paying', billing_period = 'yearly' where org_id = ${org}`;
+const start = (org: string) =>
+  connection`update workspace_billing set founding_starts_at = now(), plan_state = 'paying', billing_period = 'yearly' where org_id = ${org}`;
 
 describe("the founding discount places", () => {
   it("gives 50 places, counting open reservations and paid ones, and refuses a 51st", async () => {
@@ -48,20 +50,29 @@ describe("the founding discount places", () => {
   });
 
   it("starts a founding discount once", async () => {
-    await expect(connection`update workspace_billing set founding_starts_at = now() + interval '1 day' where org_id = ${ORGS[0]}`).rejects.toThrow("founding discount starts once");
-    await expect(connection`update workspace_billing set founding_starts_at = null where org_id = ${ORGS[0]}`).rejects.toThrow("founding discount starts once");
+    await expect(
+      connection`update workspace_billing set founding_starts_at = now() + interval '1 day' where org_id = ${ORGS[0]}`,
+    ).rejects.toThrow("founding discount starts once");
+    await expect(
+      connection`update workspace_billing set founding_starts_at = null where org_id = ${ORGS[0]}`,
+    ).rejects.toThrow("founding discount starts once");
   });
 
   it("knows only yearly and monthly billing", async () => {
-    await expect(connection`update workspace_billing set billing_period = 'weekly' where org_id = ${ORGS[51]}`).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`update workspace_billing set billing_period = 'weekly' where org_id = ${ORGS[51]}`,
+    ).rejects.toMatchObject({ code: "23514" });
   });
 });
 
 describe("billed seats (#215, migration 0048)", () => {
   it("bills at least 3 seats, and knows none until the workspace pays", async () => {
-    const [row] = await connection`select billed_seats, seats_checked_at from workspace_billing where org_id = ${ORGS[51]}`;
+    const [row] =
+      await connection`select billed_seats, seats_checked_at from workspace_billing where org_id = ${ORGS[51]}`;
     expect(row).toEqual({ billed_seats: null, seats_checked_at: null });
     await connection`update workspace_billing set billed_seats = 3, seats_checked_at = now() where org_id = ${ORGS[51]}`;
-    await expect(connection`update workspace_billing set billed_seats = 2 where org_id = ${ORGS[51]}`).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`update workspace_billing set billed_seats = 2 where org_id = ${ORGS[51]}`,
+    ).rejects.toMatchObject({ code: "23514" });
   });
 });

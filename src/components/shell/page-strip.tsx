@@ -45,7 +45,17 @@ export interface PageStripProps {
 
 /** Plan item 2.0: each page owns one 44px strip. Crumbs, tools, one action
  * slot and overflow; skeletons render the same strip. */
-export function PageStrip({ title, heading = false, note, leading, tools, action, overflow, parent, compactTrail = false }: PageStripProps) {
+export function PageStrip({
+  title,
+  heading = false,
+  note,
+  leading,
+  tools,
+  action,
+  overflow,
+  parent,
+  compactTrail = false,
+}: PageStripProps) {
   const frame = useContext(PageStripContext);
   const shellTrail = frame?.trail ?? [];
   // Plan item 2.5: a page may name its own parent in place of the shell's section crumb.
@@ -53,20 +63,44 @@ export function PageStrip({ title, heading = false, note, leading, tools, action
   const CrumbLink = frame?.link ?? "a";
   const Current = heading ? "h1" : "span";
   const label = typeof title === "string" ? title : undefined;
-  return <header className={styles.strip} data-slot="page-strip" data-compact-trail={compactTrail || undefined}>
-    {frame?.expand !== null && <span className={styles.expandSlot}>{frame?.expand}</span>}
-    {leading}
-    {trail.length > 0
-      ? <nav aria-label="Breadcrumb" className={styles.crumbs}><ol>
-        {trail.map((crumb, index) => <li key={index}><CrumbLink href={crumb.href} title={crumb.label}>{crumb.label}</CrumbLink></li>)}
-        <li aria-current="page"><Current className={styles.current} title={label}>{title}</Current></li>
-      </ol></nav>
-      : <Current className={styles.title} title={label}>{title}</Current>}
-    {note && <p className={styles.note} title={note}>{note}</p>}
-    {(tools || action || overflow) && <div className={styles.end}>
-      {tools && <div className={styles.tools}>{tools}</div>}
-      {action && <div className={styles.action}>{action}</div>}
-      {overflow}
-    </div>}
-  </header>;
+  return (
+    <header className={styles.strip} data-slot="page-strip" data-compact-trail={compactTrail || undefined}>
+      {frame?.expand !== null && <span className={styles.expandSlot}>{frame?.expand}</span>}
+      {leading}
+      {trail.length > 0 ? (
+        <nav aria-label="Breadcrumb" className={styles.crumbs}>
+          <ol>
+            {trail.map((crumb, index) => (
+              <li key={index}>
+                <CrumbLink href={crumb.href} title={crumb.label}>
+                  {crumb.label}
+                </CrumbLink>
+              </li>
+            ))}
+            <li aria-current="page">
+              <Current className={styles.current} title={label}>
+                {title}
+              </Current>
+            </li>
+          </ol>
+        </nav>
+      ) : (
+        <Current className={styles.title} title={label}>
+          {title}
+        </Current>
+      )}
+      {note && (
+        <p className={styles.note} title={note}>
+          {note}
+        </p>
+      )}
+      {(tools || action || overflow) && (
+        <div className={styles.end}>
+          {tools && <div className={styles.tools}>{tools}</div>}
+          {action && <div className={styles.action}>{action}</div>}
+          {overflow}
+        </div>
+      )}
+    </header>
+  );
 }

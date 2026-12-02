@@ -6,7 +6,14 @@ import { READ_TIMING_ID_HEADER, TIMING_ID_HEADER, newTimingId, proxyTiming } fro
 import { sessionCookie } from "@/lib/session-cookies";
 
 /** The pages anyone may open signed out; every `/invite/<id>` is one too. */
-const SIGNED_OUT_PAGES = new Set([SIGN_IN_URL, SIGN_UP_URL, "/forgot-password", "/reset-password", "/privacy", "/terms"]);
+const SIGNED_OUT_PAGES = new Set([
+  SIGN_IN_URL,
+  SIGN_UP_URL,
+  "/forgot-password",
+  "/reset-password",
+  "/privacy",
+  "/terms",
+]);
 
 /** A page being opened or read ahead, by someone who must sign in first. A POST is a Server Action, which answers for itself. */
 function needsSignIn({ method, cookies, nextUrl: { pathname } }: NextRequest): boolean {
@@ -25,7 +32,9 @@ function answer(request: NextRequest): NextResponse {
   // #265: each request passed on carries a random timing id, which ties its timings
   // to its response (src/lib/request-timings.ts). A route handler under /api times
   // itself rather than as a page render, so its id has a name of its own.
-  const [timingHeader, otherTimingHeader] = pathname.startsWith("/api/") ? [READ_TIMING_ID_HEADER, TIMING_ID_HEADER] : [TIMING_ID_HEADER, READ_TIMING_ID_HEADER];
+  const [timingHeader, otherTimingHeader] = pathname.startsWith("/api/")
+    ? [READ_TIMING_ID_HEADER, TIMING_ID_HEADER]
+    : [TIMING_ID_HEADER, READ_TIMING_ID_HEADER];
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(timingHeader, newTimingId());
   requestHeaders.delete(otherTimingHeader);

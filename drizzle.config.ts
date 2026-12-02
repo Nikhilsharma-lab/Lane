@@ -14,12 +14,14 @@ export default {
   // Drizzle Kit ignores sibling ssl options when credentials contain `url`.
   // Structured credentials ensure both supported Postgres drivers receive TLS.
   // Generation can still run offline; connection commands require credentials.
-  dbCredentials: databaseUrl ? {
-    host: databaseUrl.hostname,
-    port: databaseUrl.port ? Number(databaseUrl.port) : 5432,
-    user: decodeURIComponent(databaseUrl.username),
-    password: decodeURIComponent(databaseUrl.password),
-    database: decodeURIComponent(databaseUrl.pathname.slice(1)),
-    ssl: databaseTlsOptions(databaseUrl, process.env.DATABASE_SSL_CA),
-  } : undefined,
+  dbCredentials: databaseUrl
+    ? {
+        host: databaseUrl.hostname,
+        port: databaseUrl.port ? Number(databaseUrl.port) : 5432,
+        user: decodeURIComponent(databaseUrl.username),
+        password: decodeURIComponent(databaseUrl.password),
+        database: decodeURIComponent(databaseUrl.pathname.slice(1)),
+        ssl: databaseTlsOptions(databaseUrl, process.env.DATABASE_SSL_CA),
+      }
+    : undefined,
 } satisfies Config;

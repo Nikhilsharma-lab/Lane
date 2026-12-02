@@ -8,13 +8,28 @@ import { addTestMember, type WorkspaceRole } from "./workspaces";
 
 export type Person = TestUser & { name: string; page: Page };
 
-const NAMES: Record<WorkspaceRole, string> = { admin: "Ada Admin", member: "Mina Member", guest: "Gita Guest", viewer: "Vera Viewer" };
+const NAMES: Record<WorkspaceRole, string> = {
+  admin: "Ada Admin",
+  member: "Mina Member",
+  guest: "Gita Guest",
+  viewer: "Vera Viewer",
+};
 
 /** A goal ready for pickup: a conversion rate, 62% now, 80% after release. */
 const GOAL = {
-  kind: "measurement", version: 4,
+  kind: "measurement",
+  version: 4,
   primary: { key: "conversion", name: "", unit: "percent", current: 62, target: 80, noBaseline: false, check: "" },
-  measurement: { audience: "all", audienceName: "", platform: "all", platformName: "", windowDays: 30, exactDates: false, startDate: "", endDate: "" },
+  measurement: {
+    audience: "all",
+    audienceName: "",
+    platform: "all",
+    platformName: "",
+    windowDays: 30,
+    exactDates: false,
+    startDate: "",
+    endDate: "",
+  },
   guardrails: [],
 };
 
@@ -22,7 +37,11 @@ const GOAL = {
  * #402: one workspace with a person in each of Lane's four roles (or `roles`; the Admin always), each signed in in a
  * browser of their own, their first run behind them. `close` deletes everyone and everything in it.
  */
-export async function createRoleWorkspace(browser: Browser, workspaceName: string, roles: readonly WorkspaceRole[] = WORKSPACE_ROLES) {
+export async function createRoleWorkspace(
+  browser: Browser,
+  workspaceName: string,
+  roles: readonly WorkspaceRole[] = WORKSPACE_ROLES,
+) {
   const users: TestUser[] = [];
   const contexts: BrowserContext[] = [];
   const close = async () => {
@@ -42,7 +61,12 @@ export async function createRoleWorkspace(browser: Browser, workspaceName: strin
   }
   try {
     const admin = await person("admin");
-    const orgId = await provisionTestWorkspace({ userId: admin.id, email: admin.email, name: admin.name, workspaceName });
+    const orgId = await provisionTestWorkspace({
+      userId: admin.id,
+      email: admin.email,
+      name: admin.name,
+      workspaceName,
+    });
     const people = { admin } as Record<WorkspaceRole, Person>;
     for (const role of roles.filter((each) => each !== "admin")) {
       const teammate = await person(role);
@@ -62,7 +86,12 @@ export async function createRoleWorkspace(browser: Browser, workspaceName: strin
 }
 
 /** A person's Open Request, ready for pickup; a Guest's is filed as a Guest files one, with no goal. Returns its id. */
-export async function seedRoleRequest(orgId: string, author: Pick<Person, "id">, title: string, { guestSubmission = false } = {}): Promise<string> {
+export async function seedRoleRequest(
+  orgId: string,
+  author: Pick<Person, "id">,
+  title: string,
+  { guestSubmission = false } = {},
+): Promise<string> {
   return withE2EDatabase(async (sql) => {
     const goal = guestSubmission ? { guest_submission: true } : { expected_impact: sql.json(GOAL) };
     const [{ id }] = await sql<{ id: string }[]>`
@@ -74,10 +103,14 @@ export async function seedRoleRequest(orgId: string, author: Pick<Person, "id">,
 
 /** Waits for React to take the control over: typing or a click before that is lost, as the page is only its HTML. */
 export async function hydrated(control: Locator): Promise<void> {
-  await expect.poll(() => control.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactFiber")))).toBe(true);
+  await expect
+    .poll(() => control.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactFiber"))))
+    .toBe(true);
 }
 
 /** A person's comment on a Request. */
 export async function seedComment(requestId: string, author: Pick<Person, "id">, body: string): Promise<void> {
-  await withE2EDatabase((sql) => sql`insert into comments ${sql({ request_id: requestId, author_id: author.id, body })}`);
+  await withE2EDatabase(
+    (sql) => sql`insert into comments ${sql({ request_id: requestId, author_id: author.id, body })}`,
+  );
 }

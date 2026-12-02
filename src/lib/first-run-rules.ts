@@ -1,4 +1,10 @@
-import { FREE_REQUESTS, freeRequestsSharedNote, freeRequestsUsedReason, type FreeRequests, type PlanState } from "./free-request-rules";
+import {
+  FREE_REQUESTS,
+  freeRequestsSharedNote,
+  freeRequestsUsedReason,
+  type FreeRequests,
+  type PlanState,
+} from "./free-request-rules";
 
 /**
  * #217 (spec #195, item 6): the first run, safe in the browser. The workspace's first person (its creator)
@@ -17,10 +23,18 @@ export type FirstRequestStep = (typeof FIRST_REQUEST_STEPS)[number];
 export const JOINED_STEPS = ["inbox"] as const;
 export type FirstRunStep = FirstRequestStep | (typeof JOINED_STEPS)[number];
 
-const STEPS: Record<FirstRunGuide, readonly FirstRunStep[]> = { first_request: FIRST_REQUEST_STEPS, joined: JOINED_STEPS };
+const STEPS: Record<FirstRunGuide, readonly FirstRunStep[]> = {
+  first_request: FIRST_REQUEST_STEPS,
+  joined: JOINED_STEPS,
+};
 
 /** A person's stored first run. */
-export type FirstRunProgress = { guide: FirstRunGuide; steps: string[]; skippedAt: Date | null; completedAt: Date | null };
+export type FirstRunProgress = {
+  guide: FirstRunGuide;
+  steps: string[];
+  skippedAt: Date | null;
+  completedAt: Date | null;
+};
 
 /** What the first run shows now; null when it is skipped, finished or not started. */
 export type FirstRunView =
@@ -28,12 +42,21 @@ export type FirstRunView =
   | { guide: "joined" };
 
 /** The workspace's first person is whoever created it; everyone else joined later. */
-export function firstRunGuideFor({ createdBy, userId }: { createdBy: string | null | undefined; userId: string }): FirstRunGuide {
+export function firstRunGuideFor({
+  createdBy,
+  userId,
+}: {
+  createdBy: string | null | undefined;
+  userId: string;
+}): FirstRunGuide {
   return createdBy && createdBy === userId ? "first_request" : "joined";
 }
 
 /** A creator who has already filed a Request (before first runs existed) starts with that guide finished. */
-export function startingProgress({ guide, filed }: { guide: FirstRunGuide; filed: boolean }): { guide: FirstRunGuide; completed: boolean } {
+export function startingProgress({ guide, filed }: { guide: FirstRunGuide; filed: boolean }): {
+  guide: FirstRunGuide;
+  completed: boolean;
+} {
   return { guide, completed: guide === "first_request" && filed };
 }
 
@@ -41,7 +64,9 @@ export function firstRunView(progress: FirstRunProgress | null, { filed }: { fil
   if (!progress || progress.skippedAt || progress.completedAt) return null;
   if (progress.guide === "joined") return { guide: "joined" };
   const read = FIRST_REQUEST_STEPS.filter((step) => progress.steps.includes(step));
-  const step = FIRST_REQUEST_STEPS.find((candidate) => !read.includes(candidate)) ?? FIRST_REQUEST_STEPS[FIRST_REQUEST_STEPS.length - 1];
+  const step =
+    FIRST_REQUEST_STEPS.find((candidate) => !read.includes(candidate)) ??
+    FIRST_REQUEST_STEPS[FIRST_REQUEST_STEPS.length - 1];
   return { guide: "first_request", step, read, filed };
 }
 
@@ -72,7 +97,10 @@ export function freeRequestsNote(planState: PlanState, free: FreeRequests): stri
 }
 
 /** What the first run's one action accepts: a step read, going Back to a step, skip, finish, or reopen from help. */
-export type FirstRunChange = { change: "step"; step: FirstRunStep } | { change: "back"; step: FirstRequestStep } | { change: "skip" | "finish" | "reopen" };
+export type FirstRunChange =
+  | { change: "step"; step: FirstRunStep }
+  | { change: "back"; step: FirstRequestStep }
+  | { change: "skip" | "finish" | "reopen" };
 
 const ALL_STEPS: readonly string[] = [...FIRST_REQUEST_STEPS, ...JOINED_STEPS];
 
@@ -85,9 +113,16 @@ export function parseFirstRunChange(data: unknown): FirstRunChange | null {
   const input = data as Record<string, unknown>;
   const keys = Object.keys(input);
   if (input.change === "step")
-    return keys.length === 2 && typeof input.step === "string" && ALL_STEPS.includes(input.step) ? { change: "step", step: input.step as FirstRunStep } : null;
+    return keys.length === 2 && typeof input.step === "string" && ALL_STEPS.includes(input.step)
+      ? { change: "step", step: input.step as FirstRunStep }
+      : null;
   if (input.change === "back")
-    return keys.length === 2 && typeof input.step === "string" && (FIRST_REQUEST_STEPS as readonly string[]).includes(input.step) ? { change: "back", step: input.step as FirstRequestStep } : null;
-  if ((input.change === "skip" || input.change === "finish" || input.change === "reopen") && keys.length === 1) return { change: input.change };
+    return keys.length === 2 &&
+      typeof input.step === "string" &&
+      (FIRST_REQUEST_STEPS as readonly string[]).includes(input.step)
+      ? { change: "back", step: input.step as FirstRequestStep }
+      : null;
+  if ((input.change === "skip" || input.change === "finish" || input.change === "reopen") && keys.length === 1)
+    return { change: input.change };
   return null;
 }

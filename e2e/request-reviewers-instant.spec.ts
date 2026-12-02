@@ -17,12 +17,18 @@ const messages = (page: Page) => page.getByRole("region", { name: /^Messages/ })
 async function notificationsSince(requestId: string, since: Date) {
   const sql = e2eDatabase();
   try {
-    const [row] = await sql`select count(*)::int as count from notifications where request_id=${requestId} and created_at >= ${since}`;
+    const [row] =
+      await sql`select count(*)::int as count from notifications where request_id=${requestId} and created_at >= ${since}`;
     return row.count as number;
-  } finally { await sql.end(); }
+  } finally {
+    await sql.end();
+  }
 }
 
-test("reviewers answer instantly: add, Looks good, Raise a concern and Change answer show at once; Undo puts a removed reviewer back exactly", async ({ browser, page }, testInfo) => {
+test("reviewers answer instantly: add, Looks good, Raise a concern and Change answer show at once; Undo puts a removed reviewer back exactly", async ({
+  browser,
+  page,
+}, testInfo) => {
   test.setTimeout(600_000);
   const team = await createReviewTeam(browser, page);
   try {
@@ -36,7 +42,10 @@ test("reviewers answer instantly: add, Looks good, Raise a concern and Change an
     await panel.getByRole("button", { name: "Add reviewer", exact: true }).click();
     const popover = addReviewerPopover(pm);
     for (const name of ["Review Designer", "Review Developer"])
-      await popover.getByRole("option").filter({ has: pm.getByText(name, { exact: true }) }).click();
+      await popover
+        .getByRole("option")
+        .filter({ has: pm.getByText(name, { exact: true }) })
+        .click();
     await popover.getByLabel("Question (optional)").fill("Can we keep the card on file?");
     let held = await holdNextAction(pm, ACTIONS, "addReviewers");
     await popover.getByRole("button", { name: "Add 2 reviewers", exact: true }).click();
@@ -45,7 +54,9 @@ test("reviewers answer instantly: add, Looks good, Raise a concern and Change an
     await expect(rowOf(pm, "Review Designer")).toContainText("Waiting");
     await expect(rowOf(pm, "Review Developer")).toContainText("Asked: Can we keep the card on file?");
     await held.release();
-    await expect(rowOf(pm, "Review Designer").getByRole("button", { name: "Remove Review Designer" })).toBeEnabled({ timeout: 20_000 });
+    await expect(rowOf(pm, "Review Designer").getByRole("button", { name: "Remove Review Designer" })).toBeEnabled({
+      timeout: 20_000,
+    });
 
     // The designer: Looks good is secondary (the strip's Pick up is the one main button) and shows at once.
     await designer.goto(path);
@@ -92,7 +103,10 @@ test("reviewers answer instantly: add, Looks good, Raise a concern and Change an
     await expect(developerRow).toContainText("Concern: Card storage needs the payments team");
     await expect(developerRow.getByRole("button", { name: "Change answer", exact: true })).toBeVisible();
     await held.release();
-    await testInfo.attach("reviewer-answered", { body: await developer.screenshot({ fullPage: true }), contentType: "image/png" });
+    await testInfo.attach("reviewer-answered", {
+      body: await developer.screenshot({ fullPage: true }),
+      contentType: "image/png",
+    });
 
     // The PM removes the designer: gone at once, with Undo in the message; Undo puts back the same entry, question and
     // concern included, in its place, and nobody is told anything new.
@@ -108,7 +122,11 @@ test("reviewers answer instantly: add, Looks good, Raise a concern and Change an
     await messages(pm).getByRole("button", { name: "Undo", exact: true }).click();
     await expect(messages(pm)).toContainText("Reviewer back", { timeout: 20_000 });
     const names = await panelOf(pm).getByRole("listitem").allTextContents();
-    expect(names.map(text => text.includes("Review Designer") ? "Designer" : text.includes("Review Developer") ? "Developer" : text)).toEqual(["Designer", "Developer"]);
+    expect(
+      names.map((text) =>
+        text.includes("Review Designer") ? "Designer" : text.includes("Review Developer") ? "Developer" : text,
+      ),
+    ).toEqual(["Designer", "Developer"]);
     await pm.reload();
     const back = rowOf(pm, "Review Designer");
     await expect(back).toContainText("Raised a concern");
@@ -117,7 +135,9 @@ test("reviewers answer instantly: add, Looks good, Raise a concern and Change an
     expect(await notificationsSince(request.id, since)).toBe(0);
     // The designer can still change their answer: they're the same reviewer.
     await designer.reload();
-    await expect(rowOf(designer, "Review Designer").getByRole("button", { name: "Change answer", exact: true })).toBeVisible();
+    await expect(
+      rowOf(designer, "Review Designer").getByRole("button", { name: "Change answer", exact: true }),
+    ).toBeVisible();
   } finally {
     await team.close(testInfo);
   }

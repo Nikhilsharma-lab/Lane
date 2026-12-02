@@ -1,14 +1,18 @@
-import { isOffline } from "@/lib/connection-status"
-import { changesListInPlace } from "@/lib/request-workspace"
-import { showsSettingsInPlace } from "@/components/settings/settings-in-place"
+import { isOffline } from "@/lib/connection-status";
+import { changesListInPlace } from "@/lib/request-workspace";
+import { showsSettingsInPlace } from "@/components/settings/settings-in-place";
 
 /** Whether moving to `href` keeps this page: another site, the same address, or a change the page makes
  * itself (a Requests list view on "/", a Settings section on a Settings page, as showsSettingsInPlace says). */
 function staysInPlace(href: string) {
-  const here = location, url = new URL(href, here.href)
-  return url.origin != here.origin || (url.pathname == here.pathname && url.search == here.search)
-    || changesListInPlace(here.pathname, url.pathname + url.search + url.hash)
-    || showsSettingsInPlace(url.pathname, here.pathname)
+  const here = location,
+    url = new URL(href, here.href);
+  return (
+    url.origin != here.origin ||
+    (url.pathname == here.pathname && url.search == here.search) ||
+    changesListInPlace(here.pathname, url.pathname + url.search + url.hash) ||
+    showsSettingsInPlace(url.pathname, here.pathname)
+  );
 }
 
 /**
@@ -17,8 +21,9 @@ function staysInPlace(href: string) {
  * every way the frame moves: links and the router (src/components/shell/offline-guard.tsx), and the shared Request
  * navigation that ⌘K and Search open through (src/components/requests/request-navigation.ts). Browser-only.
  */
-export const holdsOffline = (href: string) => isOffline() && !staysInPlace(href)
+export const holdsOffline = (href: string) => isOffline() && !staysInPlace(href);
 
 /** #329: offline, whether loading `href` as a whole new document would leave Lane for the browser's "No internet"
  * page: any Lane address, this one included (src/components/shell/offline-guard.tsx cancels such loads). */
-export const loadsWholeLanePageOffline = (href: string) => isOffline() && new URL(href, location.href).origin === location.origin
+export const loadsWholeLanePageOffline = (href: string) =>
+  isOffline() && new URL(href, location.href).origin === location.origin;

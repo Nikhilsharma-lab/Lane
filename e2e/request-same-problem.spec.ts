@@ -13,7 +13,10 @@ const ACTIONS = "src/app/(app)/requests/[id]/same-problem-actions.ts";
 const section = (page: Page) => page.locator("#iterations");
 const messages = (page: Page) => page.getByRole("region", { name: /^Messages/ });
 /** Each Iteration as it reads: its number, code, title and status. */
-const numbers = (page: Page) => section(page).locator('ol[aria-label^="Iterations"] > li').evaluateAll(items => items.map(item => item.textContent?.replace(/\s+/g, " ").trim() ?? ""));
+const numbers = (page: Page) =>
+  section(page)
+    .locator('ol[aria-label^="Iterations"] > li')
+    .evaluateAll((items) => items.map((item) => item.textContent?.replace(/\s+/g, " ").trim() ?? ""));
 
 /** Three Open Requests filed a day apart, in one Same problem group. */
 async function seedGroup(userId: string) {
@@ -27,10 +30,14 @@ async function seedGroup(userId: string) {
       await sql`INSERT INTO same_problem_members ${sql({ org_id: orgId, request_id: id, group_id: group, added_by: userId })}`;
     }
     return ids;
-  } finally { await sql.end(); }
+  } finally {
+    await sql.end();
+  }
 }
 
-test("Same problem: Remove shows at once, Undo re-links it with the same Iteration numbers, and loading holds the section's shape", async ({ page }) => {
+test("Same problem: Remove shows at once, Undo re-links it with the same Iteration numbers, and loading holds the section's shape", async ({
+  page,
+}) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const user = await createTestUser("same-problem-undo");
@@ -53,7 +60,10 @@ test("Same problem: Remove shows at once, Undo re-links it with the same Iterati
 
     // Remove the first attempt: it leaves at once, the rest are numbered again, and the message offers Undo.
     const remove = await holdNextAction(page, ACTIONS, "removeSameProblemLink");
-    await section(page).getByRole("button", { name: /^Remove LAN-\d+ from this group$/ }).first().click();
+    await section(page)
+      .getByRole("button", { name: /^Remove LAN-\d+ from this group$/ })
+      .first()
+      .click();
     await remove.seen;
     await expect(section(page).locator('ol[aria-label^="Iterations"] > li')).toHaveCount(2);
     await expect(section(page)).toContainText("This Request is the 1st iteration of 2.");
@@ -69,7 +79,10 @@ test("Same problem: Remove shows at once, Undo re-links it with the same Iterati
     await page.reload();
     await expect(section(page).locator('ol[aria-label^="Iterations"] > li')).toHaveCount(3, { timeout: 20_000 });
     expect(await numbers(page)).toEqual(before);
-    await expect(section(page).getByRole("link", { name: /Same problem attempt 1/ })).toHaveAttribute("href", `/requests/${first}`);
+    await expect(section(page).getByRole("link", { name: /Same problem attempt 1/ })).toHaveAttribute(
+      "href",
+      `/requests/${first}`,
+    );
   } finally {
     await cleanupTestWorkspace(user.id).finally(() => deleteTestUser(user.id));
   }

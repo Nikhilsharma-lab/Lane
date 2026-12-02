@@ -8,15 +8,17 @@ import { guardOwnerOrAdmin } from "@/lib/auth-guard";
 import { quarterStarted } from "@/lib/impact-period";
 import { QUARTER_NOTE_MAX_LENGTH } from "@/lib/quarter-note-rules";
 import { FORMER_MEMBER } from "@/lib/request-journey";
-import { TEXT_KEPT } from "@/lib/failure-messages"
+import { TEXT_KEPT } from "@/lib/failure-messages";
 
 /** One save of a quarter's note. Blank text clears it. `expectedEditedAt` is the edit time the Admin started from (null: no note yet). */
-const quarterNoteInputSchema = z.object({
-  year: z.number().int().min(2000).max(2999),
-  quarter: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
-  text: z.string().trim().max(QUARTER_NOTE_MAX_LENGTH),
-  expectedEditedAt: z.iso.datetime().nullable(),
-}).strict();
+const quarterNoteInputSchema = z
+  .object({
+    year: z.number().int().min(2000).max(2999),
+    quarter: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+    text: z.string().trim().max(QUARTER_NOTE_MAX_LENGTH),
+    expectedEditedAt: z.iso.datetime().nullable(),
+  })
+  .strict();
 
 type SavedNote = { text: string; editorName: string; editedAt: string };
 type Result = { success: true; note: SavedNote | null } | { error: string; sessionExpired?: true };
@@ -42,7 +44,11 @@ export async function saveQuarterNote(data: unknown, context: { orgId: string })
   const where = and(eq(quarterNotes.orgId, auth.orgId), eq(quarterNotes.year, year), eq(quarterNotes.quarter, quarter));
   try {
     await db.transaction(async (tx) => {
-      const [current] = await tx.select({ editedAt: quarterNotes.editedAt }).from(quarterNotes).where(where).for("update");
+      const [current] = await tx
+        .select({ editedAt: quarterNotes.editedAt })
+        .from(quarterNotes)
+        .where(where)
+        .for("update");
       if ((current?.editedAt.toISOString() ?? null) !== expectedEditedAt) throw new Stale();
       if (!text) {
         if (current) await tx.delete(quarterNotes).where(where);
@@ -53,7 +59,11 @@ export async function saveQuarterNote(data: unknown, context: { orgId: string })
         return;
       }
       // Two Admins writing a first note at once: the second finds the first's row and is refused as stale.
-      const inserted = await tx.insert(quarterNotes).values({ orgId: auth.orgId, year, quarter, body: text, editedBy: auth.userId, editedAt: now }).onConflictDoNothing().returning({ year: quarterNotes.year });
+      const inserted = await tx
+        .insert(quarterNotes)
+        .values({ orgId: auth.orgId, year, quarter, body: text, editedBy: auth.userId, editedAt: now })
+        .onConflictDoNothing()
+        .returning({ year: quarterNotes.year });
       if (inserted.length === 0) throw new Stale();
     });
   } catch (error) {

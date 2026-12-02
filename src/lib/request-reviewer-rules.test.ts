@@ -9,7 +9,12 @@ describe("pickupConfirmation", () => {
   it("asks nothing when no selected Request has a concern or an unanswered review", () => {
     expect(pickupConfirmation([])).toBeNull();
     expect(pickupConfirmation([{ name: "LAN-1", reviewState: null }])).toBeNull();
-    expect(pickupConfirmation([{ name: "LAN-1", reviewState: undefined }, { name: "LAN-2", reviewState: { concerns: [], unanswered: 0 } }])).toBeNull();
+    expect(
+      pickupConfirmation([
+        { name: "LAN-1", reviewState: undefined },
+        { name: "LAN-2", reviewState: { concerns: [], unanswered: 0 } },
+      ]),
+    ).toBeNull();
   });
 
   it("lists each concern with who raised it and why, and how many reviews are unanswered", () => {
@@ -24,12 +29,15 @@ describe("pickupConfirmation", () => {
 
   it("combines every selected Request with something outstanding into one confirmation, leaving out the rest", () => {
     const result = pickupConfirmation([
-      { name: "LAN-1", reviewState: { concerns: [concern, { name: "Sam", reason: "No designs yet." }], unanswered: 0 } },
+      {
+        name: "LAN-1",
+        reviewState: { concerns: [concern, { name: "Sam", reason: "No designs yet." }], unanswered: 0 },
+      },
       { name: "LAN-2", reviewState: { concerns: [], unanswered: 0 } },
       { name: "LAN-3", reviewState: { concerns: [], unanswered: 3 } },
     ]);
     expect(result?.title).toBe("Pick up anyway?");
-    expect(result?.requests.map(request => [request.name, request.summary])).toEqual([
+    expect(result?.requests.map((request) => [request.name, request.summary])).toEqual([
       ["LAN-1", "2 concerns open"],
       ["LAN-3", "3 reviews unanswered"],
     ]);
@@ -48,7 +56,12 @@ describe("fresh review state at pickup", () => {
   });
 
   it("leaves out reviewers who left the workspace: their concern and their missing answer no longer count", () => {
-    expect(reviewStateOf([{ ...worried, counts: false }, { ...waiting, counts: false }])).toBeNull();
+    expect(
+      reviewStateOf([
+        { ...worried, counts: false },
+        { ...waiting, counts: false },
+      ]),
+    ).toBeNull();
     expect(reviewStateOf([{ ...worried, counts: false }, waiting])).toEqual({ concerns: [], unanswered: 1 });
   });
 
@@ -60,9 +73,17 @@ describe("fresh review state at pickup", () => {
     ]);
     // Every review was answered Looks good meanwhile: nothing left to confirm.
     const answered = new Map([["req-1", reviewStateOf([fine])]]);
-    expect(pickupConfirmation([{ id: "req-1", name: "LAN-1", reviewState: { concerns: [concern], unanswered: 1 } }], answered)).toBeNull();
+    expect(
+      pickupConfirmation(
+        [{ id: "req-1", name: "LAN-1", reviewState: { concerns: [concern], unanswered: 1 } }],
+        answered,
+      ),
+    ).toBeNull();
     // Requests the panel has not read keep their loaded copy.
-    expect(pickupConfirmation([{ id: "req-2", name: "LAN-2", reviewState: { concerns: [], unanswered: 1 } }], answered)?.requests).toHaveLength(1);
+    expect(
+      pickupConfirmation([{ id: "req-2", name: "LAN-2", reviewState: { concerns: [], unanswered: 1 } }], answered)
+        ?.requests,
+    ).toHaveLength(1);
   });
 });
 
@@ -72,7 +93,9 @@ describe("concernMarker", () => {
     expect(concernMarker({ status: open, reviewState: null })).toBeNull();
     expect(concernMarker({ status: open, reviewState: { concerns: [], unanswered: 4 } })).toBeNull();
     expect(concernMarker({ status: open, reviewState: { concerns: [concern], unanswered: 0 } })).toBe("1 concern");
-    expect(concernMarker({ status: open, reviewState: { concerns: [concern, concern], unanswered: 0 } })).toBe("2 concerns");
+    expect(concernMarker({ status: open, reviewState: { concerns: [concern, concern], unanswered: 0 } })).toBe(
+      "2 concerns",
+    );
   });
 
   it("is gone once work has started: the concerns stay on the Request as a record", () => {

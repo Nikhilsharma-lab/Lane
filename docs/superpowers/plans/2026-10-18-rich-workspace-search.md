@@ -18,7 +18,6 @@
 
 Reference inspected through Arc MCP and the live page: https://uiarc.dev/components/blocks/search-results. Pro source supplied by the licensed MCP connection. Use its result/preview/facet/keyboard and motion patterns; keep Lane's server data controller. Category maps to Requests/Projects, status and Request type replace demo teams, and creation date replaces the demo edited slider because both Lane entities expose a real creation timestamp. Sort within each category remains independently paginated. No simulated spelling correction or fabricated latency.
 
-
 ## Verification evidence
 
 - API query/authorization tests: 29 passed, including invalid filters, UTC date bounds, filtering before pagination and guest-restricted facets.

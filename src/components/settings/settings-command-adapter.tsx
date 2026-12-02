@@ -267,13 +267,11 @@ export function SettingsCommandAdapter({
   useEffect(() => {
     const nav = navigation.current;
     if (nav && nav.scrollWidth > nav.clientWidth)
-      nav
-        .querySelector('[aria-current="page"]')
-        ?.scrollIntoView({
-          block: "nearest",
-          inline: "center",
-          behavior: reduce || !strip.current ? "instant" : "smooth",
-        });
+      nav.querySelector('[aria-current="page"]')?.scrollIntoView({
+        block: "nearest",
+        inline: "center",
+        behavior: reduce || !strip.current ? "instant" : "smooth",
+      });
     strip.current = true;
   }, [current, reduce]);
   useEffect(() => {

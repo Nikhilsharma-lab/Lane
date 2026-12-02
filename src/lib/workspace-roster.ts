@@ -22,13 +22,26 @@ export async function workspaceRoster(orgId: string): Promise<RosterPerson[]> {
     .orderBy(desc(member.createdAt), member.id);
   return rows.flatMap(({ userId, role: stored, name, email }) => {
     const role = laneRole(stored);
-    return role ? [{ nominee: { kind: "member" as const, userId }, role, name: name || email || userId, email: email.toLowerCase() }] : [];
+    return role
+      ? [
+          {
+            nominee: { kind: "member" as const, userId },
+            role,
+            name: name || email || userId,
+            email: email.toLowerCase(),
+          },
+        ]
+      : [];
   });
 }
 
 /** Whether the person is the workspace's only Admin, who can't leave it (#333 Q4, #395). Better Auth's refusal decides. */
 export async function isOnlyAdmin(orgId: string, userId: string): Promise<boolean> {
-  const admins = await db.select({ userId: member.userId }).from(member).where(and(eq(member.organizationId, orgId), eq(member.role, "admin"))).limit(2);
+  const admins = await db
+    .select({ userId: member.userId })
+    .from(member)
+    .where(and(eq(member.organizationId, orgId), eq(member.role, "admin")))
+    .limit(2);
   return admins.length === 1 && admins[0].userId === userId;
 }
 
@@ -36,7 +49,10 @@ export async function isOnlyAdmin(orgId: string, userId: string): Promise<boolea
  * One person's live membership of the workspace, any of Lane's roles (#212). Null once they have left, or while they
  * hold a role Lane doesn't know.
  */
-export async function workspaceMember(orgId: string, userId: string): Promise<{ role: WorkspacePermission; email: string } | null> {
+export async function workspaceMember(
+  orgId: string,
+  userId: string,
+): Promise<{ role: WorkspacePermission; email: string } | null> {
   const [row] = await db
     .select({ role: member.role, email: profiles.email })
     .from(member)

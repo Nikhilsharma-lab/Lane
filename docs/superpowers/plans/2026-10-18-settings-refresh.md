@@ -30,15 +30,15 @@ Current source has an explicit Save role form, not auto-save. Theme applies imme
 
 ## Proposed scope
 
-| Region | Build and behavior | Owner |
-| --- | --- | --- |
-| Navigation | Back to Requests, Profile, Appearance anchor within Profile, Members route for eligible users; selected state and mobile navigation | Arc source adapted to existing routes |
-| Settings search | Search real rows by label and synonyms; select result to reveal and focus it; hide unauthorized results; empty query suggestions and no-results state | Arc SettingsCommand |
-| Account | Display current photo, name and primary email; Manage account opens Clerk's supported profile flow for editing name/photo and verified email changes | Clerk identity; Arc surrounding rows |
-| Role | PM / Designer / Developer; auto-save on selection with Saving, Saved and Retry feedback; serialize saves and preserve failed selection | Existing updateProfileRole action |
-| Appearance | System / Light / Dark, immediate application and persistence in this browser; no database preference | Existing next-themes integration |
-| Workspace access | Display current workspace and membership role distinctly from functional role | Existing session/Clerk context |
-| Members | Keep existing Clerk members/invitations and permission enforcement inside the refreshed settings layout | Existing MembersHost / ClerkMembersProfile |
+| Region           | Build and behavior                                                                                                                                    | Owner                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Navigation       | Back to Requests, Profile, Appearance anchor within Profile, Members route for eligible users; selected state and mobile navigation                   | Arc source adapted to existing routes      |
+| Settings search  | Search real rows by label and synonyms; select result to reveal and focus it; hide unauthorized results; empty query suggestions and no-results state | Arc SettingsCommand                        |
+| Account          | Display current photo, name and primary email; Manage account opens Clerk's supported profile flow for editing name/photo and verified email changes  | Clerk identity; Arc surrounding rows       |
+| Role             | PM / Designer / Developer; auto-save on selection with Saving, Saved and Retry feedback; serialize saves and preserve failed selection                | Existing updateProfileRole action          |
+| Appearance       | System / Light / Dark, immediate application and persistence in this browser; no database preference                                                  | Existing next-themes integration           |
+| Workspace access | Display current workspace and membership role distinctly from functional role                                                                         | Existing session/Clerk context             |
+| Members          | Keep existing Clerk members/invitations and permission enforcement inside the refreshed settings layout                                               | Existing MembersHost / ClerkMembersProfile |
 
 Nikhil's October 18 correction: retain future Lane settings as Coming soon placeholders instead of omitting them. This supersedes the initial plan's blanket exclusion of future categories. Keep every Linear destination accounted for in the linked study; preserve explicit Lane product refusals rather than mislabel them as future commitments.
 
@@ -93,13 +93,13 @@ Profile's unimplemented username/title/workspace-leaving controls may remain vis
 
 ## State and acceptance checklist
 
-| Region | Loading / missing data | Failure | Success / limited access |
-| --- | --- | --- | --- |
-| Account | Stable skeleton, initials fallback, explicit unavailable value | Provider error and retry; never fake a verified email | Updated Clerk values; focus returns after closing account flow |
-| Role | Current saved role; prevent duplicate in-flight writes | Keep selection and show Retry | Saved only after persistence; labels never alter access |
-| Theme | Hydration-safe System fallback | Retain usable UI if browser storage is unavailable | Immediate theme; System follows device changes |
-| Search | Local catalog; useful suggestions | No results message and editable query | Visible destination, focused control; no restricted results |
-| Members | Existing provider loading/empty states | Provider errors remain actionable | Invitations/roles remain Clerk-controlled; guests denied server-side |
+| Region  | Loading / missing data                                         | Failure                                               | Success / limited access                                             |
+| ------- | -------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
+| Account | Stable skeleton, initials fallback, explicit unavailable value | Provider error and retry; never fake a verified email | Updated Clerk values; focus returns after closing account flow       |
+| Role    | Current saved role; prevent duplicate in-flight writes         | Keep selection and show Retry                         | Saved only after persistence; labels never alter access              |
+| Theme   | Hydration-safe System fallback                                 | Retain usable UI if browser storage is unavailable    | Immediate theme; System follows device changes                       |
+| Search  | Local catalog; useful suggestions                              | No results message and editable query                 | Visible destination, focused control; no restricted results          |
+| Members | Existing provider loading/empty states                         | Provider errors remain actionable                     | Invitations/roles remain Clerk-controlled; guests denied server-side |
 
 - [ ] Deep links to both existing routes work; Back to Requests works; no new route is required.
 - [ ] Failed save and rapid repeated role selection cannot display a false saved state or stale final value.

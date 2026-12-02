@@ -6,14 +6,14 @@ Scope: the current Lane application working tree based on `13c7462`, including t
 
 ## Original findings
 
-| ID | Severity | Finding | Practical impact |
-| --- | --- | --- | --- |
-| SEC-01 | High | Vulnerable Next.js Server Action request handling | Crafted unauthenticated requests can monopolize server CPU and block other requests. |
-| SEC-02 | Medium | Cancelling an upload frees its quota but leaves its signed URL usable | A Request creator can create untracked private files beyond the Request attachment limit. |
-| SEC-03 | Medium | Hosted database TLS skips certificate verification | An attacker able to intercept the database connection can impersonate the database server. |
-| SEC-04 | Medium | AI limits allow requests during Redis errors/timeouts | Authenticated users can exceed the paid AI limit when its protection is unavailable. |
-| SEC-05 | Low | Different errors reveal whether a hidden Request UUID exists | Someone with a valid session and a separately obtained UUID can check its existence. |
-| SEC-06 | Low, development only | Next.js development MCP endpoint lacks an origin check | A malicious website visited while `next dev` runs can read development logs and error snippets. |
+| ID     | Severity              | Finding                                                               | Practical impact                                                                                |
+| ------ | --------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| SEC-01 | High                  | Vulnerable Next.js Server Action request handling                     | Crafted unauthenticated requests can monopolize server CPU and block other requests.            |
+| SEC-02 | Medium                | Cancelling an upload frees its quota but leaves its signed URL usable | A Request creator can create untracked private files beyond the Request attachment limit.       |
+| SEC-03 | Medium                | Hosted database TLS skips certificate verification                    | An attacker able to intercept the database connection can impersonate the database server.      |
+| SEC-04 | Medium                | AI limits allow requests during Redis errors/timeouts                 | Authenticated users can exceed the paid AI limit when its protection is unavailable.            |
+| SEC-05 | Low                   | Different errors reveal whether a hidden Request UUID exists          | Someone with a valid session and a separately obtained UUID can check its existence.            |
+| SEC-06 | Low, development only | Next.js development MCP endpoint lacks an origin check                | A malicious website visited while `next dev` runs can read development logs and error snippets. |
 
 These ratings describe the inspected code and applicable advisory conditions. They do not assert that the current production deployment is exploitable. No Critical application exploit was confirmed.
 
@@ -113,16 +113,15 @@ Local evidence is under `artifacts/security-audit-2026-10-11/` (ignored by Git):
 
 The original audit was read-only. Nikhil subsequently authorized repairs with “fix these”; implementation and release requirements are recorded below. Recheck the deployment-only controls before representing this audit as production verification.
 
-
 ## Repair implementation — 11 October 2026
 
-| Finding | Local change | Release requirement |
-| --- | --- | --- |
-| SEC-01 / SEC-06 | Next.js and eslint-config-next pinned to 16.3.8; matching lockfile installed. Audit reports zero Next.js advisory entries, down from 17. | Deploy the patched build; restart any Lane development process using the old version. |
-| SEC-02 | Migration 0020 adds capability expiry, cancellation and confirmed-blocking timestamps to existing attachment rows. Cancellation commits intent, replaces the old path with a private empty live object, confirms size zero, and keeps quota until provider expiry. Cancelled rows cannot finalize. | Back up and verify, apply 0020 on staging first, then verify Storage behavior before production rollout. |
-| SEC-03 | Runtime and migration tooling use verified TLS outside loopback; optional DATABASE_SSL_CA supports a trusted PEM certificate. Invalid configured certificates fail closed. Drizzle uses structured credentials because its URL branch drops sibling SSL options. | Verify the hosted certificate chain; configure the trusted provider CA if system trust is insufficient. |
-| SEC-04 | Missing/malformed limiter configuration, Redis failures and timeout-success responses stop AI review with a recoverable error before any AI call. Healthy quota rejection stays distinct. | Verify configured KV access in staging and production. |
-| SEC-05 | Lifecycle diagnostics, guest comments and Done cursor queries use the authorized visibility scope; hidden and missing Requests return the same result. | Repeat deployed isolation checks during the release gate. |
+| Finding         | Local change                                                                                                                                                                                                                                                                                       | Release requirement                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| SEC-01 / SEC-06 | Next.js and eslint-config-next pinned to 16.3.8; matching lockfile installed. Audit reports zero Next.js advisory entries, down from 17.                                                                                                                                                           | Deploy the patched build; restart any Lane development process using the old version.                    |
+| SEC-02          | Migration 0020 adds capability expiry, cancellation and confirmed-blocking timestamps to existing attachment rows. Cancellation commits intent, replaces the old path with a private empty live object, confirms size zero, and keeps quota until provider expiry. Cancelled rows cannot finalize. | Back up and verify, apply 0020 on staging first, then verify Storage behavior before production rollout. |
+| SEC-03          | Runtime and migration tooling use verified TLS outside loopback; optional DATABASE_SSL_CA supports a trusted PEM certificate. Invalid configured certificates fail closed. Drizzle uses structured credentials because its URL branch drops sibling SSL options.                                   | Verify the hosted certificate chain; configure the trusted provider CA if system trust is insufficient.  |
+| SEC-04          | Missing/malformed limiter configuration, Redis failures and timeout-success responses stop AI review with a recoverable error before any AI call. Healthy quota rejection stays distinct.                                                                                                          | Verify configured KV access in staging and production.                                                   |
+| SEC-05          | Lifecycle diagnostics, guest comments and Done cursor queries use the authorized visibility scope; hidden and missing Requests return the same result.                                                                                                                                             | Repeat deployed isolation checks during the release gate.                                                |
 
 ### Upload repair details and limits
 
@@ -139,7 +138,6 @@ Deleting an object after a two-hour wait alone is insufficient: an upload accept
 Do not deploy this code against a database missing `0020_attachment_capability_accounting.sql`. Take a verified backup, apply the migration to staging, confirm ordinary upload/finalize/download, cancellation/retry, late old-link rejection, guest/workspace isolation, and verified database TLS. Only then promote the migration/build to production under the existing cutover gates. This adds migration 0020 to the existing 0013–0019 launch sequence; it does not authorize skipping those prerequisites.
 
 The post-upgrade dependency report still contains 74 entries / 67 unique GHSA advisories outside Next.js (previously 96 / 89). These are package alerts requiring applicability review, not 67 confirmed Lane exploits. Fixing these six findings does not mean the whole dependency graph is advisory-free.
-
 
 ### Local verification evidence
 

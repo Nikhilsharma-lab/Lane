@@ -19,8 +19,10 @@ beforeAll(async () => {
   sql = postgres(url.toString(), { max: 1, onnotice: () => {} });
   await sql`insert into organizations(id,name,slug) values (${ORG},'Delivery','inbox-delivery-schema'), (${OTHER},'Other','inbox-delivery-schema-other')`;
   await sql`insert into profiles(id,full_name,email) values (${PERSON},'Person','person@inbox-delivery.test')`;
-  [{ id: requestId }] = await sql`insert into requests(org_id,title,description,created_by) values (${ORG},'Deliver','Fixture',${PERSON}) returning id`;
-  [{ id: otherRequestId }] = await sql`insert into requests(org_id,title,description,created_by) values (${OTHER},'Elsewhere','Fixture',${PERSON}) returning id`;
+  [{ id: requestId }] =
+    await sql`insert into requests(org_id,title,description,created_by) values (${ORG},'Deliver','Fixture',${PERSON}) returning id`;
+  [{ id: otherRequestId }] =
+    await sql`insert into requests(org_id,title,description,created_by) values (${OTHER},'Elsewhere','Fixture',${PERSON}) returning id`;
 });
 afterAll(async () => {
   await sql`delete from organizations where id in (${ORG}, ${OTHER})`;
@@ -36,16 +38,22 @@ const log = (over: { org?: string; request?: string; key?: string; channel?: str
 describe("delivery preferences", () => {
   it("keeps one choice per person per workspace: Email, Slack DM or Off", async () => {
     await sql`insert into delivery_preferences(org_id,user_id,channel) values (${ORG},${PERSON},'off')`;
-    await expect(sql`insert into delivery_preferences(org_id,user_id,channel) values (${ORG},${PERSON},'email')`).rejects.toMatchObject({ code: "23505" });
+    await expect(
+      sql`insert into delivery_preferences(org_id,user_id,channel) values (${ORG},${PERSON},'email')`,
+    ).rejects.toMatchObject({ code: "23505" });
     await sql`insert into delivery_preferences(org_id,user_id,channel) values (${OTHER},${PERSON},'slack')`;
-    expect(await sql`select org_id, channel from delivery_preferences where user_id=${PERSON} order by org_id`).toEqual([
-      { org_id: ORG, channel: "off" },
-      { org_id: OTHER, channel: "slack" },
-    ]);
+    expect(await sql`select org_id, channel from delivery_preferences where user_id=${PERSON} order by org_id`).toEqual(
+      [
+        { org_id: ORG, channel: "off" },
+        { org_id: OTHER, channel: "slack" },
+      ],
+    );
   });
 
   it("refuses any other channel", async () => {
-    await expect(sql`update delivery_preferences set channel='sms' where org_id=${ORG} and user_id=${PERSON}`).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      sql`update delivery_preferences set channel='sms' where org_id=${ORG} and user_id=${PERSON}`,
+    ).rejects.toMatchObject({ code: "23514" });
   });
 });
 
@@ -54,11 +62,14 @@ describe("the delivery log", () => {
     const key = `result_due:${requestId}:2026-11-01`;
     expect(await log({ key })).toHaveLength(1);
     await expect(log({ key })).rejects.toMatchObject({ code: "23505" });
-    expect(await sql`insert into delivery_log(org_id,user_id,request_id,item_key,channel,outcome) values (${ORG},${PERSON},${requestId},${key},'email','sent') on conflict do nothing returning id`).toEqual([]);
+    expect(
+      await sql`insert into delivery_log(org_id,user_id,request_id,item_key,channel,outcome) values (${ORG},${PERSON},${requestId},${key},'email','sent') on conflict do nothing returning id`,
+    ).toEqual([]);
   });
 
   it("records the channel, whether it was really sent, and when", async () => {
-    const [row] = await sql`select channel, outcome, sent_at from delivery_log where org_id=${ORG} and item_key=${`result_due:${requestId}:2026-11-01`}`;
+    const [row] =
+      await sql`select channel, outcome, sent_at from delivery_log where org_id=${ORG} and item_key=${`result_due:${requestId}:2026-11-01`}`;
     expect(row).toMatchObject({ channel: "email", outcome: "would_send" });
     expect(row.sent_at).toBeInstanceOf(Date);
     await expect(log({ key: "concern:x", channel: "off" })).rejects.toMatchObject({ code: "23514" });
@@ -83,9 +94,14 @@ describe("the delivery log", () => {
   });
 
   it("is closed to the public database roles", async () => {
-    const rows = await sql`select relname, relrowsecurity from pg_class where relname in ('delivery_log','delivery_preferences') order by relname`;
-    expect(rows).toEqual([{ relname: "delivery_log", relrowsecurity: true }, { relname: "delivery_preferences", relrowsecurity: true }]);
-    const grants = await sql`select table_name from information_schema.role_table_grants where table_name in ('delivery_log','delivery_preferences') and grantee in ('PUBLIC','anon','authenticated')`;
+    const rows =
+      await sql`select relname, relrowsecurity from pg_class where relname in ('delivery_log','delivery_preferences') order by relname`;
+    expect(rows).toEqual([
+      { relname: "delivery_log", relrowsecurity: true },
+      { relname: "delivery_preferences", relrowsecurity: true },
+    ]);
+    const grants =
+      await sql`select table_name from information_schema.role_table_grants where table_name in ('delivery_log','delivery_preferences') and grantee in ('PUBLIC','anon','authenticated')`;
     expect(grants).toEqual([]);
   });
 });

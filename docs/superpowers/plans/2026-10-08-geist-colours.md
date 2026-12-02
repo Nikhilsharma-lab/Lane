@@ -21,22 +21,22 @@
 
 Source: [Vercel Geist Colors](https://vercel.com/geist/colors), read and inspected in both rendered themes on 2026-10-08. Geist assigns steps 1–3 to component backgrounds, 4–6 to borders, 7–8 to strong backgrounds, and 9–10 to text/icons. The assignments below are Lane's proposed mapping of those source tokens.
 
-| Role | Geist source | Intended appearance/use |
-| --- | --- | --- |
-| Workspace canvas and sidebar | `--ds-background-200` | Light: `#fafafa`; dark: `#000000` |
-| Main pane and popover surface | `--ds-background-100` | Light: `#ffffff`; dark: approximately `#0a0a0a` |
-| Main text and icons | `--ds-gray-1000` | Light: approximately `#171717`; dark: `#ededed` |
-| Secondary text | `--ds-gray-900` | Light: approximately `#4d4d4d`; dark: `#a1a1a1` |
-| Neutral component default / hover / pressed | `--ds-gray-100 / 200 / 300` | Explicit state fills, rather than opacity mixtures |
-| Decorative surface borders | `--ds-gray-400` | Quiet separation; no row rules added |
-| Required control boundaries | Light `--ds-gray-700`; dark `--ds-gray-600` | Verified unchecked-checkbox boundary; light Gray 600 was only 2.38:1 |
-| Primary actions | `--ds-gray-1000` fill and `--ds-background-100` text | Near-black in light mode, near-white in dark mode |
-| Links and blue text/icons | `--ds-blue-900` | Theme-specific readable blue |
-| All persistent selections | Blue 300 background / Blue 900 content in both themes, using each theme's native ramp | Selected pills and avatars share the row pair; hover/focus/press preserve it |
-| Selected Request pill/avatar boundaries | `--selection-property-border`: Blue 700 light / Blue 600 dark | 1px stroke; focused/open metadata uses Blue 900. Previous Gray 400 measured only 1.026:1 on selected blue |
-| Checked boxes | `--ds-blue-700`, white check | Verify the check and control against selected and unselected rows |
-| Open / In Progress / Done | Gray / blue / green | Keep text and icons alongside colour |
-| Attention / failure | Amber / red | Separate text, fill and border tokens from each colour's ramp |
+| Role                                        | Geist source                                                                          | Intended appearance/use                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Workspace canvas and sidebar                | `--ds-background-200`                                                                 | Light: `#fafafa`; dark: `#000000`                                                                         |
+| Main pane and popover surface               | `--ds-background-100`                                                                 | Light: `#ffffff`; dark: approximately `#0a0a0a`                                                           |
+| Main text and icons                         | `--ds-gray-1000`                                                                      | Light: approximately `#171717`; dark: `#ededed`                                                           |
+| Secondary text                              | `--ds-gray-900`                                                                       | Light: approximately `#4d4d4d`; dark: `#a1a1a1`                                                           |
+| Neutral component default / hover / pressed | `--ds-gray-100 / 200 / 300`                                                           | Explicit state fills, rather than opacity mixtures                                                        |
+| Decorative surface borders                  | `--ds-gray-400`                                                                       | Quiet separation; no row rules added                                                                      |
+| Required control boundaries                 | Light `--ds-gray-700`; dark `--ds-gray-600`                                           | Verified unchecked-checkbox boundary; light Gray 600 was only 2.38:1                                      |
+| Primary actions                             | `--ds-gray-1000` fill and `--ds-background-100` text                                  | Near-black in light mode, near-white in dark mode                                                         |
+| Links and blue text/icons                   | `--ds-blue-900`                                                                       | Theme-specific readable blue                                                                              |
+| All persistent selections                   | Blue 300 background / Blue 900 content in both themes, using each theme's native ramp | Selected pills and avatars share the row pair; hover/focus/press preserve it                              |
+| Selected Request pill/avatar boundaries     | `--selection-property-border`: Blue 700 light / Blue 600 dark                         | 1px stroke; focused/open metadata uses Blue 900. Previous Gray 400 measured only 1.026:1 on selected blue |
+| Checked boxes                               | `--ds-blue-700`, white check                                                          | Verify the check and control against selected and unselected rows                                         |
+| Open / In Progress / Done                   | Gray / blue / green                                                                   | Keep text and icons alongside colour                                                                      |
+| Attention / failure                         | Amber / red                                                                           | Separate text, fill and border tokens from each colour's ramp                                             |
 
 Use native light and dark ramps, including sRGB fallbacks and supported wide-gamut values. Do not generate dark mode by inverting light values. Surface differentiation remains restrained; high contrast primarily comes from readable text, meaningful controls and clear state changes.
 
@@ -54,6 +54,7 @@ Project colours remain categorical, not progress signals. Keep the current stabl
 ## Task 1: Build the isolated colour preview
 
 **Files:**
+
 - Create `src/styles/geist-colors.css`: sourced ramps and the scoped semantic adapter.
 - Create `src/stories/geist-colours.stories.tsx`: Requests/shell and control-state review stories using existing production components and fixtures.
 - Modify `.storybook/preview.tsx`: a `parameters.colorSystem = "geist"` opt-in, with mounted decorator root setup/cleanup so hot reload cannot remove the visible palette.
@@ -103,6 +104,7 @@ Project colours remain categorical, not progress signals. Keep the current stabl
 ## Task 2: Make interaction colours consistent and verify the preview
 
 **Files:**
+
 - Modify colour consumption in `src/components/shell/workspace-shell.module.css`, `workspace-search-pane.module.css`, `src/components/requests/request-rows.module.css` and `src/components/projects/project-dot.module.css`.
 - Inspect and adapt colour consumption, where required, in Arc `button/button.module.css`, `badge/badge.module.css`, `checkbox/checkbox.module.css`, `blocks/workspace-sidebar/workspace-sidebar.module.css`, `user-menu/user-menu.module.css`, `filter-toolbar/filter-toolbar.module.css` and `floating-button-group/floating-button-group.module.css` under `src/components/arc/`.
 - Extend `src/stories/geist-colours.stories.tsx`; reuse contrast measurement from `src/stories/utility-colours.stories.tsx`.

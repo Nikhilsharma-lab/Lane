@@ -10,7 +10,11 @@ import { requireTestDatabase } from "@/test/test-database";
 const ORG = "org_delivery_preference";
 const OTHER = "org_delivery_preference_other";
 const PERSON = "delivery_preference_person";
-const session = vi.hoisted(() => ({ userId: "delivery_preference_person" as string | null, orgId: "org_delivery_preference", role: "member" }));
+const session = vi.hoisted(() => ({
+  userId: "delivery_preference_person" as string | null,
+  orgId: "org_delivery_preference",
+  role: "member",
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => (session.userId ? { ...session } : null) }));
 
@@ -29,8 +33,10 @@ afterAll(async () => {
   await connection.end();
 });
 
-const choose = async (channel: unknown, orgId = ORG) => (await import("./delivery-actions")).updateDeliveryPreference({ channel } as never, { orgId });
-const choiceIn = async (orgId: string) => (await import("@/lib/delivery-preferences")).readDeliveryChoice({ orgId, userId: PERSON });
+const choose = async (channel: unknown, orgId = ORG) =>
+  (await import("./delivery-actions")).updateDeliveryPreference({ channel } as never, { orgId });
+const choiceIn = async (orgId: string) =>
+  (await import("@/lib/delivery-preferences")).readDeliveryChoice({ orgId, userId: PERSON });
 
 describe("choosing how Needs-you items reach you", () => {
   it("starts at Email, with nothing saved", async () => {
@@ -43,7 +49,9 @@ describe("choosing how Needs-you items reach you", () => {
     expect(await choiceIn(OTHER)).toBe("email");
     expect(await choose("email")).toEqual({ success: true });
     expect(await choiceIn(ORG)).toBe("email");
-    expect(await connection`select user_id, channel from delivery_preferences where org_id = ${ORG}`).toEqual([{ user_id: PERSON, channel: "email" }]);
+    expect(await connection`select user_id, channel from delivery_preferences where org_id = ${ORG}`).toEqual([
+      { user_id: PERSON, channel: "email" },
+    ]);
   });
 
   it("works the same for an Admin", async () => {
@@ -54,14 +62,18 @@ describe("choosing how Needs-you items reach you", () => {
   });
 
   it("does not offer Slack DM while Slack isn't connected, nor anything else", async () => {
-    expect(await choose("slack")).toEqual({ error: "Slack isn’t connected to this workspace. Choose Email or Off, or ask an Admin to connect Slack." });
+    expect(await choose("slack")).toEqual({
+      error: "Slack isn’t connected to this workspace. Choose Email or Off, or ask an Admin to connect Slack.",
+    });
     expect(await choose("sms")).toEqual({ error: "Choose Email, Slack DM or Off." });
     expect(await choiceIn(ORG)).toBe("email");
   });
 
   it("refuses a Guest, who has no Needs-you items to deliver", async () => {
     session.role = "guest";
-    expect(await choose("off")).toEqual({ error: "Guests get Lane email only about their own submissions, so there is nothing to choose here." });
+    expect(await choose("off")).toEqual({
+      error: "Guests get Lane email only about their own submissions, so there is nothing to choose here.",
+    });
     expect(await choiceIn(ORG)).toBe("email");
   });
 

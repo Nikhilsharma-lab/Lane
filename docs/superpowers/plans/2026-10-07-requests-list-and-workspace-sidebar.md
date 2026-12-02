@@ -20,12 +20,12 @@ Audience: all eligible workspace members, with existing guest restrictions. Job:
 
 Linear was inspected live: sidebar search opens the full content pane; a borderless top search row sits above category pills. Search runs on Enter. List Filter and Display icons open their respective menus. Sidebar Project links expose in-app context actions. Lane keeps only its supported actions and entity types.
 
-| Region | Arc source and adaptation | States |
-| --- | --- | --- |
-| Shell header | Pro workspace-sidebar, replace inline Project search with global-search icon beside identity/compose | expanded, rail, mobile; drawer closes before search receives focus |
-| Requests header | SegmentedControl, FilterMenu, Popover, Button; small title strip and one compact controls row | selected views, filter/search open, active filters, display preferences, narrow viewport |
-| Project context menu | official ContextMenu with link-preserving trigger | right-click, Shift+F10, normal/modified link click, Escape, copy success/failure; No Project is a filter |
-| Full-pane search | licensed search-results source adapted to Requests/Projects and server-controlled data | initial, loading, empty, failure/retry, results, category pagination, stale-response protection, close/focus return |
+| Region               | Arc source and adaptation                                                                            | States                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Shell header         | Pro workspace-sidebar, replace inline Project search with global-search icon beside identity/compose | expanded, rail, mobile; drawer closes before search receives focus                                                  |
+| Requests header      | SegmentedControl, FilterMenu, Popover, Button; small title strip and one compact controls row        | selected views, filter/search open, active filters, display preferences, narrow viewport                            |
+| Project context menu | official ContextMenu with link-preserving trigger                                                    | right-click, Shift+F10, normal/modified link click, Escape, copy success/failure; No Project is a filter            |
+| Full-pane search     | licensed search-results source adapted to Requests/Projects and server-controlled data               | initial, loading, empty, failure/retry, results, category pagination, stale-response protection, close/focus return |
 
 Global search is explicitly authorized in this checkpoint. It searches the complete authorized dataset before pagination, independently of the list's 200-row cap; no new route/table/migration. Request detail remains deferred. No unsupported Project archive/delete/rename controls or Linear-only sections are added.
 
@@ -107,14 +107,14 @@ Updated 2026-10-07 to match the approved account-menu grouping. Desktop navigati
 
 ## Component and behavior map
 
-| Region | Verified Arc source | Lane adaptation |
-| --- | --- | --- |
-| Persistent shell | Pro `workspace-sidebar` | Real Clerk identity, eligible routes, accessible Projects, real creation and navigation |
-| Request metadata | `badge`, `avatar`, `tooltip` | Shared presentational properties; exact date/time available on focus/hover |
-| Interactive property/action trigger | `button` + `popover` / `dropdown-menu` | Use buttons only where a real supported action exists |
-| Search and filters | `search-field`, `filter-toolbar` | Preserve existing data and controlled filter semantics |
-| Display controls | `popover`, installed selection controls | Group/order/property preferences, replacing Columns |
-| Empty/loading/error | `empty-state`, `skeleton`, `alert` | Specific workspace, filter, Project and permission cases |
+| Region                              | Verified Arc source                     | Lane adaptation                                                                         |
+| ----------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
+| Persistent shell                    | Pro `workspace-sidebar`                 | Real Clerk identity, eligible routes, accessible Projects, real creation and navigation |
+| Request metadata                    | `badge`, `avatar`, `tooltip`            | Shared presentational properties; exact date/time available on focus/hover              |
+| Interactive property/action trigger | `button` + `popover` / `dropdown-menu`  | Use buttons only where a real supported action exists                                   |
+| Search and filters                  | `search-field`, `filter-toolbar`        | Preserve existing data and controlled filter semantics                                  |
+| Display controls                    | `popover`, installed selection controls | Group/order/property preferences, replacing Columns                                     |
+| Empty/loading/error                 | `empty-state`, `skeleton`, `alert`      | Specific workspace, filter, Project and permission cases                                |
 
 The new required registry installation is `workspace-sidebar`; the supporting primitives are already installed. Record upstream source and any adapter changes in `docs/design-system/arc-sources.md` and the existing source manifest. Do not reinitialize the foundation or overwrite local components blindly.
 
@@ -198,7 +198,7 @@ If editable Project/type, independent assignment or arbitrary status selection i
 
 - [ ] Update affected Storybook play tests and behavior tests for Project/status URL composition, grouping, keyboard/focus and navigation recovery.
 - [ ] Preserve guest tests, detail access checks and lifecycle concurrency tests; do not trade access correctness for visual parity.
-- [ ] Update stale `e2e/requests-workspace.spec.ts` assumptions about the previous pane/table/combobox structure before calling it release evidence. *(Retired 2026-10-21 under launch plan §6.4 instead: its J/Esc checks live in `e2e/perf.spec.ts`.)*
+- [ ] Update stale `e2e/requests-workspace.spec.ts` assumptions about the previous pane/table/combobox structure before calling it release evidence. _(Retired 2026-10-21 under launch plan §6.4 instead: its J/Esc checks live in `e2e/perf.spec.ts`.)_
 - [ ] Inspect 390, 768, 1024 and 1440px in light/dark modes, expanded/collapsed navigation, browser zoom and reduced motion.
 - [ ] Run applicable local checks once after the final changes; repeat only checks affected by subsequent fixes.
 - [ ] Update `DESIGN.md`/`DESIGN-NOTES.md` and the source record to state the scoped Linear interaction reference, actual Arc block, and intentional Lane differences.
@@ -217,14 +217,14 @@ Final local validation: `pnpm test:ui`, `pnpm test`, `pnpm build`, `pnpm build:s
 
 ## Required states
 
-| Surface | States to implement/verify |
-| --- | --- |
-| Shell | Expanded, collapsed, mobile open/closed, Escape/focus return, long names, reduced motion, user/workspace change |
-| Projects | Loading, none created, populated, search no-match, creation pending/failure/duplicate, refresh after create, inaccessible/deleted Project, guest scoping |
-| Requests | First-use empty, populated, no filter matches, status+Project, long title, unassigned, missing optional values, many rows, cap messaging, group collapse, page boundaries |
-| Properties | Read-only versus supported action, hover/focus tooltip, accessible name, truncation, dropdown open/close, no nested-link conflicts |
-| Detail | Direct link, contextual entry, first/last/only Request, missing/inaccessible, guest, complete/minimal Expected impact, long context, attachments, comment/action pending/error/retry |
-| Navigation | Back/forward, Escape, Project retained on status switch, list focus/scroll restored, selected Request leaves filter, compose/cancel retains existing draft |
+| Surface    | States to implement/verify                                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Shell      | Expanded, collapsed, mobile open/closed, Escape/focus return, long names, reduced motion, user/workspace change                                                                      |
+| Projects   | Loading, none created, populated, search no-match, creation pending/failure/duplicate, refresh after create, inaccessible/deleted Project, guest scoping                             |
+| Requests   | First-use empty, populated, no filter matches, status+Project, long title, unassigned, missing optional values, many rows, cap messaging, group collapse, page boundaries            |
+| Properties | Read-only versus supported action, hover/focus tooltip, accessible name, truncation, dropdown open/close, no nested-link conflicts                                                   |
+| Detail     | Direct link, contextual entry, first/last/only Request, missing/inaccessible, guest, complete/minimal Expected impact, long context, attachments, comment/action pending/error/retry |
+| Navigation | Back/forward, Escape, Project retained on status switch, list focus/scroll restored, selected Request leaves filter, compose/cancel retains existing draft                           |
 
 ## Completion criteria
 
@@ -260,7 +260,6 @@ The Arc MCP workspace-sidebar source has no edge-resizing API. `layoutManaged` a
 - [x] Verify final desktop Requests (34), resize (9) and preview (8) stories; the combined phone run passes 51/51. Lint, TypeScript, source verification and both builds pass.
 
 Live Lane previews were inspected. The attempted live Linear comparison was interrupted by Chrome activity; exact Linear hover parity remains unverified. Full evidence is recorded in DESIGN-NOTES.md. This refinement does not begin Request detail work.
-
 
 ## 2026-10-08 selection, picker identity and shadow removal
 

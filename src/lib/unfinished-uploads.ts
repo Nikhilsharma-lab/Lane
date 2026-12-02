@@ -39,7 +39,8 @@ export function unfinishedUploadsKey(scope: string): string {
   return `lane:intake-uploads:v${VERSION}:${scope}`;
 }
 
-const text = (value: unknown, max: number): value is string => typeof value === "string" && value.length > 0 && value.length <= max;
+const text = (value: unknown, max: number): value is string =>
+  typeof value === "string" && value.length > 0 && value.length <= max;
 
 function parse(raw: string, now: number): UnfinishedUploads | null {
   const value: unknown = JSON.parse(raw);
@@ -60,7 +61,11 @@ function parse(raw: string, now: number): UnfinishedUploads | null {
   return { requestId: record.requestId, title: record.title, files, ...(origin === undefined ? {} : { origin }) };
 }
 
-export function readUnfinishedUploads(storage: UploadsStorage, scope: string, now = Date.now()): UnfinishedUploads | null {
+export function readUnfinishedUploads(
+  storage: UploadsStorage,
+  scope: string,
+  now = Date.now(),
+): UnfinishedUploads | null {
   const key = unfinishedUploadsKey(scope);
   try {
     const raw = storage.getItem(key);
@@ -69,7 +74,11 @@ export function readUnfinishedUploads(storage: UploadsStorage, scope: string, no
     if (!record) storage.removeItem(key);
     return record;
   } catch {
-    try { storage.removeItem(key); } catch { /* Storage can be unavailable in privacy-restricted contexts. */ }
+    try {
+      storage.removeItem(key);
+    } catch {
+      /* Storage can be unavailable in privacy-restricted contexts. */
+    }
     return null;
   }
 }
@@ -83,11 +92,17 @@ export function readLostUploads(storage: UploadsStorage, scope: string, now = Da
   return record && record.origin !== documentOrigin() ? record : null;
 }
 
-export function writeUnfinishedUploads(storage: UploadsStorage, scope: string, record: UnfinishedUploads, now = Date.now()): boolean {
+export function writeUnfinishedUploads(
+  storage: UploadsStorage,
+  scope: string,
+  record: UnfinishedUploads,
+  now = Date.now(),
+): boolean {
   const { origin = documentOrigin(), ...rest } = record;
   try {
     if (!record.files.length) storage.removeItem(unfinishedUploadsKey(scope));
-    else storage.setItem(unfinishedUploadsKey(scope), JSON.stringify({ version: VERSION, savedAt: now, origin, ...rest }));
+    else
+      storage.setItem(unfinishedUploadsKey(scope), JSON.stringify({ version: VERSION, savedAt: now, origin, ...rest }));
     return true;
   } catch {
     return false;
@@ -95,5 +110,10 @@ export function writeUnfinishedUploads(storage: UploadsStorage, scope: string, r
 }
 
 export function clearUnfinishedUploads(storage: UploadsStorage, scope: string): boolean {
-  try { storage.removeItem(unfinishedUploadsKey(scope)); return true; } catch { return false; }
+  try {
+    storage.removeItem(unfinishedUploadsKey(scope));
+    return true;
+  } catch {
+    return false;
+  }
 }

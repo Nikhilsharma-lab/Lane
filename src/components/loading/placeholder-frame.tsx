@@ -7,5 +7,9 @@ import styles from "./placeholder.module.css";
  * extra. The wait and the fade are CSS; `loading-feel-listeners.ts` fades the content in after it.
  */
 export function PlaceholderFrame({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={[styles.placeholder, className].filter(Boolean).join(" ")} data-placeholder="">{children}</div>;
+  return (
+    <div className={[styles.placeholder, className].filter(Boolean).join(" ")} data-placeholder="">
+      {children}
+    </div>
+  );
 }

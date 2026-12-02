@@ -3,9 +3,10 @@ import { EARLY_SEARCH } from "./settings-early-search-flag";
 
 const flag = JSON.stringify(EARLY_SEARCH);
 // Under the shortcut's own guards (opensSettingsSearch, isTypingTarget): no modifier, not while typing in a field.
-const SCRIPT = `(()=>{const w=window,k=${flag};if(k in w)return;w[k]=false;addEventListener("keydown",e=>{const t=e.target;`
-  + `if(w[k]===null||e.key!=="/"||e.metaKey||e.ctrlKey||e.altKey||e.repeat||e.isComposing||t instanceof Element&&(t.closest(${JSON.stringify(TYPING)})||t.isContentEditable))return;`
-  + `e.preventDefault();w[k]=true})})()`;
+const SCRIPT =
+  `(()=>{const w=window,k=${flag};if(k in w)return;w[k]=false;addEventListener("keydown",e=>{const t=e.target;` +
+  `if(w[k]===null||e.key!=="/"||e.metaKey||e.ctrlKey||e.altKey||e.repeat||e.isComposing||t instanceof Element&&(t.closest(${JSON.stringify(TYPING)})||t.isContentEditable))return;` +
+  `e.preventDefault();w[k]=true})})()`;
 
 /**
  * #288 (D20): "/" pressed while Settings is still loading its code opens search once it has. This inline script runs as

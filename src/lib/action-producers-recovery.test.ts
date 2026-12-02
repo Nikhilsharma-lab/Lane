@@ -2,15 +2,29 @@ import { describe, expect, it, vi } from "vitest";
 import { callAction, isSessionFailure } from "./action-call";
 import { queryCounter } from "@/db";
 import { runTriage, saveRequest } from "@/app/(app)/intake/actions";
-import { prepareAttachmentUpload, finalizeAttachmentUpload, discardAttachmentUpload } from "@/app/(app)/intake/attachment-actions";
+import {
+  prepareAttachmentUpload,
+  finalizeAttachmentUpload,
+  discardAttachmentUpload,
+} from "@/app/(app)/intake/attachment-actions";
 import { listProjects, createProject } from "@/app/(app)/intake/project-actions";
 import { listLabels, createLabel } from "@/app/(app)/intake/label-actions";
-import { markNotificationRead, markNotificationUnread, markAllNotificationsRead } from "@/app/(app)/notifications/actions";
+import {
+  markNotificationRead,
+  markNotificationUnread,
+  markAllNotificationsRead,
+} from "@/app/(app)/notifications/actions";
 import { readRequestJourney } from "@/app/(app)/requests/[id]/journey-actions";
 import { readRequestRelease } from "@/app/(app)/requests/[id]/release-actions";
 import { readRequestOutcome } from "@/app/(app)/requests/[id]/outcome-actions";
 import { readReviews, loadReviewerPeople } from "@/app/(app)/requests/[id]/reviewer-actions";
-import { addComment, getAttachmentDownloadUrl, deleteRequest, setRequestPriority, undoMarkDone } from "@/app/(app)/requests/[id]/actions";
+import {
+  addComment,
+  getAttachmentDownloadUrl,
+  deleteRequest,
+  setRequestPriority,
+  undoMarkDone,
+} from "@/app/(app)/requests/[id]/actions";
 import { saveRequestEdits } from "@/app/(app)/requests/[id]/edit-actions";
 import { saveOnboardingRole } from "@/app/(auth)/onboarding/actions";
 import type { Session } from "@/lib/session";
@@ -25,7 +39,11 @@ const attachment = { requestId: id, attachmentId: id };
 const actions: [string, () => Promise<unknown>][] = [
   ["Intake review", () => runTriage({ title: "Need", description: "Customer problem" }, context)],
   ["Intake save", () => saveRequest({ token: "invalid", editedProblemText: null }, context)],
-  ["prepare upload", () => prepareAttachmentUpload({ requestId: id, fileName: "proof.txt", mimeType: "text/plain", sizeBytes: 1 }, context)],
+  [
+    "prepare upload",
+    () =>
+      prepareAttachmentUpload({ requestId: id, fileName: "proof.txt", mimeType: "text/plain", sizeBytes: 1 }, context),
+  ],
   ["finalize upload", () => finalizeAttachmentUpload(attachment, context)],
   ["discard upload", () => discardAttachmentUpload(attachment, context)],
   ["list Projects", () => listProjects(context)],
@@ -73,9 +91,15 @@ describe("production action guard signals", () => {
   });
   it("onboarding preserves its copy and only no-user emits expiry", async () => {
     boundary.session = null;
-    expect(await saveOnboardingRole({ role: "designer" })).toEqual({ error: "Sign in to continue.", sessionExpired: true });
+    expect(await saveOnboardingRole({ role: "designer" })).toEqual({
+      error: "Sign in to continue.",
+      sessionExpired: true,
+    });
     boundary.session = { userId: "signed_in", orgId: null, role: null };
-    expect(await saveOnboardingRole({ role: "designer" })).toEqual({ error: "Create or join a workspace before choosing your role.", needsWorkspace: true });
+    expect(await saveOnboardingRole({ role: "designer" })).toEqual({
+      error: "Create or join a workspace before choosing your role.",
+      needsWorkspace: true,
+    });
     expect(await saveOnboardingRole({ role: "invalid" })).toEqual({ error: "Choose a valid role." });
   });
 });

@@ -14,11 +14,17 @@ export const empty: Command = {
   bucket: false,
   async run({ targets: [target], environment, workingFolder, print, logStep, stop }) {
     const window = emptyingWindow(workingFolder, environment);
-    if (!window.open) return stop([window.problem], "Empty: stop. Nothing was emptied.", { ...(window.found ? { export: window.found.name } : {}), detail: "outside the window" });
+    if (!window.open)
+      return stop([window.problem], "Empty: stop. Nothing was emptied.", {
+        ...(window.found ? { export: window.found.name } : {}),
+        detail: "outside the window",
+      });
     const before = await emptyTables(target.database);
     logStep({ result: "ok", export: window.found.name, counts: { tables: before } });
     print(`Emptied ${Object.keys(before).length} tables in public (${totalRows(before)} rows) in one transaction.`);
-    print(`Empty: ok. Every table in public is at 0 rows. No other schema was touched. Next: empty-bucket ${environment}.`);
+    print(
+      `Empty: ok. Every table in public is at 0 rows. No other schema was touched. Next: empty-bucket ${environment}.`,
+    );
     return "ok";
   },
 };

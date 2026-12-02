@@ -21,8 +21,12 @@ import { organizations } from "./users";
 export const workspaceBilling = pgTable(
   "workspace_billing",
   {
-    orgId: text("org_id").primaryKey().references(() => organizations.id, { onDelete: "cascade" }),
-    planState: text("plan_state", { enum: ["free", "paying", "lapsed"] }).notNull().default("free"),
+    orgId: text("org_id")
+      .primaryKey()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    planState: text("plan_state", { enum: ["free", "paying", "lapsed"] })
+      .notNull()
+      .default("free"),
     freeRequestsUsed: integer("free_requests_used").notNull().default(0),
     allowanceKey: text("allowance_key"),
     holdsAllowance: boolean("holds_allowance"),
@@ -46,7 +50,9 @@ export const workspaceBilling = pgTable(
     check("workspace_billing_billing_period_check", sql`${t.billingPeriod} in ('yearly', 'monthly')`),
     check("workspace_billing_billed_seats_check", sql`${t.billedSeats} >= 3`),
     check("workspace_billing_plan_ends_check", sql`${t.planEndsAt} is null or ${t.planState} = 'paying'`),
-    uniqueIndex("workspace_billing_provider_subscription_idx").on(t.providerSubscriptionId).where(sql`${t.providerSubscriptionId} is not null`),
+    uniqueIndex("workspace_billing_provider_subscription_idx")
+      .on(t.providerSubscriptionId)
+      .where(sql`${t.providerSubscriptionId} is not null`),
   ],
 );
 
@@ -56,7 +62,9 @@ export const freeRequestAllowances = pgTable(
   {
     allowanceKey: text("allowance_key").primaryKey(),
     kind: text("kind", { enum: ["company_domain", "personal_email"] }).notNull(),
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
     claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

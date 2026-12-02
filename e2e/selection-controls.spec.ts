@@ -1,11 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { cleanupTestWorkspace } from "./helpers/cleanup";
-import {
-  createTestUser,
-  deleteTestUser,
-  signInTestUser,
-} from "./helpers/test-user";
+import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";
 import { createTestWorkspace } from "./helpers/workspaces";
 import { ROLE_STEP_URL } from "../src/lib/onboarding-address";
 
@@ -32,22 +28,14 @@ const SURFACES = [
   },
 ] as const;
 
-async function applySurface(
-  page: Page,
-  surface: (typeof SURFACES)[number]
-) {
+async function applySurface(page: Page, surface: (typeof SURFACES)[number]) {
   await page.setViewportSize(surface.viewport);
   await page.emulateMedia({ colorScheme: surface.colorScheme });
 }
 
-test("the Lane role selector preserves keyboard and visual behavior", async ({
-  page,
-}) => {
+test("the Lane role selector preserves keyboard and visual behavior", async ({ page }) => {
   const user = await createTestUser("selection-visual");
-  const orgId = await createTestWorkspace(
-    user.id,
-    "Lane E2E Selection Workspace"
-  );
+  const orgId = await createTestWorkspace(user.id, "Lane E2E Selection Workspace");
 
   try {
     await signInTestUser(page, user, orgId);
@@ -62,10 +50,7 @@ test("the Lane role selector preserves keyboard and visual behavior", async ({
     for (const surface of SURFACES) {
       await applySurface(page, surface);
       await expect(pmRadio).toBeFocused();
-      await expect(roleGroup).toHaveScreenshot(
-        `radio-group-focus-${surface.slug}.png`,
-        { animations: "disabled" }
-      );
+      await expect(roleGroup).toHaveScreenshot(`radio-group-focus-${surface.slug}.png`, { animations: "disabled" });
     }
 
     await pmRadio.press("ArrowDown");
@@ -74,10 +59,7 @@ test("the Lane role selector preserves keyboard and visual behavior", async ({
 
     for (const surface of SURFACES) {
       await applySurface(page, surface);
-      await expect(roleGroup).toHaveScreenshot(
-        `radio-group-${surface.slug}.png`,
-        { animations: "disabled" }
-      );
+      await expect(roleGroup).toHaveScreenshot(`radio-group-${surface.slug}.png`, { animations: "disabled" });
     }
   } finally {
     await cleanupTestWorkspace(user.id);

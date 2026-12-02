@@ -1,5 +1,5 @@
-import { CODE_COULD_NOT_SEND, INVITATION_COULD_NOT_SEND } from "./auth-email-copy"
-import { NAME_MAX } from "./name-rules"
+import { CODE_COULD_NOT_SEND, INVITATION_COULD_NOT_SEND } from "./auth-email-copy";
+import { NAME_MAX } from "./name-rules";
 
 /**
  * #369: what a person reads when an auth call fails, keyed by the error code in Better Auth's answer (or the
@@ -7,18 +7,18 @@ import { NAME_MAX } from "./name-rules"
  * entry says "owner". Safe in the browser. The words come from #346's prototype screens; each later increment 3
  * ticket adds the codes its tests meet.
  */
-export const SOMETHING_WENT_WRONG = "Something went wrong. Try again."
+export const SOMETHING_WENT_WRONG = "Something went wrong. Try again.";
 
 /** #333 Q4: the last Admin of a workspace can't leave it, be removed or stop being an Admin. */
-export const ONLY_ADMIN = "You’re the only Admin. Make someone else an Admin before you leave."
+export const ONLY_ADMIN = "You’re the only Admin. Make someone else an Admin before you leave.";
 
 /** #346: Google can't be disconnected while it's the only way a person signs in. */
-export const GOOGLE_ONLY_METHOD = "Google is your only sign-in method. Set a password before disconnecting it."
+export const GOOGLE_ONLY_METHOD = "Google is your only sign-in method. Set a password before disconnecting it.";
 
-const SLUG_TAKEN = "Another workspace already uses this URL. Choose a different one, then try again."
+const SLUG_TAKEN = "Another workspace already uses this URL. Choose a different one, then try again.";
 
 /** #346's googleFailed line, for every way Google sign-in can come back unfinished. */
-export const GOOGLE_FAILED = "Google sign-in didn’t finish. Try again, or use your email."
+export const GOOGLE_FAILED = "Google sign-in didn’t finish. Try again, or use your email.";
 
 /**
  * Every `error` the redirect back from Google sign-in can carry (Better Auth 1.7). Each one means the sign-in didn't
@@ -59,9 +59,11 @@ const GOOGLE_REDIRECT_ERRORS = [
   "invalid_scope",
   "server_error",
   "temporarily_unavailable",
-] as const
+] as const;
 
-const GOOGLE_REDIRECT_COPY = Object.fromEntries(GOOGLE_REDIRECT_ERRORS.map((error) => [error, GOOGLE_FAILED])) as Record<(typeof GOOGLE_REDIRECT_ERRORS)[number], string>
+const GOOGLE_REDIRECT_COPY = Object.fromEntries(
+  GOOGLE_REDIRECT_ERRORS.map((error) => [error, GOOGLE_FAILED]),
+) as Record<(typeof GOOGLE_REDIRECT_ERRORS)[number], string>;
 
 export const AUTH_ERROR_COPY = {
   // Sign-up
@@ -83,7 +85,8 @@ export const AUTH_ERROR_COPY = {
   HUMAN_CHECK_UNAVAILABLE: "We couldn’t run the check that you’re human right now. Try again in a minute.",
   // Proposed for Nikhil: Lane's code for the check not being set up (no TURNSTILE_SECRET_KEY). A minute won't fix
   // it; Google sign-in doesn't need the check.
-  HUMAN_CHECK_NOT_SET_UP: "We can’t run the check that you’re human, so this is off for now. Continue with Google instead, or try again later.",
+  HUMAN_CHECK_NOT_SET_UP:
+    "We can’t run the check that you’re human, so this is off for now. Continue with Google instead, or try again later.",
   // Google's redirect back, `?error=<code>`.
   ...GOOGLE_REDIRECT_COPY,
   // Email codes (#372). A code is burnt after 3 wrong tries, so too many tries reads as used up: only a new code helps.
@@ -113,27 +116,38 @@ export const AUTH_ERROR_COPY = {
   // Proposed for Nikhil: a workspace's or person's name past Lane's rule (name-rules.ts).
   NAME_TOO_LONG: `Use at most ${NAME_MAX} characters.`,
   NAME_NOT_PLAIN: "Use one line of plain text.",
-  ORGANIZATION_DELETION_DISABLED:"Workspaces can’t be deleted in Lane. To stop someone using this one, remove them on the Members page in Settings.",
+  ORGANIZATION_DELETION_DISABLED:
+    "Workspaces can’t be deleted in Lane. To stop someone using this one, remove them on the Members page in Settings.",
   YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER: ONLY_ADMIN,
   YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER: ONLY_ADMIN,
-  USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION: "You’re no longer in this workspace. Ask one of its Admins to invite you again.",
+  USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION:
+    "You’re no longer in this workspace. Ask one of its Admins to invite you again.",
   // Only an Admin manages the workspace (#369).
-  YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION: "Only an Admin can invite people. Ask an Admin of this workspace to send the invitation.",
-  YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER: "Only an Admin can change someone’s role. Ask an Admin of this workspace to change it.",
-  YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER: "Only an Admin can remove someone. Ask an Admin of this workspace to remove them.",
-  YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION: "Only an Admin can rename the workspace. Ask an Admin of this workspace to rename it.",
+  YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION:
+    "Only an Admin can invite people. Ask an Admin of this workspace to send the invitation.",
+  YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER:
+    "Only an Admin can change someone’s role. Ask an Admin of this workspace to change it.",
+  YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER:
+    "Only an Admin can remove someone. Ask an Admin of this workspace to remove them.",
+  YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION:
+    "Only an Admin can rename the workspace. Ask an Admin of this workspace to rename it.",
   // Proposed for Nikhil (#373): a role Lane doesn't have, such as an owner or several roles at once.
   ROLE_NOT_IN_LANE: "Lane has no such role. Choose Admin, Member, Guest or Viewer.",
   // Invitations (#373).
-  INVITATION_LIMIT_REACHED: "This workspace already has 100 invitations waiting. Cancel some on the Members page in Settings, then invite again.",
+  INVITATION_LIMIT_REACHED:
+    "This workspace already has 100 invitations waiting. Cancel some on the Members page in Settings, then invite again.",
   // Proposed for Nikhil (#396): Lane's code for inviting someone into a workspace that has 100 people. Better Auth
   // refuses only as they accept, with the next one.
   WORKSPACE_FULL: "This workspace already has 100 people, Lane’s limit. Remove someone, then invite again.",
-  ORGANIZATION_MEMBERSHIP_LIMIT_REACHED: "This workspace already has 100 people, Lane’s limit. Ask an Admin to remove someone, then accept again.",
+  ORGANIZATION_MEMBERSHIP_LIMIT_REACHED:
+    "This workspace already has 100 people, Lane’s limit. Ask an Admin to remove someone, then accept again.",
   // Expired, cancelled, or already accepted.
-  INVITATION_NOT_FOUND: "This invitation has expired or is no longer open. Ask the person who invited you to send a new one.",
-  YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION: "This invitation was sent to a different email. Sign in with that email to accept it.",
-  EMAIL_VERIFICATION_REQUIRED_BEFORE_ACCEPTING_OR_REJECTING_INVITATION: "Confirm your email before you accept. Email yourself a code to confirm it.",
+  INVITATION_NOT_FOUND:
+    "This invitation has expired or is no longer open. Ask the person who invited you to send a new one.",
+  YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION:
+    "This invitation was sent to a different email. Sign in with that email to accept it.",
+  EMAIL_VERIFICATION_REQUIRED_BEFORE_ACCEPTING_OR_REJECTING_INVITATION:
+    "Confirm your email before you accept. Email yourself a code to confirm it.",
   // Workspace rows (#381). Lane's own last-Admin refusal reads as Better Auth's only-owner codes do.
   ONLY_ADMIN,
   // Proposed for Nikhil (#395): a Settings page whose workspace the session isn't in now. The person opened another
@@ -155,18 +169,19 @@ export const AUTH_ERROR_COPY = {
   // Lane's codes for Google's redirect back to Settings after Connect Google (`googleConnectionCode`): its
   // `email_does_not_match`, its `account_already_linked_to_different_user`, and any other `error`. The redirect's own
   // codes keep the sign-in line, which tells a person to use their email instead. Nikhil's words (2026-11-23).
-  GOOGLE_EMAIL_DOES_NOT_MATCH: "That Google account uses a different email, so nothing changed. Choose the Google account that uses your Lane email.",
+  GOOGLE_EMAIL_DOES_NOT_MATCH:
+    "That Google account uses a different email, so nothing changed. Choose the Google account that uses your Lane email.",
   GOOGLE_ALREADY_LINKED: "That Google account is already connected to another Lane account.",
   GOOGLE_NOT_CONNECTED: "Google didn’t connect, so nothing changed. Try again.",
-} as const satisfies Record<string, string>
+} as const satisfies Record<string, string>;
 
 /**
  * The error code in a Better Auth or Lane error answer's JSON body (`{ code, message }`), if it has one. The one
  * reader of that format: the auth server, the screens and the route tests all use it.
  */
 export function authErrorCode(body: unknown): string | undefined {
-  const code = typeof body === "object" && body !== null ? (body as { code?: unknown }).code : undefined
-  return typeof code === "string" && code ? code : undefined
+  const code = typeof body === "object" && body !== null ? (body as { code?: unknown }).code : undefined;
+  return typeof code === "string" && code ? code : undefined;
 }
 
 /**
@@ -175,33 +190,44 @@ export function authErrorCode(body: unknown): string | undefined {
  * other way the connection didn't finish. Either way nothing changed. Better Auth 1.7 sends the redirect's
  * `account_already_linked_to_different_user`; its `LINKED_ACCOUNT_ALREADY_EXISTS` is never thrown.
  */
-export function googleConnectionCode(redirectError: string): "GOOGLE_EMAIL_DOES_NOT_MATCH" | "GOOGLE_ALREADY_LINKED" | "GOOGLE_NOT_CONNECTED" {
-  if (redirectError === "email_does_not_match") return "GOOGLE_EMAIL_DOES_NOT_MATCH"
-  if (redirectError === "account_already_linked_to_different_user") return "GOOGLE_ALREADY_LINKED"
-  return "GOOGLE_NOT_CONNECTED"
+export function googleConnectionCode(
+  redirectError: string,
+): "GOOGLE_EMAIL_DOES_NOT_MATCH" | "GOOGLE_ALREADY_LINKED" | "GOOGLE_NOT_CONNECTED" {
+  if (redirectError === "email_does_not_match") return "GOOGLE_EMAIL_DOES_NOT_MATCH";
+  if (redirectError === "account_already_linked_to_different_user") return "GOOGLE_ALREADY_LINKED";
+  return "GOOGLE_NOT_CONNECTED";
 }
 
 /** Lane's words for an auth error code. A code it doesn't know, or none, gets the generic line. */
 export function authErrorCopy(code: string | null | undefined): string {
-  return isAuthErrorCode(code) ? AUTH_ERROR_COPY[code] : SOMETHING_WENT_WRONG
+  return isAuthErrorCode(code) ? AUTH_ERROR_COPY[code] : SOMETHING_WENT_WRONG;
 }
 
 /** An error code Lane has words for: the keys every map from a code to a field, offer or screen is keyed by. */
-export type AuthErrorCode = keyof typeof AUTH_ERROR_COPY
+export type AuthErrorCode = keyof typeof AUTH_ERROR_COPY;
 
 export const isAuthErrorCode = (code: string | null | undefined): code is AuthErrorCode =>
-  Boolean(code) && Object.hasOwn(AUTH_ERROR_COPY, code as string)
+  Boolean(code) && Object.hasOwn(AUTH_ERROR_COPY, code as string);
 
 /** What `map` holds for `code`; nothing for a code Lane has no words for, or none. */
 export const forCode = <V>(map: Partial<Record<AuthErrorCode, V>>, code: string | null | undefined): V | undefined =>
-  isAuthErrorCode(code) ? map[code] : undefined
+  isAuthErrorCode(code) ? map[code] : undefined;
 
 /** A map from each of `codes` to `value`, such as the field their line belongs on. */
 export const eachCode = <V>(codes: readonly AuthErrorCode[], value: V): Partial<Record<AuthErrorCode, V>> =>
-  Object.fromEntries(codes.map((code) => [code, value]))
+  Object.fromEntries(codes.map((code) => [code, value]));
 
 /** A typed code refused: wrong, expired, or used up. Its line belongs on the code field. */
-export const CODE_REFUSALS = ["INVALID_OTP", "OTP_EXPIRED", "TOO_MANY_ATTEMPTS"] as const satisfies readonly AuthErrorCode[]
+export const CODE_REFUSALS = [
+  "INVALID_OTP",
+  "OTP_EXPIRED",
+  "TOO_MANY_ATTEMPTS",
+] as const satisfies readonly AuthErrorCode[];
 
 /** A new password refused for itself. Its line belongs on the new password's field. */
-export const NEW_PASSWORD_REFUSALS = ["PASSWORD_TOO_SHORT", "PASSWORD_TOO_LONG", "PASSWORD_COMPROMISED", "PASSWORD_CHECK_UNAVAILABLE"] as const satisfies readonly AuthErrorCode[]
+export const NEW_PASSWORD_REFUSALS = [
+  "PASSWORD_TOO_SHORT",
+  "PASSWORD_TOO_LONG",
+  "PASSWORD_COMPROMISED",
+  "PASSWORD_CHECK_UNAVAILABLE",
+] as const satisfies readonly AuthErrorCode[];

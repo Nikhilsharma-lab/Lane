@@ -8,7 +8,19 @@ import type { Environment } from "./environments.mts";
 export type StepResult = "ok" | "stop" | "failed";
 
 /** Every step the kit logs: its subcommands' names. A gate that reads the log names one of these, so a typo can't pass. */
-export const STEP_NAMES = ["state", "schema-diff", "export", "rehearse", "apply", "check-writes", "empty", "empty-bucket", "check-zero", "check-blanks", "restore"] as const;
+export const STEP_NAMES = [
+  "state",
+  "schema-diff",
+  "export",
+  "rehearse",
+  "apply",
+  "check-writes",
+  "empty",
+  "empty-bucket",
+  "check-zero",
+  "check-blanks",
+  "restore",
+] as const;
 export type StepName = (typeof STEP_NAMES)[number];
 
 export type StepLine = Readonly<{
@@ -31,7 +43,11 @@ export function stepLogFile(workingFolder: string, environment: Environment): st
 }
 
 /** Appends one line. `redact` removes any secret the line could have picked up (an error's text, say). */
-export function appendStep(workingFolder: string, line: Omit<StepLine, "at">, redact: (text: string) => string): StepLine {
+export function appendStep(
+  workingFolder: string,
+  line: Omit<StepLine, "at">,
+  redact: (text: string) => string,
+): StepLine {
   const entry: StepLine = { at: new Date().toISOString(), ...line };
   const file = stepLogFile(workingFolder, line.environment);
   mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
@@ -47,7 +63,11 @@ export function readSteps(workingFolder: string, environment: Environment): Step
   } catch {
     return [];
   }
-  return text.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line) as StepLine);
+  return text
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as StepLine);
 }
 
 /** The last line logged for an environment, where a broken session resumes. */

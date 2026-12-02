@@ -16,21 +16,27 @@ import { provisionAndSignIn } from "./helpers/auth";
 
 const isAction = (request: Request) => request.method() === "POST" && Boolean(request.headers()["next-action"]);
 const heading = (page: Page) => page.locator('[data-slot="requests-workspace"] [data-slot="page-strip"] h1');
-const sidebarView = (page: Page, name: string) => page.locator("#lane-sidebar").getByRole("link", { name, exact: true });
+const sidebarView = (page: Page, name: string) =>
+  page.locator("#lane-sidebar").getByRole("link", { name, exact: true });
 const toasts = (page: Page) => page.getByRole("region", { name: /^Messages/ });
 const saveButton = (page: Page) => page.getByRole("button", { name: "Save view", exact: true });
 const savedButton = (page: Page) => page.getByRole("button", { name: "Saved view", exact: true });
 
 async function withDatabase<T>(run: (sql: ReturnType<typeof e2eDatabase>) => Promise<T>) {
   const sql = e2eDatabase();
-  try { return await run(sql); } finally { await sql.end(); }
+  try {
+    return await run(sql);
+  } finally {
+    await sql.end();
+  }
 }
 
 /** Popups take on Lane's behaviour once the page is idle (src/components/popup/load-behaviour.ts). */
 async function ready(page: Page) {
   await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 30_000 });
   await expect(page.locator("html[data-popup-behaviour=ready]")).toHaveCount(1, { timeout: 30_000 });
-  if (page.viewportSize()!.width < 640) await expect(page.locator("html[data-popup-sheet=ready]")).toHaveCount(1, { timeout: 30_000 });
+  if (page.viewportSize()!.width < 640)
+    await expect(page.locator("html[data-popup-sheet=ready]")).toHaveCount(1, { timeout: 30_000 });
 }
 
 /**
@@ -50,13 +56,20 @@ async function holdAction(page: Page, marker: string, rewrite?: (body: string) =
     claimed = true;
     seen.resolve();
     await released.promise;
-    try { await route.continue(rewrite ? { postData: rewrite(body) } : undefined); } finally { sent.resolve(); }
+    try {
+      await route.continue(rewrite ? { postData: rewrite(body) } : undefined);
+    } finally {
+      sent.resolve();
+    }
   };
   await page.route("**/*", handler);
   return {
     seen: seen.promise,
     // Its route stays, passing everything on: taking a route off can lose a request the page sends that moment (helpers/action-response.ts).
-    async release() { released.resolve(); await sent.promise; },
+    async release() {
+      released.resolve();
+      await sent.promise;
+    },
   };
 }
 
@@ -75,7 +88,9 @@ async function withWorkspace(page: Page, label: string, run: (user: TestUser, or
   }
 }
 
-test("saving, renaming and deleting a view show at once, keep focus, and go back with a message when refused (A26, A222, A223)", async ({ page }) => {
+test("saving, renaming and deleting a view show at once, keep focus, and go back with a message when refused (A26, A222, A223)", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await withWorkspace(page, "saved-views", async (user, orgId) => {
@@ -85,7 +100,9 @@ test("saving, renaming and deleting a view show at once, keep focus, and go back
 
     // A222: an empty name is caught in the dialog; nothing is sent.
     const sent: Request[] = [];
-    page.on("request", request => { if (isAction(request)) sent.push(request); });
+    page.on("request", (request) => {
+      if (isAction(request)) sent.push(request);
+    });
     await saveButton(page).click();
     const saveDialog = page.getByRole("dialog", { name: "Save view", exact: true });
     const name = saveDialog.getByRole("textbox", { name: "Name" });
@@ -104,7 +121,9 @@ test("saving, renaming and deleting a view show at once, keep focus, and go back
 
     // A save the server refuses (its Project went in another tab) shows at once, then goes back with a message;
     // focus stays on the control.
-    const refusedSave = await holdAction(page, "Refused view", body => body.replace('"project":"all"', `"project":"${NOBODYS}"`));
+    const refusedSave = await holdAction(page, "Refused view", (body) =>
+      body.replace('"project":"all"', `"project":"${NOBODYS}"`),
+    );
     await name.fill("Refused view");
     await page.keyboard.press("Enter");
     await refusedSave.seen;
@@ -113,7 +132,9 @@ test("saving, renaming and deleting a view show at once, keep focus, and go back
     await expect(sidebarView(page, "Refused view")).toBeVisible();
     await expect(savedButton(page)).toBeFocused();
     await refusedSave.release();
-    await expect(toasts(page)).toContainText("That Project isn’t available. Choose another and try again.", { timeout: 20_000 });
+    await expect(toasts(page)).toContainText("That Project isn’t available. Choose another and try again.", {
+      timeout: 20_000,
+    });
     await expect(heading(page)).toHaveText("Requests");
     await expect(sidebarView(page, "Refused view")).toHaveCount(0);
     await expect(saveButton(page)).toBeFocused();
@@ -134,7 +155,12 @@ test("saving, renaming and deleting a view show at once, keep focus, and go back
     await expect(heading(page)).toHaveText("Focus view");
     await expect(sidebarView(page, "Focus view")).toBeVisible();
     await expect(sidebarView(page, "Refused view")).toHaveCount(0);
-    const [{ id }] = await withDatabase(sql => sql<{ id: string }[]>`SELECT id FROM saved_views WHERE org_id = ${orgId} AND owner_id = ${user.id} AND name = 'Focus view'`);
+    const [{ id }] = await withDatabase(
+      (sql) =>
+        sql<
+          { id: string }[]
+        >`SELECT id FROM saved_views WHERE org_id = ${orgId} AND owner_id = ${user.id} AND name = 'Focus view'`,
+    );
 
     // A rename shows at once, in the heading and the sidebar.
     const rename = await holdAction(page, "Renamed view");
@@ -156,7 +182,7 @@ test("saving, renaming and deleting a view show at once, keep focus, and go back
     await expect(sidebarView(page, "Renamed view")).toBeVisible();
 
     // A rename the server refuses (it no longer finds the view) shows at once, then the old name comes back.
-    const refusedRename = await holdAction(page, "Gone view", body => body.replace(id, NOBODYS));
+    const refusedRename = await holdAction(page, "Gone view", (body) => body.replace(id, NOBODYS));
     await savedButton(page).click();
     await page.getByRole("menuitem", { name: "Rename view…" }).click();
     await renameField.fill("Gone view");
@@ -177,7 +203,7 @@ test("saving, renaming and deleting a view show at once, keep focus, and go back
     await expect(confirm).toContainText("The view is removed from your sidebar. Your Requests don’t change.");
     await expect(confirm.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
     // A delete the server refuses leaves the sidebar at once, then comes back.
-    const refusedDelete = await holdAction(page, id, body => body.replace(id, NOBODYS));
+    const refusedDelete = await holdAction(page, id, (body) => body.replace(id, NOBODYS));
     await confirm.getByRole("button", { name: "Delete view", exact: true }).click();
     await refusedDelete.seen;
     await expect(confirm).toHaveCount(0);
@@ -200,7 +226,7 @@ test("saving, renaming and deleting a view show at once, keep focus, and go back
     await expect(saveButton(page)).toBeFocused();
     await page.waitForTimeout(1_000);
     await expect(sidebarView(page, "Renamed view")).toHaveCount(0);
-    expect(await withDatabase(sql => sql`SELECT 1 FROM saved_views WHERE id = ${id}`)).toHaveLength(0);
+    expect(await withDatabase((sql) => sql`SELECT 1 FROM saved_views WHERE id = ${id}`)).toHaveLength(0);
   });
 });
 
@@ -218,9 +244,12 @@ test("on a phone a long view name in the heading wraps instead of being cut (A23
     await expect(dialog).toHaveCount(0);
     const title = heading(page);
     await expect(title).toHaveText(long);
-    const shape = await title.evaluate(element => {
+    const shape = await title.evaluate((element) => {
       const style = getComputedStyle(element);
-      return { cut: element.scrollWidth > element.clientWidth + 1, lines: Math.round(element.getBoundingClientRect().height / parseFloat(style.lineHeight)) };
+      return {
+        cut: element.scrollWidth > element.clientWidth + 1,
+        lines: Math.round(element.getBoundingClientRect().height / parseFloat(style.lineHeight)),
+      };
     });
     expect(shape.cut).toBe(false);
     expect(shape.lines).toBeGreaterThan(1);

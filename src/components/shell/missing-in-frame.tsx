@@ -11,7 +11,6 @@ const MISSING_PAGE = "/not-found";
 /** The one address shape whose 404 is a Request's: requests/[id]/layout.tsx answers an unknown Request with it. */
 const REQUEST_ADDRESS = /^\/requests\/[^/]+\/?$/;
 
-
 type FrameProps = Omit<WorkspaceFrameProps, "children" | "pageAddress">;
 const isFrame = (props: Partial<FrameProps>): props is FrameProps => props.orgId !== undefined;
 
@@ -24,9 +23,17 @@ const isFrame = (props: Partial<FrameProps>): props is FrameProps => props.orgId
  */
 export function MissingInFrame(props: Partial<FrameProps>) {
   const request = REQUEST_ADDRESS.test(usePathname());
-  const content = request
-    ? <div data-slot="requests-workspace" className="flex min-h-0 flex-1 sm:h-full sm:overflow-hidden"><RequestUnavailable returnHref={requestListHref("all")} /></div>
-    : <MissingPage />;
+  const content = request ? (
+    <div data-slot="requests-workspace" className="flex min-h-0 flex-1 sm:h-full sm:overflow-hidden">
+      <RequestUnavailable returnHref={requestListHref("all")} />
+    </div>
+  ) : (
+    <MissingPage />
+  );
   if (useInWorkspaceFrame() || !isFrame(props)) return content;
-  return <WorkspaceFrame {...props} pageAddress={request ? undefined : MISSING_PAGE}>{content}</WorkspaceFrame>;
+  return (
+    <WorkspaceFrame {...props} pageAddress={request ? undefined : MISSING_PAGE}>
+      {content}
+    </WorkspaceFrame>
+  );
 }

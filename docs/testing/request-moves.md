@@ -79,14 +79,14 @@ and Request detail. The inherited #174 proposed baseline passes, but that is not
 original-budget compliance. A separate measured #175 refresh is proposed under the
 existing PR policy, pending Nikhil's approval by merging; tolerance stays 2,048 bytes.
 
-| Route | Original gzip bytes | Initial proposed gzip bytes | Cumulative growth | Above 2,048 |
-| --- | ---: | ---: | ---: | ---: |
-| `/` | 510975 | 513191 | 2216 | 168 |
-| `/requests/[id]` | 508554 | 511358 | 2804 | 756 |
-| `/impact` | 466067 | 468107 | 2040 | 0 |
-| `/intake` | 448011 | 450051 | 2040 | 0 |
-| `/settings/members` | 478292 | 480330 | 2038 | 0 |
-| `/settings/profile` | 478292 | 480330 | 2038 | 0 |
+| Route               | Original gzip bytes | Initial proposed gzip bytes | Cumulative growth | Above 2,048 |
+| ------------------- | ------------------: | --------------------------: | ----------------: | ----------: |
+| `/`                 |              510975 |                      513191 |              2216 |         168 |
+| `/requests/[id]`    |              508554 |                      511358 |              2804 |         756 |
+| `/impact`           |              466067 |                      468107 |              2040 |           0 |
+| `/intake`           |              448011 |                      450051 |              2040 |           0 |
+| `/settings/members` |              478292 |                      480330 |              2038 |           0 |
+| `/settings/profile` |              478292 |                      480330 |              2038 |           0 |
 
 Relative to the inherited proposal, Requests grows 143 bytes and detail 780 bytes.
 The shared moves factory used by detail now contains real bulk coordination,

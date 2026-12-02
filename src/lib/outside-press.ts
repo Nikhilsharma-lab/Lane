@@ -5,27 +5,31 @@
  */
 // Holding pointerdown's default already stops the mouse events it would become; the click (a tap's too) and a
 // right-click's menu are held here, until the next press or a moment later.
-const HELD = ["click", "contextmenu"]
+const HELD = ["click", "contextmenu"];
 
 export function swallowPress(press: PointerEvent) {
-  press.preventDefault()
-  press.stopImmediatePropagation()
-  const hold = (event: Event) => { event.preventDefault(); event.stopImmediatePropagation(); if (event.type == "click") release() }
+  press.preventDefault();
+  press.stopImmediatePropagation();
+  const hold = (event: Event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type == "click") release();
+  };
   const release = () => {
-    clearTimeout(timer)
-    for (const type of HELD) removeEventListener(type, hold, true)
-    removeEventListener("pointerdown", release, true)
-  }
-  for (const type of HELD) addEventListener(type, hold, true)
-  addEventListener("pointerdown", release, true)
-  const timer = setTimeout(release, 1500)
+    clearTimeout(timer);
+    for (const type of HELD) removeEventListener(type, hold, true);
+    removeEventListener("pointerdown", release, true);
+  };
+  for (const type of HELD) addEventListener(type, hold, true);
+  addEventListener("pointerdown", release, true);
+  const timer = setTimeout(release, 1500);
 }
 
 /** An open layer's look at a press: one outside it closes it (and is swallowed); one inside is left alone. */
-type Layer = (press: PointerEvent) => void
+type Layer = (press: PointerEvent) => void;
 // Open layers, oldest first. Only the one opened last (a menu over the peek) hears a press.
-const layers: Layer[] = []
-const ask = (press: PointerEvent) => layers.at(-1)?.(press)
+const layers: Layer[] = [];
+const ask = (press: PointerEvent) => layers.at(-1)?.(press);
 
 /**
  * Listens for presses while a layer is open; returns the stop. The listener is the window's, in the capture phase,
@@ -33,10 +37,10 @@ const ask = (press: PointerEvent) => layers.at(-1)?.(press)
  * the press does so before anything underneath sees it.
  */
 export function onOutsidePress(layer: Layer): () => void {
-  if (!layers.length) addEventListener("pointerdown", ask, true)
-  layers.push(layer)
+  if (!layers.length) addEventListener("pointerdown", ask, true);
+  layers.push(layer);
   return () => {
-    layers.splice(layers.indexOf(layer) >>> 0, 1)
-    if (!layers.length) removeEventListener("pointerdown", ask, true)
-  }
+    layers.splice(layers.indexOf(layer) >>> 0, 1);
+    if (!layers.length) removeEventListener("pointerdown", ask, true);
+  };
 }

@@ -9,7 +9,13 @@ import { offerUndo } from "./undo-toast";
 import { MAX_REVIEWERS, reviewerKey as keyOf, reviewStateOf, type ReviewerOutline } from "@/lib/request-reviewer-rules";
 import * as actions from "@/app/(app)/requests/[id]/reviewer-actions";
 import { useReportReviewState } from "./pickup-confirmation";
-import { isPendingReviewer, withAnswer, withReviewerBack, withReviewersAdded, withoutReviewer } from "./reviewer-changes";
+import {
+  isPendingReviewer,
+  withAnswer,
+  withReviewerBack,
+  withReviewersAdded,
+  withoutReviewer,
+} from "./reviewer-changes";
 import { Dialog, DialogContent } from "@/components/popup/adaptive-dialog";
 import { couldNotOpen, popupCode, usePopupCode } from "@/components/popup/lazy-popup";
 import { focusWithoutScroll } from "@/components/popup/focus";
@@ -18,10 +24,7 @@ import styles from "./request-timeline.module.css";
 import { Placeholder } from "@/components/loading/placeholder";
 import { SectionHeading } from "./section-heading";
 import { afterPageLoad } from "@/lib/after-page-load";
-type View = Exclude<
-  Awaited<ReturnType<typeof actions.readReviews>>,
-  { error: string }
->;
+type View = Exclude<Awaited<ReturnType<typeof actions.readReviews>>, { error: string }>;
 type Reviewer = View["reviewers"][number];
 type Kind = "addReviewers" | "removeReviewer" | "answerReview" | "restoreReviewer";
 
@@ -42,7 +45,8 @@ function reviewStatusLabel(reviewer: Reviewer, open: boolean) {
 }
 
 /** A reviewer's row, found by id, for focus after a change. */
-const rowControl = (id: string, selector: string) => document.querySelector<HTMLElement>(`#reviewers [data-reviewer-id="${id}"] ${selector}`);
+const rowControl = (id: string, selector: string) =>
+  document.querySelector<HTMLElement>(`#reviewers [data-reviewer-id="${id}"] ${selector}`);
 
 /**
  * The timeline's Open step: reviews (#134).
@@ -76,11 +80,19 @@ export function RequestReviews({
   const [view, setShown] = useState<View | null>(null);
   // The list as shown, read by changes and Undo after the render that made them.
   const shown = useRef<View | null>(null);
-  const setView = useCallback((next: View | null) => { shown.current = next; setShown(next); }, []);
+  const setView = useCallback((next: View | null) => {
+    shown.current = next;
+    setShown(next);
+  }, []);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // The answer popup: whose answer, and whether it changes one already given.
-  const [answering, setAnswering] = useState<{ id: string; changing: boolean; initial: ReviewAnswer; error: string } | null>(null);
+  const [answering, setAnswering] = useState<{
+    id: string;
+    changing: boolean;
+    initial: ReviewAnswer;
+    error: string;
+  } | null>(null);
   const [answerOpen, setAnswerOpen] = useState(false);
   const retry = useRef<ChangeAttempt | null>(null);
   const running = useRef(false);
@@ -96,14 +108,17 @@ export function RequestReviews({
     return () => reportReviewState(view.requestId, undefined);
   }, [reportReviewState, view]);
 
-  const applyView = useCallback((result: Awaited<ReturnType<typeof actions.readReviews>>) => {
-    if ("error" in result) {
-      setError(result.error || "Couldn’t load reviews.");
-      return;
-    }
-    setError("");
-    setView(result);
-  }, [setView]);
+  const applyView = useCallback(
+    (result: Awaited<ReturnType<typeof actions.readReviews>>) => {
+      if ("error" in result) {
+        setError(result.error || "Couldn’t load reviews.");
+        return;
+      }
+      setError("");
+      setView(result);
+    },
+    [setView],
+  );
   const load = useCallback(async () => {
     const at = changes.current;
     const current = () => at === changes.current && !running.current;
@@ -121,16 +136,27 @@ export function RequestReviews({
     const at = changes.current;
     const current = () => active && at === changes.current && !running.current;
     void callAction(() => actions.readReviews(requestId, { orgId }))
-      .then((result) => { if (current()) applyView(result); })
-      .catch(() => { if (current()) setError("Couldn’t load reviews. Try again."); });
-    return () => { active = false; };
+      .then((result) => {
+        if (current()) applyView(result);
+      })
+      .catch(() => {
+        if (current()) setError("Couldn’t load reviews. Try again.");
+      });
+    return () => {
+      active = false;
+    };
   }, [applyView, requestId, orgId, revision, deferred]);
 
   /**
    * Shows `show`'s list at once and sends the change. A refusal puts back the list as it was and says why: inline, or
    * through `onRefused`. A saved change reads the list again, quietly, for the server's own rows.
    */
-  async function change(kind: Kind, input: unknown, show: (view: View) => View, onRefused?: (message: string) => void): Promise<{ revision: number } | null> {
+  async function change(
+    kind: Kind,
+    input: unknown,
+    show: (view: View) => View,
+    onRefused?: (message: string) => void,
+  ): Promise<{ revision: number } | null> {
     const before = shown.current;
     if (!before || running.current) return null;
     running.current = true;
@@ -138,15 +164,20 @@ export function RequestReviews({
     setBusy(true);
     setError("");
     setView(show(before));
-    const refused = (message: string) => { setView(before); if (onRefused) onRefused(message); else setError(message); };
-    const { operationId } = retry.current = changeAttempt(retry.current, { kind, input }, before.revision);
+    const refused = (message: string) => {
+      setView(before);
+      if (onRefused) onRefused(message);
+      else setError(message);
+    };
+    const { operationId } = (retry.current = changeAttempt(retry.current, { kind, input }, before.revision));
     try {
       const outcome = await runAction({
         id: requestId,
         waitForPending: true,
         refreshOnError: false,
         run: () => actions[kind]({ orgId, requestId, expectedRevision: before.revision, operationId }, input),
-        onError: (message, { thrown, offline }) => refused(thrown && !offline ? "Couldn’t confirm the change. Try again." : message),
+        onError: (message, { thrown, offline }) =>
+          refused(thrown && !offline ? "Couldn’t confirm the change. Try again." : message),
       });
       if (outcome.status === "skipped") refused("Couldn’t confirm the change. Try again.");
       if (outcome.status !== "success" || !("success" in outcome.value)) return null;
@@ -165,8 +196,13 @@ export function RequestReviews({
   }
 
   function add(people: { nominee: { kind: "member"; userId: string }; name: string }[], note: string) {
-    void change("addReviewers", { nominees: people.map((p) => p.nominee), note },
-      (v) => withReviewersAdded(v, people.map((p) => ({ key: keyOf(p.nominee), name: p.name })), note));
+    void change("addReviewers", { nominees: people.map((p) => p.nominee), note }, (v) =>
+      withReviewersAdded(
+        v,
+        people.map((p) => ({ key: keyOf(p.nominee), name: p.name })),
+        note,
+      ),
+    );
   }
 
   async function remove(reviewer: Reviewer) {
@@ -176,23 +212,47 @@ export function RequestReviews({
     if (!removed) return;
     // The row is going, so focus goes to the section's heading.
     focusWithoutScroll(document.getElementById("reviewers-heading"));
-    const saved = await change("removeReviewer", { reviewerId: reviewer.id }, (v) => withoutReviewer(v, reviewer.id).shown);
+    const saved = await change(
+      "removeReviewer",
+      { reviewerId: reviewer.id },
+      (v) => withoutReviewer(v, reviewer.id).shown,
+    );
     if (!saved) return;
     // Undo: the same entry back in its place (restoreReviewer), only if nothing changed since.
     const name = removed.entry.name;
-    offerUndo(toasts, `reviewer-removed:${reviewer.id}`, { title: "Reviewer removed", description: `${reviewer.name} is no longer asked to review.` }, {
-      undoing: { title: "Putting reviewer back", description: `${name} is going back on the list.` },
-      undone: { title: "Reviewer back", description: `${name} is asked to review again, as before.` },
-      run: async (failed) => Boolean(await change("restoreReviewer", { reviewerId: removed.entry.id }, (v) => withReviewerBack(v, removed), failed)),
-    });
+    offerUndo(
+      toasts,
+      `reviewer-removed:${reviewer.id}`,
+      { title: "Reviewer removed", description: `${reviewer.name} is no longer asked to review.` },
+      {
+        undoing: { title: "Putting reviewer back", description: `${name} is going back on the list.` },
+        undone: { title: "Reviewer back", description: `${name} is asked to review again, as before.` },
+        run: async (failed) =>
+          Boolean(
+            await change(
+              "restoreReviewer",
+              { reviewerId: removed.entry.id },
+              (v) => withReviewerBack(v, removed),
+              failed,
+            ),
+          ),
+      },
+    );
   }
 
   function answer(reviewer: Reviewer, given: ReviewAnswer, changing: boolean) {
-    void change("answerReview", { reviewerId: reviewer.id, ...given }, (v) => withAnswer(v, reviewer.id, given), (message) => {
-      // Refused: the popup comes back with their words and why.
-      if (given.kind === "concern" || changing) { setAnswering({ id: reviewer.id, changing, initial: given, error: message }); setAnswerOpen(true); }
-      else setError(message);
-    });
+    void change(
+      "answerReview",
+      { reviewerId: reviewer.id, ...given },
+      (v) => withAnswer(v, reviewer.id, given),
+      (message) => {
+        // Refused: the popup comes back with their words and why.
+        if (given.kind === "concern" || changing) {
+          setAnswering({ id: reviewer.id, changing, initial: given, error: message });
+          setAnswerOpen(true);
+        } else setError(message);
+      },
+    );
   }
 
   function looksGood(reviewer: Reviewer) {
@@ -206,15 +266,25 @@ export function RequestReviews({
   const held = busy || undefined;
   const answerForm = usePopupCode(answerCode, answerOpen, () => couldNotOpen("review-answer", setAnswerOpen));
   const [addPressed, setAddPressed] = useState(false);
-  useEffect(() => isGuest ? undefined : afterPageLoad(addCode.preload), [isGuest]);
-  const addPopover = usePopupCode(addCode, addPressed, () => couldNotOpen("add-reviewer", setAddPressed), { ahead: true });
+  useEffect(() => (isGuest ? undefined : afterPageLoad(addCode.preload)), [isGuest]);
+  const addPopover = usePopupCode(addCode, addPressed, () => couldNotOpen("add-reviewer", setAddPressed), {
+    ahead: true,
+  });
   const answeringReviewer = answering && view?.reviewers.find((r) => r.id === answering.id);
 
   if (!view && error)
     return (
       <section id="reviewers" aria-label="Reviewers" className={styles.reviews}>
         <SectionHeading level={4}>Reviewers</SectionHeading>
-        <p role="alert">{error}</p><Button variant="secondary" onClick={() => { void load(); }}>Try again</Button>
+        <p role="alert">{error}</p>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void load();
+          }}
+        >
+          Try again
+        </Button>
       </section>
     );
   // #295: laid out as the list will be (Add reviewer's height, the Optional line, a row per saved reviewer), so the
@@ -222,39 +292,88 @@ export function RequestReviews({
   if (!view)
     return (
       <section id="reviewers" aria-label="Reviewers" className={styles.reviews}>
-        <div className={expected?.canAdd ? `${styles.header} ${styles.holdsButton}` : styles.header} data-holds-button={expected?.canAdd ? "" : undefined}>
+        <div
+          className={expected?.canAdd ? `${styles.header} ${styles.holdsButton}` : styles.header}
+          data-holds-button={expected?.canAdd ? "" : undefined}
+        >
           <SectionHeading level={4}>Reviewers</SectionHeading>
         </div>
         {expected?.open && <p className={styles.muted}>{OPTIONAL_LINE}</p>}
-        {expected?.reviewers.length
-          ? <>
-            <p role="status" className="sr-only">Loading reviewers…</p>
+        {expected?.reviewers.length ? (
+          <>
+            <p role="status" className="sr-only">
+              Loading reviewers…
+            </p>
             {/* Build 2 (#262): the held rows fade in through the shared placeholder; its wrapper adds no box. */}
-            <Placeholder><ul className={styles.reviewerList} aria-hidden="true">
-              {expected.reviewers.map((reviewer, index) => <li key={index} className={styles.reviewer} data-pending="">
-                <span className={styles.heldBar} />
-                <span className={styles.heldBar} />
-                <span className={styles.heldBar} />
-                <span className={styles.controls}>{(expected.canRemove || (reviewer.mine && expected.canAdd)) && <span className={styles.heldButton} data-held-button=""><Button variant="ghost" disabled tabIndex={-1}>Remove</Button></span>}</span>
-                {reviewer.note && <p className={`${styles.reason} ${styles.held}`} data-held-line=""><span className={styles.heldBar} /></p>}
-                {reviewer.concern && <p className={`${styles.reason} ${styles.held}`} data-held-line=""><span className={styles.heldBar} /></p>}
-              </li>)}
-            </ul></Placeholder>
+            <Placeholder>
+              <ul className={styles.reviewerList} aria-hidden="true">
+                {expected.reviewers.map((reviewer, index) => (
+                  <li key={index} className={styles.reviewer} data-pending="">
+                    <span className={styles.heldBar} />
+                    <span className={styles.heldBar} />
+                    <span className={styles.heldBar} />
+                    <span className={styles.controls}>
+                      {(expected.canRemove || (reviewer.mine && expected.canAdd)) && (
+                        <span className={styles.heldButton} data-held-button="">
+                          <Button variant="ghost" disabled tabIndex={-1}>
+                            Remove
+                          </Button>
+                        </span>
+                      )}
+                    </span>
+                    {reviewer.note && (
+                      <p className={`${styles.reason} ${styles.held}`} data-held-line="">
+                        <span className={styles.heldBar} />
+                      </p>
+                    )}
+                    {reviewer.concern && (
+                      <p className={`${styles.reason} ${styles.held}`} data-held-line="">
+                        <span className={styles.heldBar} />
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Placeholder>
           </>
-          : <p role="status" className={styles.muted}>Loading reviewers…</p>}
+        ) : (
+          <p role="status" className={styles.muted}>
+            Loading reviewers…
+          </p>
+        )}
       </section>
     );
 
   return (
     <section id="reviewers" aria-labelledby="reviewers-heading" className={styles.reviews}>
       <div className={styles.header}>
-        <SectionHeading level={4} id="reviewers-heading" tabIndex={-1}>Reviewers</SectionHeading>
-        {view.canAdd && !isGuest && (
-          addPopover
-            ? <addPopover.AddReviewerPopover orgId={orgId} unavailable={view.unavailable} canInvite={view.canInvite} slots={MAX_REVIEWERS - view.reviewers.length}
-              onAdd={add} triggerRef={addButton} className={styles.end} defaultOpen={addPressed} />
-            : <Button variant="ghost" className={styles.end} onPointerEnter={addCode.preload} onFocus={addCode.preload} onClick={() => setAddPressed(true)}>Add reviewer</Button>
-        )}
+        <SectionHeading level={4} id="reviewers-heading" tabIndex={-1}>
+          Reviewers
+        </SectionHeading>
+        {view.canAdd &&
+          !isGuest &&
+          (addPopover ? (
+            <addPopover.AddReviewerPopover
+              orgId={orgId}
+              unavailable={view.unavailable}
+              canInvite={view.canInvite}
+              slots={MAX_REVIEWERS - view.reviewers.length}
+              onAdd={add}
+              triggerRef={addButton}
+              className={styles.end}
+              defaultOpen={addPressed}
+            />
+          ) : (
+            <Button
+              variant="ghost"
+              className={styles.end}
+              onPointerEnter={addCode.preload}
+              onFocus={addCode.preload}
+              onClick={() => setAddPressed(true)}
+            >
+              Add reviewer
+            </Button>
+          ))}
       </div>
       {view.open && <p className={styles.muted}>{OPTIONAL_LINE}</p>}
 
@@ -265,22 +384,82 @@ export function RequestReviews({
             const pending = isPendingReviewer(reviewer);
             const ahead = { onPointerEnter: answerCode.preload, onFocus: answerCode.preload };
             return (
-              <li key={reviewer.id} data-reviewer-id={reviewer.id} data-pending={pending ? "" : undefined} className={reviewer.active ? styles.reviewer : `${styles.reviewer} ${styles.inactive}`}>
+              <li
+                key={reviewer.id}
+                data-reviewer-id={reviewer.id}
+                data-pending={pending ? "" : undefined}
+                className={reviewer.active ? styles.reviewer : `${styles.reviewer} ${styles.inactive}`}
+              >
                 <span>{reviewer.name}</span>
                 <span className={styles.role}>{reviewer.active ? reviewer.role : "No longer in the workspace"}</span>
-                <span className={decision?.kind === "concern" ? styles.warning : styles.muted}>{reviewStatusLabel(reviewer, view.open)}</span>
+                <span className={decision?.kind === "concern" ? styles.warning : styles.muted}>
+                  {reviewStatusLabel(reviewer, view.open)}
+                </span>
                 <span className={styles.controls}>
-                  {reviewer.canAnswer && (decision
-                    ? <Button variant="secondary" data-review-answer="" aria-disabled={held} {...ahead}
-                      onClick={() => { if (busy) return; setAnswering({ id: reviewer.id, changing: true, initial: { kind: decision.kind, reason: decision.reason }, error: "" }); setAnswerOpen(true); }}>Change answer</Button>
-                    : <>
-                      {/* #279 (B13): secondary, so the strip's Pick up stays the one main button. */}
-                      <Button variant="secondary" aria-disabled={held} onClick={() => { if (!busy) looksGood(reviewer); }}>Looks good</Button>
-                      <Button variant="secondary" data-review-answer="" aria-disabled={held} {...ahead}
-                        onClick={() => { if (busy) return; setAnswering({ id: reviewer.id, changing: false, initial: { kind: "concern", reason: "" }, error: "" }); setAnswerOpen(true); }}>Raise a concern</Button>
-                    </>)}
+                  {reviewer.canAnswer &&
+                    (decision ? (
+                      <Button
+                        variant="secondary"
+                        data-review-answer=""
+                        aria-disabled={held}
+                        {...ahead}
+                        onClick={() => {
+                          if (busy) return;
+                          setAnswering({
+                            id: reviewer.id,
+                            changing: true,
+                            initial: { kind: decision.kind, reason: decision.reason },
+                            error: "",
+                          });
+                          setAnswerOpen(true);
+                        }}
+                      >
+                        Change answer
+                      </Button>
+                    ) : (
+                      <>
+                        {/* #279 (B13): secondary, so the strip's Pick up stays the one main button. */}
+                        <Button
+                          variant="secondary"
+                          aria-disabled={held}
+                          onClick={() => {
+                            if (!busy) looksGood(reviewer);
+                          }}
+                        >
+                          Looks good
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          data-review-answer=""
+                          aria-disabled={held}
+                          {...ahead}
+                          onClick={() => {
+                            if (busy) return;
+                            setAnswering({
+                              id: reviewer.id,
+                              changing: false,
+                              initial: { kind: "concern", reason: "" },
+                              error: "",
+                            });
+                            setAnswerOpen(true);
+                          }}
+                        >
+                          Raise a concern
+                        </Button>
+                      </>
+                    ))}
                   {view.canRemove && (
-                    <Button variant="ghost" disabled={pending} aria-disabled={held} aria-label={`Remove ${reviewer.name}`} onClick={() => { if (!busy) void remove(reviewer); }}>Remove</Button>
+                    <Button
+                      variant="ghost"
+                      disabled={pending}
+                      aria-disabled={held}
+                      aria-label={`Remove ${reviewer.name}`}
+                      onClick={() => {
+                        if (!busy) void remove(reviewer);
+                      }}
+                    >
+                      Remove
+                    </Button>
                   )}
                 </span>
                 {reviewer.note && <p className={`${styles.reason} ${styles.muted}`}>Asked: {reviewer.note}</p>}
@@ -295,17 +474,31 @@ export function RequestReviews({
       {error && <p role="alert">{error}</p>}
       {/* #279: Raise a concern and Change answer open in the Journey popup (Lane's adaptive popup). */}
       <Dialog guardTypedText open={answerOpen} onOpenChange={setAnswerOpen}>
-        {answering && <DialogContent title={answering.changing ? "Change answer" : "Raise a concern"} aria-describedby={undefined}
-          returnFocus={() => rowControl(answering.id, "[data-review-answer]") ?? document.getElementById("reviewers-heading")}>
-          {answerForm
-            ? <answerForm.ReviewAnswerForm key={`${answering.id}:${answering.changing}:${answering.error}`} changing={answering.changing} initial={answering.initial} error={answering.error}
-              onCancel={() => setAnswerOpen(false)}
-              onAnswer={(given) => {
-                setAnswerOpen(false);
-                if (answeringReviewer) answer(answeringReviewer, given, answering.changing);
-              }} />
-            : <Placeholder label="Loading form" lines={2} />}
-        </DialogContent>}
+        {answering && (
+          <DialogContent
+            title={answering.changing ? "Change answer" : "Raise a concern"}
+            aria-describedby={undefined}
+            returnFocus={() =>
+              rowControl(answering.id, "[data-review-answer]") ?? document.getElementById("reviewers-heading")
+            }
+          >
+            {answerForm ? (
+              <answerForm.ReviewAnswerForm
+                key={`${answering.id}:${answering.changing}:${answering.error}`}
+                changing={answering.changing}
+                initial={answering.initial}
+                error={answering.error}
+                onCancel={() => setAnswerOpen(false)}
+                onAnswer={(given) => {
+                  setAnswerOpen(false);
+                  if (answeringReviewer) answer(answeringReviewer, given, answering.changing);
+                }}
+              />
+            ) : (
+              <Placeholder label="Loading form" lines={2} />
+            )}
+          </DialogContent>
+        )}
       </Dialog>
     </section>
   );

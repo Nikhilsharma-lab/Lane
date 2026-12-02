@@ -8,18 +8,19 @@
 
 ## What main already does
 
-| File on `790f81a` | What it does |
-|---|---|
+| File on `790f81a`                                      | What it does                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/components/settings/settings-command-adapter.tsx` | One Settings frame (Arc Pro Settings Command): a compact `--text-sm` `h1` with a back link, a section sidebar, search, and the sections Profile, Preferences, Security & access, Workspace details, Members, Coming soon. Both `/settings/profile` and `/settings/members` render it. |
-| `src/app/(app)/settings/profile/profile-form.tsx` | The role as a compact Select with `autoSave`. |
-| `src/components/settings/profile-role-form.tsx` | Auto-save that waited for the server: Select disabled while saving, "Saving role…", a Retry button and an inline alert on failure, "Role updated." toast after the server answered. |
-| `src/components/auth/clerk-members-profile.tsx` | Members and Workspace details as cards whose buttons open Clerk's Organization Profile as a modal (`/organization-members`, and the root, which is General). |
-| `src/components/auth/clerk-appearance.ts` | `clerkAccountAppearance` for every Clerk modal, with Clerk's navigation visible. |
-| `src/components/settings/settings-loading.tsx` | Loading frames for both routes. |
+| `src/app/(app)/settings/profile/profile-form.tsx`      | The role as a compact Select with `autoSave`.                                                                                                                                                                                                                                         |
+| `src/components/settings/profile-role-form.tsx`        | Auto-save that waited for the server: Select disabled while saving, "Saving role…", a Retry button and an inline alert on failure, "Role updated." toast after the server answered.                                                                                                   |
+| `src/components/auth/clerk-members-profile.tsx`        | Members and Workspace details as cards whose buttons open Clerk's Organization Profile as a modal (`/organization-members`, and the root, which is General).                                                                                                                          |
+| `src/components/auth/clerk-appearance.ts`              | `clerkAccountAppearance` for every Clerk modal, with Clerk's navigation visible.                                                                                                                                                                                                      |
+| `src/components/settings/settings-loading.tsx`         | Loading frames for both routes.                                                                                                                                                                                                                                                       |
 
 ## What this item adds
 
 ### 2.9 Profile: the role saves optimistically
+
 - `ProfileRoleForm` with `autoSave` goes through `useOptimisticAction`. The Select and a "Role changed" toast show the new role in the same frame, like Mark Done. Nothing is disabled while saving.
 - Saves run one at a time on the overlay id `profile-role`, in the order chosen (`waitForPending`). A choice that was overtaken while it waited is never sent.
 - A failure puts back the last role the server confirmed and replaces the toast on screen with "Could not save your role" and the reason. Choices queued behind a failure are skipped and go back with it, and their success toast goes too.
@@ -29,6 +30,7 @@
 - The explicit-save form, which takes no `autoSave`, is unchanged.
 
 ### 2.10 Members: Clerk's modals at Lane density
+
 - `clerkOrganizationAppearance`, used by both organization modals:
   - Clerk's navigation is hidden, because Lane's sections already choose the page.
   - Table type: `--text-sm` cells and `--text-xs` heads. Clerk's own single row rules and table frame are recoloured to `--border-subtle` in `clerk-profile.module.css`. A second border per cell would have doubled every line.
@@ -41,13 +43,16 @@
 - No layout shift while Clerk loads: Clerk is no longer embedded in the page. The Members card renders on the server, and Clerk opens in its own modal.
 
 ## Plan asks that main's design answers differently
+
 - **The 44px strip and strip tabs:** the Settings frame has its own compact heading and a section sidebar. The plan refused "a separate settings sidebar and extra settings pages", and main now has both, plus a Coming soon section. These were Nikhil's merge, kept as built, and are listed for his sign-off.
 - **The "label only" helper text:** the compact Role card reads "Your discipline in the team. This doesn't change your permissions." The same meaning is kept, in main's wording.
 
 ## Checks
+
 In the PR description and in the 2.9/2.10 row of `docs/design-system/page-quality.md`.
 
 ## Pending (Nikhil)
+
 - Visual sign-off at 390, 768, 1024 and 1440 px in both themes.
 - A VoiceOver pass.
 - The walk-through on the staging build.

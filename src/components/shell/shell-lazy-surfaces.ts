@@ -8,5 +8,5 @@
  * together changes nothing a person sees; on Settings, which has no search
  * pane, the idle preload also fetches the pane's code.
  */
-export { WorkspaceSearchPane } from "./workspace-search-pane"
-export { CommandPalette } from "./command-palette"
+export { WorkspaceSearchPane } from "./workspace-search-pane";
+export { CommandPalette } from "./command-palette";

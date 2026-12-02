@@ -15,7 +15,18 @@ describe("saved Request codes", () => {
     expect(parseRequestCode(query)).toBe(42);
   });
 
-  it.each(["42", "LAN-0", "LAN-01", "LAN--1", "LAN-1.5", "LAN-2147483648", "LAN-42 extra", "LAN-4%", "LAN-42\nextra", "LAN-42' OR 1=1 --"])("keeps non-code input as ordinary search text: %s", (query) => {
+  it.each([
+    "42",
+    "LAN-0",
+    "LAN-01",
+    "LAN--1",
+    "LAN-1.5",
+    "LAN-2147483648",
+    "LAN-42 extra",
+    "LAN-4%",
+    "LAN-42\nextra",
+    "LAN-42' OR 1=1 --",
+  ])("keeps non-code input as ordinary search text: %s", (query) => {
     expect(parseRequestCode(query)).toBeNull();
   });
 });

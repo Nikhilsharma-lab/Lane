@@ -13,14 +13,17 @@ const PERSON = "same_problem_schema_person";
 let sql: ReturnType<typeof postgres>;
 
 async function request(org: string, title: string): Promise<string> {
-  const [{ id }] = await sql`insert into requests (org_id,title,description,created_by) values (${org},${title},'A problem',${PERSON}) returning id`;
+  const [{ id }] =
+    await sql`insert into requests (org_id,title,description,created_by) values (${org},${title},'A problem',${PERSON}) returning id`;
   return id;
 }
 async function join(org: string, requestId: string, groupId: string) {
   await sql`insert into same_problem_members (org_id,request_id,group_id,added_by) values (${org},${requestId},${groupId},${PERSON})`;
 }
 const membersOf = async (groupId: string) =>
-  (await sql`select request_id from same_problem_members where group_id = ${groupId} order by request_id`).map(row => row.request_id);
+  (await sql`select request_id from same_problem_members where group_id = ${groupId} order by request_id`).map(
+    (row) => row.request_id,
+  );
 const sortIds = (ids: string[]) => [...ids].sort();
 
 beforeAll(async () => {
@@ -95,8 +98,12 @@ describe("Same problem link history", () => {
     await event(b, "removed", { id: a, number: 1 });
     await expect(event(a, "linked", null)).rejects.toMatchObject({ code: "23514" });
     await expect(event(a, "merged", null)).rejects.toMatchObject({ code: "23514" });
-    await expect(sql`insert into same_problem_events (org_id,request_id,kind,actor_id) values (${OTHER},${a},'removed',${PERSON})`).rejects.toMatchObject({ code: "23503" });
-    expect(await sql`select kind, other_request_id, actor_id from same_problem_events where request_id = ${a} order by created_at, kind`).toEqual([
+    await expect(
+      sql`insert into same_problem_events (org_id,request_id,kind,actor_id) values (${OTHER},${a},'removed',${PERSON})`,
+    ).rejects.toMatchObject({ code: "23503" });
+    expect(
+      await sql`select kind, other_request_id, actor_id from same_problem_events where request_id = ${a} order by created_at, kind`,
+    ).toEqual([
       { kind: "linked", other_request_id: b, actor_id: PERSON },
       { kind: "removed", other_request_id: null, actor_id: PERSON },
     ]);
@@ -105,7 +112,9 @@ describe("Same problem link history", () => {
   it("is never edited, and kept while its Request exists", async () => {
     const a = await request(ORG, "Kept");
     await event(a, "removed", null);
-    await expect(sql`update same_problem_events set actor_id = 'someone' where request_id = ${a}`).rejects.toThrow("immutable");
+    await expect(sql`update same_problem_events set actor_id = 'someone' where request_id = ${a}`).rejects.toThrow(
+      "immutable",
+    );
     await expect(sql`delete from same_problem_events where request_id = ${a}`).rejects.toThrow("kept");
     await sql`delete from requests where id = ${a}`;
     expect(await sql`select id from same_problem_events where request_id = ${a}`).toEqual([]);
@@ -114,7 +123,9 @@ describe("Same problem link history", () => {
   it("is closed to every database role but the app's", async () => {
     for (const table of ["same_problem_members", "same_problem_events"]) {
       expect(await sql`select relrowsecurity from pg_class where relname=${table}`).toEqual([{ relrowsecurity: true }]);
-      expect(await sql`select grantee from information_schema.role_table_grants where table_name=${table} and grantee in ('PUBLIC','anon','authenticated')`).toEqual([]);
+      expect(
+        await sql`select grantee from information_schema.role_table_grants where table_name=${table} and grantee in ('PUBLIC','anon','authenticated')`,
+      ).toEqual([]);
     }
   });
 });

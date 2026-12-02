@@ -1,6 +1,6 @@
 ---
-status: superseded by ADR-0008
----
+
+## status: superseded by ADR-0008
 
 # Clerk owns identity and tenancy
 

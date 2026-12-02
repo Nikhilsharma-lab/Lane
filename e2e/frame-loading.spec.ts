@@ -13,7 +13,7 @@ type FirstSight = Window & { firstSight: Record<string, string> };
 
 /** Notes, for each selector, the markup of the first element drawn that matches it. */
 async function watchFirstSight(page: Page, selectors: Record<string, string>) {
-  await page.evaluate(selectors => {
+  await page.evaluate((selectors) => {
     const seen: Record<string, string> = {};
     (window as unknown as FirstSight).firstSight = seen;
     const check = () => {
@@ -31,8 +31,13 @@ const firstSight = (page: Page) => page.evaluate(() => ({ ...(window as unknown 
 /** Holds matching requests until `release` is called. */
 function holdUntilReleased() {
   let release!: () => void;
-  const released = new Promise<void>(resolve => { release = resolve; });
-  const handler = async (route: Route) => { await released; await route.continue().catch(() => undefined); };
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const handler = async (route: Route) => {
+    await released;
+    await route.continue().catch(() => undefined);
+  };
   return { handler, release };
 }
 
@@ -53,14 +58,20 @@ test("opening a Request from Impact never draws the Requests list's skeleton on 
     // A115 happens when the click comes before Lane's links have read the Request ahead (a slow connection, or a
     // click soon after the page arrives). Reads ahead of Request pages never answer here, so the click's own
     // page request does the work, and it waits a moment so whatever loading frame the move draws stays on screen.
-    await page.route("**/requests/**", (route, request) => request.headers()["next-router-prefetch"] ? undefined : route.fallback());
+    await page.route("**/requests/**", (route, request) =>
+      request.headers()["next-router-prefetch"] ? undefined : route.fallback(),
+    );
     await page.goto("/impact", { waitUntil: "domcontentloaded" });
-    const row = page.getByRole("tabpanel", { name: "My work", exact: true }).locator(`a[data-request-id="${request.id}"]`);
+    const row = page
+      .getByRole("tabpanel", { name: "My work", exact: true })
+      .locator(`a[data-request-id="${request.id}"]`);
     await expect(row).toBeVisible();
     await settle(page);
 
     const hold = holdUntilReleased();
-    await page.route(`**/requests/${request.id}**`, (route, req) => req.headers()["rsc"] === "1" && !req.headers()["next-router-prefetch"] ? hold.handler(route) : route.fallback());
+    await page.route(`**/requests/${request.id}**`, (route, req) =>
+      req.headers()["rsc"] === "1" && !req.headers()["next-router-prefetch"] ? hold.handler(route) : route.fallback(),
+    );
     await watchFirstSight(page, { detail: '[data-skeleton="detail"]', list: '[data-skeleton="list"]' });
     await row.click();
     await page.waitForTimeout(1_500);
@@ -75,12 +86,18 @@ test("opening a Request from Impact never draws the Requests list's skeleton on 
   }
 });
 
-test("the Request preview draws its skeleton with Close from its first frame while its code loads (A116)", async ({ page }) => {
+test("the Request preview draws its skeleton with Close from its first frame while its code loads (A116)", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   const user = await createTestUser("frame-loading-preview");
   try {
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await provisionAndSignIn(page, user, { name: "Preview Loading PM", workspaceName: "Lane E2E Preview loading", role: "pm" });
+    await provisionAndSignIn(page, user, {
+      name: "Preview Loading PM",
+      workspaceName: "Lane E2E Preview loading",
+      role: "pm",
+    });
     const [id] = await seedPreviewFixtures(user.id, ["Preview while its code loads"]);
 
     await page.mouse.move(5, 5);
@@ -99,16 +116,27 @@ test("the Request preview draws its skeleton with Close from its first frame whi
     await expect(preview).toBeVisible();
 
     // A116: the first frame of the panel is the skeleton with its Close, never a bare "Close preview" button.
-    const first = await page.evaluate(html => {
-      const panel = new DOMParser().parseFromString(html, "text/html").querySelector("[data-request-peek]")!;
-      return { skeleton: !!panel.querySelector('[data-skeleton="request-preview"]'), close: !!panel.querySelector('[data-skeleton="request-preview"] button[aria-label="Close preview"]'), text: panel.textContent?.trim() ?? "" };
-    }, (await firstSight(page)).panel);
+    const first = await page.evaluate(
+      (html) => {
+        const panel = new DOMParser().parseFromString(html, "text/html").querySelector("[data-request-peek]")!;
+        return {
+          skeleton: !!panel.querySelector('[data-skeleton="request-preview"]'),
+          close: !!panel.querySelector('[data-skeleton="request-preview"] button[aria-label="Close preview"]'),
+          text: panel.textContent?.trim() ?? "",
+        };
+      },
+      (await firstSight(page)).panel,
+    );
     expect(first).toEqual({ skeleton: true, close: true, text: expect.not.stringMatching(/^Close preview$/) });
-    await expect(preview.locator('[data-skeleton="request-preview"]').getByRole("button", { name: "Close preview" })).toBeVisible();
+    await expect(
+      preview.locator('[data-skeleton="request-preview"]').getByRole("button", { name: "Close preview" }),
+    ).toBeVisible();
 
     hold.release();
     await page.unroute("**/_next/static/chunks/**");
-    await expect(preview.getByRole("heading", { level: 2, name: "Preview while its code loads", exact: true })).toBeVisible();
+    await expect(
+      preview.getByRole("heading", { level: 2, name: "Preview while its code loads", exact: true }),
+    ).toBeVisible();
     await preview.getByRole("button", { name: "Close preview" }).click();
     await expect(preview).toHaveCount(0);
   } finally {
@@ -118,29 +146,49 @@ test("the Request preview draws its skeleton with Close from its first frame whi
   }
 });
 
-test("on a phone, a Request opened from Inbox shows its skeleton at once on a slow connection (A115)", async ({ browser }) => {
+test("on a phone, a Request opened from Inbox shows its skeleton at once on a slow connection (A115)", async ({
+  browser,
+}) => {
   test.setTimeout(300_000);
   const user = await createTestUser("frame-loading-inbox-phone");
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   try {
-    await provisionAndSignIn(page, user, { name: "Inbox Loading PM", workspaceName: "Lane E2E Inbox loading", role: "pm" });
+    await provisionAndSignIn(page, user, {
+      name: "Inbox Loading PM",
+      workspaceName: "Lane E2E Inbox loading",
+      role: "pm",
+    });
     const [id] = await seedPreviewFixtures(user.id, ["Opened from the phone Inbox"]);
     await page.goto("/inbox", { waitUntil: "domcontentloaded" });
-    const open = page.locator(`[data-inbox-item] button[data-inbox-open]`).filter({ hasText: "Opened from the phone Inbox" });
+    const open = page
+      .locator(`[data-inbox-item] button[data-inbox-open]`)
+      .filter({ hasText: "Opened from the phone Inbox" });
     await expect(open).toBeVisible({ timeout: 60_000 });
     await settle(page);
 
     // From here the connection is a slow phone's (400 ms each way), and the tap's own page request never answers in
     // time: whatever the tap draws within a second comes from what the Inbox read ahead after it loaded.
     const cdp = await context.newCDPSession(page);
-    await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 400, downloadThroughput: 50_000, uploadThroughput: 50_000 });
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 400,
+      downloadThroughput: 50_000,
+      uploadThroughput: 50_000,
+    });
     const hold = holdUntilReleased();
-    await page.route(`**/requests/${id}**`, (route, req) => req.headers()["rsc"] === "1" && !req.headers()["next-router-prefetch"] ? hold.handler(route) : route.fallback());
+    await page.route(`**/requests/${id}**`, (route, req) =>
+      req.headers()["rsc"] === "1" && !req.headers()["next-router-prefetch"] ? hold.handler(route) : route.fallback(),
+    );
     await open.tap();
     await expect(page.locator('[data-skeleton="detail"]')).toBeVisible({ timeout: 1_000 });
     await page.screenshot({ path: test.info().outputPath("A115-inbox-phone-skeleton.png") });
-    await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
     hold.release();
     await expect(page.locator("#request-title")).toHaveText("Opened from the phone Inbox", { timeout: 30_000 });
   } finally {
@@ -153,7 +201,9 @@ test("on a phone, a Request opened from Inbox shows its skeleton at once on a sl
 
 // Fix round 5: the test above passes because the Inbox reads its Requests ahead once it has loaded and is idle. On a
 // slow connection that read hasn't finished when the tap comes, and the tap still has to show the Request skeleton.
-test("on a phone, a Request opened from Inbox shows its skeleton at once even before the Inbox has read it ahead (A115)", async ({ browser }) => {
+test("on a phone, a Request opened from Inbox shows its skeleton at once even before the Inbox has read it ahead (A115)", async ({
+  browser,
+}) => {
   test.setTimeout(300_000);
   const user = await createTestUser("frame-loading-inbox-phone-cold");
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -170,7 +220,9 @@ test("on a phone, a Request opened from Inbox shows its skeleton at once even be
       return hold.handler(route);
     });
     await page.goto("/inbox", { waitUntil: "domcontentloaded" });
-    const open = page.locator(`[data-inbox-item] button[data-inbox-open]`).filter({ hasText: "Opened before the read-ahead" });
+    const open = page
+      .locator(`[data-inbox-item] button[data-inbox-open]`)
+      .filter({ hasText: "Opened before the read-ahead" });
     await expect(open).toBeVisible({ timeout: 60_000 });
     await settle(page);
     await open.tap();
@@ -178,7 +230,11 @@ test("on a phone, a Request opened from Inbox shows its skeleton at once even be
     await expect(page.locator("[data-inbox-item]")).toHaveCount(0);
     // 0.7 s after the tap it is drawn, not still waiting out the placeholder's short delay and fade.
     await page.waitForTimeout(700);
-    expect(await page.locator('[data-skeleton="detail"]').evaluate(node => getComputedStyle(node.closest("[data-placeholder]")!).opacity)).toBe("1");
+    expect(
+      await page
+        .locator('[data-skeleton="detail"]')
+        .evaluate((node) => getComputedStyle(node.closest("[data-placeholder]")!).opacity),
+    ).toBe("1");
     await page.screenshot({ path: test.info().outputPath("A115-inbox-phone-cold-skeleton.png") });
     test.info().annotations.push({ type: "read-ahead requests held", description: String(readAhead) });
     hold.release();
@@ -210,11 +266,15 @@ test("a Request page loaded in a tab that isn't drawing has one #request-title",
     await page.addInitScript(() => {
       // Like a tab behind other windows: no frames for the first 3 s.
       const frame = window.requestAnimationFrame.bind(window);
-      window.requestAnimationFrame = callback => performance.now() < 3_000 ? window.setTimeout(() => frame(callback), 3_000 - performance.now()) : frame(callback);
+      window.requestAnimationFrame = (callback) =>
+        performance.now() < 3_000
+          ? window.setTimeout(() => frame(callback), 3_000 - performance.now())
+          : frame(callback);
       const seen = { most: 0 };
       (window as unknown as { titles: typeof seen }).titles = seen;
-      new MutationObserver(() => { seen.most = Math.max(seen.most, document.querySelectorAll('[id="request-title"]').length); })
-        .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["id"] });
+      new MutationObserver(() => {
+        seen.most = Math.max(seen.most, document.querySelectorAll('[id="request-title"]').length);
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["id"] });
     });
     for (let load = 0; load < 3; load++) {
       await page.goto(`/requests/${request.id}`);
@@ -229,13 +289,19 @@ test("a Request page loaded in a tab that isn't drawing has one #request-title",
   }
 });
 
-test("B27: while a Request loads, its skeleton holds the comments part, shaped like the Conversation section and on the shared placeholder timing", async ({ browser }) => {
+test("B27: while a Request loads, its skeleton holds the comments part, shaped like the Conversation section and on the shared placeholder timing", async ({
+  browser,
+}) => {
   test.setTimeout(300_000);
   const user = await createTestUser("frame-loading-comments");
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   try {
-    await provisionAndSignIn(page, user, { name: "Inbox Loading PM", workspaceName: "Lane E2E Loading comments", role: "pm" });
+    await provisionAndSignIn(page, user, {
+      name: "Inbox Loading PM",
+      workspaceName: "Lane E2E Loading comments",
+      role: "pm",
+    });
     const [id] = await seedPreviewFixtures(user.id, ["Comments placeholder"]);
     await page.goto("/inbox", { waitUntil: "domcontentloaded" });
     const open = page.locator(`[data-inbox-item] button[data-inbox-open]`).filter({ hasText: "Comments placeholder" });
@@ -244,7 +310,9 @@ test("B27: while a Request loads, its skeleton holds the comments part, shaped l
 
     // The tap's own page read waits, so the Request's skeleton stays on screen.
     const hold = holdUntilReleased();
-    await page.route(`**/requests/${id}**`, (route, req) => req.headers()["rsc"] === "1" && !req.headers()["next-router-prefetch"] ? hold.handler(route) : route.fallback());
+    await page.route(`**/requests/${id}**`, (route, req) =>
+      req.headers()["rsc"] === "1" && !req.headers()["next-router-prefetch"] ? hold.handler(route) : route.fallback(),
+    );
     await open.tap();
     const part = page.locator('[data-skeleton="detail"] [data-skeleton-part="conversation"]');
     await expect(part).toBeVisible({ timeout: 5_000 });
@@ -252,8 +320,13 @@ test("B27: while a Request loads, its skeleton holds the comments part, shaped l
     // skeleton, inside the shared placeholder that waits and fades (Build 2).
     await expect(part.locator('[data-skeleton-part="comment"]')).toHaveCount(2);
     await expect(part.locator('[data-skeleton-part="composer"]')).toHaveCount(1);
-    expect(await part.evaluate(node => Boolean(node.closest("[data-placeholder]")) && node.getAttribute("aria-hidden"))).toBe("true");
-    const column = (node: Element) => { const rect = node.getBoundingClientRect(); return { left: Math.round(rect.left), width: Math.round(rect.width) }; };
+    expect(
+      await part.evaluate((node) => Boolean(node.closest("[data-placeholder]")) && node.getAttribute("aria-hidden")),
+    ).toBe("true");
+    const column = (node: Element) => {
+      const rect = node.getBoundingClientRect();
+      return { left: Math.round(rect.left), width: Math.round(rect.width) };
+    };
     // Measured once the address has moved: the skeleton is drawn again as it does, and the one before it measures 0.
     await page.waitForURL(`**/requests/${id}`);
     const box = await part.evaluate(column);

@@ -6,12 +6,7 @@ import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 import { capturePaintedTheme } from "./theme-parity/capture";
 import { contrastRatio } from "./theme-parity/contrast";
-import {
-  compareThemes,
-  type KNOWN_EXCEPTIONS,
-  type Mode,
-  type ThemeBaseline,
-} from "./theme-parity/compare";
+import { compareThemes, type KNOWN_EXCEPTIONS, type Mode, type ThemeBaseline } from "./theme-parity/compare";
 import { THEME_NAMES } from "./theme-parity/names";
 
 /**
@@ -56,12 +51,7 @@ async function settle(page: Page, mode: Mode) {
   });
 }
 
-async function record(
-  captured: ThemeBaseline,
-  page: Page,
-  name: string,
-  open: () => Promise<void>
-) {
+async function record(captured: ThemeBaseline, page: Page, name: string, open: () => Promise<void>) {
   captured[name] = {};
   for (const mode of MODES) {
     await page.emulateMedia({ colorScheme: mode });
@@ -71,9 +61,7 @@ async function record(
   }
 }
 
-test("Lane paints the same theme on every page in light and dark", async ({
-  browser,
-}) => {
+test("Lane paints the same theme on every page in light and dark", async ({ browser }) => {
   test.setTimeout(300_000);
   const captured: ThemeBaseline = {};
   const viewport = { width: 1280, height: 800 };
@@ -90,7 +78,7 @@ test("Lane paints the same theme on every page in light and dark", async ({
     const background = darkSignIn?.body?.["background-color"] ?? "";
     expect(
       contrastRatio(link, background),
-      `dark "Forgot password?" link ${link} on ${background}`
+      `dark "Forgot password?" link ${link} on ${background}`,
     ).toBeGreaterThanOrEqual(BODY_TEXT_CONTRAST);
   } finally {
     await signedOut.close();
@@ -113,14 +101,12 @@ test("Lane paints the same theme on every page in light and dark", async ({
       await expect(
         page.getByRole("row", {
           name: /^LAN-\d+, Add a changelog panel to every workspace\. /,
-        })
+        }),
       ).toBeVisible();
     });
     await record(captured, page, "request-detail", async () => {
       await page.goto(`/requests/${requestId}`);
-      await expect(
-        page.getByRole("list", { name: "Request comments" })
-      ).toBeVisible();
+      await expect(page.getByRole("list", { name: "Request comments" })).toBeVisible();
     });
     await record(captured, page, "intake", async () => {
       await page.goto("/intake");
@@ -147,7 +133,7 @@ test("Lane paints the same theme on every page in light and dark", async ({
 
   expect(
     existsSync(BASELINE),
-    "No theme baseline yet: record it from the pre-switch build with `LANE_E2E_ALLOW_REMOTE=1 pnpm theme-parity:record`"
+    "No theme baseline yet: record it from the pre-switch build with `LANE_E2E_ALLOW_REMOTE=1 pnpm theme-parity:record`",
   ).toBe(true);
   const baseline = JSON.parse(readFileSync(BASELINE, "utf8")) as ThemeBaseline;
   const { failures, excused } = compareThemes(baseline, captured, ALLOWED);
@@ -192,7 +178,7 @@ test("the error page paints the saved light/dark setting", async ({ browser }) =
       // The form is in the server's HTML, so the first event may come before the theme provider listens.
       await expect(async () => {
         await page.evaluate(() =>
-          window.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: "crash test" }))
+          window.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: "crash test" })),
         );
         await expect(page.getByRole("heading", { name: "Lane can’t load right now" })).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: 15_000 });
@@ -213,7 +199,7 @@ test("the error page paints the saved light/dark setting", async ({ browser }) =
  */
 test("the tab colour follows the saved light/dark setting", async ({ browser }) => {
   const tabColours = JSON.parse(
-    readFileSync(path.join(__dirname, "..", "src", "app", "theme-color.json"), "utf8")
+    readFileSync(path.join(__dirname, "..", "src", "app", "theme-color.json"), "utf8"),
   ) as Record<Mode, string>;
   for (const { saved, device, expected } of ERROR_PAGE_CASES) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: device });

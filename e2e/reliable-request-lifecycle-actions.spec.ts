@@ -1,9 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import {
-  createReviewTeam,
-  createRequestThroughIntake,
-} from "./helpers/reviewers";
+import { createReviewTeam, createRequestThroughIntake } from "./helpers/reviewers";
 import { answerIsItLive } from "./helpers/journey";
 
 const SURFACES = [
@@ -70,10 +67,7 @@ async function clickTwice(button: Locator) {
   });
 }
 
-test("Pick up and Mark Done recover reliably across responsive themes", async ({
-  page,
-  browser,
-}, testInfo) => {
+test("Pick up and Mark Done recover reliably across responsive themes", async ({ page, browser }, testInfo) => {
   test.setTimeout(600_000);
   const team = await createReviewTeam(browser, page);
 
@@ -94,9 +88,7 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
         await expect(page.locator("html")).not.toHaveClass(/dark/);
       }
 
-      const lifecycle = page.locator(
-        '[data-slot="request-lifecycle-actions"]:visible',
-      );
+      const lifecycle = page.locator('[data-slot="request-lifecycle-actions"]:visible');
       const detail = page.getByRole("region", {
         name: `Request detail: ${title}`,
       });
@@ -106,26 +98,16 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
       // and reports through toasts; the status reads from the panel row from
       // 920px of content width, and from the state line below it.
       const toasts = page.getByRole("region", { name: /^Messages/ });
-      await expect(
-        detail.locator('[data-slot="page-strip"]').locator(lifecycle),
-      ).toHaveCount(1);
+      await expect(detail.locator('[data-slot="page-strip"]').locator(lifecycle)).toHaveCount(1);
       const status =
         surface.viewport.width >= 1440
           ? detail.locator("[data-detail-panel] [data-detail-status]")
           : detail.locator("[data-detail-state-line]");
-      const expectStatus = (
-        value: "open" | "in_progress" | "done",
-        label: string,
-        timeout?: number,
-      ) =>
+      const expectStatus = (value: "open" | "in_progress" | "done", label: string, timeout?: number) =>
         surface.viewport.width >= 1440
           ? expect(status).toHaveAttribute("data-status", value, { timeout })
           : // The state line's name carries the status: "Properties: Open, No priority".
-            expect(status).toHaveAttribute(
-              "aria-label",
-              new RegExp(`^Properties: ${label}(,|$)`),
-              { timeout },
-            );
+            expect(status).toHaveAttribute("aria-label", new RegExp(`^Properties: ${label}(,|$)`), { timeout });
 
       const failedPickup = await holdAndFailNextAction(page, actionPath);
       const pickUp = lifecycle.getByRole("button", {
@@ -148,9 +130,7 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
       expect(failedPickup.count(), surface.name).toBe(1);
 
       failedPickup.release();
-      await expect(toasts).toContainText(
-        "Try again if this Request is still Open",
-      );
+      await expect(toasts).toContainText("Try again if this Request is still Open");
       await expect(pickUp).toBeEnabled();
       await expectStatus("open", "Open");
       await page.unroute(actionPath);
@@ -169,9 +149,7 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
       expect(failedCompletion.count(), surface.name).toBe(1);
 
       failedCompletion.release();
-      await expect(toasts).toContainText(
-        "Try again if this Request is still In progress",
-      );
+      await expect(toasts).toContainText("Try again if this Request is still In progress");
       await expect(markDone).toBeEnabled();
       await expectStatus("in_progress", "In progress");
       await page.unroute(actionPath);
@@ -183,9 +161,7 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
       // Request at Done and brings back its Marked Done toast with Undo.
       await answerIsItLive(page, "not yet");
       await expect(toasts).toContainText("Marked Done");
-      await expect(
-        toasts.getByRole("button", { name: "Undo", exact: true }),
-      ).toBeVisible();
+      await expect(toasts.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
       await expectStatus("done", "Done");
     }
   } finally {

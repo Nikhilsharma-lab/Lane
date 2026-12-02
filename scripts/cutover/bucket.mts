@@ -65,7 +65,11 @@ export function folderBucket(folder: string): Bucket {
       const file = path.join(folder, checkedPath(objectPath));
       mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
       writeFileSync(file, bytes, { mode: 0o600 });
-      writeFileSync(path.join(folder, FOLDER_CONTENT_TYPES), JSON.stringify({ ...types(), [objectPath]: contentType }), { mode: 0o600 });
+      writeFileSync(
+        path.join(folder, FOLDER_CONTENT_TYPES),
+        JSON.stringify({ ...types(), [objectPath]: contentType }),
+        { mode: 0o600 },
+      );
     },
     async remove(objectPaths) {
       const known = types();
@@ -79,7 +83,11 @@ export function folderBucket(folder: string): Bucket {
           continue;
         }
         // A folder bucket's subfolders hold nothing but objects: drop the ones left empty, never the bucket's own.
-        for (let parent = path.dirname(path.join(folder, objectPath)); parent !== folder; parent = path.dirname(parent)) {
+        for (
+          let parent = path.dirname(path.join(folder, objectPath));
+          parent !== folder;
+          parent = path.dirname(parent)
+        ) {
           try {
             rmdirSync(parent);
           } catch {
@@ -88,7 +96,10 @@ export function folderBucket(folder: string): Bucket {
         }
       }
       writeFileSync(path.join(folder, FOLDER_CONTENT_TYPES), JSON.stringify(known), { mode: 0o600 });
-      if (failed.length) throw new Error(`${failed.length} of ${objectPaths.length} couldn't be removed: ${failed.slice(0, 3).join(", ")}`);
+      if (failed.length)
+        throw new Error(
+          `${failed.length} of ${objectPaths.length} couldn't be removed: ${failed.slice(0, 3).join(", ")}`,
+        );
     },
   };
 }
@@ -105,13 +116,22 @@ export function supabaseBucket(projectRef: string, secretKey: string): Bucket {
       const objects: StoredObject[] = [];
       const walk = async (prefix: string): Promise<void> => {
         for (let offset = 0; ; offset += PAGE) {
-          const { data, error } = await storage.list(prefix, { limit: PAGE, offset, sortBy: { column: "name", order: "asc" } });
+          const { data, error } = await storage.list(prefix, {
+            limit: PAGE,
+            offset,
+            sortBy: { column: "name", order: "asc" },
+          });
           if (error) throw new Error(`Listing ${BUCKET} failed: ${error.message}`);
           for (const entry of data) {
             const objectPath = prefix ? `${prefix}/${entry.name}` : entry.name;
             // Storage lists a folder as an entry with no id.
             if (entry.id === null) await walk(objectPath);
-            else objects.push({ path: objectPath, size: Number(entry.metadata?.size ?? 0), contentType: String(entry.metadata?.mimetype ?? UNKNOWN_TYPE) });
+            else
+              objects.push({
+                path: objectPath,
+                size: Number(entry.metadata?.size ?? 0),
+                contentType: String(entry.metadata?.mimetype ?? UNKNOWN_TYPE),
+              });
           }
           if (data.length < PAGE) return;
         }

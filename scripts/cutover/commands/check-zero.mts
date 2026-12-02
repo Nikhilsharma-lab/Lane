@@ -18,10 +18,15 @@ export const checkZero: Command = {
     const tables = await readOnly(target.database, rowCounts);
     const files = (await target.bucket!.list()).length;
     const requestCounter = tables[REQUEST_COUNTER] ?? 0;
-    const notEmpty = Object.fromEntries(Object.entries(tables).filter(([table, rows]) => rows > 0 && table !== REQUEST_COUNTER));
+    const notEmpty = Object.fromEntries(
+      Object.entries(tables).filter(([table, rows]) => rows > 0 && table !== REQUEST_COUNTER),
+    );
     const counts = { tables: Object.keys(tables).length, rows: totalRows(notEmpty), files, notEmpty, requestCounter };
 
-    const problems = [...Object.entries(notEmpty).map(([table, count]) => `${table} holds ${count} row(s).`), ...(files ? [`${BUCKET} holds ${files} file(s).`] : [])];
+    const problems = [
+      ...Object.entries(notEmpty).map(([table, count]) => `${table} holds ${count} row(s).`),
+      ...(files ? [`${BUCKET} holds ${files} file(s).`] : []),
+    ];
     if (problems.length) {
       return stop(
         problems,
@@ -31,9 +36,13 @@ export const checkZero: Command = {
     }
     logStep({ result: "ok", counts });
     if (requestCounter) {
-      print(`${REQUEST_COUNTER} holds ${requestCounter} row(s): Better Auth's request counter, written by every /api/auth call since the promote, 4.10's check included. It isn't anyone's data, so check-zero leaves it out.`);
+      print(
+        `${REQUEST_COUNTER} holds ${requestCounter} row(s): Better Auth's request counter, written by every /api/auth call since the promote, 4.10's check included. It isn't anyone's data, so check-zero leaves it out.`,
+      );
     }
-    print(`Check zero: ok. Every table in public is at 0 rows, Better Auth's request counter aside, and ${BUCKET} holds 0 files. Nothing was changed.`);
+    print(
+      `Check zero: ok. Every table in public is at 0 rows, Better Auth's request counter aside, and ${BUCKET} holds 0 files. Nothing was changed.`,
+    );
     return "ok";
   },
 };

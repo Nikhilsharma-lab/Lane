@@ -30,7 +30,8 @@ export type ReadRouteAuth = { ok: true; auth: MemberAuth; params: URLSearchParam
 export async function authorizeReadRoute(request: Request): Promise<ReadRouteAuth> {
   const params = new URL(request.url).searchParams;
   const orgId = params.get("org");
-  const refuse = (error: string, status: number, code?: string) => ({ ok: false, response: json({ error, code }, { status }) }) as const;
+  const refuse = (error: string, status: number, code?: string) =>
+    ({ ok: false, response: json({ error, code }, { status }) }) as const;
   // The guard's one session read decides everything (#402); without a workspace there is none to ask it about.
   if (!orgId) return (await readSession()) ? refuse("A workspace is required.", 400) : refuse(SIGNED_OUT, 401);
   const member = await guardActiveMember(orgId, SESSION_CHANGED);

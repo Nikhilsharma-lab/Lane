@@ -23,30 +23,48 @@ if (typeof window !== "undefined" && typeof MutationObserver === "function") {
     for (const element of document.querySelectorAll("[data-pressed]")) element.removeAttribute("data-pressed");
   };
   // Capture: rows and links may stop the click from bubbling.
-  document.addEventListener("click", event => {
-    const link = plainLinkClick(event);
-    if (!link || isOffline()) return;
-    if (link.origin !== location.origin || (link.pathname === location.pathname && link.search === location.search)) return;
-    clearPressed();
-    pressedAt = location.href;
-    link.setAttribute("data-pressed", "");
-    link.parentElement?.closest("[data-pressable]")?.setAttribute("data-pressed", "");
-  }, true);
+  document.addEventListener(
+    "click",
+    (event) => {
+      const link = plainLinkClick(event);
+      if (!link || isOffline()) return;
+      if (link.origin !== location.origin || (link.pathname === location.pathname && link.search === location.search))
+        return;
+      clearPressed();
+      pressedAt = location.href;
+      link.setAttribute("data-pressed", "");
+      link.parentElement?.closest("[data-pressable]")?.setAttribute("data-pressed", "");
+    },
+    true,
+  );
   addEventListener("popstate", clearPressed);
   // For the browser tests: clicks from now on show as pressed.
   document.documentElement.dataset.loadingFeel = "ready";
-  document.addEventListener("animationstart", event => {
-    const frame = event.target instanceof Element ? event.target.parentElement : null;
-    if (frame?.hasAttribute("data-placeholder") && /placeholder-in/.test(event.animationName)) shown.add(frame);
-  }, true);
-  new MutationObserver(records => {
+  document.addEventListener(
+    "animationstart",
+    (event) => {
+      const frame = event.target instanceof Element ? event.target.parentElement : null;
+      if (frame?.hasAttribute("data-placeholder") && /placeholder-in/.test(event.animationName)) shown.add(frame);
+    },
+    true,
+  );
+  new MutationObserver((records) => {
     if (pressedAt && location.href !== pressedAt) clearPressed();
     // React removes a placeholder and adds its content in one commit: once a seen one goes, what came with it fades in.
     let ended = false;
-    for (const frame of shown) if (!frame.isConnected) { shown.delete(frame); ended = true; }
+    for (const frame of shown)
+      if (!frame.isConnected) {
+        shown.delete(frame);
+        ended = true;
+      }
     if (!ended || prefersReducedMotion()) return;
     const style = getComputedStyle(document.documentElement);
-    const timing = { duration: Number.parseFloat(style.getPropertyValue("--duration-standard")) || 0, easing: style.getPropertyValue("--ease-standard").trim() };
-    for (const record of records) for (const node of record.addedNodes) if (node instanceof HTMLElement) node.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    const timing = {
+      duration: Number.parseFloat(style.getPropertyValue("--duration-standard")) || 0,
+      easing: style.getPropertyValue("--ease-standard").trim(),
+    };
+    for (const record of records)
+      for (const node of record.addedNodes)
+        if (node instanceof HTMLElement) node.animate([{ opacity: 0 }, { opacity: 1 }], timing);
   }).observe(document.documentElement, { childList: true, subtree: true });
 }

@@ -22,7 +22,16 @@
  * - Nothing per person: no totals, averages, scores or rankings for anyone.
  */
 import { plannedDay } from "./dates";
-import { agreedResult, CORRECTION_FIELD_OPTIONS, EXCEPTION_REASON_OPTIONS, guardrailHeld, type ClosureCorrection, type ExceptionReason, type OutcomeClosure, type OutcomeException } from "./request-outcome";
+import {
+  agreedResult,
+  CORRECTION_FIELD_OPTIONS,
+  EXCEPTION_REASON_OPTIONS,
+  guardrailHeld,
+  type ClosureCorrection,
+  type ExceptionReason,
+  type OutcomeClosure,
+  type OutcomeException,
+} from "./request-outcome";
 import { measurementAudienceLabel } from "./measurement-audience";
 import { measurementPlatformLabel, measurementUnitLabel } from "./request-measurement";
 import type { MetricUnit } from "./metric-definition-rules";
@@ -112,7 +121,15 @@ export type Prediction = {
 };
 
 export type CorrectionView = { field: string; correction: string; reason: string; at: string };
-export type GuardrailView = { definitionId: string | null; metric: string; operator: string; limit: number; unit: string; actual: number; held: boolean };
+export type GuardrailView = {
+  definitionId: string | null;
+  metric: string;
+  operator: string;
+  limit: number;
+  unit: string;
+  actual: number;
+  held: boolean;
+};
 
 /** One measured result for one Request. `requests` lists every Request that shares it (one, unless shared). */
 export type ResultView = {
@@ -216,7 +233,8 @@ export type ImpactDashboard = {
 
 export const NO_PROJECT = "No Project";
 
-const definitionAt = (definitions: ImpactDefinition[], position: number) => definitions.find(definition => definition.position === position) ?? null;
+const definitionAt = (definitions: ImpactDefinition[], position: number) =>
+  definitions.find((definition) => definition.position === position) ?? null;
 
 /**
  * The predicted scope of an agreed expectation. Its window reads like the closure's window, so the two can be compared.
@@ -226,11 +244,20 @@ function predictionOf(impact: ExpectedImpact, definitions: ImpactDefinition[]): 
   const saved = agreedResult(impact);
   const definition = saved.form === "numeric" ? definitionAt(definitions, 0) : null;
   const agreed = definition ? { ...saved, label: definition.name, unit: measurementUnitLabel(definition.unit) } : saved;
-  const baselineState: BaselineState = agreed.form === "pass_fail"
-    ? "not_applicable"
-    : impact.kind === "measurement"
-      ? impact.primary.noBaseline ? "new_capability" : impact.primary.current === null ? "unknown" : "known"
-      : impact.kind === "metric" && impact.noBaseline === true ? "new_capability" : agreed.baseline === null ? "unknown" : "known";
+  const baselineState: BaselineState =
+    agreed.form === "pass_fail"
+      ? "not_applicable"
+      : impact.kind === "measurement"
+        ? impact.primary.noBaseline
+          ? "new_capability"
+          : impact.primary.current === null
+            ? "unknown"
+            : "known"
+        : impact.kind === "metric" && impact.noBaseline === true
+          ? "new_capability"
+          : agreed.baseline === null
+            ? "unknown"
+            : "known";
   const baseline = baselineState === "known" ? agreed.baseline : null;
   const predictedChange = baseline !== null && agreed.target !== null ? agreed.target - baseline : null;
   const measurement = impact.kind === "measurement" ? impact.measurement : null;
@@ -255,9 +282,13 @@ function predictionOf(impact: ExpectedImpact, definitions: ImpactDefinition[]): 
 function windowOf(impact: ExpectedImpact): string {
   if (impact.kind === "measurement") {
     const { measurement } = impact;
-    return measurement.exactDates ? `${plannedDay(measurement.startDate)} to ${plannedDay(measurement.endDate)}` : `${measurement.windowDays} days after release`;
+    return measurement.exactDates
+      ? `${plannedDay(measurement.startDate)} to ${plannedDay(measurement.endDate)}`
+      : `${measurement.windowDays} days after release`;
   }
-  return impact.kind === "verification" || impact.kind === "metric" ? `${impact.reviewAfterDays} days after release` : "";
+  return impact.kind === "verification" || impact.kind === "metric"
+    ? `${impact.reviewAfterDays} days after release`
+    : "";
 }
 
 function changeUnitOf(form: "numeric" | "pass_fail", unit: string): string | null {
@@ -265,7 +296,8 @@ function changeUnitOf(form: "numeric" | "pass_fail", unit: string): string | nul
   return unit === "%" ? "percentage points" : unit;
 }
 
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 
 function windowOfRelease(release: ReleaseFact): string {
   if (release.windowKind === "fixed") return `${plannedDay(release.startDate)} to ${plannedDay(release.dueDate)}`;
@@ -278,8 +310,12 @@ function windowOfRelease(release: ReleaseFact): string {
  * `additionalGuardrails` from 2 (as `savedMetricsOf` does).
  */
 function guardrailPositions(impact: ExpectedImpact): number[] {
-  if (impact.kind === "measurement") return impact.guardrails.flatMap((guardrail, index) => guardrail.limit === null ? [] : [index + 1]);
-  return [impact.guardrail ? [1] : [], (impact.additionalGuardrails ?? []).flatMap((guardrail, index) => guardrail ? [index + 2] : [])].flat();
+  if (impact.kind === "measurement")
+    return impact.guardrails.flatMap((guardrail, index) => (guardrail.limit === null ? [] : [index + 1]));
+  return [
+    impact.guardrail ? [1] : [],
+    (impact.additionalGuardrails ?? []).flatMap((guardrail, index) => (guardrail ? [index + 2] : [])),
+  ].flat();
 }
 
 function guardrailViews(row: ImpactRow, closure: OutcomeClosure): GuardrailView[] {
@@ -300,21 +336,31 @@ function guardrailViews(row: ImpactRow, closure: OutcomeClosure): GuardrailView[
 
 /** The latest Correction of the actual result that stated a value of the closure's own form, if any. */
 function correctedResultOf(row: ImpactRow, closure: OutcomeClosure): ClosureCorrection | null {
-  return row.closureCorrections.filter(correction => correction.field === "actual" && correction.value?.kind === closure.primary.kind)
-    .sort((a, b) => a.revision - b.revision).at(-1) ?? null;
+  return (
+    row.closureCorrections
+      .filter((correction) => correction.field === "actual" && correction.value?.kind === closure.primary.kind)
+      .sort((a, b) => a.revision - b.revision)
+      .at(-1) ?? null
+  );
 }
 
 /** The closing form's name for a Closed without a result reason (Rolled back). */
-const exceptionReasonLabel = (reasonCode: string) => EXCEPTION_REASON_OPTIONS.find(option => option.value === reasonCode)?.label ?? "Closed without a result";
+const exceptionReasonLabel = (reasonCode: string) =>
+  EXCEPTION_REASON_OPTIONS.find((option) => option.value === reasonCode)?.label ?? "Closed without a result";
 
-const verdictOf = (passed: boolean | null): Verdict | null => passed === null ? null : passed ? "good" : "bad";
+const verdictOf = (passed: boolean | null): Verdict | null => (passed === null ? null : passed ? "good" : "bad");
 
 function measuredResult(row: ImpactRow, closure: OutcomeClosure): ResultView {
   const prediction = predictionOf(closure.expected, row.definitions);
-  const recorded = { actual: closure.primary.kind === "numeric" ? closure.primary.actual : null, verdict: verdictOf(closure.primary.kind === "pass_fail" ? closure.primary.passed : null) };
+  const recorded = {
+    actual: closure.primary.kind === "numeric" ? closure.primary.actual : null,
+    verdict: verdictOf(closure.primary.kind === "pass_fail" ? closure.primary.passed : null),
+  };
   const correctedTo = correctedResultOf(row, closure)?.value ?? null;
-  const actual = correctedTo ? correctedTo.kind === "numeric" ? correctedTo.actual : null : recorded.actual;
-  const verdict = correctedTo ? verdictOf(correctedTo.kind === "pass_fail" ? correctedTo.passed : null) : recorded.verdict;
+  const actual = correctedTo ? (correctedTo.kind === "numeric" ? correctedTo.actual : null) : recorded.actual;
+  const verdict = correctedTo
+    ? verdictOf(correctedTo.kind === "pass_fail" ? correctedTo.passed : null)
+    : recorded.verdict;
   // Change is measured from the value recorded before release (#151 decision 3). A release recorded before that has none,
   // so it keeps the planning baseline, and every view labels it as such. A new capability or unknown baseline has no change.
   const planned = prediction.baselineState === "known" ? prediction.baseline : null;
@@ -360,7 +406,12 @@ function correctionsOf(row: ImpactRow): CorrectionView[] {
 
 /** The release date a Request's result belongs to: the measured closure's, else the current release's. */
 function releaseDateOf(row: ImpactRow): string | null {
-  return row.outcomeClosure?.release.exposureDate ?? row.releaseState?.release?.exposureDate ?? row.exceptionClosure?.release?.exposureDate ?? null;
+  return (
+    row.outcomeClosure?.release.exposureDate ??
+    row.releaseState?.release?.exposureDate ??
+    row.exceptionClosure?.release?.exposureDate ??
+    null
+  );
 }
 
 function dueItemOf(row: ImpactRow, now: Date): DueItem | null {
@@ -397,7 +448,13 @@ function entryOf(row: ImpactRow, now: Date, visible: ImpactRow[]): RequestEntry 
     predicted: source ? predictionOf(source, row.definitions) : null,
     result: measured,
     stillDue: dueItemOf(row, now),
-    closedWithoutResult: row.exceptionClosure ? { reasonCode: row.exceptionClosure.reasonCode, label: exceptionReasonLabel(row.exceptionClosure.reasonCode), reason: row.exceptionClosure.reason } : null,
+    closedWithoutResult: row.exceptionClosure
+      ? {
+          reasonCode: row.exceptionClosure.reasonCode,
+          label: exceptionReasonLabel(row.exceptionClosure.reasonCode),
+          reason: row.exceptionClosure.reason,
+        }
+      : null,
     corrections: correctionsOf(row),
     releaseDate: releaseDateOf(row),
     followUpOf: row.followUpOf,
@@ -406,7 +463,11 @@ function entryOf(row: ImpactRow, now: Date, visible: ImpactRow[]): RequestEntry 
 }
 
 function followUpsOf(row: ImpactRow, visible: ImpactRow[]): RequestRef[] {
-  return byRequestNumber(visible.filter(other => other.followUpOf === row.id).map(({ id, requestNumber, title }) => ({ requestId: id, requestNumber, title })));
+  return byRequestNumber(
+    visible
+      .filter((other) => other.followUpOf === row.id)
+      .map(({ id, requestNumber, title }) => ({ requestId: id, requestNumber, title })),
+  );
 }
 
 /**
@@ -415,13 +476,24 @@ function followUpsOf(row: ImpactRow, visible: ImpactRow[]): RequestRef[] {
  * unit, and never with a definition's results, even one with the same name.
  */
 function lineKey(result: ResultView): unknown[] {
-  const metric = result.definitionId === null ? ["saved", result.metric, result.form, result.unit] : ["definition", result.definitionId];
+  const metric =
+    result.definitionId === null
+      ? ["saved", result.metric, result.form, result.unit]
+      : ["definition", result.definitionId];
   return [...metric, result.audience, result.platform, result.window];
 }
 
 /** The same observation attributed to several Requests: one result, counted once. */
 function sharedKey(result: ResultView): string {
-  return JSON.stringify([...lineKey(result), result.actual, result.verdict, result.observedFrom, result.observedTo, result.evidence.trim().toLowerCase(), result.guardrails.map(guardrail => guardrail.actual)]);
+  return JSON.stringify([
+    ...lineKey(result),
+    result.actual,
+    result.verdict,
+    result.observedFrom,
+    result.observedTo,
+    result.evidence.trim().toLowerCase(),
+    result.guardrails.map((guardrail) => guardrail.actual),
+  ]);
 }
 
 /** Percentages are labelled as percentage points and are never summed or averaged (spec US24). */
@@ -435,7 +507,10 @@ function linesOf(results: ResultView[]): ResultLine[] {
     const key = sharedKey(result);
     shared.set(key, [...(shared.get(key) ?? []), result]);
   }
-  const distinct = [...shared.values()].map(group => ({ ...group[0], requests: group.map(({ requestId, requestNumber, title }) => ({ requestId, requestNumber, title })) }));
+  const distinct = [...shared.values()].map((group) => ({
+    ...group[0],
+    requests: group.map(({ requestId, requestNumber, title }) => ({ requestId, requestNumber, title })),
+  }));
 
   const byLine = new Map<string, ResultView[]>();
   for (const result of distinct) {
@@ -443,12 +518,12 @@ function linesOf(results: ResultView[]): ResultLine[] {
     byLine.set(key, [...(byLine.get(key) ?? []), result]);
   }
 
-  return [...byLine.values()].map(group => {
+  return [...byLine.values()].map((group) => {
     const first = group[0];
     // Only a line of a non-percentage unit is summed, and only when every result on it has a known change:
     // an unknown baseline or a new capability (no change) keeps the count but never a partial total (spec US37).
     const summable = first.form === "numeric" && !isPercentage(first.unit);
-    const changes = group.flatMap(result => result.change === null ? [] : [result.change]);
+    const changes = group.flatMap((result) => (result.change === null ? [] : [result.change]));
     return {
       definitionId: first.definitionId,
       metric: first.metric,
@@ -460,17 +535,27 @@ function linesOf(results: ResultView[]): ResultLine[] {
       window: first.window,
       results: group,
       count: group.length,
-      summed: summable ? { count: group.length, change: changes.length === group.length ? changes.reduce((sum, change) => sum + change, 0) : null } : null,
-      verdicts: first.form === "pass_fail" ? {
-        good: group.filter(result => result.verdict === "good").length,
-        bad: group.filter(result => result.verdict === "bad").length,
-      } : null,
+      summed: summable
+        ? {
+            count: group.length,
+            change: changes.length === group.length ? changes.reduce((sum, change) => sum + change, 0) : null,
+          }
+        : null,
+      verdicts:
+        first.form === "pass_fail"
+          ? {
+              good: group.filter((result) => result.verdict === "good").length,
+              bad: group.filter((result) => result.verdict === "bad").length,
+            }
+          : null,
     };
   });
 }
 
 function visibleTo(viewer: ImpactViewer, rows: ImpactRow[]): ImpactRow[] {
-  return rows.filter(row => row.orgId === viewer.orgId && (viewer.role !== "guest" || row.createdBy === viewer.userId));
+  return rows.filter(
+    (row) => row.orgId === viewer.orgId && (viewer.role !== "guest" || row.createdBy === viewer.userId),
+  );
 }
 
 function byRequestNumber<T extends { requestNumber: number }>(items: T[]): T[] {
@@ -488,15 +573,16 @@ function closedAtOf(row: ImpactRow): string | null {
  */
 function closedFirst(a: ImpactRow, b: ImpactRow): number {
   const [closedA, closedB] = [closedAtOf(a), closedAtOf(b)];
-  if (closedA !== null && closedB !== null) return Date.parse(closedB) - Date.parse(closedA) || a.requestNumber - b.requestNumber;
+  if (closedA !== null && closedB !== null)
+    return Date.parse(closedB) - Date.parse(closedA) || a.requestNumber - b.requestNumber;
   if (closedA !== null || closedB !== null) return closedA === null ? 1 : -1;
   return a.requestNumber - b.requestNumber;
 }
 
 /** The Requests one person requested or picked up, from the rows a viewer may see, marked by the role they had. */
 function entriesForPerson(visible: ImpactRow[], personId: string, now: Date): MyWorkEntry[] {
-  const theirs = visible.filter(row => requesterOf(row) === personId || row.assignedTo === personId);
-  return theirs.sort(closedFirst).map(row => {
+  const theirs = visible.filter((row) => requesterOf(row) === personId || row.assignedTo === personId);
+  return theirs.sort(closedFirst).map((row) => {
     const requester = requesterOf(row) === personId;
     const picker = row.assignedTo === personId;
     const role: MyWorkEntry["role"] = requester && picker ? "both" : requester ? "requester" : "picker";
@@ -508,7 +594,12 @@ function entriesForPerson(visible: ImpactRow[], personId: string, now: Date): My
  * A teammate's list (spec story 12): the same entries as My work, for one person, shown to a non-guest viewer.
  * Null for a guest, who has no view of anyone else's Requests. Holds no totals, averages, scores or rankings.
  */
-export function buildTeammateWork(viewer: ImpactViewer, rows: ImpactRow[], personId: string, options: ImpactOptions): MyWorkEntry[] | null {
+export function buildTeammateWork(
+  viewer: ImpactViewer,
+  rows: ImpactRow[],
+  personId: string,
+  options: ImpactOptions,
+): MyWorkEntry[] | null {
   if (viewer.role === "guest") return null;
   return entriesForPerson(visibleTo(viewer, rows), personId, options.now);
 }
@@ -567,7 +658,12 @@ export type DefinitionUses = {
 
 /** A use with no measured result: closed without one, else still due (from its release's due date, once released). */
 function waitingOutcome(row: ImpactRow, now: Date): Exclude<DefinitionUseOutcome<object>, { kind: "measured" }> {
-  if (row.exceptionClosure) return { kind: "closed_without_result", label: exceptionReasonLabel(row.exceptionClosure.reasonCode), reason: row.exceptionClosure.reason };
+  if (row.exceptionClosure)
+    return {
+      kind: "closed_without_result",
+      label: exceptionReasonLabel(row.exceptionClosure.reasonCode),
+      reason: row.exceptionClosure.reason,
+    };
   const release = row.releaseState?.release ?? null;
   const due = releaseMeasurement(release, now);
   return { kind: "still_due", due: release && due ? { dueDate: release.dueDate, dueLabel: due.label } : null };
@@ -575,12 +671,21 @@ function waitingOutcome(row: ImpactRow, now: Date): Exclude<DefinitionUseOutcome
 
 function byProjectGroups<Use extends RequestRef>(items: { row: ImpactRow; use: Use }[]): DefinitionUseGroup<Use>[] {
   const groups = new Map<string, { row: ImpactRow; use: Use }[]>();
-  for (const item of items) groups.set(item.row.projectId ?? "", [...(groups.get(item.row.projectId ?? "") ?? []), item]);
-  return [...groups.values()].map(group => ({
-    projectId: group[0].row.projectId,
-    name: group[0].row.projectName ?? NO_PROJECT,
-    uses: byRequestNumber(group.map(item => item.use)),
-  })).sort((a, b) => (a.projectId === null) !== (b.projectId === null) ? (a.projectId === null ? 1 : -1) : a.name.localeCompare(b.name));
+  for (const item of items)
+    groups.set(item.row.projectId ?? "", [...(groups.get(item.row.projectId ?? "") ?? []), item]);
+  return [...groups.values()]
+    .map((group) => ({
+      projectId: group[0].row.projectId,
+      name: group[0].row.projectName ?? NO_PROJECT,
+      uses: byRequestNumber(group.map((item) => item.use)),
+    }))
+    .sort((a, b) =>
+      (a.projectId === null) !== (b.projectId === null)
+        ? a.projectId === null
+          ? 1
+          : -1
+        : a.name.localeCompare(b.name),
+    );
 }
 
 /**
@@ -588,18 +693,37 @@ function byProjectGroups<Use extends RequestRef>(items: { row: ImpactRow; use: U
  * Uses follow the definitions each Request resolves to now, so a definition merged into this one brings its Requests.
  * Null for a guest, who can't open the Metrics library.
  */
-export function buildDefinitionUses(viewer: ImpactViewer, rows: ImpactRow[], definitionId: string, options: ImpactOptions): DefinitionUses | null {
+export function buildDefinitionUses(
+  viewer: ImpactViewer,
+  rows: ImpactRow[],
+  definitionId: string,
+  options: ImpactOptions,
+): DefinitionUses | null {
   if (viewer.role === "guest") return null;
   const { now } = options;
   const visible = visibleTo(viewer, rows);
-  const main = visible.flatMap(row => {
+  const main = visible.flatMap((row) => {
     if (definitionAt(row.definitions, 0)?.id !== definitionId) return [];
     const entry = entryOf(row, now, visible);
     if (!entry.predicted || entry.predicted.definitionId !== definitionId) return [];
-    const outcome: DefinitionMainUse["outcome"] = entry.result ? { kind: "measured", result: entry.result } : waitingOutcome(row, now);
-    return [{ row, use: { requestId: row.id, requestNumber: row.requestNumber, title: row.title, journey: entry.journey, predicted: entry.predicted, outcome } }];
+    const outcome: DefinitionMainUse["outcome"] = entry.result
+      ? { kind: "measured", result: entry.result }
+      : waitingOutcome(row, now);
+    return [
+      {
+        row,
+        use: {
+          requestId: row.id,
+          requestNumber: row.requestNumber,
+          title: row.title,
+          journey: entry.journey,
+          predicted: entry.predicted,
+          outcome,
+        },
+      },
+    ];
   });
-  const guardrails = visible.flatMap(row => {
+  const guardrails = visible.flatMap((row) => {
     const state = impactStateOf(row);
     const source = row.outcomeClosure?.expected ?? (state.kind === "measured" ? state.plan : null);
     if (!source) return [];
@@ -613,7 +737,11 @@ export function buildDefinitionUses(viewer: ImpactViewer, rows: ImpactRow[], def
         ? { kind: "measured", actual: measured?.actual ?? null, held: measured ? guardrailHeld(measured) : null }
         : waitingOutcome(row, now);
       const use: DefinitionGuardrailUse = {
-        requestId: row.id, requestNumber: row.requestNumber, title: row.title, journey: entry.journey, position: positions[index],
+        requestId: row.id,
+        requestNumber: row.requestNumber,
+        title: row.title,
+        journey: entry.journey,
+        position: positions[index],
         mainMetric: entry.predicted?.metric ?? "",
         limit: { operator: guardrail.operator, limit: guardrail.limit, unit: measurementUnitLabel(definition.unit) },
         outcome,
@@ -676,10 +804,24 @@ export type CorrectedValue = { field: ClosureCorrection["field"]; label: string;
  * A Request closed without a result: Released in the period, or (`releaseDate` null) closed in the period before any
  * Release. `closedOn` is the UTC day it was closed.
  */
-export type ReportClosedItem = RequestRef & { problem: string; projectName: string | null; releaseDate: string | null; closedOn: string; reason: string; corrected: CorrectedValue[]; learned: LearnedLine | null; iteration: IterationNote | null };
+export type ReportClosedItem = RequestRef & {
+  problem: string;
+  projectName: string | null;
+  releaseDate: string | null;
+  closedOn: string;
+  reason: string;
+  corrected: CorrectedValue[];
+  learned: LearnedLine | null;
+  iteration: IterationNote | null;
+};
 
 /** One quarter's place for its Quarter note at the end of the report (#209): the note, or null when none is written. */
-export type QuarterNoteSlot = { year: number; quarter: Quarter; label: string; note: Omit<QuarterNote, "year" | "quarter"> | null };
+export type QuarterNoteSlot = {
+  year: number;
+  quarter: Quarter;
+  label: string;
+  note: Omit<QuarterNote, "year" | "quarter"> | null;
+};
 
 /** Closed without a result, one group per reason that has any, in the closing form's order. */
 export type ReportClosedGroup = { reasonCode: ExceptionReason; label: string; requests: ReportClosedItem[] };
@@ -726,7 +868,13 @@ function reportGuardrails(row: ImpactRow, source: ExpectedImpact | null): Report
   });
 }
 
-function reportEntryOf(row: ImpactRow, releaseDate: string, now: Date, visible: ImpactRow[], notes: Map<string, IterationNote>): OutcomeReportEntry {
+function reportEntryOf(
+  row: ImpactRow,
+  releaseDate: string,
+  now: Date,
+  visible: ImpactRow[],
+  notes: Map<string, IterationNote>,
+): OutcomeReportEntry {
   const state = impactStateOf(row);
   const source = row.outcomeClosure?.expected ?? (state.kind === "measured" ? state.plan : null);
   const release = row.releaseState?.release ?? null;
@@ -753,7 +901,10 @@ function reportEntryOf(row: ImpactRow, releaseDate: string, now: Date, visible: 
 }
 
 function learnedOf(row: ImpactRow): LearnedLine | null {
-  const latest = row.closureCorrections.filter(correction => correction.field === "learned").sort((a, b) => a.revision - b.revision).at(-1);
+  const latest = row.closureCorrections
+    .filter((correction) => correction.field === "learned")
+    .sort((a, b) => a.revision - b.revision)
+    .at(-1);
   if (latest) return { text: latest.correction, corrected: true };
   const original = row.outcomeClosure?.learned ?? row.exceptionClosure?.learned;
   return original ? { text: original, corrected: false } : null;
@@ -761,8 +912,13 @@ function learnedOf(row: ImpactRow): LearnedLine | null {
 
 function quarterNoteSlots(period: ImpactPeriod, notes: QuarterNote[]): QuarterNoteSlot[] {
   return quartersOf(period).map(({ year, quarter }) => {
-    const found = notes.find(note => note.year === year && note.quarter === quarter);
-    return { year, quarter, label: periodLabel({ kind: "quarter", year, quarter }), note: found ? { text: found.text, editorName: found.editorName, editedAt: found.editedAt } : null };
+    const found = notes.find((note) => note.year === year && note.quarter === quarter);
+    return {
+      year,
+      quarter,
+      label: periodLabel({ kind: "quarter", year, quarter }),
+      note: found ? { text: found.text, editorName: found.editorName, editedAt: found.editedAt } : null,
+    };
   });
 }
 
@@ -772,27 +928,43 @@ function quarterNoteSlots(period: ImpactPeriod, notes: QuarterNote[]): QuarterNo
  */
 function correctedValues(row: ImpactRow): CorrectedValue[] {
   const statedResult = row.outcomeClosure ? correctedResultOf(row, row.outcomeClosure) : null;
-  return CORRECTION_FIELD_OPTIONS.filter(({ value }) => value !== "learned" && !(value === "actual" && statedResult)).flatMap(({ value: field, label }) => {
-    const latest = row.closureCorrections.filter(correction => correction.field === field).sort((a, b) => a.revision - b.revision).at(-1);
+  return CORRECTION_FIELD_OPTIONS.filter(
+    ({ value }) => value !== "learned" && !(value === "actual" && statedResult),
+  ).flatMap(({ value: field, label }) => {
+    const latest = row.closureCorrections
+      .filter((correction) => correction.field === field)
+      .sort((a, b) => a.revision - b.revision)
+      .at(-1);
     return latest ? [{ field, label, value: latest.correction, at: latest.at }] : [];
   });
 }
 
-function closedGroups(closed: { row: ImpactRow; releaseDate: string | null }[], notes: Map<string, IterationNote>): ReportClosedGroup[] {
+function closedGroups(
+  closed: { row: ImpactRow; releaseDate: string | null }[],
+  notes: Map<string, IterationNote>,
+): ReportClosedGroup[] {
   return EXCEPTION_REASON_OPTIONS.flatMap(({ value: reasonCode, label }) => {
-    const requests = byRequestNumber(closed.flatMap(({ row, releaseDate }) => row.exceptionClosure?.reasonCode === reasonCode ? [{
-      requestId: row.id,
-      requestNumber: row.requestNumber,
-      title: row.title,
-      problem: row.problem,
-      projectName: row.projectName,
-      releaseDate,
-      closedOn: utcDay(new Date(row.exceptionClosure.closedAt)),
-      reason: row.exceptionClosure.reason,
-      corrected: correctedValues(row),
-      learned: learnedOf(row),
-      iteration: notes.get(row.id) ?? null,
-    }] : []));
+    const requests = byRequestNumber(
+      closed.flatMap(({ row, releaseDate }) =>
+        row.exceptionClosure?.reasonCode === reasonCode
+          ? [
+              {
+                requestId: row.id,
+                requestNumber: row.requestNumber,
+                title: row.title,
+                problem: row.problem,
+                projectName: row.projectName,
+                releaseDate,
+                closedOn: utcDay(new Date(row.exceptionClosure.closedAt)),
+                reason: row.exceptionClosure.reason,
+                corrected: correctedValues(row),
+                learned: learnedOf(row),
+                iteration: notes.get(row.id) ?? null,
+              },
+            ]
+          : [],
+      ),
+    );
     return requests.length > 0 ? [{ reasonCode, label, requests }] : [];
   });
 }
@@ -801,30 +973,44 @@ function closedGroups(closed: { row: ImpactRow; releaseDate: string | null }[], 
  * The Outcome report for a viewer and a period (#208, spec stories 88–103), grouped by release date (UTC). Null for a
  * guest, who receives nothing. With no period chosen it reports the current quarter.
  */
-export function buildOutcomeReport(viewer: ImpactViewer, rows: ImpactRow[], options: ImpactOptions): OutcomeReport | null {
+export function buildOutcomeReport(
+  viewer: ImpactViewer,
+  rows: ImpactRow[],
+  options: ImpactOptions,
+): OutcomeReport | null {
   if (viewer.role === "guest") return null;
   const { now } = options;
   const period = options.period ?? quarterOf(now);
   const visible = visibleTo(viewer, rows);
-  const released = visible.flatMap(row => {
+  const released = visible.flatMap((row) => {
     const releaseDate = releaseDateOf(row);
     return releaseDate !== null && inPeriod(releaseDate, period) ? [{ row, releaseDate }] : [];
   });
   // Closed without a result before any Release: never shipped, so it belongs to the period it was closed in.
-  const closedUnreleased = visible.flatMap(row => row.exceptionClosure && releaseDateOf(row) === null && inPeriod(utcDay(new Date(row.exceptionClosure.closedAt)), period) ? [{ row, releaseDate: null }] : []);
+  const closedUnreleased = visible.flatMap((row) =>
+    row.exceptionClosure &&
+    releaseDateOf(row) === null &&
+    inPeriod(utcDay(new Date(row.exceptionClosure.closedAt)), period)
+      ? [{ row, releaseDate: null }]
+      : [],
+  );
   const closed = [...released.filter(({ row }) => row.exceptionClosure), ...closedUnreleased];
   // Closed without a result has its own list, by reason; every other Released Request sits in its current Project.
   const notes = iterationNotes(visible);
-  const projects = byProjectGroups(released.flatMap(({ row, releaseDate }) => row.exceptionClosure ? [] : [{ row, use: reportEntryOf(row, releaseDate, now, visible, notes) }]))
-    .map(({ projectId, name, uses }) => ({ projectId, name, requests: uses }));
+  const projects = byProjectGroups(
+    released.flatMap(({ row, releaseDate }) =>
+      row.exceptionClosure ? [] : [{ row, use: reportEntryOf(row, releaseDate, now, visible, notes) }],
+    ),
+  ).map(({ projectId, name, uses }) => ({ projectId, name, requests: uses }));
   const atAGlance = {
     shipped: released.length,
     measured: released.filter(({ row }) => row.outcomeClosure).length,
     // Operational work is never measured, so it is never still due, even once Released.
-    stillDue: projects.flatMap(section => section.requests).filter(entry => entry.outcome.kind === "still_due").length,
+    stillDue: projects.flatMap((section) => section.requests).filter((entry) => entry.outcome.kind === "still_due")
+      .length,
     closedWithoutResult: closed.length,
   };
-  const results = released.flatMap(({ row }) => row.outcomeClosure ? [measuredResult(row, row.outcomeClosure)] : []);
+  const results = released.flatMap(({ row }) => (row.outcomeClosure ? [measuredResult(row, row.outcomeClosure)] : []));
   const totals = period.kind === "month" ? null : linesOf(results);
   return {
     period,
@@ -833,7 +1019,8 @@ export function buildOutcomeReport(viewer: ImpactViewer, rows: ImpactRow[], opti
     totals,
     projects,
     closedWithoutResult: closedGroups(closed, notes),
-    emptyMessage: released.length === 0 && closed.length === 0 ? `Nothing was Released in ${periodLabel(period)}.` : null,
+    emptyMessage:
+      released.length === 0 && closed.length === 0 ? `Nothing was Released in ${periodLabel(period)}.` : null,
     quarterNotes: quarterNoteSlots(period, options.quarterNotes ?? []),
   };
 }
@@ -850,12 +1037,13 @@ export type IterationOutcome =
   | { kind: "still_due"; due: { dueDate: string; dueLabel: string } | null };
 
 /** One attempt at the problem: what it predicted beside what happened. `current` marks the Request being read. */
-export type IterationEntry = RequestRef & IterationNote & {
-  current: boolean;
-  journey: JourneyLabel;
-  predicted: Prediction | null;
-  outcome: IterationOutcome;
-};
+export type IterationEntry = RequestRef &
+  IterationNote & {
+    current: boolean;
+    journey: JourneyLabel;
+    predicted: Prediction | null;
+    outcome: IterationOutcome;
+  };
 
 /** "Iterations of this problem" on a Request page (#218): its Same problem group, oldest first. */
 export type Iterations = { current: IterationNote; iterations: IterationEntry[] };
@@ -866,7 +1054,8 @@ export type Iterations = { current: IterationNote; iterations: IterationEntry[] 
  */
 function sameProblemGroups(visible: ImpactRow[]): Map<string, ImpactRow[]> {
   const groups = new Map<string, ImpactRow[]>();
-  for (const row of visible) if (row.sameProblemGroup) groups.set(row.sameProblemGroup, [...(groups.get(row.sameProblemGroup) ?? []), row]);
+  for (const row of visible)
+    if (row.sameProblemGroup) groups.set(row.sameProblemGroup, [...(groups.get(row.sameProblemGroup) ?? []), row]);
   for (const [key, members] of groups) {
     if (members.length < 2) groups.delete(key);
     else members.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.requestNumber - b.requestNumber);
@@ -876,7 +1065,8 @@ function sameProblemGroups(visible: ImpactRow[]): Map<string, ImpactRow[]> {
 
 function iterationNotes(visible: ImpactRow[]): Map<string, IterationNote> {
   const notes = new Map<string, IterationNote>();
-  for (const members of sameProblemGroups(visible).values()) members.forEach((row, index) => notes.set(row.id, { number: index + 1, label: iterationLabel(index + 1) }));
+  for (const members of sameProblemGroups(visible).values())
+    members.forEach((row, index) => notes.set(row.id, { number: index + 1, label: iterationLabel(index + 1) }));
   return notes;
 }
 
@@ -899,11 +1089,16 @@ function iterationOutcome(row: ImpactRow, now: Date): IterationOutcome {
  * marked with its number. Follow-ups are never iterations unless also linked as Same problem. Null for a Request in
  * no group, and for a guest, who sees no links. Nothing by person.
  */
-export function buildIterations(viewer: ImpactViewer, rows: ImpactRow[], requestId: string, options: ImpactOptions): Iterations | null {
+export function buildIterations(
+  viewer: ImpactViewer,
+  rows: ImpactRow[],
+  requestId: string,
+  options: ImpactOptions,
+): Iterations | null {
   if (viewer.role === "guest") return null;
   const { now } = options;
   const visible = visibleTo(viewer, rows);
-  const group = visible.find(row => row.id === requestId)?.sameProblemGroup;
+  const group = visible.find((row) => row.id === requestId)?.sameProblemGroup;
   const members = group ? sameProblemGroups(visible).get(group) : undefined;
   if (!members) return null;
   const iterations = members.map((row, index): IterationEntry => {
@@ -921,6 +1116,6 @@ export function buildIterations(viewer: ImpactViewer, rows: ImpactRow[], request
       outcome: iterationOutcome(row, now),
     };
   });
-  const current = iterations.find(entry => entry.current)!;
+  const current = iterations.find((entry) => entry.current)!;
   return { current: { number: current.number, label: current.label }, iterations };
 }

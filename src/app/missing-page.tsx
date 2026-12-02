@@ -14,15 +14,27 @@ const buttonLink = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonSty
  * not finished, or none chosen), Go to Lane: "/" takes them on from where they stopped.
  */
 export function MissingPageNoWorkspace({ signedIn }: { signedIn: boolean }) {
-  return <main className={frame.page}>
-    <div className={frame.body}>
-      <LaneMark className={frame.mark} />
-      <EmptyState
-        title="This page doesn’t exist"
-        description={signedIn ? "Check the address, or go to Lane." : "Check the address, or sign in to Lane."}
-        icon={<Compass aria-hidden="true" />}
-        action={signedIn ? <Link href="/" className={buttonLink}>Go to Lane</Link> : <Link href="/login" className={buttonLink}>Sign in</Link>}
-      />
-    </div>
-  </main>;
+  return (
+    <main className={frame.page}>
+      <div className={frame.body}>
+        <LaneMark className={frame.mark} />
+        <EmptyState
+          title="This page doesn’t exist"
+          description={signedIn ? "Check the address, or go to Lane." : "Check the address, or sign in to Lane."}
+          icon={<Compass aria-hidden="true" />}
+          action={
+            signedIn ? (
+              <Link href="/" className={buttonLink}>
+                Go to Lane
+              </Link>
+            ) : (
+              <Link href="/login" className={buttonLink}>
+                Sign in
+              </Link>
+            )
+          }
+        />
+      </div>
+    </main>
+  );
 }

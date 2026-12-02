@@ -32,14 +32,24 @@ export function thrownGateFailure(online: boolean): ClientGateFailure {
 export function gateFailureNotice(failure: GateFailure): GateNotice {
   switch (failure.code) {
     case "session_expired":
-      return { tone: "danger", title: "Your session ended", body: `Sign in again to continue. ${TEXT_KEPT}`, signIn: true };
+      return {
+        tone: "danger",
+        title: "Your session ended",
+        body: `Sign in again to continue. ${TEXT_KEPT}`,
+        signIn: true,
+      };
     case "offline":
       return { tone: "warning", title: OFFLINE_LINE, body: failure.message, signIn: false };
     case "rate_limited":
       return { tone: "warning", title: "Review limit reached", body: failure.message, signIn: false };
     case "billing_blocked":
       // #213: the Free Requests are used; the message says why and that an Admin needs to pay.
-      return { tone: "warning", title: "An Admin needs to pay", body: `${failure.message} ${TEXT_KEPT}`, signIn: false };
+      return {
+        tone: "warning",
+        title: "An Admin needs to pay",
+        body: `${failure.message} ${TEXT_KEPT}`,
+        signIn: false,
+      };
     case "save_failed":
       // #280: an Edit Request whose save was refused reopens on the step it was made from, saying so.
       return { tone: "danger", title: SAVE_FAILED_TITLE, body: failure.message, signIn: false };
@@ -49,7 +59,12 @@ export function gateFailureNotice(failure: GateFailure): GateNotice {
     case "malformed":
     case "unavailable":
       // A failure tied to a field (the Project check) keeps its own sentence.
-      return { tone: "warning", title: REVIEW_UNAVAILABLE_TITLE, body: "field" in failure && failure.field ? failure.message : TEXT_KEPT, signIn: false };
+      return {
+        tone: "warning",
+        title: REVIEW_UNAVAILABLE_TITLE,
+        body: "field" in failure && failure.field ? failure.message : TEXT_KEPT,
+        signIn: false,
+      };
     default:
       return { tone: "danger", title: "Couldn’t prepare the review", body: failure.message, signIn: false };
   }

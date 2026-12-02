@@ -1,49 +1,174 @@
 /* Plan item 2.0: one 44px strip per page. No wrapping, so skeletons and pages share its height (a phone wraps only a long page name, A235). */
-.strip { position: sticky; top: 0; z-index: var(--lane-layer-raised); display: flex; flex: none; min-width: 0; min-height: var(--workspace-header-height, calc(var(--space-1) * 11)); align-items: center; gap: var(--space-3); padding-inline: var(--space-6); background: var(--surface); }
+.strip {
+  position: sticky;
+  top: 0;
+  z-index: var(--lane-layer-raised);
+  display: flex;
+  flex: none;
+  min-width: 0;
+  min-height: var(--workspace-header-height, calc(var(--space-1) * 11));
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: var(--space-6);
+  background: var(--surface);
+}
 /* The rule is drawn over the strip's last pixel, not as a border: a border would leave 43px for content,
  * so a 44px touch control would grow the strip to 45px. Drawn last, it stays unbroken across controls. */
-.strip::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: calc(var(--space-1) * 0.25); background: var(--border-subtle); pointer-events: none; }
-.expandSlot { display: flex; flex: none; }
-.expandSlot:empty { display: none; }
-.title { min-width: 0; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-base); font-weight: var(--weight-medium); line-height: var(--leading-body); text-overflow: ellipsis; white-space: nowrap; }
-.note { min-width: 0; margin: 0; overflow: hidden; color: var(--text-secondary); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
-.crumbs { min-width: 0; font-size: var(--text-sm); }
-.crumbs ol { display: flex; min-width: 0; margin: 0; padding: 0; list-style: none; color: var(--text-secondary); }
-.crumbs li { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+.strip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(var(--space-1) * 0.25);
+  background: var(--border-subtle);
+  pointer-events: none;
+}
+.expandSlot {
+  display: flex;
+  flex: none;
+}
+.expandSlot:empty {
+  display: none;
+}
+.title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crumbs {
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.crumbs ol {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+}
+.crumbs li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
 /* The ancestors give up their width, so the trail ends in something specific (LAN-12) rather than "LAN-…".
  * The current crumb never shrinks below its text, and truncates only past the whole trail's width. */
-.crumbs li[aria-current] { flex-shrink: 0; max-width: 100%; }
+.crumbs li[aria-current] {
+  flex-shrink: 0;
+  max-width: 100%;
+}
 /* #269 (A126): the workspace name says where you are, so the crumbs after it (Request detail's Project) give up
  * their width first, down to a few letters and "…", before the workspace name is cut. */
-.crumbs li:first-child:nth-last-child(n + 3) { flex-shrink: 0; max-width: 50%; }
-.crumbs li:not(:first-child, [aria-current]) { min-width: calc(var(--space-1) * 16); }
-.crumbs li + li::before { content: "/"; margin: 0 calc(var(--space-1) * 2.5); color: var(--text-muted); }
-.crumbs a { overflow: hidden; text-overflow: ellipsis; border-radius: var(--radius-control); }
-.crumbs [aria-current] { color: var(--foreground); }
-.current { min-width: 0; margin: 0; overflow: hidden; font: inherit; color: inherit; text-overflow: ellipsis; white-space: nowrap; }
-.end { display: flex; flex: none; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
-.tools { display: flex; min-width: 0; align-items: center; gap: var(--space-2); }
+.crumbs li:first-child:nth-last-child(n + 3) {
+  flex-shrink: 0;
+  max-width: 50%;
+}
+.crumbs li:not(:first-child, [aria-current]) {
+  min-width: calc(var(--space-1) * 16);
+}
+.crumbs li + li::before {
+  content: "/";
+  margin: 0 calc(var(--space-1) * 2.5);
+  color: var(--text-muted);
+}
+.crumbs a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: var(--radius-control);
+}
+.crumbs [aria-current] {
+  color: var(--foreground);
+}
+.current {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+.tools {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
 /* The action slot adds no box of its own, so an empty or hidden action leaves no gap at the end. */
-.action { display: contents; }
+.action {
+  display: contents;
+}
 @media (max-width: 640px) {
-  .strip { padding-inline: var(--space-4); }
+  .strip {
+    padding-inline: var(--space-4);
+  }
   /* A235: on a phone a long page name (a saved view's, a Project's) wraps rather than being cut; the strip grows
    * for it, and the tools stay beside it. */
-  .title { padding-block: var(--space-2); overflow: visible; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
-  .note { display: none; }
+  .title {
+    padding-block: var(--space-2);
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  .note {
+    display: none;
+  }
   /* Phones keep the parent crumb, so Intake and Settings still link back in one tap. */
-  .crumbs li:nth-last-child(n + 3) { display: none; }
-  .crumbs li:nth-last-child(2)::before { content: none; }
+  .crumbs li:nth-last-child(n + 3) {
+    display: none;
+  }
+  .crumbs li:nth-last-child(2)::before {
+    content: none;
+  }
   /* Plan item 2.5: Request detail keeps only its own name; its back link stands in for the trail. */
-  .strip[data-compact-trail] .crumbs li:not([aria-current]) { display: none; }
-  .strip[data-compact-trail] .crumbs li[aria-current]::before { content: none; }
+  .strip[data-compact-trail] .crumbs li:not([aria-current]) {
+    display: none;
+  }
+  .strip[data-compact-trail] .crumbs li[aria-current]::before {
+    content: none;
+  }
 }
 /* Reserve the expand control where the shell auto-collapses, so it never pushes the strip after hydration. */
 @media (max-width: 880px) {
-  :global([data-linear-preview-auto-collapse]) .expandSlot:empty { display: flex; width: var(--size-inner-medium); height: var(--size-inner-medium); }
+  :global([data-linear-preview-auto-collapse]) .expandSlot:empty {
+    display: flex;
+    width: var(--size-inner-medium);
+    height: var(--size-inner-medium);
+  }
 }
 /* Print and save as PDF (#209): the strip prints once at the top, not over every page. */
 @media print {
-  .strip { position: static; padding-inline: 0; }
-  .end, .expandSlot { display: none; }
+  .strip {
+    position: static;
+    padding-inline: 0;
+  }
+  .end,
+  .expandSlot {
+    display: none;
+  }
 }

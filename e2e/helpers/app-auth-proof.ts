@@ -17,13 +17,25 @@ export async function proveAppAcceptsTestSessions(): Promise<void> {
   try {
     const orgId = await createTestWorkspace(user.id, "Lane E2E setup");
     const [cookie] = await testSessionCookies(user.id, orgId);
-    const response = await fetch(`${baseURL}/api/auth/get-session`, { headers: { cookie: `${cookie.name}=${cookie.value}` } });
+    const response = await fetch(`${baseURL}/api/auth/get-session`, {
+      headers: { cookie: `${cookie.name}=${cookie.value}` },
+    });
     if (response.status === 404) refuse("its /api/auth is off, so it has no BETTER_AUTH_SECRET.");
     if (!response.ok) refuse(`its /api/auth answered ${response.status}.`);
-    const answer = (await response.json()) as { user: { id: string; email: string; name: string }; session: { activeOrganizationId?: string | null } } | null;
+    const answer = (await response.json()) as {
+      user: { id: string; email: string; name: string };
+      session: { activeOrganizationId?: string | null };
+    } | null;
     if (!answer) return refuse("its BETTER_AUTH_SECRET is not this run's, or it reads another database.");
-    if (answer.user.id !== user.id || answer.user.email !== user.email || answer.user.name !== "Lane E2E" || answer.session.activeOrganizationId !== orgId)
-      refuse("it reads the session's person or workspace differently, so e2e/helpers/better-auth.ts's table mapping has drifted from src/lib/auth-server.ts's.");
+    if (
+      answer.user.id !== user.id ||
+      answer.user.email !== user.email ||
+      answer.user.name !== "Lane E2E" ||
+      answer.session.activeOrganizationId !== orgId
+    )
+      refuse(
+        "it reads the session's person or workspace differently, so e2e/helpers/better-auth.ts's table mapping has drifted from src/lib/auth-server.ts's.",
+      );
   } finally {
     await deleteTestUser(user.id);
   }

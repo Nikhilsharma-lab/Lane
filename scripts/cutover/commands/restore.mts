@@ -14,13 +14,27 @@ const NOTHING_RESTORED = "Restore: stop. Nothing was emptied or restored.";
 
 export const restore: Command = {
   name: "restore",
-  usage: "restore <staging|production|rehearsal> [--folder <lane_rehearsal_… folder>]   (the rollback: empties it and restores its latest export)",
+  usage:
+    "restore <staging|production|rehearsal> [--folder <lane_rehearsal_… folder>]   (the rollback: empties it and restores its latest export)",
   environments: 1,
   bucket: true,
-  async run({ targets: [target], environment, workingFolder, pgpassFile, privateFolder, atExit, print, logStep, stop }) {
+  async run({
+    targets: [target],
+    environment,
+    workingFolder,
+    pgpassFile,
+    privateFolder,
+    atExit,
+    print,
+    logStep,
+    stop,
+  }) {
     const found = latestExport(workingFolder, environment);
-    if (!found) return stop([`There is no export of ${environment} to restore.`], NOTHING_RESTORED, { detail: "no export" });
-    print(`Restoring ${found.name}, taken ${found.record.takenAt}, into ${target.label}. Everything ${target.label} holds now is emptied first.`);
+    if (!found)
+      return stop([`There is no export of ${environment} to restore.`], NOTHING_RESTORED, { detail: "no export" });
+    print(
+      `Restoring ${found.name}, taken ${found.record.takenAt}, into ${target.label}. Everything ${target.label} holds now is emptied first.`,
+    );
 
     const workspace = path.join(privateFolder, "restore");
     const removeWorkspace = () => rmSync(workspace, { recursive: true, force: true });
@@ -29,15 +43,23 @@ export const restore: Command = {
       const opened = path.join(workspace, "archive");
       print("Decrypting. gpg asks for the export's passphrase.");
       const broken = await openArchive(found, opened);
-      if (broken.length) return stop(broken, NOTHING_RESTORED, { export: found.name, detail: "the export isn't the one its manifest describes" });
+      if (broken.length)
+        return stop(broken, NOTHING_RESTORED, {
+          export: found.name,
+          detail: "the export isn't the one its manifest describes",
+        });
 
       const manifest = JSON.parse(readFileSync(path.join(opened, MANIFEST), "utf8"));
       const problems = await rollBack({ target, manifest, opened, pgpassFile, print });
       if (problems.length) {
-        return stop(problems, `Restore: stop. ${target.label} doesn't match ${found.name} yet. Run restore ${environment} again.`, {
-          export: found.name,
-          detail: `${problems.length} difference(s) from the export after restoring`,
-        });
+        return stop(
+          problems,
+          `Restore: stop. ${target.label} doesn't match ${found.name} yet. Run restore ${environment} again.`,
+          {
+            export: found.name,
+            detail: `${problems.length} difference(s) from the export after restoring`,
+          },
+        );
       }
       const { record } = found;
       logStep({

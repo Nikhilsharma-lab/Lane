@@ -57,7 +57,25 @@ export const useInWorkspaceFrame = () => useContext(InWorkspaceFrame);
  * data and renders it around each page. #271: the root not-found renders the same frame around "Page not found"
  * for a signed-in person, through lazy-workspace-frame.tsx, so it never joins every route's first load.
  */
-export function WorkspaceFrame({ orgId, userId, role, membersLabel, workspaceName, fullName, email, needsYouCount, workspaces, savedViews, projects, labels, canCreate, canAddReviewers, withoutPrediction, pageAddress, children }: WorkspaceFrameProps) {
+export function WorkspaceFrame({
+  orgId,
+  userId,
+  role,
+  membersLabel,
+  workspaceName,
+  fullName,
+  email,
+  needsYouCount,
+  workspaces,
+  savedViews,
+  projects,
+  labels,
+  canCreate,
+  canAddReviewers,
+  withoutPrediction,
+  pageAddress,
+  children,
+}: WorkspaceFrameProps) {
   useEffect(requestSessionOnceUsable, []);
   const shell = (
     <Sidebar
@@ -80,42 +98,51 @@ export function WorkspaceFrame({ orgId, userId, role, membersLabel, workspaceNam
   return (
     // #266: the signed-in app's highlights, re-flows and sheets glide and drag from the first paint.
     <InWorkspaceFrame value>
-    <AppMotionFeatures>
-    {/* #260: offline, the signed-in app stays on screen and says so; nothing moves or is queued.
+      <AppMotionFeatures>
+        {/* #260: offline, the signed-in app stays on screen and says so; nothing moves or is queued.
         StableRouterProvider (#296) sits inside it so the router it hands down is the guarded one. */}
-    <OfflineGuard>
-    {/* #267: where a popup whose code couldn't load says so. */}
-    <PopupNotices />
-    {/* #402: after each move, whether the session is still in this frame's workspace and role. */}
-    <FrameWatch orgId={orgId} userId={userId} role={role} />
-    <StableRouterProvider>
-    <RequestListViewProvider key={`${orgId}:${userId}`}>
-      {/* Pending Request changes live here, above every page, so a navigation
+        <OfflineGuard>
+          {/* #267: where a popup whose code couldn't load says so. */}
+          <PopupNotices />
+          {/* #402: after each move, whether the session is still in this frame's workspace and role. */}
+          <FrameWatch orgId={orgId} userId={userId} role={role} />
+          <StableRouterProvider>
+            <RequestListViewProvider key={`${orgId}:${userId}`}>
+              {/* Pending Request changes live here, above every page, so a navigation
           while an action is pending never shows the row revert (plan item 1.5). */}
-      <PendingMutationsProvider key={`${orgId}:${userId}`}>
-      {/* #77: one "Pick up anyway?" confirmation for every pickup entry point. */}
-      <PickupConfirmationProvider>
-      {/* #103: clears the palette's Undo Mark Done when the toast queue shrinks. */}
-      <MarkDoneUndoWatcher />
-      {/* #135: one "Is it live?" prompt for every single-Request Mark Done. */}
-      <IsItLiveProvider orgId={orgId}>
-      <WorkspaceProjectsProvider key={`${orgId}:${userId}`} orgId={orgId} initialProjects={projects}>
-        <WorkspaceLabelsProvider orgId={orgId} initial={labels}>
-      {/* #276: the sidebar's "Your views" and the list show a saved-view change in the same moment. */}
-      <SavedViewsProvider key={`${orgId}:${userId}`} views={savedViews}>
-        {canCreate
-          ? <NewRequestProvider context={{ orgId }} draftOwnerId={userId} canAddReviewers={canAddReviewers} withoutPrediction={withoutPrediction}>{shell}</NewRequestProvider>
-          : shell}
-      </SavedViewsProvider>
-        </WorkspaceLabelsProvider>
-      </WorkspaceProjectsProvider>
-      </IsItLiveProvider>
-      </PickupConfirmationProvider>
-      </PendingMutationsProvider>
-    </RequestListViewProvider>
-    </StableRouterProvider>
-    </OfflineGuard>
-    </AppMotionFeatures>
+              <PendingMutationsProvider key={`${orgId}:${userId}`}>
+                {/* #77: one "Pick up anyway?" confirmation for every pickup entry point. */}
+                <PickupConfirmationProvider>
+                  {/* #103: clears the palette's Undo Mark Done when the toast queue shrinks. */}
+                  <MarkDoneUndoWatcher />
+                  {/* #135: one "Is it live?" prompt for every single-Request Mark Done. */}
+                  <IsItLiveProvider orgId={orgId}>
+                    <WorkspaceProjectsProvider key={`${orgId}:${userId}`} orgId={orgId} initialProjects={projects}>
+                      <WorkspaceLabelsProvider orgId={orgId} initial={labels}>
+                        {/* #276: the sidebar's "Your views" and the list show a saved-view change in the same moment. */}
+                        <SavedViewsProvider key={`${orgId}:${userId}`} views={savedViews}>
+                          {canCreate ? (
+                            <NewRequestProvider
+                              context={{ orgId }}
+                              draftOwnerId={userId}
+                              canAddReviewers={canAddReviewers}
+                              withoutPrediction={withoutPrediction}
+                            >
+                              {shell}
+                            </NewRequestProvider>
+                          ) : (
+                            shell
+                          )}
+                        </SavedViewsProvider>
+                      </WorkspaceLabelsProvider>
+                    </WorkspaceProjectsProvider>
+                  </IsItLiveProvider>
+                </PickupConfirmationProvider>
+              </PendingMutationsProvider>
+            </RequestListViewProvider>
+          </StableRouterProvider>
+        </OfflineGuard>
+      </AppMotionFeatures>
     </InWorkspaceFrame>
   );
 }

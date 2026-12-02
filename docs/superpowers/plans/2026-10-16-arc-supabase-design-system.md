@@ -44,28 +44,28 @@ Lane records upstream commit `64a6aa908594975646d157def9e7a74940634d8f`. Keep th
 
 Required source paths at the same verified commit:
 
-| Concern | Supabase source |
-| --- | --- |
-| Semantic colours and themes | `packages/ui/build/css/source/semantic.css`, adjacent `themes/light.css` and `themes/dark.css` |
-| Palette | `packages/config/css/colors.css` |
-| Studio radius/type overrides | `apps/studio/styles/globals.css` |
-| Surface shadows | `packages/config/css/utilities.css`, Button component source |
-| Spacing and default elevation | Pinned Tailwind version's defaults plus Studio overrides |
-| Component-specific padding/radius | Corresponding `packages/ui` component source at the same commit |
+| Concern                           | Supabase source                                                                                |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Semantic colours and themes       | `packages/ui/build/css/source/semantic.css`, adjacent `themes/light.css` and `themes/dark.css` |
+| Palette                           | `packages/config/css/colors.css`                                                               |
+| Studio radius/type overrides      | `apps/studio/styles/globals.css`                                                               |
+| Surface shadows                   | `packages/config/css/utilities.css`, Button component source                                   |
+| Spacing and default elevation     | Pinned Tailwind version's defaults plus Studio overrides                                       |
+| Component-specific padding/radius | Corresponding `packages/ui` component source at the same commit                                |
 
 ## Ownership and mapping
 
-| Visual role | Existing Lane mapping to retain or verify |
-| --- | --- |
-| Page/sidebar | `--background`, `--navigation-background` → `--sb-dash-sidebar` |
-| Content | `--surface` → `--sb-surface-100` |
-| Floating menu | `--surface-raised` → `--sb-overlay`, with overlay border |
-| Secondary/muted text | `--text-secondary`, `--text-muted` → Supabase foreground tiers |
-| Primary action | `--primary-background` → `--sb-primary-solid`; preserve matching foreground |
-| Spacing | `--space-*` → multiples of `--sb-spacing`; select component padding from source |
-| Control/menu/panel shape | Semantic role → appropriate Supabase radius; permit size-specific hooks |
-| Elevation | Resting/raised/floating hooks → Supabase shadow tokens |
-| Button surface | Separate button surface-shadow hooks, rather than assigning elevation shadows everywhere |
+| Visual role              | Existing Lane mapping to retain or verify                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| Page/sidebar             | `--background`, `--navigation-background` → `--sb-dash-sidebar`                          |
+| Content                  | `--surface` → `--sb-surface-100`                                                         |
+| Floating menu            | `--surface-raised` → `--sb-overlay`, with overlay border                                 |
+| Secondary/muted text     | `--text-secondary`, `--text-muted` → Supabase foreground tiers                           |
+| Primary action           | `--primary-background` → `--sb-primary-solid`; preserve matching foreground              |
+| Spacing                  | `--space-*` → multiples of `--sb-spacing`; select component padding from source          |
+| Control/menu/panel shape | Semantic role → appropriate Supabase radius; permit size-specific hooks                  |
+| Elevation                | Resting/raised/floating hooks → Supabase shadow tokens                                   |
+| Button surface           | Separate button surface-shadow hooks, rather than assigning elevation shadows everywhere |
 
 Do not copy Supabase React components or install its monorepo UI package. Do not import its full global stylesheet over Arc. Values live once; component CSS consumes roles.
 
@@ -148,11 +148,9 @@ pnpm build
 
 Approve Tasks 1–2 as the initial increment: verify the existing tokens and show the shared controls using Supabase styling in Storybook. Tasks 3–4 describe the continuation, with visual checkpoints to keep the change understandable. Planning is complete; implementation and rendered verification have not started.
 
-
 ## Execution checkpoint, 2026-10-16
 
 Tasks 1–2 are ready for review at `http://localhost:6006/?path=/story/design-review-supabase-controls--review`. Source verification succeeded through GitHub's API at the recorded commit, resolving the retrieval limitation above. See `docs/design-system/supabase-tokens.md` and its linked JSON evidence for the comparisons, deliberate differences and checks. Both builds passed. Only buttons, inputs and badges were adapted; the foundation tokens and documentation were corrected alongside them. No deployment or Task 3/4 implementation occurred.
-
 
 ## Application adoption checkpoint, 2026-10-16
 

@@ -13,9 +13,21 @@ import styles from "./workspace-shell.module.css";
  */
 export function JumpBar() {
   const modifier = usePlatform() === "mac" ? "⌘" : "Ctrl";
-  return <button type="button" className={styles.jump} aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"
-    onClick={event => { openShellSurface("palette", { returnFocus: event.currentTarget }); }}>
-    <span className={styles.jumpLabel}>Jump to…</span>
-    <span className={styles.jumpKeys}><KeyCap>{modifier}</KeyCap><KeyCap>K</KeyCap></span>
-  </button>;
+  return (
+    <button
+      type="button"
+      className={styles.jump}
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Meta+K Control+K"
+      onClick={(event) => {
+        openShellSurface("palette", { returnFocus: event.currentTarget });
+      }}
+    >
+      <span className={styles.jumpLabel}>Jump to…</span>
+      <span className={styles.jumpKeys}>
+        <KeyCap>{modifier}</KeyCap>
+        <KeyCap>K</KeyCap>
+      </span>
+    </button>
+  );
 }

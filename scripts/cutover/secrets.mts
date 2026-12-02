@@ -23,7 +23,9 @@ export function systemClipboard(env: NodeJS.ProcessEnv = process.env): Clipboard
       try {
         return execFileSync("pbpaste", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
       } catch {
-        throw new Refusal("The kit reads secrets from the macOS clipboard (pbpaste), which isn't available here. Nothing was done.");
+        throw new Refusal(
+          "The kit reads secrets from the macOS clipboard (pbpaste), which isn't available here. Nothing was done.",
+        );
       }
     },
     clear: () => execFileSync("pbcopy", { input: "", stdio: ["pipe", "ignore", "ignore"] }),
@@ -69,7 +71,8 @@ export class SecretSession {
     // A session the machine killed outright couldn't delete its file; the next run does.
     for (const entry of safeReaddir(workingFolder)) {
       const pid = Number(entry.slice(SECRETS_PREFIX.length).split("-")[0]);
-      if (entry.startsWith(SECRETS_PREFIX) && !alive(pid)) rmSync(path.join(workingFolder, entry), { recursive: true, force: true });
+      if (entry.startsWith(SECRETS_PREFIX) && !alive(pid))
+        rmSync(path.join(workingFolder, entry), { recursive: true, force: true });
     }
     this.folder = path.join(workingFolder, `${SECRETS_PREFIX}${process.pid}-${randomBytes(4).toString("hex")}`);
   }
@@ -110,7 +113,9 @@ export class SecretSession {
     const trimmed = value.trim();
     if (!trimmed) return;
     if (trimmed.length < SHORTEST_REDACTED) {
-      throw new Refusal(`That secret is shorter than ${SHORTEST_REDACTED} characters, too short to keep out of what the kit prints; no real one is. Nothing was done.`);
+      throw new Refusal(
+        `That secret is shorter than ${SHORTEST_REDACTED} characters, too short to keep out of what the kit prints; no real one is. Nothing was done.`,
+      );
     }
     this.held.add(value);
     this.held.add(trimmed);
@@ -121,7 +126,9 @@ export class SecretSession {
     this.hold(target.password);
     this.hold(encodeURIComponent(target.password));
     mkdirSync(this.folder, { recursive: true, mode: 0o700 });
-    const line = [target.host, String(target.port), target.database, target.user, target.password].map(pgpassField).join(":");
+    const line = [target.host, String(target.port), target.database, target.user, target.password]
+      .map(pgpassField)
+      .join(":");
     appendFileSync(this.pgpassFile, `${line}\n`, { mode: 0o600 });
   }
 

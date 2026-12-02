@@ -30,10 +30,17 @@ afterAll(async () => {
 const reviewersOf = async (requestId: string) =>
   (await sql`select reviewers from request_agreements where request_id=${requestId}`)[0]?.reviewers;
 const member = (userId: string, decision: Record<string, string> | null = null) => ({
-  id: crypto.randomUUID(), nominee: { kind: "member", userId }, displayNameAtSelection: userId, addedBy: "invitation_schema_person", note: "", decision,
+  id: crypto.randomUUID(),
+  nominee: { kind: "member", userId },
+  displayNameAtSelection: userId,
+  addedBy: "invitation_schema_person",
+  note: "",
+  decision,
 });
 const invitation = () => ({
-  ...member("x"), nominee: { kind: "invitation", invitationId: "inv_new", email: "new@invited.test" }, displayNameAtSelection: "new@invited.test",
+  ...member("x"),
+  nominee: { kind: "invitation", invitationId: "inv_new", email: "new@invited.test" },
+  displayNameAtSelection: "new@invited.test",
 });
 const reviewersValid = async (value: unknown) =>
   (await sql`select valid_request_reviewers(${sql.json(value as never)}) as valid`)[0].valid;
@@ -42,28 +49,51 @@ describe("retiring invitation Reviewers", () => {
   it("removes the invitation Reviewers saved before it, keeping every member Reviewer, their order and answers", async () => {
     expect(await reviewersOf(MIXED)).toEqual([
       {
-        id: "00000000-0000-4000-8000-0000000004a2", nominee: { kind: "member", userId: "invitation_reviewers_member" },
-        displayNameAtSelection: "Member", addedBy: "invitation_reviewers_requester", note: "Can we build this?",
-        decision: { kind: "concern", actorId: "invitation_reviewers_member", at: "2026-10-21T09:00:00Z", reason: "No API yet" },
+        id: "00000000-0000-4000-8000-0000000004a2",
+        nominee: { kind: "member", userId: "invitation_reviewers_member" },
+        displayNameAtSelection: "Member",
+        addedBy: "invitation_reviewers_requester",
+        note: "Can we build this?",
+        decision: {
+          kind: "concern",
+          actorId: "invitation_reviewers_member",
+          at: "2026-10-21T09:00:00Z",
+          reason: "No API yet",
+        },
       },
       {
-        id: "00000000-0000-4000-8000-0000000004a4", nominee: { kind: "member", userId: "invitation_reviewers_other" },
-        displayNameAtSelection: "Other", addedBy: "invitation_reviewers_requester", note: "", decision: null,
+        id: "00000000-0000-4000-8000-0000000004a4",
+        nominee: { kind: "member", userId: "invitation_reviewers_other" },
+        displayNameAtSelection: "Other",
+        addedBy: "invitation_reviewers_requester",
+        note: "",
+        decision: null,
       },
     ]);
     expect(await reviewersOf(ONLY_INVITATIONS)).toEqual([]);
     expect(await reviewersOf(MEMBERS_ONLY)).toEqual([
       {
-        id: "00000000-0000-4000-8000-0000000004c1", nominee: { kind: "member", userId: "invitation_reviewers_member" },
-        displayNameAtSelection: "Member", addedBy: "invitation_reviewers_requester", note: "",
-        decision: { kind: "looks_good", actorId: "invitation_reviewers_member", at: "2026-10-21T09:00:00Z", reason: "" },
+        id: "00000000-0000-4000-8000-0000000004c1",
+        nominee: { kind: "member", userId: "invitation_reviewers_member" },
+        displayNameAtSelection: "Member",
+        addedBy: "invitation_reviewers_requester",
+        note: "",
+        decision: {
+          kind: "looks_good",
+          actorId: "invitation_reviewers_member",
+          at: "2026-10-21T09:00:00Z",
+          reason: "",
+        },
       },
     ]);
   });
 
   it("leaves no invitation Reviewer anywhere and changes no Request", async () => {
-    expect(await sql`select 1 from request_agreements a, jsonb_array_elements(a.reviewers) r where r->'nominee'->>'kind' <> 'member'`).toEqual([]);
-    const rows = await sql`select id, agreement_revision, updated_at from requests where org_id=${FIXTURE_ORG} order by id`;
+    expect(
+      await sql`select 1 from request_agreements a, jsonb_array_elements(a.reviewers) r where r->'nominee'->>'kind' <> 'member'`,
+    ).toEqual([]);
+    const rows =
+      await sql`select id, agreement_revision, updated_at from requests where org_id=${FIXTURE_ORG} order by id`;
     expect(rows).toEqual([
       { id: MIXED, agreement_revision: 3, updated_at: new Date("2026-10-20T09:00:00Z") },
       { id: ONLY_INVITATIONS, agreement_revision: 1, updated_at: new Date("2026-10-20T09:00:00Z") },
@@ -72,7 +102,12 @@ describe("retiring invitation Reviewers", () => {
   });
 
   it("refuses an invitation or email-address Reviewer from now on, and still accepts members", async () => {
-    expect(await reviewersValid([member("a"), member("b", { kind: "looks_good", actorId: "b", at: "2026-10-25", reason: "" })])).toBe(true);
+    expect(
+      await reviewersValid([
+        member("a"),
+        member("b", { kind: "looks_good", actorId: "b", at: "2026-10-25", reason: "" }),
+      ]),
+    ).toBe(true);
     for (const invalid of [
       [invitation()],
       [member("a"), invitation()],
@@ -80,7 +115,8 @@ describe("retiring invitation Reviewers", () => {
       [{ ...member("a"), nominee: "someone@example.test" }],
     ])
       expect(await reviewersValid(invalid)).toBe(false);
-    const [request] = await sql`insert into requests(org_id,title,description,created_by) values (${ORG},'Checkout','Fixture','invitation_schema_person') returning id`;
+    const [request] =
+      await sql`insert into requests(org_id,title,description,created_by) values (${ORG},'Checkout','Fixture','invitation_schema_person') returning id`;
     await expect(
       sql`insert into request_agreements(request_id,org_id,reviewers) values (${request.id},${ORG},${sql.json([invitation()] as never)})`,
     ).rejects.toThrow(/request_reviewers_valid/);

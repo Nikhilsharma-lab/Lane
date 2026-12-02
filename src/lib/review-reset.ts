@@ -13,14 +13,18 @@ type Answered = Pick<Reviewer, "nominee" | "displayNameAtSelection" | "decision"
  * The answers on an Open Request's saved reviewers (`reviewers` is null after pickup), or null when nobody answered.
  * `name` gives each person's current name (B6: `reviewerStanding`); by default, the name saved when they were picked.
  */
-export function answeredReviewsOf(reviewers: Answered[] | null, name: (reviewer: Answered) => string = reviewer => reviewer.displayNameAtSelection): AnsweredReviews | null {
-  const answered = (reviewers ?? []).filter(reviewer => reviewer.decision);
+export function answeredReviewsOf(
+  reviewers: Answered[] | null,
+  name: (reviewer: Answered) => string = (reviewer) => reviewer.displayNameAtSelection,
+): AnsweredReviews | null {
+  const answered = (reviewers ?? []).filter((reviewer) => reviewer.decision);
   if (!answered.length) return null;
-  const concerns = answered.filter(reviewer => reviewer.decision?.kind === "concern").map(name);
+  const concerns = answered.filter((reviewer) => reviewer.decision?.kind === "concern").map(name);
   return { concerns, others: answered.length - concerns.length };
 }
 
-const listed = (items: string[]) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+const listed = (items: string[]) =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
 /**
  * #280 (B9): what the Edit dialog says before a save that clears review answers (every change to the Request's
@@ -30,7 +34,7 @@ export function reviewResetWarning(answers: AnsweredReviews | null | undefined):
   if (!answers || !(answers.concerns.length + answers.others)) return null;
   const { concerns, others } = answers;
   const cleared = concerns.length
-    ? `${listed(concerns.map(name => `${name}’s`))} ${concerns.length === 1 ? "concern" : "concerns"}${others ? ` and ${plural(others, "other answer", "other answers")}` : ""}`
+    ? `${listed(concerns.map((name) => `${name}’s`))} ${concerns.length === 1 ? "concern" : "concerns"}${others ? ` and ${plural(others, "other answer", "other answers")}` : ""}`
     : plural(others, "review answer", "review answers");
   return `Saving clears ${cleared}. They’ll be told.`;
 }

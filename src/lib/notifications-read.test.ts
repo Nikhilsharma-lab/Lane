@@ -9,30 +9,31 @@
  * Does NOT touch any row another test file uses.
  */
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from "vitest";
-import {
-  db,
-  workspaces,
-  profiles,
-  requests,
-  notifications,
-} from "@/db";
+import { db, workspaces, profiles, requests, notifications } from "@/db";
 import { eq } from "drizzle-orm";
 import { GET as notificationList } from "@/app/api/notifications/route";
 import { GET as unreadCount } from "@/app/api/notifications/unread/route";
 import type { ForYourInformationItem } from "@/lib/inbox-read-model";
 import type { Session } from "@/lib/session";
 
-type ReadNotification = Omit<ForYourInformationItem, "createdAt" | "readAt"> & { createdAt: string; readAt: string | null };
+type ReadNotification = Omit<ForYourInformationItem, "createdAt" | "readAt"> & {
+  createdAt: string;
+  readAt: string | null;
+};
 async function readNotifications(context: { orgId: string }) {
-  const response = await notificationList(new Request(`http://lane.test/api/notifications?${new URLSearchParams({ org: context.orgId })}`));
+  const response = await notificationList(
+    new Request(`http://lane.test/api/notifications?${new URLSearchParams({ org: context.orgId })}`),
+  );
   expect(response.status).toBe(200);
-  return await response.json() as { forYourInformation: ReadNotification[] };
+  return (await response.json()) as { forYourInformation: ReadNotification[] };
 }
 async function readUnreadCount(context: { orgId: string }) {
-  const response = await unreadCount(new Request(`http://lane.test/api/notifications/unread?${new URLSearchParams({ org: context.orgId })}`));
+  const response = await unreadCount(
+    new Request(`http://lane.test/api/notifications/unread?${new URLSearchParams({ org: context.orgId })}`),
+  );
   expect(response.status).toBe(200);
   // #205: `count` is the bell's Needs-you items; these tests pin the unread For-your-information count.
-  const { unread } = await response.json() as { count: number; unread: number };
+  const { unread } = (await response.json()) as { count: number; unread: number };
   return { count: unread };
 }
 
@@ -60,10 +61,7 @@ const NOTIF_B1 = "00000000-0000-4000-b000-00000000f203";
 const NOTIF_GUEST = "00000000-0000-4000-b000-00000000f204";
 
 beforeAll(async () => {
-  await db
-    .insert(workspaces)
-    .values({ id: WS_ID, name: "Read Test WS", slug: "read-test-ws" })
-    .onConflictDoNothing();
+  await db.insert(workspaces).values({ id: WS_ID, name: "Read Test WS", slug: "read-test-ws" }).onConflictDoNothing();
 
   await db
     .insert(profiles)
@@ -77,7 +75,15 @@ beforeAll(async () => {
   await db
     .insert(requests)
     .values([
-      { id: REQ_ID, orgId: WS_ID, title: "Read test request", description: "d", status: "open", createdBy: USER_A, reframedProblem: "Readers cannot tell which Request a notification is about" },
+      {
+        id: REQ_ID,
+        orgId: WS_ID,
+        title: "Read test request",
+        description: "d",
+        status: "open",
+        createdBy: USER_A,
+        reframedProblem: "Readers cannot tell which Request a notification is about",
+      },
       { id: GUEST_REQ, orgId: WS_ID, title: "Guest request", description: "d", status: "open", createdBy: GUEST_USER },
     ])
     .onConflictDoNothing();
@@ -88,7 +94,14 @@ beforeAll(async () => {
       { id: NOTIF_A1, userId: USER_A, orgId: WS_ID, type: "request_picked_up", requestId: REQ_ID, actorId: USER_B },
       { id: NOTIF_A2, userId: USER_A, orgId: WS_ID, type: "comment_added", requestId: REQ_ID, actorId: USER_B },
       { id: NOTIF_B1, userId: USER_B, orgId: WS_ID, type: "request_done", requestId: REQ_ID, actorId: USER_A },
-      { id: NOTIF_GUEST, userId: GUEST_USER, orgId: WS_ID, type: "comment_added", requestId: GUEST_REQ, actorId: USER_A },
+      {
+        id: NOTIF_GUEST,
+        userId: GUEST_USER,
+        orgId: WS_ID,
+        type: "comment_added",
+        requestId: GUEST_REQ,
+        actorId: USER_A,
+      },
     ])
     .onConflictDoNothing();
 });
@@ -112,7 +125,9 @@ describe("GET /api/notifications — own-scoped reads", () => {
     expect(result.forYourInformation[0].requestTitle).toBe("Read test request");
     // Plan item 2.7: the saved code and the reframed problem ride the same join.
     expect(result.forYourInformation[0].requestNumber).toBeGreaterThan(0);
-    expect(result.forYourInformation[0].reframedProblem).toBe("Readers cannot tell which Request a notification is about");
+    expect(result.forYourInformation[0].reframedProblem).toBe(
+      "Readers cannot tell which Request a notification is about",
+    );
   });
 
   it("user B sees only their own notifications", async () => {
@@ -268,18 +283,63 @@ describe("notification visibility after a member becomes a guest", () => {
   const foreignNotification = "00000000-0000-4000-b000-00000000f209";
 
   beforeAll(async () => {
-    await db.insert(workspaces).values({ id: otherWorkspace, name: "Other read workspace", slug: "other-read-workspace" });
-    await db.insert(profiles).values({ id: downgradedUser, fullName: "Former member", email: "downgraded@read.test", role: "designer" });
+    await db
+      .insert(workspaces)
+      .values({ id: otherWorkspace, name: "Other read workspace", slug: "other-read-workspace" });
+    await db
+      .insert(profiles)
+      .values({ id: downgradedUser, fullName: "Former member", email: "downgraded@read.test", role: "designer" });
     await db.insert(requests).values([
       { id: ownRequest, orgId: WS_ID, title: "Still visible", description: "d", createdBy: downgradedUser },
-      { id: foreignRequest, orgId: otherWorkspace, title: "Other workspace secret", description: "d", createdBy: downgradedUser },
+      {
+        id: foreignRequest,
+        orgId: otherWorkspace,
+        title: "Other workspace secret",
+        description: "d",
+        createdBy: downgradedUser,
+      },
     ]);
     await db.insert(notifications).values([
-      { id: ownNotification, userId: downgradedUser, orgId: WS_ID, type: "comment_added", requestId: ownRequest, actorId: USER_A },
-      { id: otherRequestNotification, userId: downgradedUser, orgId: WS_ID, type: "comment_added", requestId: REQ_ID, actorId: USER_A },
-      { id: workspaceNotification, userId: downgradedUser, orgId: WS_ID, type: "invite_accepted", requestId: null, actorId: USER_A },
-      { id: mismatchedRequestNotification, userId: downgradedUser, orgId: WS_ID, type: "comment_added", requestId: foreignRequest, actorId: USER_A },
-      { id: foreignNotification, userId: downgradedUser, orgId: otherWorkspace, type: "comment_added", requestId: foreignRequest, actorId: USER_A },
+      {
+        id: ownNotification,
+        userId: downgradedUser,
+        orgId: WS_ID,
+        type: "comment_added",
+        requestId: ownRequest,
+        actorId: USER_A,
+      },
+      {
+        id: otherRequestNotification,
+        userId: downgradedUser,
+        orgId: WS_ID,
+        type: "comment_added",
+        requestId: REQ_ID,
+        actorId: USER_A,
+      },
+      {
+        id: workspaceNotification,
+        userId: downgradedUser,
+        orgId: WS_ID,
+        type: "invite_accepted",
+        requestId: null,
+        actorId: USER_A,
+      },
+      {
+        id: mismatchedRequestNotification,
+        userId: downgradedUser,
+        orgId: WS_ID,
+        type: "comment_added",
+        requestId: foreignRequest,
+        actorId: USER_A,
+      },
+      {
+        id: foreignNotification,
+        userId: downgradedUser,
+        orgId: otherWorkspace,
+        type: "comment_added",
+        requestId: foreignRequest,
+        actorId: USER_A,
+      },
     ]);
   });
 
@@ -300,7 +360,7 @@ describe("notification visibility after a member becomes a guest", () => {
     const result = await readNotifications({ orgId: WS_ID });
     if (!result.forYourInformation) throw new Error("missing Inbox items");
     expect(result.forYourInformation.map((row) => row.id).sort()).toEqual(
-      [ownNotification, otherRequestNotification, workspaceNotification].sort()
+      [ownNotification, otherRequestNotification, workspaceNotification].sort(),
     );
     expect(await readUnreadCount({ orgId: WS_ID })).toEqual({ count: 3 });
   });
@@ -323,7 +383,13 @@ describe("notification visibility after a member becomes a guest", () => {
 
   it("mark-read does not mutate a hidden notification even when its id is known", async () => {
     const { markNotificationRead } = await import("@/app/(app)/notifications/actions");
-    for (const id of [ownNotification, otherRequestNotification, workspaceNotification, mismatchedRequestNotification, foreignNotification]) {
+    for (const id of [
+      ownNotification,
+      otherRequestNotification,
+      workspaceNotification,
+      mismatchedRequestNotification,
+      foreignNotification,
+    ]) {
       await markNotificationRead(id, { orgId: WS_ID });
     }
     const rows = await db.select().from(notifications).where(eq(notifications.userId, downgradedUser));
@@ -331,9 +397,18 @@ describe("notification visibility after a member becomes a guest", () => {
   });
 
   it("mark-unread does not mutate hidden notifications", async () => {
-    await db.update(notifications).set({ readAt: new Date("2026-09-28T00:00:00Z") }).where(eq(notifications.userId, downgradedUser));
+    await db
+      .update(notifications)
+      .set({ readAt: new Date("2026-09-28T00:00:00Z") })
+      .where(eq(notifications.userId, downgradedUser));
     const { markNotificationUnread } = await import("@/app/(app)/notifications/actions");
-    for (const id of [ownNotification, otherRequestNotification, workspaceNotification, mismatchedRequestNotification, foreignNotification]) {
+    for (const id of [
+      ownNotification,
+      otherRequestNotification,
+      workspaceNotification,
+      mismatchedRequestNotification,
+      foreignNotification,
+    ]) {
       await markNotificationUnread(id, { orgId: WS_ID });
     }
     const rows = await db.select().from(notifications).where(eq(notifications.userId, downgradedUser));

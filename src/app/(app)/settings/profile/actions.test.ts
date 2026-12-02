@@ -28,25 +28,16 @@ describe("updateProfileRole", () => {
   it("updates only the signed-in member's profile label", async () => {
     mockSession = { userId: MEMBER_ID, orgId: ORG_ID, role: "member" };
 
-    const result = await updateProfileRole(
-      { role: "developer" },
-      { orgId: ORG_ID }
-    );
+    const result = await updateProfileRole({ role: "developer" }, { orgId: ORG_ID });
     expect(result).toEqual({ success: true });
 
-    const [profile] = await db
-      .select({ role: profiles.role })
-      .from(profiles)
-      .where(eq(profiles.id, MEMBER_ID));
+    const [profile] = await db.select({ role: profiles.role }).from(profiles).where(eq(profiles.id, MEMBER_ID));
     expect(profile.role).toBe("developer");
   });
 
   it("rejects an invalid role", async () => {
     mockSession = { userId: MEMBER_ID, orgId: ORG_ID, role: "member" };
-    const result = await updateProfileRole(
-      { role: "admin" },
-      { orgId: ORG_ID }
-    );
+    const result = await updateProfileRole({ role: "admin" }, { orgId: ORG_ID });
     expect(result).toEqual({ error: "Choose a valid role." });
   });
 
@@ -56,10 +47,7 @@ describe("updateProfileRole", () => {
       orgId: "org_test_b",
       role: "member",
     };
-    const result = await updateProfileRole(
-      { role: "developer" },
-      { orgId: ORG_ID }
-    );
+    const result = await updateProfileRole({ role: "developer" }, { orgId: ORG_ID });
     expect(result).toHaveProperty("error");
   });
 });
@@ -77,7 +65,9 @@ it("sends an actual profile write once when its response is lost", async () => {
         return result;
       });
       return undefined;
-    } catch (error) { return error; }
+    } catch (error) {
+      return error;
+    }
   });
   expect(observed.result).toBe(failure);
   expect(attempts).toBe(1);

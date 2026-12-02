@@ -14,7 +14,8 @@ beforeEach(async () => {
   vi.clearAllMocks();
   const actual = await vi.importActual<typeof import("node:child_process")>("node:child_process");
   vi.mocked(execFileSync).mockImplementation((binary, args, options) => {
-    if (binary === "git" || binary === "/bin/ps" || String(binary).endsWith("sysctl")) return actual.execFileSync(binary, args, options);
+    if (binary === "git" || binary === "/bin/ps" || String(binary).endsWith("sysctl"))
+      return actual.execFileSync(binary, args, options);
     return Buffer.from("");
   });
   vi.stubEnv("DATABASE_URL", target.url);
@@ -62,7 +63,9 @@ describe("disposable database reset boundary", () => {
         expect(options && typeof options !== "string" && options.env?.[name]).toBeUndefined();
       }
     }
-    for (const [binary, args] of calls.filter(([binary, args]) => String(binary).endsWith("/psql") && !args?.includes("--version"))) {
+    for (const [binary, args] of calls.filter(
+      ([binary, args]) => String(binary).endsWith("/psql") && !args?.includes("--version"),
+    )) {
       expect(binary).toBeTruthy();
       expect(args).toEqual(expect.arrayContaining(["-X", "-v", "ON_ERROR_STOP=1", "--dbname", target.database]));
     }
@@ -76,7 +79,11 @@ describe("disposable database reset boundary", () => {
       return previous(binary, args, options);
     });
     await expect(setup()).rejects.toThrow("invalid SQL");
-    expect(vi.mocked(execFileSync).mock.calls.filter(([binary, args]) => String(binary).endsWith("/psql") && !args?.includes("--version"))).toHaveLength(1);
+    expect(
+      vi
+        .mocked(execFileSync)
+        .mock.calls.filter(([binary, args]) => String(binary).endsWith("/psql") && !args?.includes("--version")),
+    ).toHaveLength(1);
     vi.mocked(execFileSync).mockImplementation(previous);
     const recovered = await setup();
     releases.push(recovered);
@@ -91,7 +98,10 @@ describe("disposable database reset boundary", () => {
     release?.();
     const next = await setup();
     if (next) releases.push(next);
-    expect(pgCalls().filter(([binary]) => /\/(dropdb|createdb)$/.test(String(binary))).map(([, args]) => args?.at(-1)))
-      .toEqual([target.database, target.database]);
+    expect(
+      pgCalls()
+        .filter(([binary]) => /\/(dropdb|createdb)$/.test(String(binary)))
+        .map(([, args]) => args?.at(-1)),
+    ).toEqual([target.database, target.database]);
   });
 });

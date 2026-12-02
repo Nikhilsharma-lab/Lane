@@ -1,7 +1,10 @@
 "use client";
 
 import { rememberJoined } from "@/components/auth/better-auth/arrival";
-import { OnboardingWorkspaceStep, type OnboardingWorkspaceStepProps } from "@/components/auth/better-auth/onboarding-view";
+import {
+  OnboardingWorkspaceStep,
+  type OnboardingWorkspaceStepProps,
+} from "@/components/auth/better-auth/onboarding-view";
 import { BetterAuthSignOut } from "@/components/auth/better-auth/sign-out";
 import { callAction } from "@/lib/action-call";
 import type { AuthAnswer } from "@/lib/auth-answer";
@@ -28,5 +31,12 @@ export async function createThenGo(name: string, go = load): Promise<AuthAnswer>
 
 /** #391: increment 4's workspace step with its calls, which a Server Component can't pass. */
 export function WorkspaceStep(props: Pick<OnboardingWorkspaceStepProps, "email" | "invitations" | "removedFrom">) {
-  return <OnboardingWorkspaceStep {...props} signOut={<BetterAuthSignOut />} onJoin={(id) => joinThenGo(id)} onCreate={(name) => createThenGo(name)} />;
+  return (
+    <OnboardingWorkspaceStep
+      {...props}
+      signOut={<BetterAuthSignOut />}
+      onJoin={(id) => joinThenGo(id)}
+      onCreate={(name) => createThenGo(name)}
+    />
+  );
 }

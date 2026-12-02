@@ -10,7 +10,8 @@ export type WorkspaceScope = Pick<MemberAuth, "orgId">;
 export type WorkspacePerson = Pick<MemberAuth, "orgId" | "userId">;
 
 export const SESSION_ENDED = "Your session ended. Sign in again to continue.";
-export const VIEWER_REFUSAL = "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
+export const VIEWER_REFUSAL =
+  "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
 
 /** The session's person as a member of its active workspace, or null without a workspace or a known role. */
 export function activeMemberOf(session: Session | null): MemberAuth | null {
@@ -29,7 +30,9 @@ export async function guardActiveMember(orgId: string, copy: string): Promise<Me
 }
 
 /** `guardActiveMember` for an action that answers codes: a tab whose workspace isn't the session's any more gets `WORKSPACE_NOT_OPEN`. */
-export async function activeMemberOrCode(orgId: string): Promise<MemberAuth | { ok: false; code: "UNAUTHORIZED" | "WORKSPACE_NOT_OPEN" }> {
+export async function activeMemberOrCode(
+  orgId: string,
+): Promise<MemberAuth | { ok: false; code: "UNAUTHORIZED" | "WORKSPACE_NOT_OPEN" }> {
   const member = await guardActiveMember(orgId, "");
   if (!("error" in member)) return member;
   return { ok: false, code: member.sessionExpired ? "UNAUTHORIZED" : "WORKSPACE_NOT_OPEN" };

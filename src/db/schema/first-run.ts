@@ -12,8 +12,12 @@ export type FirstRunGuideKind = "first_request" | "joined";
 export const firstRunProgress = pgTable(
   "first_run_progress",
   {
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-    userId: text("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     guide: text("guide").$type<FirstRunGuideKind>().notNull(),
     steps: text("steps").array().notNull().default(sql`'{}'::text[]`),
     skippedAt: timestamp("skipped_at", { withTimezone: true }),
@@ -25,6 +29,9 @@ export const firstRunProgress = pgTable(
     primaryKey({ columns: [t.orgId, t.userId] }),
     index("first_run_progress_user_idx").on(t.userId),
     check("first_run_progress_guide_check", sql`${t.guide} in ('first_request', 'joined')`),
-    check("first_run_progress_steps_check", sql`${t.steps} <@ array['framing', 'prediction', 'reviewers', 'free_requests', 'release', 'inbox']::text[]`),
+    check(
+      "first_run_progress_steps_check",
+      sql`${t.steps} <@ array['framing', 'prediction', 'reviewers', 'free_requests', 'release', 'inbox']::text[]`,
+    ),
   ],
 );

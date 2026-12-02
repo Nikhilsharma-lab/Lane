@@ -10,7 +10,6 @@ import { guestPickupRefusal, guestSubmissionOf } from "@/lib/guest-submission";
 import { workspaceRoster } from "@/lib/workspace-roster";
 import { isUuid } from "@/lib/uuid";
 
-
 /** Members and admins change Requests; guests and anyone outside the
  * workspace get this instead of "Not found", which is kept for a Request that
  * is missing or belongs to another workspace. */
@@ -43,10 +42,16 @@ export type TransitionOutcome = {
  * commit or fail together (decision 8.17), a race can only win once, and a
  * self-move writes no notification (notify never tells the actor).
  */
-export async function transitionRequests(move: LifecycleMove, requestIds: unknown, context: { orgId: string }): Promise<TransitionOutcome> {
+export async function transitionRequests(
+  move: LifecycleMove,
+  requestIds: unknown,
+  context: { orgId: string },
+): Promise<TransitionOutcome> {
   const transition = MOVES[move];
   // Never trust the client's ids: anything but a string is dropped.
-  const unique = [...new Set((Array.isArray(requestIds) ? requestIds : []).filter((id): id is string => typeof id === "string"))];
+  const unique = [
+    ...new Set((Array.isArray(requestIds) ? requestIds : []).filter((id): id is string => typeof id === "string")),
+  ];
   const valid = unique.filter(isUuid).slice(0, BULK_LIMIT);
   const invalid = unique.filter((id) => !valid.includes(id)).map((id) => ({ id, error: "Not found" }));
   const auth = await guardCanChange(context.orgId, CANNOT_CHANGE_REQUESTS);
@@ -58,7 +63,9 @@ export async function transitionRequests(move: LifecycleMove, requestIds: unknow
   // The live roster, so a member removed since their session began cannot move work.
   let isMember = false;
   try {
-    isMember = (await workspaceRoster(auth.orgId)).some((p) => p.nominee.kind === "member" && p.nominee.userId === auth.userId);
+    isMember = (await workspaceRoster(auth.orgId)).some(
+      (p) => p.nominee.kind === "member" && p.nominee.userId === auth.userId,
+    );
   } catch {
     /* Fail closed, with a recoverable message below. */
   }
@@ -67,7 +74,17 @@ export async function transitionRequests(move: LifecycleMove, requestIds: unknow
     // Locked in id order so concurrent bulk moves cannot deadlock; a concurrent
     // reviewer or plan change waits for this one or lands before it.
     const rows = await tx
-      .select({ id: requests.id, status: requests.status, exceptionClosure: requests.exceptionClosure, outcomeClosure: requests.outcomeClosure, expectedImpact: requests.expectedImpact, requestType: requests.requestType, noMeasurableImpactReason: requests.noMeasurableImpactReason, guestSubmission: requests.guestSubmission, takenOnBy: requests.takenOnBy })
+      .select({
+        id: requests.id,
+        status: requests.status,
+        exceptionClosure: requests.exceptionClosure,
+        outcomeClosure: requests.outcomeClosure,
+        expectedImpact: requests.expectedImpact,
+        requestType: requests.requestType,
+        noMeasurableImpactReason: requests.noMeasurableImpactReason,
+        guestSubmission: requests.guestSubmission,
+        takenOnBy: requests.takenOnBy,
+      })
       .from(requests)
       .where(and(eq(requests.orgId, auth.orgId), inArray(requests.id, valid)))
       .orderBy(asc(requests.id))
@@ -76,11 +93,15 @@ export async function transitionRequests(move: LifecycleMove, requestIds: unknow
     const failed = [...invalid];
     for (const id of valid) {
       const row = rows.find((r) => r.id === id);
-      const error = !row ? "Not found"
-        : moveRefusal({ ...row, pickupBlockedReason: null }, move)
-          ?? (isMember ? null : MEMBERSHIP_UNVERIFIED)
+      const error = !row
+        ? "Not found"
+        : (moveRefusal({ ...row, pickupBlockedReason: null }, move) ??
+          (isMember ? null : MEMBERSHIP_UNVERIFIED) ??
           // #212: a Guest submission is taken on, and its prediction written, before anyone picks it up.
-          ?? (move === "pick-up" ? guestPickupRefusal({ ...row, guestSubmission: guestSubmissionOf(row) })?.reason ?? measurementReadiness(row.expectedImpact, row.requestType) : null);
+          (move === "pick-up"
+            ? (guestPickupRefusal({ ...row, guestSubmission: guestSubmissionOf(row) })?.reason ??
+              measurementReadiness(row.expectedImpact, row.requestType))
+            : null));
       if (error) failed.push({ id, error });
       else eligible.push(id);
     }
@@ -88,12 +109,14 @@ export async function transitionRequests(move: LifecycleMove, requestIds: unknow
 
     // Validated UUIDs only, so the array literal is one bound parameter.
     const ids = `{${eligible.join(",")}}`;
-    const assignment = transition.to === "in_progress"
-      ? sql`"status" = ${transition.to}::request_status, "assigned_to" = ${auth.userId}`
-      : sql`"status" = ${transition.to}::request_status`;
-    const readiness = transition.to === "in_progress"
-      ? sql`public.request_measurement_ready(${requests.expectedImpact}, ${requests.requestType}::text)`
-      : sql`true`;
+    const assignment =
+      transition.to === "in_progress"
+        ? sql`"status" = ${transition.to}::request_status, "assigned_to" = ${auth.userId}`
+        : sql`"status" = ${transition.to}::request_status`;
+    const readiness =
+      transition.to === "in_progress"
+        ? sql`public.request_measurement_ready(${requests.expectedImpact}, ${requests.requestType}::text)`
+        : sql`true`;
     const updated = await tx.execute<{ id: string }>(sql`
       with u as (
         update ${requests}
@@ -113,8 +136,11 @@ export async function transitionRequests(move: LifecycleMove, requestIds: unknow
     const moved = updated.map((row) => row.id);
     // The rows are locked and were checked above, so a miss here means the
     // database's readiness rule disagreed with Lane's: say so without guessing.
-    for (const id of eligible) if (!moved.includes(id)) failed.push({ id, error: `This Request changed before Lane could ${transition.verb}. Refresh and try again.` });
-    const noMeasurableImpactIds = move === "done" ? moved.filter((id) => rows.find((r) => r.id === id)?.noMeasurableImpactReason) : [];
+    for (const id of eligible)
+      if (!moved.includes(id))
+        failed.push({ id, error: `This Request changed before Lane could ${transition.verb}. Refresh and try again.` });
+    const noMeasurableImpactIds =
+      move === "done" ? moved.filter((id) => rows.find((r) => r.id === id)?.noMeasurableImpactReason) : [];
     return { moved, failed, ...(noMeasurableImpactIds.length ? { noMeasurableImpactIds } : {}) };
   });
 

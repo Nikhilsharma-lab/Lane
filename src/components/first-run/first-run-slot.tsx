@@ -19,20 +19,34 @@ export type FirstRunSlot = {
  * #217: the first run for the page being rendered (the Requests list or New Request). A first run that can't be
  * read never breaks the page: it is simply left out, and the next visit tries again.
  */
-export async function firstRunSlot(member: MemberAuth, workspaceName: string, placement: "list" | "intake"): Promise<FirstRunSlot | null> {
+export async function firstRunSlot(
+  member: MemberAuth,
+  workspaceName: string,
+  placement: "list" | "intake",
+): Promise<FirstRunSlot | null> {
   const run = await loadFirstRun(member).catch(() => {
     console.error("[first-run] could not be read");
     return null;
   });
   if (!run) return null;
   // Help reopens the first run on the Requests list (FIRST_RUN_HELP), so only the list listens for it.
-  if (!run.view) return placement === "list" ? { node: <FirstRunReopen orgId={member.orgId} />, replacesWelcome: false } : null;
+  if (!run.view)
+    return placement === "list" ? { node: <FirstRunReopen orgId={member.orgId} />, replacesWelcome: false } : null;
   // New Request explains filing only until the first Request is filed; the list carries the rest.
   if (placement === "intake" && (run.view.guide !== "first_request" || run.view.filed)) return null;
   const invite = member.role === "admin" ? { confirmPaidSeats: billingEnforced() } : null;
   return {
-    node: <FirstRunGuideLoader orgId={member.orgId} view={run.view} workspaceName={workspaceName} free={run.free} invite={invite}
-      readsNeedsYou={canChangeThings(member.role)} placement={placement} />,
+    node: (
+      <FirstRunGuideLoader
+        orgId={member.orgId}
+        view={run.view}
+        workspaceName={workspaceName}
+        free={run.free}
+        invite={invite}
+        readsNeedsYou={canChangeThings(member.role)}
+        placement={placement}
+      />
+    ),
     replacesWelcome: run.view.guide === "first_request" && !run.view.filed,
   };
 }

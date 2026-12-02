@@ -3,9 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildLocalBaseline } from "./local-baseline";
 
-const enumNames = [
-  "classification", "notification_type", "plan", "request_status", "role",
-] as const;
+const enumNames = ["classification", "notification_type", "plan", "request_status", "role"] as const;
 const functionSql = `CREATE FUNCTION public.set_updated_at() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -16,7 +14,9 @@ END;
 $$;`;
 const definitions = [
   ...enumNames.map((name) => ({
-    name, type: "TYPE", sql: `CREATE TYPE public.${name} AS ENUM ('test_value');`,
+    name,
+    type: "TYPE",
+    sql: `CREATE TYPE public.${name} AS ENUM ('test_value');`,
   })),
   { name: "set_updated_at()", type: "FUNCTION", sql: functionSql },
 ];
@@ -32,8 +32,18 @@ function fixture(omit?: string) {
     block("users", "TABLE", "auth", "CREATE TABLE auth.users (id uuid);"),
     ...definitions.filter(({ name }) => name !== omit).map(({ name, type, sql }) => block(name, type, "public", sql)),
     block("profiles", "TABLE", "public", "CREATE TABLE public.profiles (id uuid REFERENCES auth.users(id));"),
-    block("profiles_select_same_org", "POLICY", "public", "CREATE POLICY profiles_select_same_org ON public.profiles TO authenticated USING (true);"),
-    block("ensure_rls", "EVENT TRIGGER", "-", "CREATE EVENT TRIGGER ensure_rls ON ddl_command_end EXECUTE FUNCTION public.rls_auto_enable();"),
+    block(
+      "profiles_select_same_org",
+      "POLICY",
+      "public",
+      "CREATE POLICY profiles_select_same_org ON public.profiles TO authenticated USING (true);",
+    ),
+    block(
+      "ensure_rls",
+      "EVENT TRIGGER",
+      "-",
+      "CREATE EVENT TRIGGER ensure_rls ON ddl_command_end EXECUTE FUNCTION public.rls_auto_enable();",
+    ),
     "\\unrestrict legacy_dump_token\n",
   ].join("");
 }
@@ -49,8 +59,9 @@ describe("local post-Clerk baseline prerequisites", () => {
   });
 
   it.each(definitions)("rejects duplicate $name definitions", ({ name, type, sql }) => {
-    expect(() => buildLocalBaseline(fixture() + block(name, type, "public", sql)))
-      .toThrow(`Expected exactly one canonical public.${name}`);
+    expect(() => buildLocalBaseline(fixture() + block(name, type, "public", sql))).toThrow(
+      `Expected exactly one canonical public.${name}`,
+    );
   });
 
   it("does not substitute a same-name provider object for a public prerequisite", () => {
@@ -59,15 +70,20 @@ describe("local post-Clerk baseline prerequisites", () => {
   });
 
   it("rejects an empty or mismatched named prerequisite instead of deferring it to reset", () => {
-    expect(() => buildLocalBaseline(fixture("role") + block("role", "TYPE", "public", "")))
-      .toThrow("Invalid canonical definition for public.role");
-    expect(() => buildLocalBaseline(fixture("role") + block("role", "TYPE", "public", "CREATE TYPE auth.role AS ENUM ('admin');")))
-      .toThrow("Invalid canonical definition for public.role");
+    expect(() => buildLocalBaseline(fixture("role") + block("role", "TYPE", "public", ""))).toThrow(
+      "Invalid canonical definition for public.role",
+    );
+    expect(() =>
+      buildLocalBaseline(fixture("role") + block("role", "TYPE", "public", "CREATE TYPE auth.role AS ENUM ('admin');")),
+    ).toThrow("Invalid canonical definition for public.role");
   });
 
   it("retains changes to canonical enum values and function bodies without a duplicated schema", () => {
     const changed = fixture()
-      .replace("public.role AS ENUM ('test_value')", "public.role AS ENUM ('pm', 'designer', 'developer', 'future_label')")
+      .replace(
+        "public.role AS ENUM ('test_value')",
+        "public.role AS ENUM ('pm', 'designer', 'developer', 'future_label')",
+      )
       .replace("NEW.updated_at = now();", "NEW.updated_at = statement_timestamp();");
     const sql = buildLocalBaseline(changed);
     expect(sql).toContain("public.role AS ENUM ('pm', 'designer', 'developer', 'future_label')");
@@ -86,6 +102,8 @@ describe("local post-Clerk baseline prerequisites", () => {
     expect(sql.match(/CREATE FUNCTION public\./g)).toHaveLength(1);
     expect(sql).toContain(functionSql);
     expect(sql).toContain("'problem',\n    'solution',\n    'hybrid'");
-    expect(sql).not.toMatch(/CREATE (?:SCHEMA|EXTENSION|TABLE|POLICY|EVENT TRIGGER)|SET row_security|\\(?:un)?restrict/);
+    expect(sql).not.toMatch(
+      /CREATE (?:SCHEMA|EXTENSION|TABLE|POLICY|EVENT TRIGGER)|SET row_security|\\(?:un)?restrict/,
+    );
   });
 });

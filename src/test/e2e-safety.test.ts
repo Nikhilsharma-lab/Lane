@@ -8,19 +8,24 @@ const MADE_UP_STAGING_SECRET = "made-up-staging-secret-for-the-safety-test-0001"
 const MADE_UP_OTHER_SECRET = "made-up-other-secret-for-the-safety-test-0002";
 vi.mock("../../e2e/helpers/staging-pin", async (importActual) => ({
   ...(await importActual<typeof import("../../e2e/helpers/staging-pin")>()),
-  STAGING_AUTH_SECRET_SHA256: createHash("sha256").update("made-up-staging-secret-for-the-safety-test-0001").digest("hex"),
+  STAGING_AUTH_SECRET_SHA256: createHash("sha256")
+    .update("made-up-staging-secret-for-the-safety-test-0001")
+    .digest("hex"),
 }));
 vi.mock("@playwright/test", () => ({ defineConfig: (config: unknown) => config, devices: { "Desktop Chrome": {} } }));
 const dotenv = vi.hoisted(() => ({ config: vi.fn() }));
 vi.mock("dotenv", () => ({ default: dotenv }));
 vi.mock("postgres", () => ({ default: vi.fn() }));
 
-const STAGING_DB = "postgresql://postgres.jznepeqghjixcrpuddym:secret@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres";
+const STAGING_DB =
+  "postgresql://postgres.jznepeqghjixcrpuddym:secret@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres";
 const LOCAL_DB = "postgresql://nikhilsharma@localhost:5432/lane_test_257_fix";
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(postgres).mockImplementation(() => { throw new Error("unexpected database connection"); });
+  vi.mocked(postgres).mockImplementation(() => {
+    throw new Error("unexpected database connection");
+  });
   vi.stubEnv("DATABASE_URL", STAGING_DB);
   vi.stubEnv("BETTER_AUTH_SECRET", MADE_UP_STAGING_SECRET);
   vi.stubEnv("E2E_BASE_URL", "http://localhost:3100");
@@ -36,7 +41,10 @@ afterEach(() => {
 /** Making a person is refused with this message, before any connection, and the message never holds a secret. */
 async function refusesToMakeAnything(message = /\[e2e\]/) {
   const { createTestUser } = await import("../../e2e/helpers/test-user");
-  const refusal = await createTestUser("safety").then(() => null, (error: Error) => error);
+  const refusal = await createTestUser("safety").then(
+    () => null,
+    (error: Error) => error,
+  );
   expect(refusal?.message).toMatch(message);
   expect(refusal?.message).not.toContain("made-up");
   expect(postgres).not.toHaveBeenCalled();
@@ -49,7 +57,11 @@ describe("the pin on Lane Staging", () => {
     const direct = "postgresql://postgres:secret@db.jznepeqghjixcrpuddym.supabase.co:5432/postgres";
     vi.stubEnv("DATABASE_URL", direct);
     vi.stubEnv("E2E_BASE_URL", "https://lane-staging.vercel.app");
-    expect(assertE2ETarget()).toEqual({ databaseUrl: direct, baseURL: "https://lane-staging.vercel.app", ssl: "require" });
+    expect(assertE2ETarget()).toEqual({
+      databaseUrl: direct,
+      baseURL: "https://lane-staging.vercel.app",
+      ssl: "require",
+    });
   });
 
   it.each([
@@ -72,16 +84,24 @@ describe("the pin on Lane Staging", () => {
   });
 
   it("commits the fingerprint posted on #399", async () => {
-    const { STAGING_AUTH_SECRET_SHA256 } = await vi.importActual<typeof import("../../e2e/helpers/staging-pin")>("../../e2e/helpers/staging-pin");
+    const { STAGING_AUTH_SECRET_SHA256 } = await vi.importActual<typeof import("../../e2e/helpers/staging-pin")>(
+      "../../e2e/helpers/staging-pin",
+    );
     expect(STAGING_AUTH_SECRET_SHA256).toBe("fd50bebe99b574fcd074c8d30803a82d60c58ce1f255659a32d4f0374e93a382");
   });
 
   it.each([
     ["DATABASE_URL", "postgresql://postgres:secret@production.example.com/postgres"],
-    ["DATABASE_URL", "postgresql://postgres.abcdefghijklmnopqrst:secret@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres"],
+    [
+      "DATABASE_URL",
+      "postgresql://postgres.abcdefghijklmnopqrst:secret@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres",
+    ],
     ["DATABASE_URL", "postgresql://postgres:secret@db.abcdefghijklmnopqrst.supabase.co:5432/postgres"],
     ["DATABASE_URL", "postgresql://postgres.jznepeqghjixcrpuddym:secret@evil.example.com/postgres"],
-    ["DATABASE_URL", "postgresql://postgres.jznepeqghjixcrpuddym:secret@aws-0-ap-northeast-1.pooler.supabase.com/postgres?host=evil.example.com"],
+    [
+      "DATABASE_URL",
+      "postgresql://postgres.jznepeqghjixcrpuddym:secret@aws-0-ap-northeast-1.pooler.supabase.com/postgres?host=evil.example.com",
+    ],
     ["DATABASE_URL", ""],
     ["DATABASE_URL", LOCAL_DB],
     ["E2E_BASE_URL", "https://app.uselane.app"],
@@ -98,7 +118,11 @@ describe("the pin on Lane Staging", () => {
     const { default: config } = await import("../../playwright.config");
     expect(config.webServer).toMatchObject({
       reuseExistingServer: false,
-      env: { LANE_ENV_FILE: "/dev/null", DATABASE_URL: "postgresql://postgres.jznepeqghjixcrpuddym:secret@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres" },
+      env: {
+        LANE_ENV_FILE: "/dev/null",
+        DATABASE_URL:
+          "postgresql://postgres.jznepeqghjixcrpuddym:secret@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres",
+      },
     });
     // Fixture mutations retain the validated session connection.
     expect(new URL(process.env.DATABASE_URL!).port).toBe("5432");
@@ -161,7 +185,10 @@ describe("the local database", () => {
     expect(dotenv.config).not.toHaveBeenCalledWith(expect.objectContaining({ path: ".env.staging.local" }));
     expect(process.env.DATABASE_URL).toBe(LOCAL_DB);
     expect(config.use).toMatchObject({ baseURL: "http://localhost:3259" });
-    expect(config.webServer).toMatchObject({ url: "http://localhost:3259", env: { DATABASE_URL: LOCAL_DB, PORT: "3259", LANE_ENV_FILE: "/dev/null" } });
+    expect(config.webServer).toMatchObject({
+      url: "http://localhost:3259",
+      env: { DATABASE_URL: LOCAL_DB, PORT: "3259", LANE_ENV_FILE: "/dev/null" },
+    });
     expect(config.webServer).toHaveProperty("command", expect.stringContaining("PORT=3259"));
   });
 
@@ -200,7 +227,9 @@ describe("fixture ownership, before any connection", () => {
 
   it("makes no workspace for a person this run didn't make", async () => {
     const { provisionTestWorkspace } = await import("../../e2e/helpers/cleanup");
-    await expect(provisionTestWorkspace({ userId: "someone-else", email: "x@example.com", name: "X", workspaceName: "X" })).rejects.toThrow(/no creation receipt/);
+    await expect(
+      provisionTestWorkspace({ userId: "someone-else", email: "x@example.com", name: "X", workspaceName: "X" }),
+    ).rejects.toThrow(/no creation receipt/);
     expect(postgres).not.toHaveBeenCalled();
   });
 });

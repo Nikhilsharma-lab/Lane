@@ -11,7 +11,8 @@ import { streamedIn } from "./helpers/streamed";
  * the role stands in their way.
  */
 
-const VIEWER_REFUSED = "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
+const VIEWER_REFUSED =
+  "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
 const TITLES = ["Ada's request", "Mina's request", "Gita's request", "Vera's request"];
 
 const main = (page: Page) => page.getByRole("main");
@@ -24,8 +25,10 @@ const commentBy = (page: Page, name: string) => page.getByRole("article", { name
 const priorityPicker = (page: Page) => main(page).getByRole("combobox", { name: /^Priority: / });
 const people = (page: Page) => page.getByRole("list", { name: "People in this workspace" });
 const invitations = (page: Page) => page.getByRole("list", { name: "Pending invitations" });
-const roleOf = (page: Page, name: string, role: string) => people(page).getByRole("combobox", { name: `Role for ${name}: ${role}`, exact: true });
-const settingsLink = (page: Page, name: string) => page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name, exact: true });
+const roleOf = (page: Page, name: string, role: string) =>
+  people(page).getByRole("combobox", { name: `Role for ${name}: ${role}`, exact: true });
+const settingsLink = (page: Page, name: string) =>
+  page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name, exact: true });
 
 /** All four roles in one workspace, with a Request from each; the Viewer's dates from before they were one. */
 async function teamWithRequests(browser: Browser) {
@@ -87,7 +90,8 @@ async function openInvite(page: Page, email: string, role: string) {
 async function expectReads(page: Page, orgId: string, titles: string[]) {
   await page.goto("/");
   for (const title of titles) await expect(requestLink(page, title)).toBeVisible();
-  for (const title of TITLES.filter((each) => !titles.includes(each))) await expect(page.getByText(title)).toHaveCount(0);
+  for (const title of TITLES.filter((each) => !titles.includes(each)))
+    await expect(page.getByText(title)).toHaveCount(0);
   const answer = await page.request.get(`/api/search?org=${orgId}&q=request`);
   expect(answer.status()).toBe(200);
   const found = await answer.text();
@@ -95,9 +99,12 @@ async function expectReads(page: Page, orgId: string, titles: string[]) {
 }
 
 /** What Lane answers when this person's browser asks for a Request. */
-const readStatus = async (page: Page, orgId: string, id: string) => (await page.request.get(`/api/requests/${id}?org=${orgId}`)).status();
+const readStatus = async (page: Page, orgId: string, id: string) =>
+  (await page.request.get(`/api/requests/${id}?org=${orgId}`)).status();
 
-test("an Admin reads everything, changes others' Requests, and invites people and changes their roles", async ({ browser }) => {
+test("an Admin reads everything, changes others' Requests, and invites people and changes their roles", async ({
+  browser,
+}) => {
   test.setTimeout(240_000);
   const team = await teamWithRequests(browser);
   try {
@@ -134,7 +141,9 @@ test("an Admin reads everything, changes others' Requests, and invites people an
       const invited = testEmail("invited-by-admin");
       const dialog = await openInvite(page, invited, "Viewer");
       await dialog.getByRole("button", { name: "Send invitation", exact: true }).click();
-      await expect(page.getByRole("status").filter({ hasText: `Invitation sent to ${invited} as a Viewer.` })).toBeVisible();
+      await expect(
+        page.getByRole("status").filter({ hasText: `Invitation sent to ${invited} as a Viewer.` }),
+      ).toBeVisible();
       await expect(invitations(page)).toContainText(invited);
       await page.reload();
       await expect(invitations(page)).toContainText(invited);
@@ -142,7 +151,8 @@ test("an Admin reads everything, changes others' Requests, and invites people an
     });
 
     await test.step("opens the Admin's sections of Settings", async () => {
-      for (const section of ["Members", "Metrics", "Slack", "Billing"]) await expect(settingsLink(page, section)).toBeVisible();
+      for (const section of ["Members", "Metrics", "Slack", "Billing"])
+        await expect(settingsLink(page, section)).toBeVisible();
     });
   } finally {
     await team.close();
@@ -210,10 +220,15 @@ test("a Guest sees and comments on only their own Requests, and invites no one",
       await expect(page.getByRole("heading", { name: "My Requests", level: 1 })).toBeVisible();
       await page.goto("/impact");
       await expect(main(page).getByText("Gita's request")).toBeVisible();
-      for (const title of TITLES.filter((each) => each !== "Gita's request")) await expect(page.getByText(title)).toHaveCount(0);
+      for (const title of TITLES.filter((each) => each !== "Gita's request"))
+        await expect(page.getByText(title)).toHaveCount(0);
 
       expect(await readStatus(page, team.orgId, team.requests.guest)).toBe(200);
-      for (const [author, title] of [["admin", "Ada's request"], ["member", "Mina's request"], ["viewer", "Vera's request"]] as const) {
+      for (const [author, title] of [
+        ["admin", "Ada's request"],
+        ["member", "Mina's request"],
+        ["viewer", "Vera's request"],
+      ] as const) {
         expect(await readStatus(page, team.orgId, team.requests[author])).toBe(404);
         await page.goto(`/requests/${team.requests[author]}`);
         await expect(page.getByRole("heading", { name: "This Request can’t be opened" })).toBeVisible();
@@ -228,7 +243,8 @@ test("a Guest sees and comments on only their own Requests, and invites no one",
       await pickPriority(page, "High");
       await expect(priorityPicker(page)).toHaveAccessibleName("Priority: High");
       await expect(button(page, "Edit Request")).toBeVisible();
-      for (const name of ["Pick up", "Take this on", "Add reviewer", "Link a Request"]) await expect(button(page, name)).toHaveCount(0);
+      for (const name of ["Pick up", "Take this on", "Add reviewer", "Link a Request"])
+        await expect(button(page, name)).toHaveCount(0);
       await expect(main(page).getByRole("region", { name: "Goal", exact: true })).toHaveCount(0);
     });
 
@@ -250,7 +266,9 @@ test("a Guest sees and comments on only their own Requests, and invites no one",
       }
       await page.goto("/settings/profile?section=members");
       await streamedIn(page);
-      await expect(page.getByText("Members is for Admins and Members of this workspace.", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Members is for Admins and Members of this workspace.", { exact: true }),
+      ).toBeVisible();
       await expect(people(page)).toHaveCount(0);
       for (const section of ["Members", "Metrics", "Billing"]) await expect(settingsLink(page, section)).toHaveCount(0);
     });
@@ -288,19 +306,33 @@ test("a Viewer reads what a Member reads except Members, and finds nothing to ch
     });
 
     await test.step("has no controls on a Request, not even one they filed before becoming a Viewer", async () => {
-      for (const [author, title] of [["admin", "Ada's request"], ["guest", "Gita's request"], ["viewer", "Vera's request"]] as const) {
+      for (const [author, title] of [
+        ["admin", "Ada's request"],
+        ["guest", "Gita's request"],
+        ["viewer", "Vera's request"],
+      ] as const) {
         await openRequest(page, team.requests[author], title);
         await expect(page.getByRole("region", { name: "Journey" })).toContainText("Open");
         await expect(commentBox(page)).toHaveCount(0);
         await expect(priorityPicker(page)).toHaveCount(0);
-        for (const name of ["Pick up", "Take this on", "Edit Request", "Delete Request", "Add reviewer", "Link a Request", "Post comment"])
+        for (const name of [
+          "Pick up",
+          "Take this on",
+          "Edit Request",
+          "Delete Request",
+          "Add reviewer",
+          "Link a Request",
+          "Post comment",
+        ])
           await expect(button(page, name)).toHaveCount(0);
       }
     });
 
     await test.step("can't open Members, and invites no one", async () => {
       await page.goto("/settings/members");
-      await expect(page.getByText("Members is for Admins and Members of this workspace.", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Members is for Admins and Members of this workspace.", { exact: true }),
+      ).toBeVisible();
       await expect(people(page)).toHaveCount(0);
       await expect(button(page, "Invite people")).toHaveCount(0);
       for (const section of ["Members", "Billing"]) await expect(settingsLink(page, section)).toHaveCount(0);
@@ -330,12 +362,17 @@ test("writes a role may not make are refused by the server itself, and change no
       return captureAction(page, marker, act);
     };
     const writes = {
-      comment: await onRequest(adas, "Ada's request", "Sent straight to the server.", () => sendComment(page, "Sent straight to the server.")),
+      comment: await onRequest(adas, "Ada's request", "Sent straight to the server.", () =>
+        sendComment(page, "Sent straight to the server."),
+      ),
       priority: await onRequest(adas, "Ada's request", '"urgent"', () => pickPriority(page, "Urgent")),
       pickUp: await onRequest(adas, "Ada's request", adas, () => button(page, "Pick up").click()),
       delete: await onRequest(team.requests.member, "Mina's request", team.requests.member, async () => {
         await button(page, "Delete Request").click();
-        await page.getByRole("dialog", { name: "Delete this Request?" }).getByRole("button", { name: "Delete Request", exact: true }).click();
+        await page
+          .getByRole("dialog", { name: "Delete this Request?" })
+          .getByRole("button", { name: "Delete Request", exact: true })
+          .click();
       }),
       invite: await (async () => {
         await openMembers(page);
@@ -355,7 +392,10 @@ test("writes a role may not make are refused by the server itself, and change no
         await openMembers(page);
         return captureAction(page, guest.id, async () => {
           await people(page).getByRole("button", { name: "Remove Gita Guest", exact: true }).click();
-          await page.getByRole("dialog", { name: "Remove Gita Guest?" }).getByRole("button", { name: "Remove Gita", exact: true }).click();
+          await page
+            .getByRole("dialog", { name: "Remove Gita Guest?" })
+            .getByRole("button", { name: "Remove Gita", exact: true })
+            .click();
         });
       })(),
     } satisfies Record<string, CapturedAction>;
@@ -370,38 +410,57 @@ test("writes a role may not make are refused by the server itself, and change no
       remove: { ok: false, code: "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER" },
     };
 
-    await test.step("a Member", () => refused(member.page, {
-      ...notAnAdmin,
-      priority: { error: "Request not found" },
-    }));
-    await test.step("a Guest", () => refused(guest.page, {
-      ...notAnAdmin,
-      comment: { error: "Not found" },
-      priority: { error: "Request not found" },
-      pickUp: { error: "You can’t change Requests in this workspace." },
-      delete: { error: "Not found" },
-    }));
+    await test.step("a Member", () =>
+      refused(member.page, {
+        ...notAnAdmin,
+        priority: { error: "Request not found" },
+      }));
+    await test.step("a Guest", () =>
+      refused(guest.page, {
+        ...notAnAdmin,
+        comment: { error: "Not found" },
+        priority: { error: "Request not found" },
+        pickUp: { error: "You can’t change Requests in this workspace." },
+        delete: { error: "Not found" },
+      }));
     await test.step("a Viewer, on anyone's Request and on their own from before", async () => {
       const viewerRefusal = { error: VIEWER_REFUSED };
       await refused(viewer.page, {
-        comment: viewerRefusal, priority: viewerRefusal, pickUp: viewerRefusal, delete: viewerRefusal,
-        invite: viewerRefusal, changeRole: viewerRefusal, remove: notAnAdmin.remove,
+        comment: viewerRefusal,
+        priority: viewerRefusal,
+        pickUp: viewerRefusal,
+        delete: viewerRefusal,
+        invite: viewerRefusal,
+        changeRole: viewerRefusal,
+        remove: notAnAdmin.remove,
       });
       for (const write of [writes.comment, writes.priority, writes.pickUp])
         expect(await sendAs(viewer.page, write, { [adas]: team.requests.viewer })).toEqual(viewerRefusal);
-      expect(await sendAs(viewer.page, writes.delete, { [team.requests.member]: team.requests.viewer })).toEqual(viewerRefusal);
+      expect(await sendAs(viewer.page, writes.delete, { [team.requests.member]: team.requests.viewer })).toEqual(
+        viewerRefusal,
+      );
     });
     await test.step("an Admin, about themselves", async () => {
-      expect(await sendAs(page, writes.changeRole, { [guest.id]: admin.id })).toEqual({ error: "You can’t change your own role. Ask another Admin to do it." });
-      expect(await sendAs(page, writes.remove, { [guest.id]: admin.id })).toEqual({ ok: false, code: "CANNOT_REMOVE_YOURSELF" });
+      expect(await sendAs(page, writes.changeRole, { [guest.id]: admin.id })).toEqual({
+        error: "You can’t change your own role. Ask another Admin to do it.",
+      });
+      expect(await sendAs(page, writes.remove, { [guest.id]: admin.id })).toEqual({
+        ok: false,
+        code: "CANNOT_REMOVE_YOURSELF",
+      });
     });
     await test.step("a Member deletes someone else's Request", async () => {
-      expect(await sendAs(member.page, writes.delete, { [team.requests.member]: adas })).toEqual({ error: "Only the Requester or a workspace admin can delete this Request." });
+      expect(await sendAs(member.page, writes.delete, { [team.requests.member]: adas })).toEqual({
+        error: "Only the Requester or a workspace admin can delete this Request.",
+      });
     });
 
     await test.step("nothing changed", async () => {
       await expectReads(page, team.orgId, TITLES);
-      for (const [id, title] of [[adas, "Ada's request"], [team.requests.viewer, "Vera's request"]]) {
+      for (const [id, title] of [
+        [adas, "Ada's request"],
+        [team.requests.viewer, "Vera's request"],
+      ]) {
         await openRequest(page, id, title);
         await expect(page.getByText("0 comments", { exact: true })).toBeVisible();
         await expect(priorityPicker(page)).toHaveAccessibleName("Priority: No priority");
@@ -409,7 +468,12 @@ test("writes a role may not make are refused by the server itself, and change no
       }
       await openMembers(page);
       await expect(people(page).getByRole("listitem")).toHaveCount(4);
-      for (const [name, role] of [["Ada Admin", "Admin"], ["Mina Member", "Member"], ["Gita Guest", "Guest"], ["Vera Viewer", "Viewer"]])
+      for (const [name, role] of [
+        ["Ada Admin", "Admin"],
+        ["Mina Member", "Member"],
+        ["Gita Guest", "Guest"],
+        ["Vera Viewer", "Viewer"],
+      ])
         await expect(roleOf(page, name, role)).toBeVisible();
       await expect(invitations(page)).toHaveCount(0);
     });
@@ -427,14 +491,19 @@ test("writes a role may not make are refused by the server itself, and change no
 
     await test.step("a pending invitation is only an Admin's to revoke", async () => {
       const revoke = await captureAction(page, "invitationId", () =>
-        invitations(page).getByRole("button", { name: `Revoke the invitation for ${invited}`, exact: true }).click());
+        invitations(page)
+          .getByRole("button", { name: `Revoke the invitation for ${invited}`, exact: true })
+          .click(),
+      );
       expect(await sendAs(member.page, revoke)).toEqual({ error: "Only Admins can revoke invitations." });
       expect(await sendAs(viewer.page, revoke)).toEqual({ error: VIEWER_REFUSED });
       await openMembers(page);
       await expect(invitations(page)).toContainText(invited);
       expect(await sendAs(page, revoke)).toEqual({ success: true });
       expect(await sendAs(page, writes.remove)).toEqual({ ok: true });
-      expect(await sendAs(guest.page, writes.pickUp), "removed, with no workspace").toEqual({ error: "You can’t change Requests in this workspace." });
+      expect(await sendAs(guest.page, writes.pickUp), "removed, with no workspace").toEqual({
+        error: "You can’t change Requests in this workspace.",
+      });
       await openMembers(page);
       await expect(people(page).getByRole("listitem")).toHaveCount(3);
       await expect(invitations(page)).toHaveCount(0);

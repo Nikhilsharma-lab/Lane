@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
-import { describe, expect, it } from "vitest"
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
 
 // Reviewers answer Looks good or Raise a concern (REQUIREMENTS.md §4.4). The
 // retired design review's decision labels must not come back on these surfaces.
 function source(path: string) {
-  return readFileSync(join(process.cwd(), path), "utf8")
+  return readFileSync(join(process.cwd(), path), "utf8");
 }
 
 describe("Review copy", () => {
@@ -22,10 +22,10 @@ describe("Review copy", () => {
       "src/components/requests/detail-view.tsx",
       "src/components/requests/request-reviews.tsx",
     ]) {
-      const file = source(path)
-      expect(file, path).not.toContain("Changes requested")
-      expect(file, path).not.toContain("changes_requested")
-      expect(file, path).not.toContain("Approved")
+      const file = source(path);
+      expect(file, path).not.toContain("Changes requested");
+      expect(file, path).not.toContain("changes_requested");
+      expect(file, path).not.toContain("Approved");
     }
-  })
-})
+  });
+});

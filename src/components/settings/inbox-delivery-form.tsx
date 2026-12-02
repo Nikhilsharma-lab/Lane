@@ -26,8 +26,18 @@ const MEANS: Record<DeliveryChoice, string> = {
  * standing line saying what it means; a failure puts the saved choice back and says why. Someone who chose Slack DM while Slack is not
  * connected sees Email chosen, with a note saying so.
  */
-export function InboxDeliveryForm({ initialChoice, email, onSave, slackOffered = false, choseSlack = false }: {
-  initialChoice: DeliveryChoice; email: string; onSave: SaveChoice; slackOffered?: boolean; choseSlack?: boolean;
+export function InboxDeliveryForm({
+  initialChoice,
+  email,
+  onSave,
+  slackOffered = false,
+  choseSlack = false,
+}: {
+  initialChoice: DeliveryChoice;
+  email: string;
+  onSave: SaveChoice;
+  slackOffered?: boolean;
+  choseSlack?: boolean;
 }) {
   const [choice, setChoice] = useState<DeliveryChoice>(initialChoice);
   const [error, setError] = useState<string | null>(null);
@@ -57,19 +67,48 @@ export function InboxDeliveryForm({ initialChoice, email, onSave, slackOffered =
   }
 
   const options = [
-    { value: "email", label: "Email", description: `One email for each item that needs you, sent to ${email || "your sign-in address"}.` },
-    ...(slackOffered ? [{ value: "slack", label: "Slack DM", description: "One Slack message for each item that needs you, from Lane in your workspace’s Slack. If Slack can’t find you by this address, it comes by email." }] : []),
+    {
+      value: "email",
+      label: "Email",
+      description: `One email for each item that needs you, sent to ${email || "your sign-in address"}.`,
+    },
+    ...(slackOffered
+      ? [
+          {
+            value: "slack",
+            label: "Slack DM",
+            description:
+              "One Slack message for each item that needs you, from Lane in your workspace’s Slack. If Slack can’t find you by this address, it comes by email.",
+          },
+        ]
+      : []),
     { value: "off", label: "Off", description: "Nothing is emailed, except Result due, so a result is never missed." },
   ];
 
   // #287: one row group; the footer's line moves under the choice.
-  return <SettingsGroup label="Needs-you items" labelId="inbox-delivery-needs-you"
-    description="A review asked of you, a Concern on your Request, Record the release and Result due. Each arrives once, on its own, with a link to the Request. For your information items stay in Lane.">
-    <SettingsBlock>
-      <RadioGroup label="Deliver Needs-you items" value={choice} onValueChange={value => { void change(value); }} options={options} />
-      {choseSlack && !slackOffered && choice === "email" && <p className={styles.note}>You chose Slack DM, but Slack isn’t connected to this workspace now, so items reach you by email.</p>}
-      {error && <Alert role="alert" tone="danger" title={error} />}
-      <p className={styles.note}>{MEANS[choice]} Saved as soon as you choose, for this workspace only.</p>
-    </SettingsBlock>
-  </SettingsGroup>;
+  return (
+    <SettingsGroup
+      label="Needs-you items"
+      labelId="inbox-delivery-needs-you"
+      description="A review asked of you, a Concern on your Request, Record the release and Result due. Each arrives once, on its own, with a link to the Request. For your information items stay in Lane."
+    >
+      <SettingsBlock>
+        <RadioGroup
+          label="Deliver Needs-you items"
+          value={choice}
+          onValueChange={(value) => {
+            void change(value);
+          }}
+          options={options}
+        />
+        {choseSlack && !slackOffered && choice === "email" && (
+          <p className={styles.note}>
+            You chose Slack DM, but Slack isn’t connected to this workspace now, so items reach you by email.
+          </p>
+        )}
+        {error && <Alert role="alert" tone="danger" title={error} />}
+        <p className={styles.note}>{MEANS[choice]} Saved as soon as you choose, for this workspace only.</p>
+      </SettingsBlock>
+    </SettingsGroup>
+  );
 }

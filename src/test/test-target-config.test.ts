@@ -10,7 +10,22 @@ const directory = mkdtempSync(path.join(tmpdir(), "lane-target-test-"));
 const main = path.join(directory, "main");
 mkdirSync(main);
 execFileSync("git", ["init", "--quiet", main]);
-execFileSync("git", ["-C", main, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--allow-empty", "-m", "fixture"], { stdio: "pipe" });
+execFileSync(
+  "git",
+  [
+    "-C",
+    main,
+    "-c",
+    "user.name=Test",
+    "-c",
+    "user.email=test@example.invalid",
+    "commit",
+    "--allow-empty",
+    "-m",
+    "fixture",
+  ],
+  { stdio: "pipe" },
+);
 const linked = path.join(directory, "arbitrary-copy");
 execFileSync("git", ["-C", main, "worktree", "add", "--quiet", "-b", "fixture", linked]);
 const subfolder = path.join(linked, "src");
@@ -23,9 +38,12 @@ describe("checkout-owned connection configuration", () => {
   it("discovers one real root through subfolders and symlink aliases, with a distinct main target", () => {
     expect(targets.checkoutRootFor(subfolder)).toBe(realpathSync(linked));
     expect(targets.checkoutRootFor(alias)).toBe(realpathSync(linked));
-    expect(targets.resolveTestDatabase("postgresql://tester@localhost/lane_test", alias).database)
-      .not.toBe(targets.resolveTestDatabase("postgresql://tester@localhost/lane_test", main).database);
-    expect(() => targets.resolveTestDatabase("postgresql://tester@localhost/lane_test", directory)).toThrow(/checkout/i);
+    expect(targets.resolveTestDatabase("postgresql://tester@localhost/lane_test", alias).database).not.toBe(
+      targets.resolveTestDatabase("postgresql://tester@localhost/lane_test", main).database,
+    );
+    expect(() => targets.resolveTestDatabase("postgresql://tester@localhost/lane_test", directory)).toThrow(
+      /checkout/i,
+    );
   });
 });
 
@@ -39,12 +57,19 @@ it("substitutes only the placeholder and preserves credentials/server for an exa
 });
 
 it.each([
-  undefined, "invalid", "postgresql://tester@remote.invalid/lane_test",
-  "https://tester@localhost/lane_test", "postgresql://localhost/lane_test",
-  "postgresql://tester@localhost:0/lane_test", "postgresql://tester@localhost:65536/lane_test",
-  "postgresql://tester@localhost/production", "postgresql://tester@localhost/lane_test_other",
-  "postgresql://tester@localhost/lane_test?host=remote.invalid", "postgresql://tester@localhost/lane_test?",
-  "postgresql://tester@localhost/lane_test#", "postgresql://tester@localhost/lane_test#fragment",
+  undefined,
+  "invalid",
+  "postgresql://tester@remote.invalid/lane_test",
+  "https://tester@localhost/lane_test",
+  "postgresql://localhost/lane_test",
+  "postgresql://tester@localhost:0/lane_test",
+  "postgresql://tester@localhost:65536/lane_test",
+  "postgresql://tester@localhost/production",
+  "postgresql://tester@localhost/lane_test_other",
+  "postgresql://tester@localhost/lane_test?host=remote.invalid",
+  "postgresql://tester@localhost/lane_test?",
+  "postgresql://tester@localhost/lane_test#",
+  "postgresql://tester@localhost/lane_test#fragment",
   "postgresql://%ZZ@localhost/lane_test",
 ])("refuses an invalid or foreign target without disclosing its URL", (value) => {
   expect(() => targets.resolveTestDatabase(value, main)).toThrow(/test-target/);
@@ -62,8 +87,9 @@ it("config publishes the same exact target consumed by reset and database guards
   vi.stubEnv("DATABASE_URL", "postgresql://tester@localhost/lane_test");
   vi.resetModules();
   await import("../../vitest.config");
-  expect(targets.requireTestDatabase(process.env.DATABASE_URL).database)
-    .toBe(targets.testDatabaseFor(targets.checkoutRootFor(process.cwd())));
+  expect(targets.requireTestDatabase(process.env.DATABASE_URL).database).toBe(
+    targets.testDatabaseFor(targets.checkoutRootFor(process.cwd())),
+  );
 });
 
 it("ignores inherited Git routing and keeps branch-independent identity", () => {
@@ -112,10 +138,17 @@ it.each([
 it("removes inherited PostgreSQL client overrides before publishing worker configuration", async () => {
   vi.stubEnv("DATABASE_URL", "postgresql://tester@localhost/lane_test");
   const inherited = {
-    PGPORT: "65432", PGHOST: "remote.invalid", PGHOSTADDR: "203.0.113.1",
-    PGDATABASE: "production", PGUSER: "other-user", PGUSERNAME: "other-user",
-    PGPASSWORD: "inherited-password", PGSERVICE: "production", PGOPTIONS: "-c search_path=private",
-    PGSSL: "require", PGTARGETSESSIONATTRS: "read-only",
+    PGPORT: "65432",
+    PGHOST: "remote.invalid",
+    PGHOSTADDR: "203.0.113.1",
+    PGDATABASE: "production",
+    PGUSER: "other-user",
+    PGUSERNAME: "other-user",
+    PGPASSWORD: "inherited-password",
+    PGSERVICE: "production",
+    PGOPTIONS: "-c search_path=private",
+    PGSSL: "require",
+    PGTARGETSESSIONATTRS: "read-only",
   };
   for (const [key, value] of Object.entries(inherited)) vi.stubEnv(key, value);
   vi.resetModules();
@@ -124,8 +157,12 @@ it("removes inherited PostgreSQL client overrides before publishing worker confi
   const client = postgres(process.env.DATABASE_URL!);
   try {
     expect(client.options).toMatchObject({
-      host: ["localhost"], port: [5432], database: target.database, user: "tester",
-      pass: "", ssl: false,
+      host: ["localhost"],
+      port: [5432],
+      database: target.database,
+      user: "tester",
+      pass: "",
+      ssl: false,
     });
     for (const key of Object.keys(inherited)) expect(process.env[key], key).toBeUndefined();
   } finally {

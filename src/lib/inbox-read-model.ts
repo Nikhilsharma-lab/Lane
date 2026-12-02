@@ -17,159 +17,215 @@
  * comments, Looks good and invite accepted. A read item has cleared and is not in the Inbox. A Guest gets only
  * items about their own submissions.
  */
-import type { WorkspacePermission } from "./auth-guard"
-import { journeyStatus, requesterOf, type JourneyFacts } from "./request-journey"
-import { canChangeThings, readsWholeWorkspace } from "./role-rules"
-import type { Reviewer } from "./request-reviewer-rules"
-import { DAY_MS, daysUntil } from "./utc-day"
+import type { WorkspacePermission } from "./auth-guard";
+import { journeyStatus, requesterOf, type JourneyFacts } from "./request-journey";
+import { canChangeThings, readsWholeWorkspace } from "./role-rules";
+import type { Reviewer } from "./request-reviewer-rules";
+import { DAY_MS, daysUntil } from "./utc-day";
 
 /** The stored notification kinds that are For your information. The loader narrows its read to these. */
-export const FOR_YOUR_INFORMATION_KINDS = ["request_picked_up", "request_done", "comment_added", "review_looks_good", "invite_accepted"] as const
-export type ForYourInformationKind = (typeof FOR_YOUR_INFORMATION_KINDS)[number]
+export const FOR_YOUR_INFORMATION_KINDS = [
+  "request_picked_up",
+  "request_done",
+  "comment_added",
+  "review_looks_good",
+  "invite_accepted",
+] as const;
+export type ForYourInformationKind = (typeof FOR_YOUR_INFORMATION_KINDS)[number];
 
 /** The stored notification kinds that date a review ask: the ask itself, and the reset an edit sends. */
-export const REVIEW_ASK_KINDS = ["review_requested", "review_reset"] as const
+export const REVIEW_ASK_KINDS = ["review_requested", "review_reset"] as const;
 
-export type InboxViewer = { userId: string; role: WorkspacePermission }
+export type InboxViewer = { userId: string; role: WorkspacePermission };
 
 /** One stored notification as the loader reads it, with the Request's author for the Guest rule. */
 export type StoredNotification = {
-  id: string
+  id: string;
   /** The recipient. */
-  userId: string
-  type: string
-  requestId: string | null
+  userId: string;
+  type: string;
+  requestId: string | null;
   /** Who submitted the Request (null for an invite, which has none). */
-  requestCreatedBy: string | null
-  readAt: Date | null
-  createdAt: Date
-  actorName: string | null
-  requestTitle: string | null
+  requestCreatedBy: string | null;
+  readAt: Date | null;
+  createdAt: Date;
+  actorName: string | null;
+  requestTitle: string | null;
   /** 0 before allocation, which the row copy renders as "Request". */
-  requestNumber: number | null
-  reframedProblem: string | null
+  requestNumber: number | null;
+  reframedProblem: string | null;
   /** A reviewer's question, or the reason for a concern. */
-  detail: string | null
-}
+  detail: string | null;
+};
 
 /** A For-your-information item: what its row says, and the Request it opens. */
-export type ForYourInformationItem = Omit<StoredNotification, "userId" | "requestCreatedBy">
+export type ForYourInformationItem = Omit<StoredNotification, "userId" | "requestCreatedBy">;
 
 /** A Request as the Needs-you rules read it: its journey facts, Requester, Reviewers and when work reached Done. */
 export type InboxRequest = JourneyFacts & {
-  id: string
-  requestNumber: number | null
-  title: string | null
-  reframedProblem: string | null
-  createdBy: string
+  id: string;
+  requestNumber: number | null;
+  title: string | null;
+  reframedProblem: string | null;
+  createdBy: string;
   /** The Member who took a Guest submission on (#212); the Requester unless it was handed over since. */
-  takenOnBy: string | null
-  createdAt: Date
+  takenOnBy: string | null;
+  createdAt: Date;
   /** When the work was last marked Done (null unless Done). */
-  doneAt: Date | null
-  reviewers: readonly Reviewer[]
+  doneAt: Date | null;
+  reviewers: readonly Reviewer[];
   /** When the latest review ask (or the reset an edit sent) reached the viewer; null when none was recorded. */
-  reviewAskedAt: Date | null
-}
+  reviewAskedAt: Date | null;
+};
 
-export type NeedsYouKind = "review" | "concern" | "record_release" | "result_due"
+export type NeedsYouKind = "review" | "concern" | "record_release" | "result_due";
 
 export type NeedsYouItem = {
   /**
    * One per occurrence, stable while it stays open: the same item on every read until it clears. A new ask, a
    * new Concern, a new Done or a new due date is a new key. Delivery (#206) sends each key at most once.
    */
-  key: string
-  kind: NeedsYouKind
-  requestId: string
-  requestNumber: number | null
-  requestTitle: string | null
-  reframedProblem: string | null
+  key: string;
+  kind: NeedsYouKind;
+  requestId: string;
+  requestNumber: number | null;
+  requestTitle: string | null;
+  reframedProblem: string | null;
   /** When it began needing the person. */
-  since: Date
+  since: Date;
   /** The Reviewer who raised a Concern, by their sign-in name (the name they were picked by when Lane has none); null for the other kinds. */
-  reviewerName: string | null
+  reviewerName: string | null;
   /** The review question, or the Concern's reason. */
-  detail: string | null
+  detail: string | null;
   /** The measurement due date (UTC), for Result due. */
-  dueDate: string | null
-}
+  dueDate: string | null;
+};
 
-export type Inbox = { needsYou: NeedsYouItem[]; forYourInformation: ForYourInformationItem[] }
+export type Inbox = { needsYou: NeedsYouItem[]; forYourInformation: ForYourInformationItem[] };
 export type InboxRecords = {
-  notifications: readonly StoredNotification[]
-  requests: readonly InboxRequest[]
+  notifications: readonly StoredNotification[];
+  requests: readonly InboxRequest[];
   /** #284: people's sign-in names (the copy on their profile) by user id, for the Reviewers the items name. */
-  names?: ReadonlyMap<string, string>
-}
+  names?: ReadonlyMap<string, string>;
+};
 
-const FYI = new Set<string>(FOR_YOUR_INFORMATION_KINDS)
+const FYI = new Set<string>(FOR_YOUR_INFORMATION_KINDS);
 
-export const isForYourInformation = (type: string): type is ForYourInformationKind => FYI.has(type)
+export const isForYourInformation = (type: string): type is ForYourInformationKind => FYI.has(type);
 
 /** Whether the person is ever asked to act: Admins and Members only. */
-export const getsNeedsYou = (viewer: Pick<InboxViewer, "role">) => canChangeThings(viewer.role)
+export const getsNeedsYou = (viewer: Pick<InboxViewer, "role">) => canChangeThings(viewer.role);
 
 /** A Guest follows only their own submissions; everyone else, anything addressed to them. */
 function visibleTo(viewer: InboxViewer, row: StoredNotification) {
-  if (readsWholeWorkspace(viewer.role)) return true
-  return row.requestId !== null && row.requestCreatedBy === viewer.userId
+  if (readsWholeWorkspace(viewer.role)) return true;
+  return row.requestId !== null && row.requestCreatedBy === viewer.userId;
 }
 
 /** Record the release appears this long after the work reached Done (an exact instant, not a calendar day). */
-export const RECORD_RELEASE_AFTER_DAYS = 3
+export const RECORD_RELEASE_AFTER_DAYS = 3;
 
-function needsYouOf(viewer: InboxViewer, request: InboxRequest, now: Date, names?: ReadonlyMap<string, string>): NeedsYouItem[] {
-  const item = (kind: NeedsYouKind, occurrence: string, since: Date, extra: Partial<Pick<NeedsYouItem, "reviewerName" | "detail" | "dueDate">> = {}): NeedsYouItem => ({
-    key: `${kind}:${request.id}:${occurrence}`, kind, requestId: request.id, requestNumber: request.requestNumber, requestTitle: request.title,
-    reframedProblem: request.reframedProblem, since, reviewerName: null, detail: null, dueDate: null, ...extra,
-  })
-  const status = journeyStatus(request).status
-  const items: NeedsYouItem[] = []
+function needsYouOf(
+  viewer: InboxViewer,
+  request: InboxRequest,
+  now: Date,
+  names?: ReadonlyMap<string, string>,
+): NeedsYouItem[] {
+  const item = (
+    kind: NeedsYouKind,
+    occurrence: string,
+    since: Date,
+    extra: Partial<Pick<NeedsYouItem, "reviewerName" | "detail" | "dueDate">> = {},
+  ): NeedsYouItem => ({
+    key: `${kind}:${request.id}:${occurrence}`,
+    kind,
+    requestId: request.id,
+    requestNumber: request.requestNumber,
+    requestTitle: request.title,
+    reframedProblem: request.reframedProblem,
+    since,
+    reviewerName: null,
+    detail: null,
+    dueDate: null,
+    ...extra,
+  });
+  const status = journeyStatus(request).status;
+  const items: NeedsYouItem[] = [];
 
   if (status === "open") {
     for (const reviewer of request.reviewers) {
-      if (reviewer.nominee.kind !== "member" || reviewer.nominee.userId !== viewer.userId || reviewer.decision !== null) continue
-      const since = request.reviewAskedAt ?? request.createdAt
-      items.push(item("review", `${reviewer.id}:${since.toISOString()}`, since, { detail: reviewer.note.trim() || null }))
+      if (reviewer.nominee.kind !== "member" || reviewer.nominee.userId !== viewer.userId || reviewer.decision !== null)
+        continue;
+      const since = request.reviewAskedAt ?? request.createdAt;
+      items.push(
+        item("review", `${reviewer.id}:${since.toISOString()}`, since, { detail: reviewer.note.trim() || null }),
+      );
     }
     if (requesterOf(request) === viewer.userId) {
       for (const reviewer of request.reviewers) {
-        if (reviewer.decision?.kind !== "concern") continue
-        const { at, reason } = reviewer.decision
-        items.push(item("concern", `${reviewer.id}:${at}`, new Date(at), { reviewerName: names?.get(reviewer.nominee.userId) ?? reviewer.displayNameAtSelection, detail: reason.trim() || null }))
+        if (reviewer.decision?.kind !== "concern") continue;
+        const { at, reason } = reviewer.decision;
+        items.push(
+          item("concern", `${reviewer.id}:${at}`, new Date(at), {
+            reviewerName: names?.get(reviewer.nominee.userId) ?? reviewer.displayNameAtSelection,
+            detail: reason.trim() || null,
+          }),
+        );
       }
     }
   }
 
-  if (requesterOf(request) !== viewer.userId) return items
+  if (requesterOf(request) !== viewer.userId) return items;
 
   if (status === "done" && request.doneAt) {
     // A voided Release puts the work back at Done with no Release: the 3 days start again from the latest void.
-    const lastVoid = request.releaseState?.history.findLast(event => event.input.kind === "void")?.at
-    const from = lastVoid && Date.parse(lastVoid) > request.doneAt.getTime() ? new Date(lastVoid) : request.doneAt
-    const since = new Date(from.getTime() + RECORD_RELEASE_AFTER_DAYS * DAY_MS)
-    if (now >= since) items.push(item("record_release", from.toISOString(), since))
+    const lastVoid = request.releaseState?.history.findLast((event) => event.input.kind === "void")?.at;
+    const from = lastVoid && Date.parse(lastVoid) > request.doneAt.getTime() ? new Date(lastVoid) : request.doneAt;
+    const since = new Date(from.getTime() + RECORD_RELEASE_AFTER_DAYS * DAY_MS);
+    if (now >= since) items.push(item("record_release", from.toISOString(), since));
   }
 
   if (status === "measuring") {
-    const { dueDate } = request.releaseState!.release!
-    if (daysUntil(dueDate, now) <= 0) items.push(item("result_due", dueDate, new Date(`${dueDate}T00:00:00.000Z`), { dueDate }))
+    const { dueDate } = request.releaseState!.release!;
+    if (daysUntil(dueDate, now) <= 0)
+      items.push(item("result_due", dueDate, new Date(`${dueDate}T00:00:00.000Z`), { dueDate }));
   }
-  return items
+  return items;
 }
 
 /** `keep` (#284): the item the Inbox's address holds open; it stays in the list once read, until another is opened. */
-export function buildInbox(viewer: InboxViewer, records: InboxRecords, { now, keep }: { now: Date; keep?: string }): Inbox {
+export function buildInbox(
+  viewer: InboxViewer,
+  records: InboxRecords,
+  { now, keep }: { now: Date; keep?: string },
+): Inbox {
   const needsYou = getsNeedsYou(viewer)
-    ? records.requests.flatMap(request => needsYouOf(viewer, request, now, records.names)).sort((a, b) => b.since.getTime() - a.since.getTime() || a.key.localeCompare(b.key))
-    : []
+    ? records.requests
+        .flatMap((request) => needsYouOf(viewer, request, now, records.names))
+        .sort((a, b) => b.since.getTime() - a.since.getTime() || a.key.localeCompare(b.key))
+    : [];
   const forYourInformation = records.notifications
-    .filter(row => row.userId === viewer.userId && (row.readAt === null || row.id === keep) && isForYourInformation(row.type) && visibleTo(viewer, row))
+    .filter(
+      (row) =>
+        row.userId === viewer.userId &&
+        (row.readAt === null || row.id === keep) &&
+        isForYourInformation(row.type) &&
+        visibleTo(viewer, row),
+    )
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-    .map((row): ForYourInformationItem => ({
-      id: row.id, type: row.type, requestId: row.requestId, readAt: row.readAt, createdAt: row.createdAt, actorName: row.actorName,
-      requestTitle: row.requestTitle, requestNumber: row.requestNumber, reframedProblem: row.reframedProblem, detail: row.detail,
-    }))
-  return { needsYou, forYourInformation }
+    .map(
+      (row): ForYourInformationItem => ({
+        id: row.id,
+        type: row.type,
+        requestId: row.requestId,
+        readAt: row.readAt,
+        createdAt: row.createdAt,
+        actorName: row.actorName,
+        requestTitle: row.requestTitle,
+        requestNumber: row.requestNumber,
+        reframedProblem: row.reframedProblem,
+        detail: row.detail,
+      }),
+    );
+  return { needsYou, forYourInformation };
 }

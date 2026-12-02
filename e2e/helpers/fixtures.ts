@@ -22,7 +22,10 @@ const organizations = new Map<string, string>();
  * within the 64 characters an address's local part may have.
  */
 export function testEmail(label: string) {
-  const name = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24);
+  const name = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 24);
   const email = `${EMAIL_PREFIX}${reservedEmails.size + 1}-${name}${EMAIL_DOMAIN}`;
   reservedEmails.add(email);
   return email;
@@ -49,7 +52,9 @@ export function forgetUser(id: string) {
 /** The person's row while it's there. Throws unless this run owns them. */
 async function ownedUser(id: string) {
   if (!users.has(id)) throw new Error("[e2e] User has no creation receipt in this worker.");
-  const [row] = await withE2EDatabase((sql) => sql<{ id: string; email: string }[]>`select id, email from profiles where id = ${id}`);
+  const [row] = await withE2EDatabase(
+    (sql) => sql<{ id: string; email: string }[]>`select id, email from profiles where id = ${id}`,
+  );
   if (row && !(row.email.startsWith(EMAIL_PREFIX) && row.email.endsWith(EMAIL_DOMAIN)))
     throw new Error("[e2e] User's email does not carry this run's prefix.");
   return row;
@@ -65,7 +70,9 @@ export async function assertOwnedOrganization(id: string): Promise<void> {
   const ownerId = organizations.get(id);
   if (!ownerId) throw new Error("[e2e] Workspace has no creation receipt in this worker.");
   await assertOwnedUser(ownerId);
-  const [row] = await withE2EDatabase((sql) => sql<{ owner_id: string | null }[]>`select owner_id from organizations where id = ${id}`);
+  const [row] = await withE2EDatabase(
+    (sql) => sql<{ owner_id: string | null }[]>`select owner_id from organizations where id = ${id}`,
+  );
   if (row?.owner_id !== ownerId) throw new Error("[e2e] Workspace ownership does not match.");
 }
 
@@ -76,10 +83,12 @@ export async function assertOwnedOrganization(id: string): Promise<void> {
 export async function ownedUserScope(id: string) {
   const user = await ownedUser(id);
   if (!user) return { user: null, orgIds: [] };
-  const theirs = await withE2EDatabase((sql) => sql<{ id: string }[]>`
+  const theirs = await withE2EDatabase(
+    (sql) => sql<{ id: string }[]>`
     select organization_id as id from member where user_id = ${id}
     union select id from organizations where owner_id = ${id}
-  `);
+  `,
+  );
   if (theirs.some((org) => !organizations.has(org.id))) {
     throw new Error("[e2e] User is in a workspace this worker didn't make; refusing cleanup.");
   }
@@ -107,7 +116,10 @@ export async function registerBrowserTestUser(id: string, email: string) {
 /** Takes a receipt for a workspace the browser made, created by a person this run made. */
 export async function registerBrowserTestOrganization(id: string, userId: string, name: string) {
   await assertOwnedUser(userId);
-  const [row] = await withE2EDatabase((sql) => sql<{ name: string; owner_id: string | null }[]>`select name, owner_id from organizations where id = ${id}`);
+  const [row] = await withE2EDatabase(
+    (sql) =>
+      sql<{ name: string; owner_id: string | null }[]>`select name, owner_id from organizations where id = ${id}`,
+  );
   if (row?.owner_id !== userId || row.name !== name) {
     throw new Error("[e2e] Browser workspace is not the newly created fixture.");
   }

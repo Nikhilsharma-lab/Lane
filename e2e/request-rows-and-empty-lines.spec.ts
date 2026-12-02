@@ -15,39 +15,80 @@ import { streamedIn } from "./helpers/streamed";
 
 const SCHEMES = ["light", "dark"] as const;
 // The one on screen: just after a load its streamed copy can still be in the page, hidden.
-const row = (page: Page, id: string) => page.locator(`[data-request-grid] [data-request-id="${id}"]`).filter({ visible: true });
+const row = (page: Page, id: string) =>
+  page.locator(`[data-request-grid] [data-request-id="${id}"]`).filter({ visible: true });
 const activeFilters = (page: Page) => page.locator('[aria-label="Active filters"]');
 
 async function withDatabase<T>(run: (sql: ReturnType<typeof e2eDatabase>) => Promise<T>) {
   const sql = e2eDatabase();
-  try { return await run(sql); } finally { await sql.end(); }
+  try {
+    return await run(sql);
+  } finally {
+    await sql.end();
+  }
 }
 
-type Seeded = { project: string; emptyProject: string; open: string; done: string; inProgress: string; waiting: string };
+type Seeded = {
+  project: string;
+  emptyProject: string;
+  open: string;
+  done: string;
+  inProgress: string;
+  waiting: string;
+};
 
 async function seed(orgId: string, userId: string): Promise<Seeded> {
-  return withDatabase(async sql => {
-    const [{ id: project }] = await sql`INSERT INTO projects (org_id, name, created_by) VALUES (${orgId}, 'Checkout and billing redesign', ${userId}) RETURNING id`;
-    const [{ id: emptyProject }] = await sql`INSERT INTO projects (org_id, name, created_by) VALUES (${orgId}, 'Onboarding emails', ${userId}) RETURNING id`;
+  return withDatabase(async (sql) => {
+    const [{ id: project }] =
+      await sql`INSERT INTO projects (org_id, name, created_by) VALUES (${orgId}, 'Checkout and billing redesign', ${userId}) RETURNING id`;
+    const [{ id: emptyProject }] =
+      await sql`INSERT INTO projects (org_id, name, created_by) VALUES (${orgId}, 'Onboarding emails', ${userId}) RETURNING id`;
     const labels = [];
-    for (const [name, colour] of [["Customer reported through the support inbox", "red"], ["Accessibility", "blue"], ["Mobile web", "green"]])
-      labels.push((await sql`INSERT INTO workspace_labels (org_id, name, colour, created_by) VALUES (${orgId}, ${name}, ${colour}, ${userId}) RETURNING id`)[0].id as string);
-    const insert = async (title: string, values: Record<string, unknown>) => (await sql`
-      INSERT INTO requests ${sql({ org_id: orgId, title, description: "Seeded for the rows check.", created_by: userId, ...values })} RETURNING id`)[0].id as string;
-    const open = await insert("Checkout button sits under the keyboard on narrow phone screens", { project_id: project, label_keys: labels, assigned_to: userId });
-    const done = await insert("Receipt emails show the wrong currency", { status: "done", priority: "high", picked_up_at: new Date(), done_at: new Date(), assigned_to: userId });
-    const inProgress = await insert("Pricing page loads slowly", { status: "in_progress", priority: "medium", picked_up_at: new Date(), assigned_to: userId });
+    for (const [name, colour] of [
+      ["Customer reported through the support inbox", "red"],
+      ["Accessibility", "blue"],
+      ["Mobile web", "green"],
+    ])
+      labels.push(
+        (
+          await sql`INSERT INTO workspace_labels (org_id, name, colour, created_by) VALUES (${orgId}, ${name}, ${colour}, ${userId}) RETURNING id`
+        )[0].id as string,
+      );
+    const insert = async (title: string, values: Record<string, unknown>) =>
+      (
+        await sql`
+      INSERT INTO requests ${sql({ org_id: orgId, title, description: "Seeded for the rows check.", created_by: userId, ...values })} RETURNING id`
+      )[0].id as string;
+    const open = await insert("Checkout button sits under the keyboard on narrow phone screens", {
+      project_id: project,
+      label_keys: labels,
+      assigned_to: userId,
+    });
+    const done = await insert("Receipt emails show the wrong currency", {
+      status: "done",
+      priority: "high",
+      picked_up_at: new Date(),
+      done_at: new Date(),
+      assigned_to: userId,
+    });
+    const inProgress = await insert("Pricing page loads slowly", {
+      status: "in_progress",
+      priority: "medium",
+      picked_up_at: new Date(),
+      assigned_to: userId,
+    });
     const waiting = await insert("Guest asks for invoices in PDF", { guest_submission: true });
     return { project, emptyProject, open, done, inProgress, waiting };
   });
 }
 
 type Box = { x: number; y: number; width: number; height: number };
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 
 /** WCAG contrast of an element's text over what is painted behind it (its see-through washes laid over the page). */
 async function textContrast(target: Locator) {
-  return target.evaluate(element => {
+  return target.evaluate((element) => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
     const context = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -65,11 +106,17 @@ async function textContrast(target: Locator) {
       if (layer[3] >= 1) break;
     }
     let base: [number, number, number] = [255, 255, 255];
-    for (const [r, g, b, a] of layers.reverse()) base = [r * a + base[0] * (1 - a), g * a + base[1] * (1 - a), b * a + base[2] * (1 - a)];
+    for (const [r, g, b, a] of layers.reverse())
+      base = [r * a + base[0] * (1 - a), g * a + base[1] * (1 - a), b * a + base[2] * (1 - a)];
     const [tr, tg, tb, ta] = rgba(getComputedStyle(element).color);
     const text = [tr * ta + base[0] * (1 - ta), tg * ta + base[1] * (1 - ta), tb * ta + base[2] * (1 - ta)];
-    const luminance = (channels: number[]) => channels.map(value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; })
-      .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index], 0);
+    const luminance = (channels: number[]) =>
+      channels
+        .map((value) => {
+          const c = value / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        })
+        .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index], 0);
     const [light, dark] = [luminance(text), luminance(base)].sort((a, b) => b - a);
     return (light + 0.05) / (dark + 0.05);
   });
@@ -121,20 +168,33 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
         const labels = open.locator('[data-row-property="requestType"] [data-label-tag]');
         await expect(labels).toHaveCount(2);
         await expect(labels.last()).toHaveText("+2");
-        const parts = [labels.first(), labels.last(), open.locator('[data-row-property="project"] button'), open.locator('[data-row-property="pickedUpBy"] button')];
-        const boxes = await Promise.all(parts.map(part => part.boundingBox()));
+        const parts = [
+          labels.first(),
+          labels.last(),
+          open.locator('[data-row-property="project"] button'),
+          open.locator('[data-row-property="pickedUpBy"] button'),
+        ];
+        const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
         expect(boxes.every(Boolean), `every chip is laid out at ${width}`).toBe(true);
-        for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++)
-          expect(overlaps(boxes[a]!, boxes[b]!), `chips ${a} and ${b} overlap at ${width} ${colorScheme}`).toBe(false);
+        for (let a = 0; a < boxes.length; a++)
+          for (let b = a + 1; b < boxes.length; b++)
+            expect(overlaps(boxes[a]!, boxes[b]!), `chips ${a} and ${b} overlap at ${width} ${colorScheme}`).toBe(
+              false,
+            );
         const rowBox = (await open.boundingBox())!;
         for (const box of boxes) expect(box!.x + box!.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 0.5);
         for (const chip of [labels.last(), open.locator('[data-row-property="project"] button > *')])
-          expect(Number.parseFloat(await chip.evaluate(element => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(11);
+          expect(
+            Number.parseFloat(await chip.evaluate((element) => getComputedStyle(element).fontSize)),
+          ).toBeGreaterThanOrEqual(11);
 
         // The Guest "Waiting to be taken on" badge passes AA for its small text, in both themes.
         const waitingBadge = row(page, seeded.waiting).locator('[data-row-property="waiting"] > *');
         await expect(waitingBadge).toHaveText("Waiting to be taken on");
-        expect(await textContrast(waitingBadge), `Waiting badge contrast at ${width} ${colorScheme}`).toBeGreaterThanOrEqual(4.5);
+        expect(
+          await textContrast(waitingBadge),
+          `Waiting badge contrast at ${width} ${colorScheme}`,
+        ).toBeGreaterThanOrEqual(4.5);
         await shot(page, info, `list-${width}-${colorScheme}`);
       }
     }
@@ -147,7 +207,10 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     // A213: every status shows its priority, No priority included; only the Open row's priority is a button.
     await expect(open.getByRole("button", { name: "Priority: No priority", exact: true })).toHaveCount(1);
     await expect(open.locator('svg[data-priority="none"] path')).toHaveAttribute("stroke-dasharray", /\d/);
-    for (const [id, priority] of [[seeded.done, "high"], [seeded.inProgress, "medium"]] as const) {
+    for (const [id, priority] of [
+      [seeded.done, "high"],
+      [seeded.inProgress, "medium"],
+    ] as const) {
       await expect(row(page, id).locator(`svg[data-priority="${priority}"]`)).toBeVisible();
       await expect(row(page, id).getByRole("button", { name: /^Priority:/ })).toHaveCount(0);
     }
@@ -156,7 +219,13 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     await open.click({ button: "right", position: { x: 200, y: 10 } });
     const rowMenu = page.getByRole("menu", { name: /^Request / });
     await expect(rowMenu).toBeVisible();
-    for (const name of ["Select", "Open Request", "Preview"]) await expect(rowMenu.getByRole("menuitem", { name: new RegExp(`^${name}`) }).locator("svg").first()).toBeVisible();
+    for (const name of ["Select", "Open Request", "Preview"])
+      await expect(
+        rowMenu
+          .getByRole("menuitem", { name: new RegExp(`^${name}`) })
+          .locator("svg")
+          .first(),
+      ).toBeVisible();
     await expect(rowMenu.locator("svg.lucide-ellipsis, svg.lucide-more-horizontal")).toHaveCount(0);
     await shot(page, info, "row-menu");
     await page.keyboard.press("Escape");
@@ -164,18 +233,27 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
 
     // A228: greyed statuses name the step that comes first, or say Requests don't move back.
     const openStatuses = await openStatusMenu(page, open);
-    await expect(openStatuses.getByRole("menuitemcheckbox", { name: /^Done/ })).toHaveAccessibleDescription("Pick it up first");
-    await expect(openStatuses.getByRole("menuitemcheckbox", { name: /^Measuring/ })).toHaveAccessibleDescription("Record the release first");
-    await expect(openStatuses.getByRole("menuitemcheckbox", { name: /^Closed/ })).toHaveAccessibleDescription("Record the result once it’s Measuring");
+    await expect(openStatuses.getByRole("menuitemcheckbox", { name: /^Done/ })).toHaveAccessibleDescription(
+      "Pick it up first",
+    );
+    await expect(openStatuses.getByRole("menuitemcheckbox", { name: /^Measuring/ })).toHaveAccessibleDescription(
+      "Record the release first",
+    );
+    await expect(openStatuses.getByRole("menuitemcheckbox", { name: /^Closed/ })).toHaveAccessibleDescription(
+      "Record the result once it’s Measuring",
+    );
     await shot(page, info, "row-menu-status-reasons");
     await closeMenus(page);
     const doneStatuses = await openStatusMenu(page, row(page, seeded.done));
-    for (const earlier of ["Open", "In progress"]) await expect(doneStatuses.getByRole("menuitemcheckbox", { name: new RegExp(`^${earlier} Requests`) })).toHaveAccessibleDescription("Requests don’t move back");
+    for (const earlier of ["Open", "In progress"])
+      await expect(
+        doneStatuses.getByRole("menuitemcheckbox", { name: new RegExp(`^${earlier} Requests`) }),
+      ).toHaveAccessibleDescription("Requests don’t move back");
     await closeMenus(page);
 
     // A25: a selected row keeps its Project dot's colour, and so does the sidebar's active Project.
     const dot = open.locator('[data-row-property="project"] [data-tone]');
-    const colourOf = (target: Locator) => target.evaluate(element => getComputedStyle(element).backgroundColor);
+    const colourOf = (target: Locator) => target.evaluate((element) => getComputedStyle(element).backgroundColor);
     const resting = await colourOf(dot);
     await open.getByRole("checkbox").check({ force: true });
     await expect(open).toHaveAttribute("aria-selected", "true");
@@ -188,8 +266,14 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     // A226: the Display popover's Properties heading matches the Group by label.
     await page.getByRole("button", { name: "Display", exact: true }).click();
     const display = page.getByRole("dialog", { name: "Display Requests" });
-    const style = (target: Locator) => target.evaluate(element => { const s = getComputedStyle(element); return [s.fontSize, s.fontWeight, s.color].join(" "); });
-    expect(await style(display.getByText("Properties", { exact: true }))).toBe(await style(display.locator("label").filter({ hasText: "Group by" })));
+    const style = (target: Locator) =>
+      target.evaluate((element) => {
+        const s = getComputedStyle(element);
+        return [s.fontSize, s.fontWeight, s.color].join(" ");
+      });
+    expect(await style(display.getByText("Properties", { exact: true }))).toBe(
+      await style(display.locator("label").filter({ hasText: "Group by" })),
+    );
     await shot(page, info, "display-popover");
     await page.keyboard.press("Escape");
 
@@ -199,7 +283,11 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     await addFilter.getByRole("menuitem", { name: /^Status/ }).click();
     const waitingOption = addFilter.getByRole("menuitemradio", { name: /^Waiting to be taken on/ });
     await expect(waitingOption).toBeVisible();
-    expect(await waitingOption.evaluate(item => Array.from(item.querySelectorAll("span")).every(span => span.scrollWidth <= span.clientWidth + 0.5))).toBe(true);
+    expect(
+      await waitingOption.evaluate((item) =>
+        Array.from(item.querySelectorAll("span")).every((span) => span.scrollWidth <= span.clientWidth + 0.5),
+      ),
+    ).toBe(true);
     await shot(page, info, "add-filter-status");
     await page.keyboard.press("Escape");
 
@@ -208,15 +296,26 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     await page.goto("/");
     const title = open.locator("a[data-request-title]");
     await expect(title).toBeVisible();
-    const lines = await title.evaluate(element => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight));
+    const lines = await title.evaluate(
+      (element) => element.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(element).lineHeight),
+    );
     expect(Math.round(lines)).toBe(2);
-    for (const colorScheme of SCHEMES) { await scheme(page, colorScheme); await shot(page, info, `phone-${colorScheme}`); }
+    for (const colorScheme of SCHEMES) {
+      await scheme(page, colorScheme);
+      await shot(page, info, `phone-${colorScheme}`);
+    }
   } finally {
-    if (owner) { await cleanupTestWorkspace(owner.id); await deleteTestUser(owner.id); }
+    if (owner) {
+      await cleanupTestWorkspace(owner.id);
+      await deleteTestUser(owner.id);
+    }
   }
 });
 
-test("each status pill has its own empty line; chips only for added filters (#274, A224, A215)", async ({ page, browser }, info) => {
+test("each status pill has its own empty line; chips only for added filters (#274, A224, A215)", async ({
+  page,
+  browser,
+}, info) => {
   test.setTimeout(600_000);
   let owner: TestUser | undefined;
   try {
@@ -247,11 +346,13 @@ test("each status pill has its own empty line; chips only for added filters (#27
         await expect(heading).toBeVisible();
         const state = page.locator("section").filter({ has: heading });
         if (description) await expect(state.getByText(description, { exact: true })).toBeVisible();
-        await expect(state.getByRole("link", { name: "New Request", exact: true })).toHaveCount(name === "Open" ? 1 : 0);
+        await expect(state.getByRole("link", { name: "New Request", exact: true })).toHaveCount(
+          name === "Open" ? 1 : 0,
+        );
         await expect(state.getByRole("button")).toHaveCount(0);
         await expect(page.getByRole("button", { name: "Clear filters", exact: true })).toHaveCount(0);
         await expect(activeFilters(page)).toHaveCount(0);
-        await expect(page).toHaveURL(url => url.searchParams.get("project") === seeded.emptyProject);
+        await expect(page).toHaveURL((url) => url.searchParams.get("project") === seeded.emptyProject);
         await shot(page, info, `empty-${name}-${colorScheme}`);
       }
     }
@@ -281,7 +382,12 @@ test("each status pill has its own empty line; chips only for added filters (#27
     await shot(page, info, "empty-added-filter");
     await page.getByRole("button", { name: "Clear filters", exact: true }).click();
     await expect(line("Nothing is Done")).toBeVisible();
-    await expect(page).toHaveURL(url => url.searchParams.get("project") === seeded.emptyProject && url.searchParams.get("status") === "done" && !url.searchParams.get("title"));
+    await expect(page).toHaveURL(
+      (url) =>
+        url.searchParams.get("project") === seeded.emptyProject &&
+        url.searchParams.get("status") === "done" &&
+        !url.searchParams.get("title"),
+    );
     await expect(activeFilters(page)).toHaveCount(0);
 
     // On a Project page with Requests, a pill adds no chip; Clear all clears the added filter and keeps the Project.
@@ -296,7 +402,12 @@ test("each status pill has its own empty line; chips only for added filters (#27
     await expect(page.getByText("1 Request matches", { exact: true })).toBeVisible();
     await activeFilters(page).getByRole("button", { name: "Clear all", exact: true }).click();
     await expect(activeFilters(page)).toHaveCount(0);
-    await expect(page).toHaveURL(url => url.searchParams.get("project") === seeded.project && url.searchParams.get("status") === "open" && !url.searchParams.get("title"));
+    await expect(page).toHaveURL(
+      (url) =>
+        url.searchParams.get("project") === seeded.project &&
+        url.searchParams.get("status") === "open" &&
+        !url.searchParams.get("title"),
+    );
     await expect(page.getByRole("heading", { level: 1, name: "Checkout and billing redesign" })).toBeVisible();
 
     // The whole list: a pill with nothing in it says so in its own words too.
@@ -314,11 +425,13 @@ test("each status pill has its own empty line; chips only for added filters (#27
     await listFilter.getByRole("menuitemradio", { name: /^Checkout and billing redesign/ }).click();
     await expect(row(page, seeded.done)).toHaveCount(0);
     await expect(row(page, seeded.open)).toBeVisible();
-    await expect(activeFilters(page).getByRole("button", { name: "Remove Project: Checkout and billing redesign", exact: true })).toBeVisible();
-    await expect(page).toHaveURL(url => url.searchParams.get("project") === seeded.project);
+    await expect(
+      activeFilters(page).getByRole("button", { name: "Remove Project: Checkout and billing redesign", exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL((url) => url.searchParams.get("project") === seeded.project);
     await activeFilters(page).getByRole("button", { name: "Clear all", exact: true }).click();
     await expect(activeFilters(page)).toHaveCount(0);
-    await expect(page).toHaveURL(url => !url.searchParams.has("project"));
+    await expect(page).toHaveURL((url) => !url.searchParams.has("project"));
     await expect(row(page, seeded.done)).toBeVisible();
 
     // A29: the "N more" menu insets its items with their glyphs. Its items are the status choices, so a screen reader
@@ -338,11 +451,19 @@ test("each status pill has its own empty line; chips only for added filters (#27
     await page.keyboard.press("Escape");
 
     // Touch: a slow tap on a row shows it is pressed and, after 0.15s, a working line.
-    const phone = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const phone = await browser.newContext({
+      storageState: await page.context().storageState(),
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
     try {
       const tapPage = await phone.newPage();
       // Every read of the tapped Request is slow, its load-ahead included, so the tap waits on the network.
-      await tapPage.route(`**/requests/${seeded.inProgress}**`, async route => { await new Promise(done => setTimeout(done, 3_000)); await route.continue().catch(() => {}); });
+      await tapPage.route(`**/requests/${seeded.inProgress}**`, async (route) => {
+        await new Promise((done) => setTimeout(done, 3_000));
+        await route.continue().catch(() => {});
+      });
       await tapPage.goto("/");
       const tapped = row(tapPage, seeded.inProgress);
       await expect(tapped).toBeVisible();
@@ -357,13 +478,21 @@ test("each status pill has its own empty line; chips only for added filters (#27
       await tapped.locator("a[data-request-title]").tap();
       await expect(tapped).toHaveAttribute("data-pressed", "");
       // The working line is drawn while the page is on its way and waits the placeholder's 0.15s before it shows.
-      const working = await tapped.evaluate(element => { const after = getComputedStyle(element, "::after"); return { content: after.content, delay: after.animationDelay.split(",")[0].trim() }; });
+      const working = await tapped.evaluate((element) => {
+        const after = getComputedStyle(element, "::after");
+        return { content: after.content, delay: after.animationDelay.split(",")[0].trim() };
+      });
       expect(working.content).not.toBe("none");
       expect(working.delay).toBe("0.15s");
       await tapPage.screenshot({ path: info.outputPath("slow-tap.png") });
       await tapPage.unrouteAll({ behavior: "ignoreErrors" });
-    } finally { await phone.close(); }
+    } finally {
+      await phone.close();
+    }
   } finally {
-    if (owner) { await cleanupTestWorkspace(owner.id); await deleteTestUser(owner.id); }
+    if (owner) {
+      await cleanupTestWorkspace(owner.id);
+      await deleteTestUser(owner.id);
+    }
   }
 });

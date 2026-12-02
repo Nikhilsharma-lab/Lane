@@ -38,7 +38,10 @@ export async function storedObject(path: string): Promise<{ size: number; conten
  */
 export async function blockPath(path: string, mimeType: string): Promise<void> {
   const storage = bucket();
-  const { error } = await storage.upload(path, new Blob([], { type: mimeType }), { upsert: true, contentType: mimeType });
+  const { error } = await storage.upload(path, new Blob([], { type: mimeType }), {
+    upsert: true,
+    contentType: mimeType,
+  });
   if (error) throw error;
   const { data, error: verificationError } = await storage.info(path);
   if (verificationError || !data || data.size !== 0) throw new Error("Storage did not confirm upload cancellation");

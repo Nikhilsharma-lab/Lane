@@ -17,26 +17,23 @@ export function useRecoverableAction() {
   const activeRef = useRef(false);
   const [pending, setPending] = useState(false);
 
-  const run = useCallback(
-    async <T,>(action: () => Promise<T>): Promise<RecoverableActionOutcome<T>> => {
-      if (activeRef.current) {
-        return { status: "blocked" };
-      }
+  const run = useCallback(async <T>(action: () => Promise<T>): Promise<RecoverableActionOutcome<T>> => {
+    if (activeRef.current) {
+      return { status: "blocked" };
+    }
 
-      activeRef.current = true;
-      setPending(true);
+    activeRef.current = true;
+    setPending(true);
 
-      try {
-        return { status: "completed", value: await action() };
-      } catch (error) {
-        return { status: "failed", error };
-      } finally {
-        activeRef.current = false;
-        setPending(false);
-      }
-    },
-    []
-  );
+    try {
+      return { status: "completed", value: await action() };
+    } catch (error) {
+      return { status: "failed", error };
+    } finally {
+      activeRef.current = false;
+      setPending(false);
+    }
+  }, []);
 
   return { pending, run };
 }

@@ -7,6 +7,7 @@
 Better Auth is now Lane's only authority for accounts, sessions, workspaces, memberships, roles and invitations. `readSession` answers from it in one query; the proxy sends a visitor without a session cookie to sign-in; increment 4's screens are mounted on `/login`, `/signup`, `/forgot-password`, `/reset-password`, the new `/invite/[id]`, `/onboarding`, Settings → Profile, Workspace details and Members; all four roles can be invited in every workspace. Confirming an email signs you in (`autoSignInAfterVerification`). The app frame asks after each in-app move whether the person is still in its workspace with its role, and loads in full if not (#402). No file under `src/` imports `@clerk/*` (lint); the packages and env names stay until increment 7. A production server doesn't start without all six Better Auth, Google and Turnstile names (#398). For Build 9's scripts, the Server-Timing step `clerk` is gone: the session read, now a database query, is `session`. The e2e suites run on a test-only Better Auth instance in `e2e/`, pinned to staging by a fingerprint of its secret.
 
 The code review's fixes are in:
+
 - every Better Auth route Lane's browser client doesn't call answers 404, and a test reads Better Auth's own route table so an upgrade can't open one (`DISABLED_PATHS` in `src/lib/auth-server.ts`);
 - leaving, removing and role changes take turns per workspace (`src/lib/membership-turn.ts`), so two Admins at once can't leave it with none;
 - one person sends at most 30 invitations in 24 hours, counted from the invitation rows (`src/lib/invitation-allowance.ts`; no new table);
@@ -18,6 +19,7 @@ The browser walk (local database, production build) and its fixes are in #405's 
 **A slip:** during the walk an agent started `next dev` twice with Lane Staging's `DATABASE_URL`, because `next.config.ts` loads `.env.local` over the shell's. Each start made one `SELECT` on `rate_limit`, which failed (staging has no such table); it wrote nothing. Its earlier builds had the same value loaded, with no query seen and no further check made. The recipe now takes the hosted database out of a copied env first.
 
 Still owed, in order:
+
 - Nikhil's Google round trip with the local client (exact commands in #405). Lane's side is covered by tests and a stand-in for Google.
 - Nikhil's read of the PR's "For Nikhil to confirm" and proposed lines.
 - VoiceOver, a physical phone, and the real Turnstile widget (the walk used Cloudflare's test key).
@@ -29,6 +31,7 @@ Build notes are in `~/.claude/lane-notes/better-auth-inc5/`, the walk's screensh
 ## November 23 — Increment 4 of Better Auth built: Lane's own auth and account screens, unmounted (#376)
 
 [PR #382](https://github.com/Nikhilsharma-lab/Lane/pull/382) on `better-auth-increment-4` (closes #376–#381); not merged, nothing deployed, no Vercel env set. Approved on #349 (2026-11-22), with three dormant additions to its file list: Lane's browser auth client (`src/lib/auth-client.ts`), the Turnstile widget (`src/components/auth/better-auth/turnstile-widget.tsx`, no npm package) and the optional `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. What's built, all in Arc and none of it mounted:
+
 - in `src/components/auth/better-auth/`: sign-in and sign-up (one form, #346 layout A), the shared code step (Arc `otp-input` from the registry, `motion` → `m`, recorded by SHA-256 since the registry has no version), forgot and reset, the invitation page's states (#346's nine plus `closed`), and Onboarding's workspace step;
 - in `src/components/settings/`: Profile's account section (name, password, Google, signed-in devices) and the workspace name, Leave and Remove rows; the Members view gains an optional `remove` and renders byte for byte as before without it.
 
@@ -39,6 +42,7 @@ Nikhil decided before merge (2026-11-23): every proposed word in the PR's table 
 ## November 22 — Increment 3 of Better Auth built: the dormant Better Auth server (#369)
 
 [PR #375](https://github.com/Nikhilsharma-lab/Lane/pull/375) on `better-auth-increment-3` (closes #369–#374); not merged, nothing deployed, no Vercel env set, `0055` applied to no hosted database. Approved on #349 (2026-11-21). `better-auth` 1.7.26, pinned exactly. `src/lib/auth-server.ts` builds one Better Auth instance on first use (email and password, email codes, Google, organizations with Lane's four roles and no Owner, Turnstile, Have I Been Pwned, database rate limits, 7-day sessions, no cookie cache). `/api/auth/[...all]` answers 404 and runs no query while `BETTER_AUTH_SECRET` is unset or blank. Lane's hooks there:
+
 - an allow-list of the four roles, on both invitation and role change;
 - "No Lane account uses this email." for an unknown address;
 - 3 codes per address per 10 minutes, keyed by a SHA-256 of the address;
@@ -188,6 +192,7 @@ Use actual Arc source and Lane theme tokens; no new auth framework or features.
 
 Canonical map: [Arc Settings and Members on Lane tokens](https://github.com/Nikhilsharma-lab/Lane/issues/320).
 Native child decisions, linked in review order:
+
 - [Review the Arc Settings frame and Profile composition](https://github.com/Nikhilsharma-lab/Lane/issues/321).
 - [Review the Arc Members list and invitation flow](https://github.com/Nikhilsharma-lab/Lane/issues/322).
 - [Agree the Settings implementation sequence and verification boundary](https://github.com/Nikhilsharma-lab/Lane/issues/323).
@@ -259,7 +264,6 @@ keyboard reopening. Existing Test Project was not deleted. Screenshot:
 project-delete-menu.png in the November 2 visualization directory. Rebuilt local
 server now runs in exec session 1567 with the same scratch env/local DB; do not
 reset that database. No hosted changes, commit, push or deployment.
-
 
 ## November 2 — Approved preview wired into the actual app
 
@@ -853,7 +857,6 @@ closure. Acceptance is incomplete; no hidden Undo, reset or Done replay is allow
 Evidence: `/private/tmp/lane-spec-175-browser-evidence.md` and
 `/private/tmp/lane-spec-175-bulk-toast-diagnostic/receipt.json`.
 
-
 ## #175 Oct26 browser correction — restore a toast during its exit
 
 Actual-component real-timer evidence reproduced Not yet restoring the same Done
@@ -1051,7 +1054,6 @@ baseline for cumulative comparison through #176. Details:
 `docs/testing/mark-done-undo.md`, `/private/tmp/lane-spec-174-evidence.md` and
 `/private/tmp/lane-spec-174-final-review-bundle-bytes.json`.
 
-
 ## #174 initial implementation — historical pre-review checkpoint
 
 Source `b8b79757e9ae2b1e877056e45fb4744f848da8ce` in `/private/tmp/lane-spec-174`
@@ -1076,7 +1078,6 @@ approval. Continue comparing #175/#176 cumulatively against this original baseli
 Evidence: `/private/tmp/lane-spec-174-evidence.md` and
 `/private/tmp/lane-spec-174-original-bundle-bytes.json`. Six of nine increments are
 integrated; #174 is not complete until its browser/review/merge boundary passes.
-
 
 ## #173 reviewed and integrated — six of nine complete; #174 next
 
@@ -1267,7 +1268,6 @@ actual-app acceptance is pending. It uses the exact previously verified staging
 team, normal signed-in UI and unchanged ownership guards. No deployment or
 production verification is claimed. The parent agent owns review and integration;
 #167 is still in progress.
-
 
 ## #171 reviewed and integrated — #172 next
 
@@ -1747,7 +1747,6 @@ New and edited numeric plans use v4; immutable v2/v3 validation remains supporte
 
 Verified so far: 92 focused application/database tests; 27 editor browser cases; 3 focused dark 390px cases; typecheck/lint/design contract/whitespace; isolated release build (18 pages). Broader Intake/composer/editor run: 151/153 passed. Two composer assertions still expected the old bracketed comparison name and separate custom-name textbox; both were corrected and passed in a focused five-case rerun. The Intake mode-switch case also passed separately. The full 153-case run was not repeated. Final isolated release build passes. Actual LAN-30 editor inspected without changing or saving its restored draft: comparison and value have equal top/height and an 8px gap. Screenshot `guardrail-inline-final.png`. A transient Turbopack CSS hot-reload message appeared; current CSS geometry and release build verified. No commit/push.
 
-
 ### Shared label tags and guardrail thresholds
 
 Nikhil requested identical tag styling throughout Lane and guardrails with metric, comparison and value only. `LabelBadge` now owns the Arc small badge presentation in list, detail, search preview, review and Intake/Edit triggers; inline padding is 8px on both sides through the shared token. List overflow remains first label +N. Menu options keep their existing selection layout.
@@ -1837,16 +1836,16 @@ Updated 2026-10-18. This is the shared engineering handoff, not a new product sp
 
 ## Work preserved together
 
-| Work | Source / current record |
-| --- | --- |
+| Work                                                                                                          | Source / current record                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | The theme file (replaced the Supabase tokens 2026-10-22), shared icon/control enforcement and Arc adaptations | `docs/design-system/theme-file.md`; plans dated October 16 and October 18 for global tokens, shared icons and control consistency |
-| Shared app/Storybook sidebar configuration and Request presentation | Current shell/components and Storybook fixtures |
-| Request detail, measurement summaries, priorities and status controls | `docs/superpowers/plans/2026-10-16-request-detail-polish.md` and current components |
-| Creator editing of Open Requests | `docs/superpowers/plans/2026-10-18-edit-open-request.md` |
-| Rich authenticated workspace search | `docs/superpowers/plans/2026-10-18-rich-workspace-search.md` |
-| Design reviews retired in favor of design links | October 18 decision in `REQUIREMENTS.md`; retain historical data |
-| Add link reveals and focuses the related-link field | Current Intake form and composer regression story, captured during consolidation |
-| Notification rows retained while refreshing | Commit `9075791` |
+| Shared app/Storybook sidebar configuration and Request presentation                                           | Current shell/components and Storybook fixtures                                                                                   |
+| Request detail, measurement summaries, priorities and status controls                                         | `docs/superpowers/plans/2026-10-16-request-detail-polish.md` and current components                                               |
+| Creator editing of Open Requests                                                                              | `docs/superpowers/plans/2026-10-18-edit-open-request.md`                                                                          |
+| Rich authenticated workspace search                                                                           | `docs/superpowers/plans/2026-10-18-rich-workspace-search.md`                                                                      |
+| Design reviews retired in favor of design links                                                               | October 18 decision in `REQUIREMENTS.md`; retain historical data                                                                  |
+| Add link reveals and focuses the related-link field                                                           | Current Intake form and composer regression story, captured during consolidation                                                  |
+| Notification rows retained while refreshing                                                                   | Commit `9075791`                                                                                                                  |
 
 ## Reconciliation decisions
 
@@ -1988,7 +1987,6 @@ Also opened Update profile and Add email forms without edits/submission in both 
 
 Fresh TypeScript, scoped ESLint, token contract (16 tests), Arc provenance and whitespace checks passed. No new automated test added for the one-line appearance mapping; verified against real provider forms. No full suite or production build rerun. Evidence: settings-theme-audit.json and settings-clerk-{dark,light}-mobile-audit.png in this session's Codex visualization directory.
 
-
 ## Shared New/Edit Request editor — October 18
 
 Authorized: use one editor and features for New and Edit, preserve saved values and historical measurement blanks, retain New's gate and Open-only editing, verify LAN-16; no production changes. `intake-form.tsx` now exports the shared RequestEditor; EditRequestForm is a thin adapter to the existing guarded edit save. Both modes share property controls, title/description, measurement fields, link popup, attachment queue, review presentation and upload recovery. Edit drafts are scoped per Request and tied to their base snapshot. Unchanged source text saves directly; changed source uses the existing triage flow. Edit review tokens are bound to the existing owned Open Request and cannot create a new Request. New retains required measurement and signed-review creation validation; rate limits are unchanged.
@@ -2012,7 +2010,6 @@ User authorized remaining recommendations, Clerk's existing leave flow and conne
 Added AI data-use disclosure within Security & access, verified against intake/actions.ts and lib/ai/triage.ts: the check sends title/description to Anthropic Claude Haiku 4.5; attachments/comments/structured impact fields are not in that call, but text entered into the submitted fields is included. No unsupported provider retention/training claims or privacy switches. Added existing Clerk organization ID with Arc Copy button and inline success/failure feedback under Workspace details. Added live Connected accounts card opening Clerk Profile; renamed future external connections to Personal integrations. Removed the duplicate leave-workspace placeholder, made search point to live workspace management, and explained Clerk's Leave organization entry without executing it. Notification placeholder now states future Request-event/channel scope and current unavailability. Adjusted shared sibling spacing for adjacent wrapped cards.
 
 Verified actual app: copy action reports Workspace ID copied; connected-account action opens real Clerk connections; Manage workspace exposes Leave organization without activation; Coming soon contains Personal integrations and no future Leave workspace. Desktop dark and 390px dark/light new content inspected, no document overflow. Original dark/normal viewport restored. Current Member cannot expose admin-only invitation controls; their lifecycle remains provider-owned and unverified in this session. No account saves/invites, AI calls, migrations, new routes or production changes. TypeScript, scoped lint, token/provenance checks, 8 focused Settings stories and whitespace check passed; no full suite/build rerun.
-
 
 ## Staging Request reset and creator/admin editing — October 18
 

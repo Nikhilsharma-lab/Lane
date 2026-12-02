@@ -34,7 +34,10 @@ async function otherSchemas(sql: Scratch["sql"]): Promise<string[]> {
   return rows.map((row) => row.row);
 }
 
-const rowsPerTable = async () => Object.fromEntries(Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, Number(digest.split(":")[0])]));
+const rowsPerTable = async () =>
+  Object.fromEntries(
+    Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, Number(digest.split(":")[0])]),
+  );
 
 beforeAll(async () => {
   scratch = await makeScratch();
@@ -49,9 +52,21 @@ beforeAll(async () => {
     insert into drizzle.__drizzle_migrations (hash, created_at) values ('made-up-hash-413', 1764201600000)`);
   putFile(scratch.folder, "org_a/request_1/brief.pdf", "%PDF made-up 413", "application/pdf");
   // As the runbook goes up to the outage: export, rehearse, apply (already at 0055 here), check-writes.
-  expect((await runKit(["export", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url], env: gnupg.env })).code).toBe(0);
-  expect((await runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env: gnupg.env })).code).toBe(0);
-  expect((await runKit(["check-writes", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] })).code).toBe(0);
+  expect(
+    (
+      await runKit(["export", "rehearsal", "--folder", scratch.folder], {
+        dir,
+        clipboard: [scratch.url],
+        env: gnupg.env,
+      })
+    ).code,
+  ).toBe(0);
+  expect((await runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env: gnupg.env })).code).toBe(
+    0,
+  );
+  expect(
+    (await runKit(["check-writes", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] })).code,
+  ).toBe(0);
 }, 180_000);
 afterAll(async () => {
   await scratch?.drop();
@@ -60,8 +75,10 @@ afterAll(async () => {
 });
 
 const empty = (workingFolder = dir) => runKit(["empty", "rehearsal"], { dir: workingFolder, clipboard: [scratch.url] });
-const emptyBucket = () => runKit(["empty-bucket", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] });
-const checkZero = () => runKit(["check-zero", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] });
+const emptyBucket = () =>
+  runKit(["empty-bucket", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] });
+const checkZero = () =>
+  runKit(["check-zero", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] });
 
 function expectNoSecret(...runs: KitRun[]): void {
   const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
@@ -100,12 +117,16 @@ describe("empty", () => {
       const run = await empty();
 
       expect(run.code).toBe(1);
-      expect(run.stderr).toMatch(/FAILED: Emptying failed and was rolled back, so nothing was emptied\.[\s\S]*made-up failure 413/);
+      expect(run.stderr).toMatch(
+        /FAILED: Emptying failed and was rolled back, so nothing was emptied\.[\s\S]*made-up failure 413/,
+      );
       expect({ rows: await tableDigests(scratch.sql), other: await otherSchemas(scratch.sql) }).toEqual(before);
       expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "empty", result: "failed" });
       expectNoSecret(run);
     } finally {
-      await scratch.sql.unsafe("drop trigger made_up_fail_413 on public.profiles; drop function public.made_up_fail_413()");
+      await scratch.sql.unsafe(
+        "drop trigger made_up_fail_413 on public.profiles; drop function public.made_up_fail_413()",
+      );
     }
   });
 
@@ -121,15 +142,24 @@ describe("empty", () => {
     const run = await empty();
 
     expect(run.code).toBe(0);
-    expect(run.stdout).toContain(`Emptied ${Object.keys(rows).length} tables in public (${Object.values(rows).reduce((sum, count) => sum + count, 0)} rows) in one transaction.`);
-    expect(run.stdout).toMatch(/Empty: ok\. Every table in public is at 0 rows\. No other schema was touched\. Next: empty-bucket rehearsal\./);
+    expect(run.stdout).toContain(
+      `Emptied ${Object.keys(rows).length} tables in public (${Object.values(rows).reduce((sum, count) => sum + count, 0)} rows) in one transaction.`,
+    );
+    expect(run.stdout).toMatch(
+      /Empty: ok\. Every table in public is at 0 rows\. No other schema was touched\. Next: empty-bucket rehearsal\./,
+    );
     expect(await rowsPerTable()).toEqual(Object.fromEntries(Object.keys(rows).map((table) => [table, 0])));
     expect({ other: await otherSchemas(scratch.sql), folder: snapshotFolder(scratch.folder) }).toEqual(before);
     // Its sequence starts again.
     const [{ id }] = await scratch.sql`insert into public.made_up_later_413 (note) values ('after') returning id`;
     expect(id).toBe(1);
     await scratch.sql`delete from public.made_up_later_413`;
-    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "empty", result: "ok", export: expect.stringMatching(/^lane-rehearsal-/), counts: { tables: rows } });
+    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+      step: "empty",
+      result: "ok",
+      export: expect.stringMatching(/^lane-rehearsal-/),
+      counts: { tables: rows },
+    });
 
     const rerun = await empty();
 
@@ -145,7 +175,8 @@ describe("empty", () => {
 describe("empty-bucket", () => {
   it("finishes on a rerun after a partial run, and leaves the folder standing in for the bucket", async () => {
     // More than one batch, at several depths, and two files it can't remove the first time.
-    for (let index = 0; index < 150; index++) putFile(scratch.folder, `org_b/request_${index % 7}/${index}.txt`, `made-up ${index}`, "text/plain");
+    for (let index = 0; index < 150; index++)
+      putFile(scratch.folder, `org_b/request_${index % 7}/${index}.txt`, `made-up ${index}`, "text/plain");
     putFile(scratch.folder, "org_c/locked/a.txt", "made-up locked");
     putFile(scratch.folder, "org_c/locked/b.txt", "made-up locked too");
     const locked = path.join(scratch.folder, "org_c/locked");
@@ -158,17 +189,27 @@ describe("empty-bucket", () => {
     }
 
     expect(partial.code).toBe(1);
-    expect(partial.stdout).toMatch(/STOP: A batch of \d+ files wasn't all removed: 2 of \d+ couldn't be removed: org_c\/locked\/a\.txt \(EACCES\)/);
+    expect(partial.stdout).toMatch(
+      /STOP: A batch of \d+ files wasn't all removed: 2 of \d+ couldn't be removed: org_c\/locked\/a\.txt \(EACCES\)/,
+    );
     expect(partial.stdout).toContain("Files left in request-attachments: 2");
-    expect(partial.stdout).toContain("Empty bucket: stop. 2 files are left. Run empty-bucket rehearsal again until it reports 0.");
-    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "empty-bucket", result: "stop", counts: { found: 153, removed: 151, left: 2 } });
+    expect(partial.stdout).toContain(
+      "Empty bucket: stop. 2 files are left. Run empty-bucket rehearsal again until it reports 0.",
+    );
+    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+      step: "empty-bucket",
+      result: "stop",
+      counts: { found: 153, removed: 151, left: 2 },
+    });
 
     const rerun = await emptyBucket();
     const again = await emptyBucket();
 
     expect(rerun.code).toBe(0);
     expect(rerun.stdout).toContain("Files left in request-attachments: 0");
-    expect(rerun.stdout).toMatch(/Empty bucket: ok\. request-attachments holds 0 files; the bucket and its settings are as they were\. Next: promote the Better Auth build, then check-zero rehearsal\./);
+    expect(rerun.stdout).toMatch(
+      /Empty bucket: ok\. request-attachments holds 0 files; the bucket and its settings are as they were\. Next: promote the Better Auth build, then check-zero rehearsal\./,
+    );
     expect(again.code).toBe(0);
     expect(again.stdout).toContain("Files left in request-attachments: 0");
     expect(stepLog(dir, "rehearsal").slice(-2)).toEqual([
@@ -183,8 +224,10 @@ describe("empty-bucket", () => {
 });
 
 describe("check-zero", () => {
-  const PASSED = "Check zero: ok. Every table in public is at 0 rows, Better Auth's request counter aside, and request-attachments holds 0 files. Nothing was changed.";
-  const ROLL_BACK = "Check zero: stop. Something is in rehearsal after the emptying. Roll back with restore rehearsal, then repeat the cutover. Never delete rows or files by hand.";
+  const PASSED =
+    "Check zero: ok. Every table in public is at 0 rows, Better Auth's request counter aside, and request-attachments holds 0 files. Nothing was changed.";
+  const ROLL_BACK =
+    "Check zero: stop. Something is in rehearsal after the emptying. Roll back with restore rehearsal, then repeat the cutover. Never delete rows or files by hand.";
 
   it("stops on a row the emptying missed, and leaves the window open, so empty can run again", async () => {
     await scratch.sql`insert into public.profiles (id, full_name, email) values ('user_missed_413', 'Missed', 'missed-413@example.test')`;
@@ -210,8 +253,16 @@ describe("check-zero", () => {
       expect(run.stdout).toContain(PASSED);
     }
     expect(stepLog(dir, "rehearsal").slice(-2)).toEqual([
-      expect.objectContaining({ step: "check-zero", result: "ok", counts: { tables: Object.keys(before.rows).length, rows: 0, files: 0, notEmpty: {}, requestCounter: 0 } }),
-      expect.objectContaining({ step: "check-zero", result: "ok", counts: { tables: Object.keys(before.rows).length, rows: 0, files: 0, notEmpty: {}, requestCounter: 0 } }),
+      expect.objectContaining({
+        step: "check-zero",
+        result: "ok",
+        counts: { tables: Object.keys(before.rows).length, rows: 0, files: 0, notEmpty: {}, requestCounter: 0 },
+      }),
+      expect.objectContaining({
+        step: "check-zero",
+        result: "ok",
+        counts: { tables: Object.keys(before.rows).length, rows: 0, files: 0, notEmpty: {}, requestCounter: 0 },
+      }),
     ]);
     expect({ rows: await tableDigests(scratch.sql), folder: snapshotFolder(scratch.folder) }).toEqual(before);
     expectNoSecret(first, second);
@@ -225,7 +276,11 @@ describe("check-zero", () => {
       expect(run.code).toBe(1);
       expect(run.stdout).toContain("STOP: profiles holds 1 row(s).");
       expect(run.stdout).toContain(ROLL_BACK);
-      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "check-zero", result: "stop", counts: { rows: 1, files: 0, notEmpty: { profiles: 1 } } });
+      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+        step: "check-zero",
+        result: "stop",
+        counts: { rows: 1, files: 0, notEmpty: { profiles: 1 } },
+      });
       expectNoSecret(run);
     } finally {
       await scratch.sql`delete from public.profiles where id = 'user_early_413'`;
@@ -239,9 +294,15 @@ describe("check-zero", () => {
       const run = await checkZero();
 
       expect(run.code).toBe(0);
-      expect(run.stdout).toContain("rate_limit holds 1 row(s): Better Auth's request counter, written by every /api/auth call since the promote, 4.10's check included. It isn't anyone's data, so check-zero leaves it out.");
+      expect(run.stdout).toContain(
+        "rate_limit holds 1 row(s): Better Auth's request counter, written by every /api/auth call since the promote, 4.10's check included. It isn't anyone's data, so check-zero leaves it out.",
+      );
       expect(run.stdout).toContain(PASSED);
-      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "check-zero", result: "ok", counts: { rows: 0, files: 0, notEmpty: {}, requestCounter: 1 } });
+      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+        step: "check-zero",
+        result: "ok",
+        counts: { rows: 0, files: 0, notEmpty: {}, requestCounter: 1 },
+      });
       expectNoSecret(run);
     } finally {
       await scratch.sql`delete from public.rate_limit where id = 'made-up-413'`;
@@ -256,7 +317,11 @@ describe("check-zero", () => {
       expect(run.code).toBe(1);
       expect(run.stdout).toContain("STOP: request-attachments holds 1 file(s).");
       expect(run.stdout).toContain(ROLL_BACK);
-      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "check-zero", result: "stop", counts: { rows: 0, files: 1, notEmpty: {} } });
+      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+        step: "check-zero",
+        result: "stop",
+        counts: { rows: 0, files: 1, notEmpty: {} },
+      });
       expectNoSecret(run);
     } finally {
       rmSync(path.join(scratch.folder, "org_d"), { recursive: true, force: true });
@@ -276,7 +341,9 @@ describe("the emptying window", () => {
 
       for (const run of runs) {
         expect(run.code).toBe(1);
-        expect(run.stdout).toContain("STOP: check-zero rehearsal passed after the emptying: the outage is over. Emptying again needs a new export: export, rehearse, apply and check-writes rehearsal first.");
+        expect(run.stdout).toContain(
+          "STOP: check-zero rehearsal passed after the emptying: the outage is over. Emptying again needs a new export: export, rehearse, apply and check-writes rehearsal first.",
+        );
       }
       expect(runs[0].stdout).toContain("Empty: stop. Nothing was emptied.");
       expect(runs[1].stdout).toContain("Empty bucket: stop. Nothing was removed.");

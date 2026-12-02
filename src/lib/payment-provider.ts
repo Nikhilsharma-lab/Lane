@@ -6,7 +6,13 @@
  * recording stand-in, which sends nothing anywhere.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { FOUNDING_DISCOUNT, PAID_SEAT_MINIMUM, PLAN_FLOWS, type BillingPeriod, type PortalFlow } from "./billing-plan-rules";
+import {
+  FOUNDING_DISCOUNT,
+  PAID_SEAT_MINIMUM,
+  PLAN_FLOWS,
+  type BillingPeriod,
+  type PortalFlow,
+} from "./billing-plan-rules";
 import { stripeBilling, type StripeBilling } from "./feature-switches";
 
 export type CheckoutRequest = {
@@ -39,24 +45,24 @@ export type SubscriptionState = "paying" | "lapsed" | "ended";
  */
 export type PaymentEvent =
   | {
-    kind: "checkout_completed";
-    orgId: string;
-    checkoutId: string;
-    customerId: string;
-    subscriptionId: string;
-    period: BillingPeriod;
-    foundingDiscount: boolean;
-    /** The paid seats the checkout was for (#215), when the provider says. */
-    seats?: number;
-  }
+      kind: "checkout_completed";
+      orgId: string;
+      checkoutId: string;
+      customerId: string;
+      subscriptionId: string;
+      period: BillingPeriod;
+      foundingDiscount: boolean;
+      /** The paid seats the checkout was for (#215), when the provider says. */
+      seats?: number;
+    }
   | {
-    kind: "subscription_changed";
-    subscriptionId: string;
-    state: SubscriptionState;
-    period: BillingPeriod | null;
-    endsAt: Date | null;
-    at: Date;
-  };
+      kind: "subscription_changed";
+      subscriptionId: string;
+      state: SubscriptionState;
+      period: BillingPeriod | null;
+      endsAt: Date | null;
+      at: Date;
+    };
 
 /** `event: null` is a genuine event Lane has no use for; `ok: false` is one that isn't from the provider. */
 export type EventReading = { ok: true; event: PaymentEvent | null } | { ok: false };
@@ -77,7 +83,10 @@ export type Invoice = {
   status: "open" | "paid" | "void" | "uncollectible";
   url: string | null;
 };
-export type BillingAccount = { nextBill: { amountCents: number; currency: string; on: Date } | null; invoices: Invoice[] };
+export type BillingAccount = {
+  nextBill: { amountCents: number; currency: string; on: Date } | null;
+  invoices: Invoice[];
+};
 export type AccountReading = { ok: true; account: BillingAccount } | { ok: false; reason: string };
 
 /**
@@ -117,7 +126,10 @@ export type RecordingPaymentProvider = PaymentProvider & {
   headers(): Headers;
   complete(index?: number, ids?: { customerId?: string; subscriptionId?: string }): string;
   /** #216: the event body the provider would send when a subscription changes. */
-  changeSubscription(subscriptionId: string, change: Partial<Omit<SubscriptionChange, "kind" | "subscriptionId">> & Pick<SubscriptionChange, "state">): string;
+  changeSubscription(
+    subscriptionId: string,
+    change: Partial<Omit<SubscriptionChange, "kind" | "subscriptionId">> & Pick<SubscriptionChange, "state">,
+  ): string;
 };
 
 /**
@@ -125,7 +137,13 @@ export type RecordingPaymentProvider = PaymentProvider & {
  * signed event body the provider would send once that checkout is paid, `changeSubscription` the one for a plan that
  * changed (#216), and `headers` the signature they would carry. Seat changes are recorded in `seatChanges` (#215).
  */
-export function recordingPaymentProvider({ fail = false, failSeatChanges = false }: { fail?: boolean; failSeatChanges?: boolean } = {}): RecordingPaymentProvider {
+export function recordingPaymentProvider({
+  fail = false,
+  failSeatChanges = false,
+}: {
+  fail?: boolean;
+  failSeatChanges?: boolean;
+} = {}): RecordingPaymentProvider {
   const checkouts: CheckoutRequest[] = [];
   const seatChanges: SeatChange[] = [];
   const portals: PortalRequest[] = [];
@@ -137,7 +155,14 @@ export function recordingPaymentProvider({ fail = false, failSeatChanges = false
     account: { nextBill: null, invoices: [] },
     headers: () => new Headers({ [STAND_IN_SIGNATURE]: secret }),
     changeSubscription(subscriptionId, change) {
-      const event: SubscriptionChange = { kind: "subscription_changed", subscriptionId, period: null, endsAt: null, at: new Date(), ...change };
+      const event: SubscriptionChange = {
+        kind: "subscription_changed",
+        subscriptionId,
+        period: null,
+        endsAt: null,
+        at: new Date(),
+        ...change,
+      };
       return JSON.stringify(event);
     },
     async openPortal(request) {
@@ -147,7 +172,9 @@ export function recordingPaymentProvider({ fail = false, failSeatChanges = false
       return { ok: true, url: `https://payments.stand-in.test/portal/${request.flow}/${portals.length}` };
     },
     async readAccount() {
-      return provider.account === "unavailable" ? { ok: false, reason: "stand_in_failed" } : { ok: true, account: provider.account };
+      return provider.account === "unavailable"
+        ? { ok: false, reason: "stand_in_failed" }
+        : { ok: true, account: provider.account };
     },
     complete(index = checkouts.length - 1, ids: { customerId?: string; subscriptionId?: string } = {}): string {
       const checkout = checkouts[index];
@@ -167,12 +194,20 @@ export function recordingPaymentProvider({ fail = false, failSeatChanges = false
     async startCheckout(request: CheckoutRequest): Promise<CheckoutStarted> {
       if (fail) return { ok: false, reason: "stand_in_failed" };
       checkouts.push(request);
-      return { ok: true, checkoutId: `stand_in_checkout_${checkouts.length}`, url: `https://payments.stand-in.test/checkout/${checkouts.length}` };
+      return {
+        ok: true,
+        checkoutId: `stand_in_checkout_${checkouts.length}`,
+        url: `https://payments.stand-in.test/checkout/${checkouts.length}`,
+      };
     },
     async readEvent(body: string, headers: Headers): Promise<EventReading> {
       if (headers.get(STAND_IN_SIGNATURE) !== secret) return { ok: false };
       const event = JSON.parse(body) as PaymentEvent;
-      if (event.kind === "subscription_changed") return { ok: true, event: { ...event, at: new Date(event.at), endsAt: event.endsAt && new Date(event.endsAt) } };
+      if (event.kind === "subscription_changed")
+        return {
+          ok: true,
+          event: { ...event, at: new Date(event.at), endsAt: event.endsAt && new Date(event.endsAt) },
+        };
       return { ok: true, event };
     },
     async changeSeats(change: SeatChange): Promise<SeatsChanged> {
@@ -196,14 +231,20 @@ type Fetch = typeof fetch;
  * subscription's quantity: an added seat prorated and invoiced at once, a removed one with no proration, so only the
  * next bill is lower. Failures come back as reasons (never thrown) carrying no key, address or card detail.
  */
-export function stripePaymentProvider(config: Extract<StripeBilling, { on: true }>, { fetch: send = fetch }: { fetch?: Fetch } = {}): PaymentProvider {
+export function stripePaymentProvider(
+  config: Extract<StripeBilling, { on: true }>,
+  { fetch: send = fetch }: { fetch?: Fetch } = {},
+): PaymentProvider {
   type Answer = { ok: true; answer: Record<string, unknown> } | { ok: false; status: number; code?: string };
   const post = (path: string, form: URLSearchParams) => call(path, form);
   async function call(path: string, form?: URLSearchParams): Promise<Answer> {
     try {
       const response = await send(`${STRIPE_API}${path}`, {
         method: form ? "POST" : "GET",
-        headers: { Authorization: `Bearer ${config.secretKey}`, ...(form && { "Content-Type": "application/x-www-form-urlencoded" }) },
+        headers: {
+          Authorization: `Bearer ${config.secretKey}`,
+          ...(form && { "Content-Type": "application/x-www-form-urlencoded" }),
+        },
         body: form?.toString(),
         signal: AbortSignal.timeout(10_000),
       });
@@ -218,11 +259,19 @@ export function stripePaymentProvider(config: Extract<StripeBilling, { on: true 
 
   /** The founding coupon for a full two years; a shorter one (a founding workspace paying again) made once by name. */
   async function couponFor(discount: { percentOff: number; months: number }): Promise<string | null> {
-    if (discount.months === FOUNDING_DISCOUNT.months && discount.percentOff === FOUNDING_DISCOUNT.percentOff) return config.foundingCoupon;
+    if (discount.months === FOUNDING_DISCOUNT.months && discount.percentOff === FOUNDING_DISCOUNT.percentOff)
+      return config.foundingCoupon;
     const id = `lane_founding_${discount.percentOff}_${discount.months}m`;
-    const made = await post("/coupons", new URLSearchParams({
-      id, percent_off: String(discount.percentOff), duration: "repeating", duration_in_months: String(discount.months), name: "Lane founding discount",
-    }));
+    const made = await post(
+      "/coupons",
+      new URLSearchParams({
+        id,
+        percent_off: String(discount.percentOff),
+        duration: "repeating",
+        duration_in_months: String(discount.months),
+        name: "Lane founding discount",
+      }),
+    );
     return made.ok || made.code === "resource_already_exists" ? id : null;
   }
 
@@ -265,22 +314,36 @@ export function stripePaymentProvider(config: Extract<StripeBilling, { on: true 
       }
       if (parsed.type?.startsWith("customer.subscription.")) return { ok: true, event: subscriptionEvent(parsed) };
       const session = parsed.data?.object;
-      if (parsed.type !== "checkout.session.completed" || !session || session.mode !== "subscription") return { ok: true, event: null };
+      if (parsed.type !== "checkout.session.completed" || !session || session.mode !== "subscription")
+        return { ok: true, event: null };
       const metadata = (session.metadata ?? {}) as Record<string, string | undefined>;
       const idOf = (value: unknown) => (typeof value === "string" ? value : (value as { id?: string } | null)?.id);
       const [customerId, subscriptionId] = [idOf(session.customer), idOf(session.subscription)];
       const orgId = metadata.org_id ?? (session.client_reference_id as string | undefined);
       const period = metadata.period;
-      if (!orgId || !customerId || !subscriptionId || (period !== "yearly" && period !== "monthly")) return { ok: true, event: null };
+      if (!orgId || !customerId || !subscriptionId || (period !== "yearly" && period !== "monthly"))
+        return { ok: true, event: null };
       const seats = Number(metadata.seats);
-      return { ok: true, event: {
-        kind: "checkout_completed", orgId, checkoutId: String(session.id), customerId, subscriptionId, period, foundingDiscount: metadata.founding === "1",
-        ...(Number.isInteger(seats) && seats >= PAID_SEAT_MINIMUM && { seats }),
-      } };
+      return {
+        ok: true,
+        event: {
+          kind: "checkout_completed",
+          orgId,
+          checkoutId: String(session.id),
+          customerId,
+          subscriptionId,
+          period,
+          foundingDiscount: metadata.founding === "1",
+          ...(Number.isInteger(seats) && seats >= PAID_SEAT_MINIMUM && { seats }),
+        },
+      };
     },
 
     async changeSeats({ subscriptionId, seats, charge, at }) {
-      const failed = (answer: { status: number }) => ({ ok: false as const, reason: answer.status ? `stripe_${answer.status}` : "stripe_unreachable" });
+      const failed = (answer: { status: number }) => ({
+        ok: false as const,
+        reason: answer.status ? `stripe_${answer.status}` : "stripe_unreachable",
+      });
       const path = `/subscriptions/${encodeURIComponent(subscriptionId)}`;
       const found = await call(path);
       if (!found.ok) return failed(found);
@@ -319,16 +382,37 @@ export function stripePaymentProvider(config: Extract<StripeBilling, { on: true 
     },
 
     async readAccount({ customerId, subscriptionId }) {
-      const listed = await call(`/invoices?${new URLSearchParams({ customer: customerId, limit: String(INVOICES_SHOWN) })}`);
+      const listed = await call(
+        `/invoices?${new URLSearchParams({ customer: customerId, limit: String(INVOICES_SHOWN) })}`,
+      );
       if (!listed.ok) return { ok: false, reason: listed.status ? `stripe_${listed.status}` : "stripe_unreachable" };
       const invoices = ((listed.answer.data ?? []) as Record<string, unknown>[]).flatMap(invoiceOf);
       if (!subscriptionId) return { ok: true, account: { nextBill: null, invoices } };
       // A plan that is cancelled (or has nothing left to bill) has no next invoice: Stripe answers 4xx.
-      const preview = await post("/invoices/create_preview", new URLSearchParams({ customer: customerId, subscription: subscriptionId }));
-      if (!preview.ok) return preview.status >= 400 && preview.status < 500 ? { ok: true, account: { nextBill: null, invoices } } : { ok: false, reason: preview.status ? `stripe_${preview.status}` : "stripe_unreachable" };
-      const { amount_due: amount, currency, next_payment_attempt: attempt, period_end: periodEnd } = preview.answer as { amount_due?: number; currency?: string; next_payment_attempt?: number | null; period_end?: number };
+      const preview = await post(
+        "/invoices/create_preview",
+        new URLSearchParams({ customer: customerId, subscription: subscriptionId }),
+      );
+      if (!preview.ok)
+        return preview.status >= 400 && preview.status < 500
+          ? { ok: true, account: { nextBill: null, invoices } }
+          : { ok: false, reason: preview.status ? `stripe_${preview.status}` : "stripe_unreachable" };
+      const {
+        amount_due: amount,
+        currency,
+        next_payment_attempt: attempt,
+        period_end: periodEnd,
+      } = preview.answer as {
+        amount_due?: number;
+        currency?: string;
+        next_payment_attempt?: number | null;
+        period_end?: number;
+      };
       const on = attempt ?? periodEnd;
-      const nextBill = typeof amount === "number" && currency && on ? { amountCents: amount, currency, on: new Date(on * 1000) } : null;
+      const nextBill =
+        typeof amount === "number" && currency && on
+          ? { amountCents: amount, currency, on: new Date(on * 1000) }
+          : null;
       return { ok: true, account: { nextBill, invoices } };
     },
   };
@@ -339,39 +423,66 @@ const INVOICE_STATUSES = new Set<Invoice["status"]>(["open", "paid", "void", "un
 /** A Stripe invoice as Lane lists it; drafts aren't issued yet, so aren't listed. */
 function invoiceOf(raw: Record<string, unknown>): Invoice[] {
   const status = raw.status as Invoice["status"];
-  if (!INVOICE_STATUSES.has(status) || typeof raw.id !== "string" || typeof raw.created !== "number" || typeof raw.total !== "number") return [];
-  return [{
-    id: raw.id,
-    number: typeof raw.number === "string" ? raw.number : null,
-    issuedAt: new Date(raw.created * 1000),
-    amountCents: raw.total,
-    currency: String(raw.currency ?? "usd"),
-    status,
-    url: typeof raw.hosted_invoice_url === "string" ? raw.hosted_invoice_url : null,
-  }];
+  if (
+    !INVOICE_STATUSES.has(status) ||
+    typeof raw.id !== "string" ||
+    typeof raw.created !== "number" ||
+    typeof raw.total !== "number"
+  )
+    return [];
+  return [
+    {
+      id: raw.id,
+      number: typeof raw.number === "string" ? raw.number : null,
+      issuedAt: new Date(raw.created * 1000),
+      amountCents: raw.total,
+      currency: String(raw.currency ?? "usd"),
+      status,
+      url: typeof raw.hosted_invoice_url === "string" ? raw.hosted_invoice_url : null,
+    },
+  ];
 }
 
 type StripeEnvelope = { type?: string; created?: number; data?: { object?: Record<string, unknown> } };
 
 /** Stripe subscription statuses, by what they mean for the plan; any other (`incomplete`) is still a checkout. */
 const SUBSCRIPTION_STATES: Record<string, SubscriptionState> = {
-  active: "paying", trialing: "paying", past_due: "paying", unpaid: "lapsed", paused: "lapsed", canceled: "ended", incomplete_expired: "ended",
+  active: "paying",
+  trialing: "paying",
+  past_due: "paying",
+  unpaid: "lapsed",
+  paused: "lapsed",
+  canceled: "ended",
+  incomplete_expired: "ended",
 };
 const INTERVALS: Record<string, BillingPeriod> = { year: "yearly", month: "monthly" };
-const SUBSCRIPTION_EVENTS = new Set(["customer.subscription.updated", "customer.subscription.deleted", "customer.subscription.paused", "customer.subscription.resumed"]);
+const SUBSCRIPTION_EVENTS = new Set([
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "customer.subscription.paused",
+  "customer.subscription.resumed",
+]);
 
 /** A Stripe subscription event as the plan's state, or null for one that says nothing about the plan. */
 function subscriptionEvent(envelope: StripeEnvelope): PaymentEvent | null {
   const subscription = envelope.data?.object;
-  if (!SUBSCRIPTION_EVENTS.has(envelope.type ?? "") || !subscription || typeof subscription.id !== "string" || typeof envelope.created !== "number") return null;
-  const state = envelope.type === "customer.subscription.deleted" ? "ended" : SUBSCRIPTION_STATES[String(subscription.status)];
+  if (
+    !SUBSCRIPTION_EVENTS.has(envelope.type ?? "") ||
+    !subscription ||
+    typeof subscription.id !== "string" ||
+    typeof envelope.created !== "number"
+  )
+    return null;
+  const state =
+    envelope.type === "customer.subscription.deleted" ? "ended" : SUBSCRIPTION_STATES[String(subscription.status)];
   if (!state) return null;
   const item = ((subscription.items as { data?: Record<string, unknown>[] } | undefined)?.data ?? [])[0] ?? {};
   const interval = (item.price as { recurring?: { interval?: string } } | undefined)?.recurring?.interval;
   // Stripe moved the period's end onto the subscription's items (API 2025-03-31); older versions keep it on the subscription.
   const periodEnd = Number(item.current_period_end ?? subscription.current_period_end);
   const cancelAt = Number(subscription.cancel_at);
-  const endsAt = cancelAt > 0 ? cancelAt : subscription.cancel_at_period_end === true && periodEnd > 0 ? periodEnd : null;
+  const endsAt =
+    cancelAt > 0 ? cancelAt : subscription.cancel_at_period_end === true && periodEnd > 0 ? periodEnd : null;
   return {
     kind: "subscription_changed",
     subscriptionId: subscription.id,
@@ -387,7 +498,8 @@ export function stripeSignatureValid(body: string, header: string | null, secret
   if (!header) return false;
   const parts = header.split(",").map((part) => part.split("=") as [string, string | undefined]);
   const timestamp = Number(parts.find(([key]) => key === "t")?.[1]);
-  if (!Number.isFinite(timestamp) || Math.abs(now.getTime() / 1000 - timestamp) > STRIPE_TOLERANCE_SECONDS) return false;
+  if (!Number.isFinite(timestamp) || Math.abs(now.getTime() / 1000 - timestamp) > STRIPE_TOLERANCE_SECONDS)
+    return false;
   const expected = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest();
   return parts.some(([key, value]) => {
     if (key !== "v1" || !value || !/^[0-9a-f]{64}$/i.test(value)) return false;

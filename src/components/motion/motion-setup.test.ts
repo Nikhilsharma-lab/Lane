@@ -15,7 +15,8 @@ import { MotionFeatures } from "./motion-features";
 // #266: the app imports `motion/react` and the bundler resolves it to `framer-motion` (motion-alias.ts), so the two
 // packages must be one and the same version: `motion` is only framer-motion re-exported.
 const root = resolve(__dirname, "../../..");
-const packageJson = (path: string) => JSON.parse(readFileSync(path, "utf8")) as { version: string; dependencies?: Record<string, string> };
+const packageJson = (path: string) =>
+  JSON.parse(readFileSync(path, "utf8")) as { version: string; dependencies?: Record<string, string> };
 const ours = packageJson(join(root, "package.json")).dependencies!;
 const require = createRequire(join(root, "package.json"));
 /** The installed package's own package.json (its exports may not list it, so found beside its entry). */
@@ -62,14 +63,21 @@ describe("Motion's lazy features", () => {
   });
 });
 
-
 describe("Request history under the app motion boundary", () => {
   it("renders the comment thread and timeline without bringing full Motion back", () => {
     vi.stubGlobal("window", new EventTarget());
     try {
       const author = { id: "member", name: "Member" };
-      const thread = createElement(CommentThread, { currentUser: author, readOnly: true, comments: [{ id: "comment", author, body: "Saved comment", createdAt: "2026-11-02T09:00:00Z" }] });
-      const history = createElement(Timeline, { label: "Request history", now: 1793610000000, events: [{ id: "event", at: "2026-11-02T09:00:00Z", title: "Request created" }] });
+      const thread = createElement(CommentThread, {
+        currentUser: author,
+        readOnly: true,
+        comments: [{ id: "comment", author, body: "Saved comment", createdAt: "2026-11-02T09:00:00Z" }],
+      });
+      const history = createElement(Timeline, {
+        label: "Request history",
+        now: 1793610000000,
+        events: [{ id: "event", at: "2026-11-02T09:00:00Z", title: "Request created" }],
+      });
       expect(renderToStaticMarkup(createElement(AppMotionFeatures, null, thread))).toContain("Saved comment");
       expect(renderToStaticMarkup(createElement(AppMotionFeatures, null, history))).toContain("Request created");
     } finally {

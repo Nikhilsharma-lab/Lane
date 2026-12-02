@@ -11,7 +11,7 @@ const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 export function assertE2ETarget(env: NodeJS.ProcessEnv = process.env) {
   const fail = (): never => {
     throw new Error(
-      "[e2e] Refusing fixtures: require explicit opt-in, Lane Staging's storage, and either the pinned Lane staging database and URL or (LANE_E2E_LOCAL_DATABASE=1) a local lane_test_* database and local app."
+      "[e2e] Refusing fixtures: require explicit opt-in, Lane Staging's storage, and either the pinned Lane staging database and URL or (LANE_E2E_LOCAL_DATABASE=1) a local lane_test_* database and local app.",
     );
   };
   const parse = (value: string) => {
@@ -45,14 +45,23 @@ export function assertE2ETarget(env: NodeJS.ProcessEnv = process.env) {
   }
   const storage = parse(env.NEXT_PUBLIC_SUPABASE_URL || "");
   if (
-    storage.origin !== `https://${STAGING_REF}.supabase.co` || storage.pathname !== "/" ||
-    storage.search || storage.hash || storage.username || storage.password
-  ) fail();
+    storage.origin !== `https://${STAGING_REF}.supabase.co` ||
+    storage.pathname !== "/" ||
+    storage.search ||
+    storage.hash ||
+    storage.username ||
+    storage.password
+  )
+    fail();
   const secret = env.BETTER_AUTH_SECRET;
   if (!secret?.trim())
-    throw new Error("[e2e] Refusing fixtures: BETTER_AUTH_SECRET is not set. A local database takes any local one, from .env.local; staging needs Lane Staging's in .env.staging.local.");
+    throw new Error(
+      "[e2e] Refusing fixtures: BETTER_AUTH_SECRET is not set. A local database takes any local one, from .env.local; staging needs Lane Staging's in .env.staging.local.",
+    );
   if (!localDatabase && createHash("sha256").update(secret, "utf8").digest("hex") !== STAGING_AUTH_SECRET_SHA256)
-    throw new Error("[e2e] Refusing fixtures: BETTER_AUTH_SECRET is not Lane Staging's (its fingerprint isn't the one in e2e/helpers/staging-pin.ts).");
+    throw new Error(
+      "[e2e] Refusing fixtures: BETTER_AUTH_SECRET is not Lane Staging's (its fingerprint isn't the one in e2e/helpers/staging-pin.ts).",
+    );
   // A local Postgres has no SSL; Lane Staging's always does.
   return { databaseUrl, baseURL: base.origin, ssl: localDatabase ? (false as const) : ("require" as const) };
 }

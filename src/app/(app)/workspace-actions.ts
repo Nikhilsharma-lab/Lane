@@ -22,7 +22,9 @@ export async function switchWorkspace(workspaceId: string): Promise<AuthAnswer> 
   // Better Auth checks membership too, but a refusal there also clears the session's active workspace.
   const own = await loadWorkspaces(session.userId);
   if (!own.some(({ id }) => id === workspaceId)) return NOT_A_MEMBER;
-  const switched = await askAuthServer((api, asCaller) => api.setActiveOrganization({ ...asCaller, body: { organizationId: workspaceId } }));
+  const switched = await askAuthServer((api, asCaller) =>
+    api.setActiveOrganization({ ...asCaller, body: { organizationId: workspaceId } }),
+  );
   if (!switched.ok) return switched;
   const remembered = await rememberLastUsed();
   return remembered.ok ? { ok: true } : remembered;

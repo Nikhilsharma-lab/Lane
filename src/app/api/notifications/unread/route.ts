@@ -18,7 +18,9 @@ export async function GET(request: Request) {
     const [count, unread] = await Promise.all([countNeedsYou(access.auth), countInboxUnread(access.auth)]);
     return json({ count, unread });
   } catch (error) {
-    console.error("[api/notifications/unread] count failed", { kind: error instanceof Error ? error.name : "UnknownError" });
+    console.error("[api/notifications/unread] count failed", {
+      kind: error instanceof Error ? error.name : "UnknownError",
+    });
     return json({ error: "Your Inbox couldn’t be loaded. Try again." }, { status: 500 });
   }
 }

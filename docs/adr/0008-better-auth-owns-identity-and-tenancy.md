@@ -1,6 +1,6 @@
 ---
-status: accepted
----
+
+## status: accepted
 
 # Better Auth in Lane's Postgres owns identity and tenancy
 

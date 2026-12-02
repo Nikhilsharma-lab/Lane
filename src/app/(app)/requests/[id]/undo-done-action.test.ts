@@ -9,23 +9,37 @@ const session = vi.hoisted((): Session => ({ userId: "", orgId: "", role: "membe
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 
-const ORG = "org_undo_done_a", FOREIGN_ORG = "org_undo_done_b";
-const MEMBER = "user_undo_member", REQUESTER = "user_undo_requester", GUEST = "user_undo_guest", FOREIGN = "user_undo_foreign";
+const ORG = "org_undo_done_a",
+  FOREIGN_ORG = "org_undo_done_b";
+const MEMBER = "user_undo_member",
+  REQUESTER = "user_undo_requester",
+  GUEST = "user_undo_guest",
+  FOREIGN = "user_undo_foreign";
 let connection: ReturnType<typeof postgres>;
 let requestId: string;
 
 const api = () => import("./actions");
-const actAs = (userId: string, role: Session["role"] = "member", orgId = ORG) => { session.userId = userId; session.orgId = orgId; session.role = role; };
-const saved = async () => (await connection`select status::text as status, assigned_to from requests where id = ${requestId}`)[0];
-const doneAt = async (id = requestId) => (await connection`select done_at from requests where id = ${id}`)[0].done_at as Date | null;
-const doneNotifications = async () => (await connection`select count(*)::int as count from notifications where request_id = ${requestId} and type = 'request_done'`)[0].count;
+const actAs = (userId: string, role: Session["role"] = "member", orgId = ORG) => {
+  session.userId = userId;
+  session.orgId = orgId;
+  session.role = role;
+};
+const saved = async () =>
+  (await connection`select status::text as status, assigned_to from requests where id = ${requestId}`)[0];
+const doneAt = async (id = requestId) =>
+  (await connection`select done_at from requests where id = ${id}`)[0].done_at as Date | null;
+const doneNotifications = async () =>
+  (
+    await connection`select count(*)::int as count from notifications where request_id = ${requestId} and type = 'request_done'`
+  )[0].count;
 
 beforeAll(async () => {
   const databaseUrl = process.env.DATABASE_URL!;
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(databaseUrl, { max: 2, prepare: false });
   await connection`insert into organizations (id,name,slug) values (${ORG},'Undo Done','undo-done-a'),(${FOREIGN_ORG},'Other workspace','undo-done-b')`;
-  for (const id of [MEMBER, REQUESTER, GUEST, FOREIGN]) await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
+  for (const id of [MEMBER, REQUESTER, GUEST, FOREIGN])
+    await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
   await addMembers(ORG, { [MEMBER]: "member", [REQUESTER]: "member" });
 });
 beforeEach(async () => {
@@ -63,7 +77,8 @@ describe("undoMarkDone", () => {
     await pickUpRequests([requestId, other], { orgId: ORG });
     const before = new Date();
     expect((await markDoneMany([requestId, other], { orgId: ORG })).moved).toHaveLength(2);
-    for (const id of [requestId, other]) expect((await doneAt(id))!.getTime()).toBeGreaterThanOrEqual(before.getTime() - 1000);
+    for (const id of [requestId, other])
+      expect((await doneAt(id))!.getTime()).toBeGreaterThanOrEqual(before.getTime() - 1000);
   });
 
   // #278: the window counts from the saved Done time, so Reopen's button and this check end together.
@@ -73,7 +88,9 @@ describe("undoMarkDone", () => {
     await markDone(requestId, { orgId: ORG });
     // This update also stamps updated_at now (the 0002 trigger), as any later edit would.
     await connection`update requests set done_at = now() - interval '16 minutes' where id = ${requestId}`;
-    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({ error: "Undo is only offered right after a Request is marked Done. Further work needs a new Request." });
+    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({
+      error: "Undo is only offered right after a Request is marked Done. Further work needs a new Request.",
+    });
     expect((await saved()).status).toBe("done");
     expect(await doneNotifications()).toBe(1);
   });
@@ -85,14 +102,19 @@ describe("undoMarkDone", () => {
     await connection`update requests set done_at = now() - interval '14 minutes' where id = ${requestId}`;
     // The 0002 trigger stamps updated_at on every update, so age it with the trigger paused.
     await connection`alter table requests disable trigger set_updated_at_requests`;
-    try { await connection`update requests set updated_at = now() - interval '1 hour' where id = ${requestId}`; }
-    finally { await connection`alter table requests enable trigger set_updated_at_requests`; }
+    try {
+      await connection`update requests set updated_at = now() - interval '1 hour' where id = ${requestId}`;
+    } finally {
+      await connection`alter table requests enable trigger set_updated_at_requests`;
+    }
     expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({ success: true, status: "in_progress" });
   });
 
   it("refuses a Request that is not Done", async () => {
     const { undoMarkDone } = await api();
-    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({ error: "This Request is not Done. Refresh to see its current state." });
+    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({
+      error: "This Request is not Done. Refresh to see its current state.",
+    });
     expect((await saved()).status).toBe("open");
   });
 
@@ -104,10 +126,14 @@ describe("undoMarkDone", () => {
     // that is not the session's) names the permission; "Not found" is kept
     // for a Request that belongs to another workspace.
     actAs(GUEST, "guest");
-    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({ error: "You can’t change Requests in this workspace." });
+    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({
+      error: "You can’t change Requests in this workspace.",
+    });
     actAs(FOREIGN, "member", FOREIGN_ORG);
     expect(await undoMarkDone(requestId, { orgId: FOREIGN_ORG })).toEqual({ error: "Not found" });
-    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({ error: "You can’t change Requests in this workspace." });
+    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({
+      error: "You can’t change Requests in this workspace.",
+    });
     expect((await saved()).status).toBe("done");
     expect(await doneNotifications()).toBe(1);
   });
@@ -127,5 +153,5 @@ describe("Mark Done with no measurable impact", () => {
     expect(await pickUpRequest(requestId, { orgId: ORG })).toEqual({ success: true });
     expect(await markDone(requestId, { orgId: ORG })).toEqual({ success: true, noMeasurableImpact: true });
     expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({ success: true, status: "in_progress" });
-  })
-})
+  });
+});

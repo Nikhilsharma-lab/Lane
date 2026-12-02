@@ -1,17 +1,8 @@
 import { expect, type Page, type Request } from "@playwright/test";
 
 import { openForm, test } from "./helpers/auth-forms";
-import {
-  cleanupTestWorkspace,
-  getProfileFullName,
-  getProfileRole,
-} from "./helpers/cleanup";
-import {
-  createTestUser,
-  deleteTestUser,
-  readTestSession,
-  signInTestUser,
-} from "./helpers/test-user";
+import { cleanupTestWorkspace, getProfileFullName, getProfileRole } from "./helpers/cleanup";
+import { createTestUser, deleteTestUser, readTestSession, signInTestUser } from "./helpers/test-user";
 import { addTestMember, createTestInvitation, createTestWorkspace, removeTestMember } from "./helpers/workspaces";
 import { registerBrowserTestOrganization } from "./helpers/fixtures";
 import { ROLE_STEP_URL } from "../src/lib/onboarding-address";
@@ -40,8 +31,12 @@ function recordRscNavigations(page: Page) {
 async function expectWorkspaceStepInLaneWords(page: Page, email: string) {
   await expect(page).toHaveTitle("Create or join a workspace · Lane");
   await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
-  await expect(page.getByText("A workspace is where your team’s Requests live. You can invite people next.", { exact: true })).toBeVisible();
-  await expect(page.getByText(`Expecting an invitation? Ask an Admin to invite ${email}. It shows up here.`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("A workspace is where your team’s Requests live. You can invite people next.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(`Expecting an invitation? Ask an Admin to invite ${email}. It shows up here.`, { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("list", { name: "Invitations" })).toHaveCount(0);
   await expectHeaderSignOut(page);
   await expect(page.getByText(/^Signed in as /)).toHaveCount(0);
@@ -63,7 +58,9 @@ async function expectWorkspaceStepFitsPhone(page: Page) {
     const name = page.getByLabel("Workspace name");
     const proceed = page.getByRole("button", { name: "Create workspace", exact: true });
     await expect(name).toBeVisible();
-    await expect.poll(() => page.evaluate(() => document.scrollingElement!.scrollWidth - document.scrollingElement!.clientWidth)).toBe(0);
+    await expect
+      .poll(() => page.evaluate(() => document.scrollingElement!.scrollWidth - document.scrollingElement!.clientWidth))
+      .toBe(0);
     for (const part of [name, proceed]) {
       const box = (await part.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -86,28 +83,25 @@ async function expectNoVerticalScroll(page: Page) {
       content: document.querySelector("#lane-main > div"),
       document: document.scrollingElement,
     };
-    return Object.fromEntries(Object.entries(scrollers).map(([name, element]) => [name, element ? element.scrollHeight - element.clientHeight : null]));
+    return Object.fromEntries(
+      Object.entries(scrollers).map(([name, element]) => [
+        name,
+        element ? element.scrollHeight - element.clientHeight : null,
+      ]),
+    );
   });
   expect(overflow).toEqual({ listPane: 0, content: 0, document: 0 });
 }
 
-test("a person chooses a Lane role and enters their active workspace", async ({
-  page,
-  browser,
-}) => {
+test("a person chooses a Lane role and enters their active workspace", async ({ page, browser }) => {
   const user = await createTestUser("onboarding-existing-org");
-  const orgId = await createTestWorkspace(
-    user.id,
-    "Lane E2E Existing Workspace"
-  );
+  const orgId = await createTestWorkspace(user.id, "Lane E2E Existing Workspace");
 
   try {
     await signInTestUser(page, user, orgId);
     await page.goto(ROLE_STEP_URL);
 
-    await expect(
-      page.getByRole("heading", { name: "Choose your role" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Choose your role" })).toBeVisible();
     await expect(page).toHaveTitle("Choose your role · Lane");
     // #391: shown once, so its marker is off the address.
     await expect(page).toHaveURL("/onboarding");
@@ -117,20 +111,22 @@ test("a person chooses a Lane role and enters their active workspace", async ({
     // Role saved → welcome in one navigation: the save redirects to /, so its
     // response normally carries the welcome. At most one GET of / may follow
     // (a partial seed), none of /onboarding, and the same document throughout.
-    await page.evaluate(() => { (window as unknown as { __laneSameDocument: boolean }).__laneSameDocument = true; });
+    await page.evaluate(() => {
+      (window as unknown as { __laneSameDocument: boolean }).__laneSameDocument = true;
+    });
     const navigations = recordRscNavigations(page);
     await page.getByRole("button", { name: "Continue", exact: true }).click();
 
     await expect(page).toHaveURL("/");
-    await expect(
-      page.getByRole("heading", { name: "Requests", exact: true })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Requests", exact: true })).toBeVisible();
     await expect(page.locator("[data-requests-welcome]")).toBeVisible();
     navigations.stop();
     expect(navigations.actions).toEqual(["/onboarding"]);
-    expect(navigations.paths.filter(path => path === "/").length).toBeLessThanOrEqual(1);
+    expect(navigations.paths.filter((path) => path === "/").length).toBeLessThanOrEqual(1);
     expect(navigations.paths).not.toContain("/onboarding");
-    expect(await page.evaluate(() => (window as unknown as { __laneSameDocument?: boolean }).__laneSameDocument)).toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { __laneSameDocument?: boolean }).__laneSameDocument)).toBe(
+      true,
+    );
     expect(await page.evaluate(() => performance.getEntriesByType("navigation").length)).toBe(1);
     expect(await getProfileFullName(user.id)).toBe("Lane E2E");
 
@@ -143,7 +139,10 @@ test("a person chooses a Lane role and enters their active workspace", async ({
     await expect(page.getByRole("heading", { name: "No Requests yet" })).toBeVisible();
 
     // No scrollbar on the empty page at either width (plan item 2.1).
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
       await page.setViewportSize(viewport);
       await expect(page.locator("[data-requests-welcome]")).toBeVisible();
       await expectNoVerticalScroll(page);
@@ -163,9 +162,10 @@ test("a person chooses a Lane role and enters their active workspace", async ({
       await phone.goto("/");
       await expect(phone.locator("[data-requests-welcome]")).toBeVisible();
       await expect(phone.getByText("to create a Request.")).toBeHidden();
-      await expect(
-        phone.locator("[data-requests-welcome]").getByRole("link", { name: "New Request" })
-      ).toHaveAttribute("aria-keyshortcuts", "C");
+      await expect(phone.locator("[data-requests-welcome]").getByRole("link", { name: "New Request" })).toHaveAttribute(
+        "aria-keyshortcuts",
+        "C",
+      );
       await expectNoVerticalScroll(phone);
     } finally {
       await touch.close();
@@ -177,10 +177,7 @@ test("a person chooses a Lane role and enters their active workspace", async ({
 });
 
 // #290 (D9, D10): the role step names only its own keys, and only where there is a keyboard.
-test("the role step names its 1, 2 and 3 keys on desktop and no keys on a phone", async ({
-  page,
-  browser,
-}) => {
+test("the role step names its 1, 2 and 3 keys on desktop and no keys on a phone", async ({ page, browser }) => {
   const user = await createTestUser("onboarding-role-keys");
   const orgId = await createTestWorkspace(user.id, "Lane E2E Role Keys Workspace");
 
@@ -239,7 +236,9 @@ test("a role chosen right after signing in through the form and creating a works
     await expect(page.getByRole("heading", { name: "Choose your role" })).toBeVisible();
     await registerBrowserTestOrganization((await readTestSession(page))!.orgId!, user.id, workspaceName);
 
-    await page.evaluate(() => { (window as unknown as { __laneSameDocument: boolean }).__laneSameDocument = true; });
+    await page.evaluate(() => {
+      (window as unknown as { __laneSameDocument: boolean }).__laneSameDocument = true;
+    });
     await page.getByRole("radio", { name: "PM" }).click();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page).toHaveURL("/");
@@ -250,16 +249,16 @@ test("a role chosen right after signing in through the form and creating a works
     await page.waitForTimeout(3_000);
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("heading", { name: "Choose your role" })).toHaveCount(0);
-    expect(await page.evaluate(() => (window as unknown as { __laneSameDocument?: boolean }).__laneSameDocument)).toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { __laneSameDocument?: boolean }).__laneSameDocument)).toBe(
+      true,
+    );
   } finally {
     await cleanupTestWorkspace(user.id);
     await deleteTestUser(user.id);
   }
 });
 
-test("workspace membership comes before a Lane role, including after an interrupted sign-in", async ({
-  page,
-}) => {
+test("workspace membership comes before a Lane role, including after an interrupted sign-in", async ({ page }) => {
   const user = await createTestUser("onboarding-new-org");
   const workspaceName = `Lane E2E Workspace First ${Date.now()}`;
 
@@ -287,9 +286,7 @@ test("workspace membership comes before a Lane role, including after an interrup
     await page.getByLabel("Workspace name").fill(workspaceName);
     await page.getByRole("button", { name: "Create workspace", exact: true }).click();
 
-    await expect(
-      page.getByRole("heading", { name: "Choose your role" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Choose your role" })).toBeVisible();
     const session = (await readTestSession(page))!;
     expect(session.userId).toBe(user.id);
     await registerBrowserTestOrganization(session.orgId!, user.id, workspaceName);
@@ -297,12 +294,8 @@ test("workspace membership comes before a Lane role, including after an interrup
     await page.getByRole("button", { name: "Continue", exact: true }).click();
 
     await expect(page).toHaveURL("/");
-    await expect(
-      page.getByRole("heading", { name: "Requests", exact: true })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("complementary").getByText(workspaceName, { exact: true })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Requests", exact: true })).toBeVisible();
+    await expect(page.getByRole("complementary").getByText(workspaceName, { exact: true })).toBeVisible();
     expect(await getProfileFullName(user.id)).toBe("Lane E2E");
     expect(await getProfileRole(user.id)).toBe("pm");
 
@@ -324,7 +317,8 @@ test("someone invited joins from Onboarding, chooses a role and lands in that wo
   try {
     const orgId = await createTestWorkspace(admin.id, workspaceName);
     const otherOrgId = await createTestWorkspace(admin.id, "Lane E2E Not Pending");
-    const inviteTo = (id: string, options?: Parameters<typeof createTestInvitation>[3]) => createTestInvitation(id, admin.id, invited.email, options);
+    const inviteTo = (id: string, options?: Parameters<typeof createTestInvitation>[3]) =>
+      createTestInvitation(id, admin.id, invited.email, options);
     await inviteTo(orgId);
     await inviteTo(otherOrgId, { status: "accepted" });
     await inviteTo(otherOrgId, { expired: true });
@@ -333,7 +327,9 @@ test("someone invited joins from Onboarding, chooses a role and lands in that wo
     await page.goto("/");
     await expect(page).toHaveURL("/onboarding");
     await expect(page.getByRole("heading", { name: "Join your team" })).toBeVisible();
-    await expect(page.getByText(`You’ve been invited to these workspaces as ${invited.email}.`, { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(`You’ve been invited to these workspaces as ${invited.email}.`, { exact: true }),
+    ).toBeVisible();
     // Only the one still pending: not the one already answered, nor the expired one.
     const row = page.getByRole("list", { name: "Invitations" }).getByRole("listitem");
     await expect(row).toHaveCount(1);

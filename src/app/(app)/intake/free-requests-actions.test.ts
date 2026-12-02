@@ -11,13 +11,35 @@ import type { WorkspacePermission } from "@/lib/auth-guard";
 import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
-const ORGS = ["org_fr_block", "org_fr_race", "org_fr_deleted", "org_fr_guests", "org_fr_follow", "org_fr_off", "org_fr_paid"] as const;
+const ORGS = [
+  "org_fr_block",
+  "org_fr_race",
+  "org_fr_deleted",
+  "org_fr_guests",
+  "org_fr_follow",
+  "org_fr_off",
+  "org_fr_paid",
+] as const;
 type Org = (typeof ORGS)[number];
 const [MEMBER, OTHER, GUEST, ADMIN] = ["fr_member", "fr_other", "fr_guest", "fr_admin"];
-const ROLES: Record<string, WorkspacePermission> = { [MEMBER]: "member", [OTHER]: "member", [GUEST]: "guest", [ADMIN]: "admin" };
-const session = vi.hoisted(() => ({ userId: "fr_member", orgId: "org_fr_block", role: "member" as WorkspacePermission }));
+const ROLES: Record<string, WorkspacePermission> = {
+  [MEMBER]: "member",
+  [OTHER]: "member",
+  [GUEST]: "guest",
+  [ADMIN]: "admin",
+};
+const session = vi.hoisted(() => ({
+  userId: "fr_member",
+  orgId: "org_fr_block",
+  role: "member" as WorkspacePermission,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/ai/triage", () => ({ triageRequest: async () => ({ ok: true, triage: { classification: "problem", reframedProblem: null, extractedSolution: null } }) }));
+vi.mock("@/lib/ai/triage", () => ({
+  triageRequest: async () => ({
+    ok: true,
+    triage: { classification: "problem", reframedProblem: null, extractedSolution: null },
+  }),
+}));
 vi.mock("@/lib/rate-limit", () => ({ checkAiRateLimit: async () => ({ allowed: true }) }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 
@@ -27,7 +49,8 @@ const connection = postgres(url.toString(), { max: 2, prepare: false, onnotice: 
 
 beforeAll(async () => {
   const { claimFreeRequests } = await import("@/lib/billing");
-  for (const id of Object.keys(ROLES)) await connection`insert into profiles(id,full_name,email) values (${id},${"Name " + id},${id + "@example.test"})`;
+  for (const id of Object.keys(ROLES))
+    await connection`insert into profiles(id,full_name,email) values (${id},${"Name " + id},${id + "@example.test"})`;
   for (const org of ORGS) {
     await connection`insert into organizations(id,name,slug) values (${org},'Free Requests',${org})`;
     await addMembers(org, ROLES);
@@ -52,13 +75,24 @@ function as(userId: string, orgId: Org) {
   session.orgId = orgId;
   session.role = ROLES[userId];
 }
-const draft = { title: "Export is hard to find", description: "Customers can't find where to export their invoices.", affectedPeople: "", desiredChange: "", observedEvidence: "", uncertainty: "", usefulLink: "" };
+const draft = {
+  title: "Export is hard to find",
+  description: "Customers can't find where to export their invoices.",
+  affectedPeople: "",
+  desiredChange: "",
+  observedEvidence: "",
+  uncertainty: "",
+  usefulLink: "",
+};
 const prediction = { kind: "no_measurable_impact" as const, reason: "Keeps invoices where people expect them." };
 const intake = () => import("./actions");
 
 async function review(orgId: Org, userId = MEMBER) {
   as(userId, orgId);
-  return (await intake()).runTriage({ ...draft, ...(userId === GUEST ? {} : { expectedImpact: prediction }) }, { orgId });
+  return (await intake()).runTriage(
+    { ...draft, ...(userId === GUEST ? {} : { expectedImpact: prediction }) },
+    { orgId },
+  );
 }
 async function save(orgId: Org, token: string, userId = MEMBER) {
   as(userId, orgId);
@@ -79,8 +113,15 @@ async function fileMany(orgId: Org, count: number) {
   }
   return ids;
 }
-const requestCount = async (orgId: Org) => (await connection`select count(*)::int as n from requests where org_id=${orgId}`)[0].n as number;
-const blocked = (start: string) => ({ success: false, error: { code: "billing_blocked", message: expect.stringMatching(new RegExp(`^${start}.* An Admin needs to pay for Lane`)) } });
+const requestCount = async (orgId: Org) =>
+  (await connection`select count(*)::int as n from requests where org_id=${orgId}`)[0].n as number;
+const blocked = (start: string) => ({
+  success: false,
+  error: {
+    code: "billing_blocked",
+    message: expect.stringMatching(new RegExp(`^${start}.* An Admin needs to pay for Lane`)),
+  },
+});
 
 describe("the 5th Request", () => {
   it("files the first 4 and refuses the 5th before the AI review, saying an Admin needs to pay", async () => {
@@ -96,8 +137,13 @@ describe("the 5th Request", () => {
     if (!first.success || !second.success) throw Error("reviews should pass with one Free Request left");
     const saved = await save("org_fr_race", first.token);
     expect(saved).toMatchObject({ success: true });
-    expect(await save("org_fr_race", second.token, OTHER)).toEqual(blocked("This workspace has used its 4 Free Requests\\."));
-    expect(await save("org_fr_race", first.token)).toMatchObject({ success: true, requestId: (saved as { requestId: string }).requestId });
+    expect(await save("org_fr_race", second.token, OTHER)).toEqual(
+      blocked("This workspace has used its 4 Free Requests\\."),
+    );
+    expect(await save("org_fr_race", first.token)).toMatchObject({
+      success: true,
+      requestId: (saved as { requestId: string }).requestId,
+    });
     expect(await requestCount("org_fr_race")).toBe(4);
   });
 
@@ -111,7 +157,9 @@ describe("the 5th Request", () => {
   });
 
   it("blocks nothing else: work already filed keeps moving and taking comments", async () => {
-    const [id] = (await connection`select id from requests where org_id='org_fr_block' order by request_number limit 1`).map((row) => row.id as string);
+    const [id] = (
+      await connection`select id from requests where org_id='org_fr_block' order by request_number limit 1`
+    ).map((row) => row.id as string);
     const actions = await import("../requests/[id]/actions");
     as(OTHER, "org_fr_block");
     expect(await actions.pickUpRequest(id, { orgId: "org_fr_block" })).toMatchObject({ success: true });
@@ -127,7 +175,11 @@ describe("the 5th Request", () => {
     const { recordPaymentEvent, startCheckout } = await import("@/lib/billing");
     const { recordingPaymentProvider } = await import("@/lib/payment-provider");
     const provider = recordingPaymentProvider();
-    await startCheckout({ orgId: "org_fr_paid" }, { period: "yearly", seats: 3, email: null, origin: "https://lane.test" }, provider);
+    await startCheckout(
+      { orgId: "org_fr_paid" },
+      { period: "yearly", seats: 3, email: null, origin: "https://lane.test" },
+      provider,
+    );
     const paid = await provider.readEvent(provider.complete(), provider.headers(), new Date());
     if (!paid.ok || !paid.event) throw Error("The stand-in should report the payment");
     await recordPaymentEvent(paid.event);
@@ -141,9 +193,15 @@ describe("Guest submissions", () => {
     const { takeOnGuestSubmission } = await import("../requests/[id]/take-on-actions");
     const [row] = await connection`select agreement_revision from requests where id=${id}`;
     as(userId, "org_fr_guests");
-    return takeOnGuestSubmission({ orgId: "org_fr_guests", requestId: id, expectedRevision: row.agreement_revision, operationId: randomUUID() });
+    return takeOnGuestSubmission({
+      orgId: "org_fr_guests",
+      requestId: id,
+      expectedRevision: row.agreement_revision,
+      operationId: randomUUID(),
+    });
   };
-  const left = async () => (await (await import("@/lib/billing")).readFreeRequests({ orgId: "org_fr_guests" })).free.left;
+  const left = async () =>
+    (await (await import("@/lib/billing")).readFreeRequests({ orgId: "org_fr_guests" })).free.left;
 
   it("count once taken on, and taking one on is refused once the Free Requests are used", async () => {
     await fileMany("org_fr_guests", 2);
@@ -156,7 +214,9 @@ describe("Guest submissions", () => {
     expect(await left()).toBe(1);
     expect(await takeOn(waiting[1], OTHER)).toMatchObject({ success: true });
     expect(await left()).toBe(0);
-    expect(await takeOn(waiting[2])).toEqual({ error: expect.stringMatching(/^This workspace has used its 4 Free Requests\. An Admin needs to pay/) });
+    expect(await takeOn(waiting[2])).toEqual({
+      error: expect.stringMatching(/^This workspace has used its 4 Free Requests\. An Admin needs to pay/),
+    });
     expect((await connection`select taken_on_by from requests where id=${waiting[2]}`)[0].taken_on_by).toBeNull();
     // A Guest can still file: a submission waiting to be taken on isn't a new Request yet.
     expect(await file("org_fr_guests", GUEST)).toMatchObject({ success: true });
@@ -167,14 +227,30 @@ describe("follow-up Requests", () => {
   it("are new Requests: counted, and refused once the Free Requests are used", async () => {
     const [id] = await fileMany("org_fr_follow", 1);
     await connection`update requests set status='done', expected_impact=${connection.json({ kind: "measurement", version: 2, primary: { key: "conversion", name: "", unit: "percent", current: 50, target: 80, noBaseline: false, check: "" }, measurement: { audience: "all", platform: "all", windowDays: 7, exactDates: false, startDate: "", endDate: "" }, guardrails: [] })}, no_measurable_impact_reason=null where id=${id}`;
-    const context = async () => ({ orgId: "org_fr_follow", requestId: id, expectedRevision: (await connection`select agreement_revision from requests where id=${id}`)[0].agreement_revision as number, operationId: randomUUID() });
+    const context = async () => ({
+      orgId: "org_fr_follow",
+      requestId: id,
+      expectedRevision: (await connection`select agreement_revision from requests where id=${id}`)[0]
+        .agreement_revision as number,
+      operationId: randomUUID(),
+    });
     const { changeRequestRelease } = await import("../requests/[id]/release-actions");
     as(MEMBER, "org_fr_follow");
-    expect(await changeRequestRelease(await context(), { kind: "release", exposureDate: new Date().toISOString().slice(0, 10), evidence: "Full rollout in release log", audienceConfirmed: true, valueBeforeRelease: { value: 50, unit: "%" } })).toMatchObject({ success: true });
+    expect(
+      await changeRequestRelease(await context(), {
+        kind: "release",
+        exposureDate: new Date().toISOString().slice(0, 10),
+        evidence: "Full rollout in release log",
+        audienceConfirmed: true,
+        valueBeforeRelease: { value: 50, unit: "%" },
+      }),
+    ).toMatchObject({ success: true });
     const { createFollowUpRequest } = await import("../requests/[id]/outcome-actions");
     for (const reason of ["Mobile needs it too", "Refunds need it too", "Exports need it too"])
       expect(await createFollowUpRequest(await context(), { reason })).toMatchObject({ success: true });
-    expect(await createFollowUpRequest(await context(), { reason: "And invoices" })).toEqual({ error: expect.stringMatching(/^This workspace has used its 4 Free Requests\. An Admin needs to pay/) });
+    expect(await createFollowUpRequest(await context(), { reason: "And invoices" })).toEqual({
+      error: expect.stringMatching(/^This workspace has used its 4 Free Requests\. An Admin needs to pay/),
+    });
     expect(await requestCount("org_fr_follow")).toBe(4);
   });
 });
@@ -185,7 +261,12 @@ describe("with billing not enforced", () => {
     await fileMany("org_fr_off", 6);
     expect(await requestCount("org_fr_off")).toBe(6);
     const { readFreeRequests } = await import("@/lib/billing");
-    expect((await readFreeRequests({ orgId: "org_fr_off" })).free).toEqual({ total: 4, used: 6, left: 0, usedElsewhere: null });
+    expect((await readFreeRequests({ orgId: "org_fr_off" })).free).toEqual({
+      total: 4,
+      used: 6,
+      left: 0,
+      usedElsewhere: null,
+    });
     // Every blocked action goes through too.
     expect(await review("org_fr_block")).toMatchObject({ success: true });
   });

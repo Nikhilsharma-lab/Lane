@@ -32,10 +32,7 @@ function memoryStorage() {
 
 const NOW = Date.UTC(2026, 6, 20, 12);
 const DEFINITION_ID = "9b0d2c51-3c55-4b8e-9a51-8a3c0e0c2f10";
-const SCOPE = intakeDraftScope(
-  "4b1448ae-913c-4d0d-a6f8-7a762be3e01f",
-  "00c80f80-693d-49c1-a9dd-dff0cebd660b"
-);
+const SCOPE = intakeDraftScope("4b1448ae-913c-4d0d-a6f8-7a762be3e01f", "00c80f80-693d-49c1-a9dd-dff0cebd660b");
 
 function source(title: string, description: string) {
   return {
@@ -60,13 +57,19 @@ describe("Intake draft recovery", () => {
         source: source("No", "Still shaping this"),
         review: null,
       },
-      NOW
+      NOW,
     );
 
     expect(readIntakeDraft(storage, SCOPE, NOW)).toEqual({
       version: 2,
       savedAt: NOW,
-      source: { ...source("No", "Still shaping this"), projectId: null, requestType: null, priority: "none", expectedImpact: null },
+      source: {
+        ...source("No", "Still shaping this"),
+        projectId: null,
+        requestType: null,
+        priority: "none",
+        expectedImpact: null,
+      },
       previousProblem: "",
       review: null,
     });
@@ -74,23 +77,56 @@ describe("Intake draft recovery", () => {
 
   it("restores the Metric definitions picked for the main metric and guardrails (#198)", () => {
     const storage = memoryStorage();
-    const expectedImpact = { ...createEmptyMeasurementPlan(),
-      primary: { ...createEmptyMeasurementPlan().primary, key: "definition" as const, definitionId: DEFINITION_ID, name: "Signups", unit: "count" as const, current: 40 },
-      guardrails: [{ key: "definition" as const, definitionId: DEFINITION_ID, name: "Signups", unit: "count" as const, current: null, noBaseline: false as const, operator: "at_least" as const, limit: null }] };
+    const expectedImpact = {
+      ...createEmptyMeasurementPlan(),
+      primary: {
+        ...createEmptyMeasurementPlan().primary,
+        key: "definition" as const,
+        definitionId: DEFINITION_ID,
+        name: "Signups",
+        unit: "count" as const,
+        current: 40,
+      },
+      guardrails: [
+        {
+          key: "definition" as const,
+          definitionId: DEFINITION_ID,
+          name: "Signups",
+          unit: "count" as const,
+          current: null,
+          noBaseline: false as const,
+          operator: "at_least" as const,
+          limit: null,
+        },
+      ],
+    };
     writeIntakeDraft(storage, SCOPE, { source: { ...source("Signup drop", ""), expectedImpact }, review: null }, NOW);
     expect(readIntakeDraft(storage, SCOPE, NOW)?.source.expectedImpact).toEqual(expectedImpact);
   });
 
   it("restores an incomplete impact-only draft without dropping it", () => {
     const storage = memoryStorage();
-    const expectedImpact = { kind: "metric" as const, metric: "Conversion", baseline: null, target: null, unit: "%", source: "", reviewAfterDays: null };
+    const expectedImpact = {
+      kind: "metric" as const,
+      metric: "Conversion",
+      baseline: null,
+      target: null,
+      unit: "%",
+      source: "",
+      reviewAfterDays: null,
+    };
     writeIntakeDraft(storage, SCOPE, { source: { ...source("", ""), expectedImpact }, review: null }, NOW);
     expect(readIntakeDraft(storage, SCOPE, NOW)?.source.expectedImpact).toEqual(expectedImpact);
   });
 
   it("does not restore an untouched blank impact section as a draft", () => {
     const storage = memoryStorage();
-    writeIntakeDraft(storage, SCOPE, { source: { ...source("", ""), expectedImpact: EMPTY_METRIC_IMPACT }, review: null }, NOW);
+    writeIntakeDraft(
+      storage,
+      SCOPE,
+      { source: { ...source("", ""), expectedImpact: EMPTY_METRIC_IMPACT }, review: null },
+      NOW,
+    );
     expect(storage.getItem(intakeDraftStorageKey(SCOPE))).toBeNull();
   });
 
@@ -124,7 +160,12 @@ describe("Intake draft recovery", () => {
   it("ignores default units but keeps a deliberately changed unit-only draft", () => {
     const storage = memoryStorage();
     if (EMPTY_METRIC_IMPACT.kind !== "metric") throw new Error("Expected the default metric impact");
-    writeIntakeDraft(storage, SCOPE, { source: { ...source("", ""), expectedImpact: { ...EMPTY_METRIC_IMPACT, unit: "%" } }, review: null }, NOW);
+    writeIntakeDraft(
+      storage,
+      SCOPE,
+      { source: { ...source("", ""), expectedImpact: { ...EMPTY_METRIC_IMPACT, unit: "%" } }, review: null },
+      NOW,
+    );
     expect(storage.getItem(intakeDraftStorageKey(SCOPE))).toBeNull();
     for (const unit of ["ms", ""]) {
       const expectedImpact = { ...EMPTY_METRIC_IMPACT, unit };
@@ -160,29 +201,68 @@ describe("Intake draft recovery", () => {
     expect(readIntakeDraft(storage, SCOPE, NOW)?.source.expectedImpact).toEqual(expectedImpact);
   });
 
-  it.each(["metric", "verification"] as const)("restores uncommitted guardrail edits and their cancel snapshot on %s", (kind) => {
-    const storage = memoryStorage();
-    const previous = { metric: "Weekly support requests", operator: "at_most" as const, limit: 20, unit: "requests per week" };
-    const pending = { metric: "Weekly support requests", operator: "at_least" as const, limit: null, unit: "" };
-    const impact = kind === "metric" ? EMPTY_METRIC_IMPACT : { kind: "verification" as const, result: "", source: "", reviewAfterDays: null };
-    const expectedImpact = { ...impact, guardrail: pending, guardrailEdit: { previous } };
-    writeIntakeDraft(storage, SCOPE, { source: { ...source("", ""), expectedImpact }, review: null }, NOW);
-    expect(readIntakeDraft(storage, SCOPE, NOW)?.source.expectedImpact).toEqual(expectedImpact);
-  });
+  it.each(["metric", "verification"] as const)(
+    "restores uncommitted guardrail edits and their cancel snapshot on %s",
+    (kind) => {
+      const storage = memoryStorage();
+      const previous = {
+        metric: "Weekly support requests",
+        operator: "at_most" as const,
+        limit: 20,
+        unit: "requests per week",
+      };
+      const pending = { metric: "Weekly support requests", operator: "at_least" as const, limit: null, unit: "" };
+      const impact =
+        kind === "metric"
+          ? EMPTY_METRIC_IMPACT
+          : { kind: "verification" as const, result: "", source: "", reviewAfterDays: null };
+      const expectedImpact = { ...impact, guardrail: pending, guardrailEdit: { previous } };
+      writeIntakeDraft(storage, SCOPE, { source: { ...source("", ""), expectedImpact }, review: null }, NOW);
+      expect(readIntakeDraft(storage, SCOPE, NOW)?.source.expectedImpact).toEqual(expectedImpact);
+    },
+  );
 
   it("does not restore pending state after a guardrail is committed or canceled", () => {
     const storage = memoryStorage();
-    const guardrail = { metric: "Weekly support requests", operator: "at_most" as const, limit: 20, unit: "requests per week" };
-    writeIntakeDraft(storage, SCOPE, { source: { ...source("", ""), expectedImpact: { ...EMPTY_METRIC_IMPACT, guardrail, guardrailEdit: undefined } }, review: null }, NOW);
+    const guardrail = {
+      metric: "Weekly support requests",
+      operator: "at_most" as const,
+      limit: 20,
+      unit: "requests per week",
+    };
+    writeIntakeDraft(
+      storage,
+      SCOPE,
+      {
+        source: { ...source("", ""), expectedImpact: { ...EMPTY_METRIC_IMPACT, guardrail, guardrailEdit: undefined } },
+        review: null,
+      },
+      NOW,
+    );
     expect(readIntakeDraft(storage, SCOPE, NOW)?.source.expectedImpact).toEqual({ ...EMPTY_METRIC_IMPACT, guardrail });
-    writeIntakeDraft(storage, SCOPE, { source: { ...source("", ""), expectedImpact: { ...EMPTY_METRIC_IMPACT, guardrail: undefined, guardrailEdit: undefined } }, review: null }, NOW);
+    writeIntakeDraft(
+      storage,
+      SCOPE,
+      {
+        source: {
+          ...source("", ""),
+          expectedImpact: { ...EMPTY_METRIC_IMPACT, guardrail: undefined, guardrailEdit: undefined },
+        },
+        review: null,
+      },
+      NOW,
+    );
     expect(readIntakeDraft(storage, SCOPE, NOW)).toBeNull();
   });
 
   it("preserves a previous review's edited problem while impact is completed", () => {
     const storage = memoryStorage();
     const previousProblem = "People cannot recover their saved changes after returning.";
-    const draft = { source: source("Draft recovery", "People lose work when returning to a Request."), review: null, previousProblem };
+    const draft = {
+      source: source("Draft recovery", "People lose work when returning to a Request."),
+      review: null,
+      previousProblem,
+    };
     writeIntakeDraft(storage, SCOPE, draft, NOW);
     expect(readIntakeDraft(storage, SCOPE, NOW)).toMatchObject(draft);
   });
@@ -214,37 +294,85 @@ describe("Intake draft recovery", () => {
     const storage = memoryStorage();
     const reviewers = {
       people: [
-        { nominee: { kind: "member" as const, userId: "user_sam" }, name: "Sam Lee", email: "sam@example.test", role: "member" },
-        { nominee: { kind: "member" as const, userId: "user_ana" }, name: "Ana Diaz", email: "ana@example.test", role: "admin" },
+        {
+          nominee: { kind: "member" as const, userId: "user_sam" },
+          name: "Sam Lee",
+          email: "sam@example.test",
+          role: "member",
+        },
+        {
+          nominee: { kind: "member" as const, userId: "user_ana" },
+          name: "Ana Diaz",
+          email: "ana@example.test",
+          role: "admin",
+        },
       ],
       question: "Can we build this with the current API?",
     };
     writeIntakeDraft(storage, SCOPE, { source: source("", ""), review: null, reviewers }, NOW);
     expect(readIntakeDraft(storage, SCOPE, NOW)?.reviewers).toEqual(reviewers);
     // A question alone is work too.
-    writeIntakeDraft(storage, SCOPE, { source: source("", ""), review: null, reviewers: { people: [], question: "Ready?" } }, NOW);
+    writeIntakeDraft(
+      storage,
+      SCOPE,
+      { source: source("", ""), review: null, reviewers: { people: [], question: "Ready?" } },
+      NOW,
+    );
     expect(readIntakeDraft(storage, SCOPE, NOW)?.reviewers).toEqual({ people: [], question: "Ready?" });
     // No picks and no question is not.
-    writeIntakeDraft(storage, SCOPE, { source: source("", ""), review: null, reviewers: { people: [], question: " " } }, NOW);
+    writeIntakeDraft(
+      storage,
+      SCOPE,
+      { source: source("", ""), review: null, reviewers: { people: [], question: " " } },
+      NOW,
+    );
     expect(readIntakeDraft(storage, SCOPE, NOW)).toBeNull();
   });
 
   it("drops unreadable reviewer picks but keeps the rest of the draft", () => {
     const storage = memoryStorage();
-    storage.setItem(intakeDraftStorageKey(SCOPE), JSON.stringify({ version: 2, savedAt: NOW, source: source("Kept", "Still here"), review: null, reviewers: { people: [{ nominee: { kind: "member" } }], question: "" } }));
+    storage.setItem(
+      intakeDraftStorageKey(SCOPE),
+      JSON.stringify({
+        version: 2,
+        savedAt: NOW,
+        source: source("Kept", "Still here"),
+        review: null,
+        reviewers: { people: [{ nominee: { kind: "member" } }], question: "" },
+      }),
+    );
     const draft = readIntakeDraft(storage, SCOPE, NOW);
     expect(draft?.source).toMatchObject({ title: "Kept" });
     expect(draft?.reviewers).toBeUndefined();
     // #211: a draft saved while pending invitations could review drops those picks too.
-    const invited = { nominee: { kind: "invitation", invitationId: "inv_1", email: "new@example.test" }, name: "new@example.test", email: "new@example.test" };
-    storage.setItem(intakeDraftStorageKey(SCOPE), JSON.stringify({ version: 2, savedAt: NOW, source: source("Kept", "Still here"), review: null, reviewers: { people: [invited], question: "" } }));
+    const invited = {
+      nominee: { kind: "invitation", invitationId: "inv_1", email: "new@example.test" },
+      name: "new@example.test",
+      email: "new@example.test",
+    };
+    storage.setItem(
+      intakeDraftStorageKey(SCOPE),
+      JSON.stringify({
+        version: 2,
+        savedAt: NOW,
+        source: source("Kept", "Still here"),
+        review: null,
+        reviewers: { people: [invited], question: "" },
+      }),
+    );
     expect(readIntakeDraft(storage, SCOPE, NOW)?.reviewers).toBeUndefined();
   });
 
   it("restores old drafts with unset properties", () => {
     const storage = memoryStorage();
-    storage.setItem(intakeDraftStorageKey(SCOPE), JSON.stringify({ version: 2, savedAt: NOW, source: source("Old request", "Existing draft"), review: null }));
-    expect(readIntakeDraft(storage, SCOPE, NOW)).toMatchObject({ source: { projectId: null, requestType: null, expectedImpact: null }, previousProblem: "" });
+    storage.setItem(
+      intakeDraftStorageKey(SCOPE),
+      JSON.stringify({ version: 2, savedAt: NOW, source: source("Old request", "Existing draft"), review: null }),
+    );
+    expect(readIntakeDraft(storage, SCOPE, NOW)).toMatchObject({
+      source: { projectId: null, requestType: null, expectedImpact: null },
+      previousProblem: "",
+    });
     expect(readIntakeDraft(storage, SCOPE, NOW)?.reviewers).toBeUndefined();
   });
 
@@ -253,26 +381,21 @@ describe("Intake draft recovery", () => {
     const review = {
       triage: {
         classification: "hybrid" as const,
-        reframedProblem:
-          "Customers cannot understand what changed after a Request is reframed.",
+        reframedProblem: "Customers cannot understand what changed after a Request is reframed.",
         extractedSolution: "Add a changelog beside every Request.",
       },
       token: "signed.review.token",
-      editedProblem:
-        "Customers lose confidence when changes to a Request are invisible.",
+      editedProblem: "Customers lose confidence when changes to a Request are invisible.",
     };
 
     writeIntakeDraft(
       storage,
       SCOPE,
       {
-        source: source(
-          "Show Request changes",
-          "Customers need the original intent and later framing kept together."
-        ),
+        source: source("Show Request changes", "Customers need the original intent and later framing kept together."),
         review,
       },
-      NOW
+      NOW,
     );
 
     expect(readIntakeDraft(storage, SCOPE, NOW)?.review).toEqual(review);
@@ -292,12 +415,46 @@ describe("Intake draft recovery", () => {
         uncertainty: character.repeat(CONTEXT_MAX),
         usefulLink: linkPrefix + "a".repeat(USEFUL_LINK_MAX - linkPrefix.length),
         // The largest plan: definition name copies at their limit and every guardrail (v5, #198).
-        expectedImpact: { kind: "measurement", version: 5,
-          primary: { key: "definition", definitionId: DEFINITION_ID, name: character.repeat(120), unit: "count", current: 1, target: 2, noBaseline: false, check: "" },
-          measurement: { audience: "custom", audienceName: character.repeat(MEASUREMENT_SCOPE_NAME_MAX), platform: "custom", platformName: character.repeat(MEASUREMENT_SCOPE_NAME_MAX), windowDays: 30, exactDates: false, startDate: "", endDate: "" },
-          guardrails: Array.from({ length: MAX_MEASUREMENT_GUARDRAILS }, () => ({ key: "definition", definitionId: DEFINITION_ID, name: character.repeat(120), unit: "count", current: 1, noBaseline: false, operator: "at_most", limit: 3 })) },
+        expectedImpact: {
+          kind: "measurement",
+          version: 5,
+          primary: {
+            key: "definition",
+            definitionId: DEFINITION_ID,
+            name: character.repeat(120),
+            unit: "count",
+            current: 1,
+            target: 2,
+            noBaseline: false,
+            check: "",
+          },
+          measurement: {
+            audience: "custom",
+            audienceName: character.repeat(MEASUREMENT_SCOPE_NAME_MAX),
+            platform: "custom",
+            platformName: character.repeat(MEASUREMENT_SCOPE_NAME_MAX),
+            windowDays: 30,
+            exactDates: false,
+            startDate: "",
+            endDate: "",
+          },
+          guardrails: Array.from({ length: MAX_MEASUREMENT_GUARDRAILS }, () => ({
+            key: "definition",
+            definitionId: DEFINITION_ID,
+            name: character.repeat(120),
+            unit: "count",
+            current: 1,
+            noBaseline: false,
+            operator: "at_most",
+            limit: 3,
+          })),
+        },
       });
-      const triage = { classification: "hybrid" as const, reframedProblem: character.repeat(DESCRIPTION_MAX), extractedSolution: character.repeat(DESCRIPTION_MAX) };
+      const triage = {
+        classification: "hybrid" as const,
+        reframedProblem: character.repeat(DESCRIPTION_MAX),
+        extractedSolution: character.repeat(DESCRIPTION_MAX),
+      };
       const context = { orgId: "org_draft_size", userId: "user_draft_size" };
       const token = createTriageToken(fullSource, triage, context);
       expect(verifyTriageToken(token, context).valid).toBe(true);
@@ -323,8 +480,8 @@ describe("Intake draft recovery", () => {
           source: source(" ", ""),
           review: null,
         },
-        NOW
-      )
+        NOW,
+      ),
     ).toBe(true);
     expect(storage.getItem(key)).toBeNull();
 
@@ -335,7 +492,7 @@ describe("Intake draft recovery", () => {
         source: source("Expired", "Old draft"),
         review: null,
       },
-      NOW - 24 * 60 * 60 * 1000 - 1
+      NOW - 24 * 60 * 60 * 1000 - 1,
     );
     expect(readIntakeDraft(storage, SCOPE, NOW)).toBeNull();
 
@@ -346,7 +503,7 @@ describe("Intake draft recovery", () => {
         savedAt: NOW + 60_001,
         source: source("Future", "Invalid clock"),
         review: null,
-      })
+      }),
     );
     expect(readIntakeDraft(storage, SCOPE, NOW)).toBeNull();
 
@@ -361,7 +518,13 @@ describe("Intake draft recovery", () => {
 
     writeIntakeDraft(storage, SCOPE, { source: source("Draft", "Waiting on /intake"), review: null }, NOW);
     expect(hasIntakeDraft(storage, SCOPE, NOW)).toBe(true);
-    expect(hasIntakeDraft(storage, intakeDraftScope("79b84ae8-19a2-48c4-8d83-338463616c28", "00c80f80-693d-49c1-a9dd-dff0cebd660b"), NOW)).toBe(false);
+    expect(
+      hasIntakeDraft(
+        storage,
+        intakeDraftScope("79b84ae8-19a2-48c4-8d83-338463616c28", "00c80f80-693d-49c1-a9dd-dff0cebd660b"),
+        NOW,
+      ),
+    ).toBe(false);
     // The same age and clock limits as readIntakeDraft.
     expect(hasIntakeDraft(storage, SCOPE, NOW + 24 * 60 * 60 * 1000)).toBe(true);
     expect(hasIntakeDraft(storage, SCOPE, NOW + 24 * 60 * 60 * 1000 + 1)).toBe(false);
@@ -371,15 +534,22 @@ describe("Intake draft recovery", () => {
     expect(hasIntakeDraft(storage, SCOPE, NOW)).toBe(false);
     storage.setItem(key, "{not-json");
     expect(hasIntakeDraft(storage, SCOPE, NOW)).toBe(false);
-    expect(hasIntakeDraft({ getItem: () => { throw new DOMException("Blocked", "SecurityError"); } }, SCOPE, NOW)).toBe(false);
+    expect(
+      hasIntakeDraft(
+        {
+          getItem: () => {
+            throw new DOMException("Blocked", "SecurityError");
+          },
+        },
+        SCOPE,
+        NOW,
+      ),
+    ).toBe(false);
   });
 
   it("keeps drafts isolated by person and workspace and clears explicitly", () => {
     const storage = memoryStorage();
-    const otherScope = intakeDraftScope(
-      "79b84ae8-19a2-48c4-8d83-338463616c28",
-      "00c80f80-693d-49c1-a9dd-dff0cebd660b"
-    );
+    const otherScope = intakeDraftScope("79b84ae8-19a2-48c4-8d83-338463616c28", "00c80f80-693d-49c1-a9dd-dff0cebd660b");
 
     writeIntakeDraft(
       storage,
@@ -388,7 +558,7 @@ describe("Intake draft recovery", () => {
         source: source("Private draft", "Only for this person"),
         review: null,
       },
-      NOW
+      NOW,
     );
 
     expect(readIntakeDraft(storage, otherScope, NOW)).toBeNull();

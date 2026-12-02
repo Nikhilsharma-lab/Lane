@@ -9,7 +9,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadMembers } from "@/lib/data/members";
 import { getWorkspace } from "@/lib/ensure-workspace";
 import { AppProviders } from "@/test/app-providers";
-import { AuthBrowser, authRouteTestFile, doorData, doorInvite, fakeOutbound, switchOnAuthRoute, type Outbound } from "@/test/auth-route-browser";
+import {
+  AuthBrowser,
+  authRouteTestFile,
+  doorData,
+  doorInvite,
+  fakeOutbound,
+  switchOnAuthRoute,
+  type Outbound,
+} from "@/test/auth-route-browser";
 import { withoutHidden } from "@/test/exposed-markup";
 
 vi.mock("next/navigation", async (original) => ({
@@ -19,11 +27,17 @@ vi.mock("next/navigation", async (original) => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 // The loader only puts off the section's code; the test reads the section itself.
-vi.mock("@/components/settings/workspace-members-loader", async () => ({ WorkspaceMembersLoader: (await import("@/components/settings/workspace-members")).WorkspaceMembers }));
+vi.mock("@/components/settings/workspace-members-loader", async () => ({
+  WorkspaceMembersLoader: (await import("@/components/settings/workspace-members")).WorkspaceMembers,
+}));
 const reads = vi.hoisted(() => ({ fail: false }));
 vi.mock("@/lib/data/members", async (original) => {
   const actual = await original<typeof import("@/lib/data/members")>();
-  return { ...actual, loadMembers: (...args: Parameters<typeof actual.loadMembers>) => (reads.fail ? Promise.reject(new Error("the database is away")) : actual.loadMembers(...args)) };
+  return {
+    ...actual,
+    loadMembers: (...args: Parameters<typeof actual.loadMembers>) =>
+      reads.fail ? Promise.reject(new Error("the database is away")) : actual.loadMembers(...args),
+  };
 });
 
 const { connection, domain, signedIn, createWorkspace, join } = authRouteTestFile("members-page.test");
@@ -63,7 +77,12 @@ async function section(browser: AuthBrowser): Promise<string | null> {
 /** Where opening /settings/members sends this browser's person. */
 async function redirected(browser: AuthBrowser) {
   const { default: MembersPage } = await import("./page");
-  return browser.action(async () => MembersPage().then(() => null, (error: { digest?: string }) => error.digest?.split(";")[2] ?? Promise.reject(error)));
+  return browser.action(async () =>
+    MembersPage().then(
+      () => null,
+      (error: { digest?: string }) => error.digest?.split(";")[2] ?? Promise.reject(error),
+    ),
+  );
 }
 const removeButtons = (html: string) => [...html.matchAll(/aria-label="(Remove [^"]*)"/g)].map(([, name]) => name);
 
@@ -72,7 +91,8 @@ describe("Settings → Members", () => {
     const { here, elsewhere } = await twoWorkspaces();
     const teammate = await join(outbound, here.browser, "viewer", "teammate");
     const html = (await section(here.browser))!;
-    for (const shown of [here.person.email, teammate.person.email, here.waiting, "Wren teammate", "Invited as a Guest"]) expect(html).toContain(shown);
+    for (const shown of [here.person.email, teammate.person.email, here.waiting, "Wren teammate", "Invited as a Guest"])
+      expect(html).toContain(shown);
     for (const other of [elsewhere.person.email, elsewhere.waiting]) expect(html).not.toContain(other);
     expect(removeButtons(html)).toEqual(["Remove Wren teammate"]);
     expect(html).toMatch(/aria-label="Role for Wren teammate: Viewer"/);
@@ -89,7 +109,10 @@ describe("Settings → Members", () => {
     expect(removeButtons(html)).toEqual([]);
   });
 
-  it.each([["guest", "/"], ["viewer", "/settings/profile?section=members"]])("gives a %s no Members section, and sends them from the page to %s", async (role, to) => {
+  it.each([
+    ["guest", "/"],
+    ["viewer", "/settings/profile?section=members"],
+  ])("gives a %s no Members section, and sends them from the page to %s", async (role, to) => {
     const { here } = await twoWorkspaces();
     const { browser } = await join(outbound, here.browser, role);
     expect(await section(browser)).toBeNull();
@@ -116,8 +139,11 @@ describe("the members read", () => {
     await invite("rejected", "1 day");
     await invite("accepted", "1 day");
     await invite("pending", "-1 second");
-    expect((await loadMembers(here, "admin")).invitations).toEqual([{ id: expect.any(String), email: here.waiting, role: "guest" }]);
-    for (const role of ["member", "guest", "viewer"] as const) expect((await loadMembers(here, role)).invitations).toEqual([]);
+    expect((await loadMembers(here, "admin")).invitations).toEqual([
+      { id: expect.any(String), email: here.waiting, role: "guest" },
+    ]);
+    for (const role of ["member", "guest", "viewer"] as const)
+      expect((await loadMembers(here, role)).invitations).toEqual([]);
   });
 
   it("names people by name, else email, newest first, with Lane's roles only", async () => {

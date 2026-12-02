@@ -6,14 +6,40 @@ import { randomUUID } from "node:crypto";
 import type { BrowserContext, Page } from "@playwright/test";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readSession } from "@/lib/session";
-import { AUTH_ORIGIN, AuthBrowser, TEST_AUTH_ENV, authRouteTestFile, codeOf, fakeOutbound, signIn, signUp, switchOnAuthRoute } from "./auth-route-browser";
+import {
+  AUTH_ORIGIN,
+  AuthBrowser,
+  TEST_AUTH_ENV,
+  authRouteTestFile,
+  codeOf,
+  fakeOutbound,
+  signIn,
+  signUp,
+  switchOnAuthRoute,
+} from "./auth-route-browser";
 import { proveAppAcceptsTestSessions } from "../../e2e/helpers/app-auth-proof";
 import { testSessionCookies } from "../../e2e/helpers/better-auth";
-import { cleanupTestWorkspace, deleteTestWorkspace, provisionTestWorkspace, seedTestRequest } from "../../e2e/helpers/cleanup";
+import {
+  cleanupTestWorkspace,
+  deleteTestWorkspace,
+  provisionTestWorkspace,
+  seedTestRequest,
+} from "../../e2e/helpers/cleanup";
 import { replaceEmailCode } from "../../e2e/helpers/email-codes";
-import { assertOwnedOrganization, registerBrowserTestOrganization, registerBrowserTestUser, testEmail } from "../../e2e/helpers/fixtures";
+import {
+  assertOwnedOrganization,
+  registerBrowserTestOrganization,
+  registerBrowserTestUser,
+  testEmail,
+} from "../../e2e/helpers/fixtures";
 import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "../../e2e/helpers/test-user";
-import { addTestMember, createTestWorkspace, removeTestMember, setTestMemberRole, type WorkspaceRole } from "../../e2e/helpers/workspaces";
+import {
+  addTestMember,
+  createTestWorkspace,
+  removeTestMember,
+  setTestMemberRole,
+  type WorkspaceRole,
+} from "../../e2e/helpers/workspaces";
 
 // The strangers these tests check the fixtures leave alone, and the clean-up of them.
 const { connection, person, signedIn, createWorkspace } = authRouteTestFile("e2e-fixtures.lane.test");
@@ -56,8 +82,13 @@ describe("people", () => {
     expect(user.email).toMatch(/^delivered\+lane-e2e-[0-9a-f]{8}-\d+-sign-in-pm@resend\.dev$/);
     expect(other.email).not.toBe(user.email);
     const browser = new AuthBrowser();
-    expect(await signIn(browser, user)).toMatchObject({ status: 200, body: { user: { id: user.id, email: user.email } } });
-    expect(codeOf(await signIn(new AuthBrowser(), { ...user, password: "not-their-password" }))).toBe("INVALID_EMAIL_OR_PASSWORD");
+    expect(await signIn(browser, user)).toMatchObject({
+      status: 200,
+      body: { user: { id: user.id, email: user.email } },
+    });
+    expect(codeOf(await signIn(new AuthBrowser(), { ...user, password: "not-their-password" }))).toBe(
+      "INVALID_EMAIL_OR_PASSWORD",
+    );
   });
 
   it("have addresses another worker's run never makes, within an address's length", async () => {
@@ -82,7 +113,11 @@ describe("people", () => {
   it("sign a page's browser in, in place of whoever was", async () => {
     const [one, two] = [await makeUser("page-one"), await makeUser("page-two")];
     const jar = new Map<string, { name: string; value: string }>();
-    const context = { addCookies: async (cookies: { name: string; value: string }[]) => { for (const cookie of cookies) jar.set(cookie.name, cookie); } };
+    const context = {
+      addCookies: async (cookies: { name: string; value: string }[]) => {
+        for (const cookie of cookies) jar.set(cookie.name, cookie);
+      },
+    };
     const page = { context: () => context as unknown as BrowserContext } as Page;
     await signInTestUser(page, one);
     expect(await sessionOf(browserWith([...jar.values()]))).toMatchObject({ userId: one.id, orgId: null });
@@ -96,21 +131,35 @@ describe("workspaces", () => {
   it("have their creator, a slug and no logo or metadata, and their creator is their Admin", async () => {
     const user = await makeUser("workspace");
     const orgId = await createTestWorkspace(user.id, "Fixture workspace");
-    const [row] = await connection`select name, owner_id, slug, logo, metadata, plan, last_request_number from organizations where id = ${orgId}`;
-    expect(row).toEqual({ name: "Fixture workspace", owner_id: user.id, slug: expect.stringMatching(/.+/), logo: null, metadata: null, plan: "free", last_request_number: 0 });
+    const [row] =
+      await connection`select name, owner_id, slug, logo, metadata, plan, last_request_number from organizations where id = ${orgId}`;
+    expect(row).toEqual({
+      name: "Fixture workspace",
+      owner_id: user.id,
+      slug: expect.stringMatching(/.+/),
+      logo: null,
+      metadata: null,
+      plan: "free",
+      last_request_number: 0,
+    });
   });
 
   it("take Lane's four roles and no other, and a change or a removal applies on the next read", async () => {
     const [admin, joiner] = [await makeUser("roles-admin"), await makeUser("roles-joiner")];
     const orgId = await createTestWorkspace(admin.id, "Roles");
-    for (const role of ["owner", "org:member", "admin,member", ""]) await expect(addTestMember(orgId, joiner.id, role as WorkspaceRole)).rejects.toThrow(/admin, member, guest or viewer/);
+    for (const role of ["owner", "org:member", "admin,member", ""])
+      await expect(addTestMember(orgId, joiner.id, role as WorkspaceRole)).rejects.toThrow(
+        /admin, member, guest or viewer/,
+      );
     await addTestMember(orgId, joiner.id, "guest");
     const browser = await browserFor(joiner, orgId);
     for (const role of ["admin", "member", "viewer", "guest"] as const) {
       await setTestMemberRole(orgId, joiner.id, role);
       expect(await sessionOf(browser)).toEqual({ userId: joiner.id, orgId, role });
     }
-    await expect(setTestMemberRole(orgId, joiner.id, "owner" as WorkspaceRole)).rejects.toThrow(/admin, member, guest or viewer/);
+    await expect(setTestMemberRole(orgId, joiner.id, "owner" as WorkspaceRole)).rejects.toThrow(
+      /admin, member, guest or viewer/,
+    );
     await removeTestMember(orgId, joiner.id);
     expect(await sessionOf(browser)).toEqual({ userId: joiner.id, orgId: null, role: null });
   });
@@ -127,7 +176,8 @@ describe("workspaces", () => {
       () => setTestMemberRole(theirs, stranger.userId, "guest"),
       () => removeTestMember(theirs, stranger.userId),
       () => createTestWorkspace(stranger.userId, "Not theirs"),
-    ]) await expect(attempt()).rejects.toThrow(/no creation receipt/);
+    ])
+      await expect(attempt()).rejects.toThrow(/no creation receipt/);
     expect(await sessionOf(stranger.browser)).toEqual({ userId: stranger.userId, orgId: theirs, role: "admin" });
   });
 });
@@ -138,7 +188,13 @@ describe("cleanup", () => {
     const bystander = await makeUser("bystander");
     const bystanders = await createTestWorkspace(bystander.id, "Bystander's");
     const user = await makeUser("cleanup");
-    const orgId = await provisionTestWorkspace({ userId: user.id, email: user.email, name: "Cleanup PM", workspaceName: "Cleanup", role: "pm" });
+    const orgId = await provisionTestWorkspace({
+      userId: user.id,
+      email: user.email,
+      name: "Cleanup PM",
+      workspaceName: "Cleanup",
+      role: "pm",
+    });
     await addTestMember(orgId, bystander.id, "member");
     const { id: requestId } = await seedTestRequest(user.id, "A Request in the workspace");
     await new AuthBrowser().post("/email-otp/send-verification-otp", { email: user.email, type: "sign-in" });
@@ -152,7 +208,11 @@ describe("cleanup", () => {
     expect(await rows("requests", "id", requestId)).toBe(0);
     for (const table of ["session", "account", "member"]) expect(await rows(table, "user_id", user.id), table).toBe(0);
     expect(await rows("verification", "identifier", `sign-in-otp-${user.email}`)).toBe(0);
-    expect(await sessionOf(await browserFor(bystander, bystanders))).toEqual({ userId: bystander.id, orgId: bystanders, role: "admin" });
+    expect(await sessionOf(await browserFor(bystander, bystanders))).toEqual({
+      userId: bystander.id,
+      orgId: bystanders,
+      role: "admin",
+    });
     // Their receipts are gone with them.
     await expect(deleteTestUser(user.id)).rejects.toThrow(/no creation receipt/);
   });
@@ -195,7 +255,12 @@ describe("cleanup", () => {
   it("keeps a workspace whose history can't be deleted, and ends its person's sessions and sign-in methods", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const user = await makeUser("history");
-    const orgId = await provisionTestWorkspace({ userId: user.id, email: user.email, name: "History PM", workspaceName: "History" });
+    const orgId = await provisionTestWorkspace({
+      userId: user.id,
+      email: user.email,
+      name: "History PM",
+      workspaceName: "History",
+    });
     const teammate = await makeUser("history-teammate");
     await addTestMember(orgId, teammate.id, "member");
     const { id } = await seedTestRequest(user.id, "A closed Request");
@@ -260,7 +325,10 @@ describe("people and workspaces the browser made", () => {
 });
 
 describe("email codes", () => {
-  it.each([["sign-in", "/email-otp/send-verification-otp"], ["forget-password", "/email-otp/request-password-reset"]] as const)("a chosen %s code replaces the emailed one", async (type, path) => {
+  it.each([
+    ["sign-in", "/email-otp/send-verification-otp"],
+    ["forget-password", "/email-otp/request-password-reset"],
+  ] as const)("a chosen %s code replaces the emailed one", async (type, path) => {
     const outbound = fakeOutbound();
     const user = await makeUser("codes");
     const browser = new AuthBrowser();
@@ -268,9 +336,10 @@ describe("email codes", () => {
     const emailed = outbound.codeFor(user.email);
     const code = await replaceEmailCode(user.email, type, "135790");
     expect(code).toBe("135790");
-    const enter = (otp: string) => type === "sign-in"
-      ? browser.post("/sign-in/email-otp", { email: user.email, otp })
-      : browser.post("/email-otp/reset-password", { email: user.email, otp, password: "a-new-lane-e2e-password" });
+    const enter = (otp: string) =>
+      type === "sign-in"
+        ? browser.post("/sign-in/email-otp", { email: user.email, otp })
+        : browser.post("/email-otp/reset-password", { email: user.email, otp, password: "a-new-lane-e2e-password" });
     expect(codeOf(await enter(emailed))).toBe("INVALID_OTP");
     expect(await enter(code)).toMatchObject({ status: 200 });
   });
@@ -300,7 +369,11 @@ describe("the proof Playwright's setup runs against the app", () => {
       }
     });
   }
-  const setupPeople = async () => Number((await connection`select count(*) from profiles where email like ${"delivered+lane-e2e-%-setup@resend.dev"}`)[0].count);
+  const setupPeople = async () =>
+    Number(
+      (await connection`select count(*) from profiles where email like ${"delivered+lane-e2e-%-setup@resend.dev"}`)[0]
+        .count,
+    );
 
   it("passes with the app's own secret, address, database and mapping, and leaves nothing behind", async () => {
     appWith({});
@@ -311,8 +384,13 @@ describe("the proof Playwright's setup runs against the app", () => {
   it("says the app's secret isn't this run's, without naming either, and leaves nothing behind", async () => {
     const secret = "made-up-app-secret-that-is-not-the-run-s-0003";
     appWith({ BETTER_AUTH_SECRET: secret as never });
-    const refusal = await proveAppAcceptsTestSessions().then(() => null, (error: Error) => error.message);
-    expect(refusal).toMatch(/^\[e2e\] http:\/\/localhost:3000 doesn't accept this run's test sessions: its BETTER_AUTH_SECRET is not this run's/);
+    const refusal = await proveAppAcceptsTestSessions().then(
+      () => null,
+      (error: Error) => error.message,
+    );
+    expect(refusal).toMatch(
+      /^\[e2e\] http:\/\/localhost:3000 doesn't accept this run's test sessions: its BETTER_AUTH_SECRET is not this run's/,
+    );
     expect(refusal).not.toContain(secret);
     expect(refusal).not.toContain(TEST_AUTH_ENV.BETTER_AUTH_SECRET);
     expect(await setupPeople()).toBe(0);

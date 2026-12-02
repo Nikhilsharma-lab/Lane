@@ -11,12 +11,20 @@ import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from ".
 const settled = (page: Page) => page.waitForLoadState("networkidle");
 const searchDialog = (page: Page) => page.getByRole("dialog", { name: "Search settings" });
 
-test("Settings: getting around, the Role row, Members' invite field, Metrics' Archive Undo and Merge, and who a section is for", async ({ page, browser }) => {
+test("Settings: getting around, the Role row, Members' invite field, Metrics' Archive Undo and Merge, and who a section is for", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(900_000);
   const admin = await createTestUser("settings-288-admin");
   let member: TestUser | undefined;
   try {
-    const orgId = await provisionTestWorkspace({ userId: admin.id, email: admin.email, name: "Lane E2E", workspaceName: `Lane E2E Settings 288 ${Date.now()}` });
+    const orgId = await provisionTestWorkspace({
+      userId: admin.id,
+      email: admin.email,
+      name: "Lane E2E",
+      workspaceName: `Lane E2E Settings 288 ${Date.now()}`,
+    });
     member = await createTestUser("settings-288-member");
     await addTestMember(orgId, member.id, "member");
     const sql = e2eDatabase();
@@ -36,12 +44,27 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
     await test.step("D20: / opens Settings search straight after the page loads, with nothing focused first", async () => {
       // "Right after load" as Build 2's shortcut checks mean it (popups-open-at-once.spec.ts): loaded and idle once.
       await page.addInitScript(() => {
-        addEventListener("load", () => requestIdleCallback(() => { (window as unknown as { firstIdle?: boolean }).firstIdle = true; }), { once: true });
+        addEventListener(
+          "load",
+          () =>
+            requestIdleCallback(() => {
+              (window as unknown as { firstIdle?: boolean }).firstIdle = true;
+            }),
+          { once: true },
+        );
       });
       await page.goto("/settings/profile", { waitUntil: "load" });
-      await expect.poll(() => page.evaluate(() => (window as unknown as { firstIdle?: boolean }).firstIdle === true)).toBe(true);
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as { firstIdle?: boolean }).firstIdle === true))
+        .toBe(true);
       // And React has taken over the page (a shortcut listens from then on; before it, no key does anything).
-      await expect.poll(() => page.getByRole("button", { name: /Search settings/ }).evaluate(node => Object.keys(node).some(key => key.startsWith("__reactFiber")))).toBe(true);
+      await expect
+        .poll(() =>
+          page
+            .getByRole("button", { name: /Search settings/ })
+            .evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactFiber"))),
+        )
+        .toBe(true);
       expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
       await page.keyboard.press("/");
       await expect(searchDialog(page)).toBeVisible();
@@ -53,14 +76,22 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       // Hold the page's code (not its styles, which inline scripts wait for) until the key is pressed, so the page
       // is only its HTML and styles when it is. A request the page drops meanwhile can't be continued, and needn't be.
       let release = () => {};
-      const pressed = new Promise<void>(resolve => { release = resolve; });
-      const held = async (route: import("@playwright/test").Route) => { await pressed; await route.continue().catch(() => undefined); };
+      const pressed = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const held = async (route: import("@playwright/test").Route) => {
+        await pressed;
+        await route.continue().catch(() => undefined);
+      };
       await page.route("**/_next/static/chunks/*.js", held);
       try {
         await page.goto("/settings/profile", { waitUntil: "domcontentloaded" });
         const trigger = page.getByRole("button", { name: /Search settings/ }).first();
         await expect(trigger).toBeVisible();
-        expect(await trigger.evaluate(node => Object.keys(node).some(key => key.startsWith("__reactFiber"))), "React hasn't taken over yet").toBe(false);
+        expect(
+          await trigger.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactFiber"))),
+          "React hasn't taken over yet",
+        ).toBe(false);
         await page.keyboard.press("/");
         release();
         await expect(searchDialog(page)).toBeVisible({ timeout: 30_000 });
@@ -75,15 +106,25 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
 
     await test.step("D21: a search jump marks the row it lands on; Google lands on the Google row", async () => {
       await settled(page);
-      for (const [query, target] of [["dark mode", "theme"], ["Google", "account-google"]] as const) {
+      for (const [query, target] of [
+        ["dark mode", "theme"],
+        ["Google", "account-google"],
+      ] as const) {
         await page.keyboard.press("/");
         await expect(searchDialog(page)).toBeVisible();
         await page.keyboard.type(query);
         // The wash lasts a moment (it fades by 1.6 s), so it is watched on every frame from the jump on, for 3 s
         // after the row shows: its background as focus arrives, its neighbour's, its own once the wash is over,
         // and whether the focused control (or the row itself) paints the keyboard ring.
-        await page.evaluate(id => {
-          const seen = { done: false, focusInside: false, ring: false, washed: "", neighbour: null as string | null, rest: "" };
+        await page.evaluate((id) => {
+          const seen = {
+            done: false,
+            focusInside: false,
+            ring: false,
+            washed: "",
+            neighbour: null as string | null,
+            rest: "",
+          };
           (window as unknown as { landing: typeof seen }).landing = seen;
           let shown = 0;
           const frame = (now: number) => {
@@ -97,7 +138,12 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
                 seen.focusInside = true;
                 const style = getComputedStyle(focused);
                 // A row with nothing to focus inside draws its ring as an inset shadow; a control, as Arc's outline.
-                if (focused === node ? style.boxShadow.includes("inset") : style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) seen.ring = true;
+                if (
+                  focused === node
+                    ? style.boxShadow.includes("inset")
+                    : style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0
+                )
+                  seen.ring = true;
               }
               const sibling = node.previousElementSibling ?? node.nextElementSibling;
               seen.neighbour = sibling && getComputedStyle(sibling).backgroundColor;
@@ -109,8 +155,25 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
           requestAnimationFrame(frame);
         }, target);
         await page.keyboard.press("Enter");
-        await page.waitForFunction(() => (window as unknown as { landing: { done: boolean } }).landing.done, undefined, { timeout: 15_000 });
-        const seen = await page.evaluate(() => (window as unknown as { landing: { focusInside: boolean; ring: boolean; washed: string; neighbour: string | null; rest: string } }).landing);
+        await page.waitForFunction(
+          () => (window as unknown as { landing: { done: boolean } }).landing.done,
+          undefined,
+          { timeout: 15_000 },
+        );
+        const seen = await page.evaluate(
+          () =>
+            (
+              window as unknown as {
+                landing: {
+                  focusInside: boolean;
+                  ring: boolean;
+                  washed: string;
+                  neighbour: string | null;
+                  rest: string;
+                };
+              }
+            ).landing,
+        );
         expect(seen.focusInside, `focus lands inside #${target}`).toBe(true);
         expect(seen.ring, `the keyboard ring shows in #${target}`).toBe(true);
         // Washed as it lands: unlike its neighbour (Theme's row has none in its group) and unlike itself afterwards.
@@ -131,7 +194,9 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       await trigger.click();
       await page.getByRole("option", { name: other }).click();
       await expect(trigger).toHaveText(other);
-      await expect.poll(() => trigger.evaluate(node => document.activeElement === node && !node.matches(":focus-visible"))).toBe(true);
+      await expect
+        .poll(() => trigger.evaluate((node) => document.activeElement === node && !node.matches(":focus-visible")))
+        .toBe(true);
       // No toast says so: the select is the confirmation (D31).
       await expect(page.getByText("Role changed")).toHaveCount(0);
       await page.waitForLoadState("networkidle");
@@ -146,8 +211,12 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       const saved = (await trigger.textContent())!.trim();
       const other = saved === "PM" ? "Designer" : "PM";
       let navigations = 0;
-      page.on("framenavigated", frame => { if (frame === page.mainFrame()) navigations++; });
-      await page.evaluate(() => { (window as unknown as { stillHere: boolean }).stillHere = true; });
+      page.on("framenavigated", (frame) => {
+        if (frame === page.mainFrame()) navigations++;
+      });
+      await page.evaluate(() => {
+        (window as unknown as { stillHere: boolean }).stillHere = true;
+      });
       await page.context().setOffline(true);
       try {
         await trigger.click();
@@ -172,10 +241,12 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       const nav = page.getByRole("navigation", { name: "Settings" });
       const active = nav.getByRole("link", { name: "Billing" });
       await expect(active).toHaveAttribute("aria-current", "page");
-      await expect.poll(async () => {
-        const [box, item] = await Promise.all([nav.boundingBox(), active.boundingBox()]);
-        return !!box && !!item && item.x >= box.x - 1 && item.x + item.width <= box.x + box.width + 1;
-      }).toBe(true);
+      await expect
+        .poll(async () => {
+          const [box, item] = await Promise.all([nav.boundingBox(), active.boundingBox()]);
+          return !!box && !!item && item.x >= box.x - 1 && item.x + item.width <= box.x + box.width + 1;
+        })
+        .toBe(true);
       await page.setViewportSize({ width: 1440, height: 1000 });
     });
 
@@ -203,7 +274,9 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       await nav.getByRole("link", { name: "Profile" }).click();
       await nav.getByRole("link", { name: "Members" }).click();
       await page.getByRole("button", { name: "Invite people" }).click();
-      await expect(page.getByRole("dialog", { name: "Invite people" }).getByLabel("Email address")).toHaveValue("not-an-email");
+      await expect(page.getByRole("dialog", { name: "Invite people" }).getByLabel("Email address")).toHaveValue(
+        "not-an-email",
+      );
       await page.getByRole("dialog", { name: "Invite people" }).getByRole("button", { name: "Cancel" }).click();
     });
 
@@ -220,14 +293,16 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       await page.getByText("What each role can do", { exact: true }).click();
       const region = page.getByRole("region", { name: "What each role can do" });
       await expect(region.getByRole("table")).toBeVisible();
-      expect(await region.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
+      expect(await region.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.setViewportSize({ width: 1440, height: 1000 });
     });
 
     await test.step("Metrics: a metric without how it's counted gets it from the guide, and then it's read-only (#288, #318)", async () => {
       await page.goto("/settings/metrics");
-      const item = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Trials started", exact: true }) });
+      const item = page
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("link", { name: "Trials started", exact: true }) });
       await item.getByRole("button", { name: "Add how it’s counted for Trials started" }).click();
       const dialog = page.getByRole("dialog", { name: "Add how it’s counted" });
       // Asked only what measures in its unit (a count).
@@ -235,12 +310,15 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       await dialog.getByText("How many in total?", { exact: true }).click();
       await dialog.getByRole("button", { name: "Continue" }).click();
       await expect(dialog.getByRole("textbox", { name: "Name this metric" })).toHaveValue("Trials started");
-      await dialog.getByRole("textbox", { name: "What happens for the count to go up by one?" }).fill("A trial is started");
+      await dialog
+        .getByRole("textbox", { name: "What happens for the count to go up by one?" })
+        .fill("A trial is started");
       await dialog.getByRole("combobox", { name: "If one person does it twice, count…" }).click();
       await page.getByRole("option", { name: "Both times" }).click();
       await dialog.getByRole("button", { name: "Save definition" }).click();
       await expect(dialog).toBeHidden();
-      const counted = "Number of times “A trial is started” happens during the measurement period. Include repeat occurrences.";
+      const counted =
+        "Number of times “A trial is started” happens during the measurement period. Include repeat occurrences.";
       await expect(item.getByText(counted)).toBeVisible();
       await expect(item.getByRole("button", { name: /Add how it’s counted/ })).toHaveCount(0);
       await expect(item.getByRole("link", { name: "Trials started", exact: true })).toBeFocused();

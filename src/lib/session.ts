@@ -48,7 +48,13 @@ export async function readAccount(): Promise<Account | null> {
 }
 
 /** One of the person's signed-in sessions. `current` is the one making this request. */
-export type SignedInSession = { id: string; userAgent: string | null; signedInAt: Date; lastUsedAt: Date; current: boolean };
+export type SignedInSession = {
+  id: string;
+  userAgent: string | null;
+  signedInAt: Date;
+  lastUsedAt: Date;
+  current: boolean;
+};
 
 /** The signed-in person's own unexpired sessions, for Settings → Profile's devices (#394), or null for anyone signed out. */
 export async function readSignedInDevices(): Promise<SignedInSession[] | null> {

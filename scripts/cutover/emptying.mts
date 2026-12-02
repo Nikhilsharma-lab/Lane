@@ -19,7 +19,8 @@ export async function emptyTables(target: DatabaseTarget): Promise<Record<string
       const tables = await publicTables(write);
       if (tables.length) await write.unsafe(`truncate table ${tables.map(publicTable).join(", ")} restart identity`);
       const left = Object.entries(await rowCounts(write)).filter(([, rows]) => rows > 0);
-      if (left.length) throw new Error(`${left.map(([table, rows]) => `${table} still holds ${rows} rows`).join(", ")}.`);
+      if (left.length)
+        throw new Error(`${left.map(([table, rows]) => `${table} still holds ${rows} rows`).join(", ")}.`);
       return before;
     });
   } catch (error) {

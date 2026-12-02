@@ -48,7 +48,8 @@ export function migrationPlan(files: string[] = readdirSync(MIGRATIONS_DIR)): st
   });
   const names = migrations.map(({ file }) => file);
   for (const target of Object.keys(FIXTURES_BEFORE))
-    if (!names.includes(target)) throw new Error(`[test-setup] Fixtures wait for ${target}, which is not in the migrations folder.`);
+    if (!names.includes(target))
+      throw new Error(`[test-setup] Fixtures wait for ${target}, which is not in the migrations folder.`);
   return names.flatMap((file) => [
     ...(FIXTURES_BEFORE[file] ?? []).map((fixture) => path.resolve(__dirname, fixture)),
     path.join(MIGRATIONS_DIR, file),

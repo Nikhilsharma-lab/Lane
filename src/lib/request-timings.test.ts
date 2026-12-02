@@ -8,18 +8,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const request = vi.hoisted(() => ({ headers: null as Headers | Error | null, afterResponse: [] as (() => unknown)[] }));
 vi.mock("next/headers", () => ({
   headers: async () => {
-    if (request.headers instanceof Error || request.headers === null) throw request.headers ?? new Error("outside a request");
+    if (request.headers instanceof Error || request.headers === null)
+      throw request.headers ?? new Error("outside a request");
     return request.headers;
   },
 }));
-vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: (work: () => unknown) => { request.afterResponse.push(work); } }));
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (work: () => unknown) => {
+    request.afterResponse.push(work);
+  },
+}));
 // React's `cache` lasts one server request; outside a server render it caches nothing, so stand in for it here.
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   cache: <A extends unknown[], R>(work: (...args: A) => R) => {
     let forRequest: unknown, value: R;
     return (...args: A) => {
-      if (forRequest !== request.headers) { forRequest = request.headers; value = work(...args); }
+      if (forRequest !== request.headers) {
+        forRequest = request.headers;
+        value = work(...args);
+      }
       return value;
     };
   },
@@ -34,12 +43,18 @@ let logged: string[] = [];
 beforeEach(() => {
   request.afterResponse = [];
   logged = [];
-  vi.spyOn(console, "info").mockImplementation((line: string) => { logged.push(line); });
+  vi.spyOn(console, "info").mockImplementation((line: string) => {
+    logged.push(line);
+  });
 });
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
-const completeResponse = async () => { for (const work of request.afterResponse.splice(0)) await work(); };
-const timingLines = () => logged.filter(line => line.startsWith('{"serverTiming"')).map(line => JSON.parse(line));
+const completeResponse = async () => {
+  for (const work of request.afterResponse.splice(0)) await work();
+};
+const timingLines = () => logged.filter((line) => line.startsWith('{"serverTiming"')).map((line) => JSON.parse(line));
 
 async function renderPage(headers: Record<string, string>) {
   request.headers = new Headers(headers);
@@ -51,7 +66,9 @@ async function renderPage(headers: Record<string, string>) {
 describe("a page render's timings", () => {
   it("writes one log line for a request the proxy tagged", async () => {
     await renderPage({ [TIMING_ID_HEADER]: PROXY_ID });
-    expect(timingLines()).toEqual([expect.objectContaining({ serverTiming: "Inbox", kind: "page", steps: { data: expect.any(Number) } })]);
+    expect(timingLines()).toEqual([
+      expect.objectContaining({ serverTiming: "Inbox", kind: "page", steps: { data: expect.any(Number) } }),
+    ]);
   });
 
   it("ignores a timing id the proxy could not have made, such as one a browser sent to an address the proxy skips", async () => {
@@ -61,7 +78,11 @@ describe("a page render's timings", () => {
 
   it("lets Next's own control flow through, so a redirect or a dynamic bail-out while reading headers still happens", async () => {
     let nextError: unknown;
-    try { redirect("/login"); } catch (error) { nextError = error; }
+    try {
+      redirect("/login");
+    } catch (error) {
+      nextError = error;
+    }
     request.headers = nextError as Error;
     await expect(timed("data", async () => "rows")).rejects.toBe(nextError);
   });
@@ -107,23 +128,29 @@ const SIGNED_IN_PAGES: Record<string, string> = {
 };
 
 const root = resolve(__dirname, "../..");
-const pagesUnder = (directory: string): string[] => readdirSync(join(root, directory), { recursive: true, encoding: "utf8" })
-  .filter(path => path.split("/").pop() === "page.tsx").map(path => join(directory, path));
+const pagesUnder = (directory: string): string[] =>
+  readdirSync(join(root, directory), { recursive: true, encoding: "utf8" })
+    .filter((path) => path.split("/").pop() === "page.tsx")
+    .map((path) => join(directory, path));
 
 /** The `timePage` names in a page and in the workspace files it renders (`./` or `../` imports). */
 function namedRoutes(page: string): string[] {
   const source = readFileSync(join(root, page), "utf8");
   const local = [...source.matchAll(/from\s+["'](\.{1,2}\/[^"']+)["']/g)]
-    .map(match => resolve(dirname(join(root, page)), match[1]))
-    .flatMap(base => [`${base}.tsx`, `${base}.ts`].filter(existsSync));
-  return [source, ...local.map(file => readFileSync(file, "utf8"))]
-    .flatMap(text => [...text.matchAll(/timePage\(\s*"([^"]+)"\s*\)/g)].map(match => match[1]));
+    .map((match) => resolve(dirname(join(root, page)), match[1]))
+    .flatMap((base) => [`${base}.tsx`, `${base}.ts`].filter(existsSync));
+  return [source, ...local.map((file) => readFileSync(file, "utf8"))].flatMap((text) =>
+    [...text.matchAll(/timePage\(\s*"([^"]+)"\s*\)/g)].map((match) => match[1]),
+  );
 }
 
 describe("signed-in pages", () => {
   it("are all listed here (every page under the app frame, and onboarding)", () => {
-    expect([...pagesUnder("src/app/(app)"), "src/app/(auth)/onboarding/page.tsx"].map(path => relative(root, join(root, path))).sort())
-      .toEqual(Object.keys(SIGNED_IN_PAGES).sort());
+    expect(
+      [...pagesUnder("src/app/(app)"), "src/app/(auth)/onboarding/page.tsx"]
+        .map((path) => relative(root, join(root, path)))
+        .sort(),
+    ).toEqual(Object.keys(SIGNED_IN_PAGES).sort());
   });
 
   it.each(Object.entries(SIGNED_IN_PAGES))("%s names its route %s", (page, route) => {

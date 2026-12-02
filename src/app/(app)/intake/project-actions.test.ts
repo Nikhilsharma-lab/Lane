@@ -11,21 +11,28 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/db", async () => {
   const { drizzle } = await import("drizzle-orm/pg-proxy");
   const schema = await import("@/db/schema");
-  return { ...schema, db: drizzle(async (sql, params) => {
-    boundary.queries.push({ sql, params });
-    return { rows: boundary.responses.shift() ?? [] };
-  }, { schema }) };
+  return {
+    ...schema,
+    db: drizzle(
+      async (sql, params) => {
+        boundary.queries.push({ sql, params });
+        return { rows: boundary.responses.shift() ?? [] };
+      },
+      { schema },
+    ),
+  };
 });
 
 const PROJECT = ["00000000-0000-4000-a000-000000000001", "Website", null];
 
 beforeEach(() => {
   boundary.session = { userId: "user_member", orgId: "org_a", role: "member" };
-  boundary.queries = []; boundary.responses = [];
+  boundary.queries = [];
+  boundary.responses = [];
 });
 
 describe("Project actions", () => {
-  it.each(["guest", "viewer"] as const)("refuses Project deletion for %s", async role => {
+  it.each(["guest", "viewer"] as const)("refuses Project deletion for %s", async (role) => {
     const actions = await import("./project-actions");
     boundary.session.role = role;
     expect(typeof actions.deleteProject).toBe("function");
@@ -48,7 +55,10 @@ describe("Project actions", () => {
   it("lists only the active workspace", async () => {
     const { listProjects } = await import("./project-actions");
     boundary.responses = [[PROJECT]];
-    expect(await listProjects({ orgId: "org_a" })).toEqual({ success: true, projects: [{ id: PROJECT[0], name: "Website", description: null }] });
+    expect(await listProjects({ orgId: "org_a" })).toEqual({
+      success: true,
+      projects: [{ id: PROJECT[0], name: "Website", description: null }],
+    });
     expect(boundary.queries[0].sql).toContain('"projects"."org_id" = $1');
     expect(boundary.queries[0].params).toEqual(["org_a"]);
   });
@@ -67,7 +77,9 @@ describe("Project actions", () => {
     const { createProject } = await import("./project-actions");
     boundary.session.role = "guest";
     boundary.responses = [[PROJECT]];
-    const result = await createProject({ name: "  Website   ", createdBy: "forged" } as { name: string }, { orgId: "org_a" });
+    const result = await createProject({ name: "  Website   ", createdBy: "forged" } as { name: string }, {
+      orgId: "org_a",
+    });
     expect(result).toMatchObject({ success: true, project: { name: "Website" } });
     expect(boundary.queries[0].params).toContain("user_member");
     expect(boundary.queries[0].params).not.toContain("forged");
@@ -75,7 +87,10 @@ describe("Project actions", () => {
   });
   it("rejects blank names before database work", async () => {
     const { createProject } = await import("./project-actions");
-    expect(await createProject({ name: "  " }, { orgId: "org_a" })).toMatchObject({ success: false, error: { code: "validation", field: "name" } });
+    expect(await createProject({ name: "  " }, { orgId: "org_a" })).toMatchObject({
+      success: false,
+      error: { code: "validation", field: "name" },
+    });
     expect(boundary.queries).toHaveLength(0);
   });
   // #269 (A19): an existing name is a refusal that names the Project as stored, never the old Project as a success.
@@ -84,7 +99,12 @@ describe("Project actions", () => {
     boundary.responses = [[], [PROJECT]];
     // The answer carries the Project it found, so the New Request composer can pick it quietly (as before Build 4).
     expect(await createProject({ name: "website" }, { orgId: "org_a" })).toEqual({
-      success: false, error: { code: "duplicate", field: "name", message: "A Project called Website already exists. Choose another name." },
+      success: false,
+      error: {
+        code: "duplicate",
+        field: "name",
+        message: "A Project called Website already exists. Choose another name.",
+      },
       existing: { id: PROJECT[0], name: "Website", description: null },
     });
     expect(boundary.queries[0].sql).toContain("on conflict do nothing");
@@ -100,19 +120,33 @@ describe("Project actions", () => {
       createProject({ name: "WEBSITE" }, { orgId: "org_a" }),
     ]);
     expect(first).toEqual({ success: true, project: { id: PROJECT[0], name: "Website", description: null } });
-    expect(second).toEqual({ success: false, error: { code: "duplicate", field: "name", message: "A Project called Website already exists. Choose another name." }, existing: { id: PROJECT[0], name: "Website", description: null } });
+    expect(second).toEqual({
+      success: false,
+      error: {
+        code: "duplicate",
+        field: "name",
+        message: "A Project called Website already exists. Choose another name.",
+      },
+      existing: { id: PROJECT[0], name: "Website", description: null },
+    });
   });
   it("keeps the 80-character limit before any database work", async () => {
     const { createProject } = await import("./project-actions");
-    expect(await createProject({ name: "a".repeat(81) }, { orgId: "org_a" })).toMatchObject({ success: false, error: { code: "validation", field: "name" } });
+    expect(await createProject({ name: "a".repeat(81) }, { orgId: "org_a" })).toMatchObject({
+      success: false,
+      error: { code: "validation", field: "name" },
+    });
     expect(await createProject({ name: "a".repeat(80) }, { orgId: "org_a" })).toMatchObject({ success: false });
-    expect(boundary.queries.filter(query => query.sql.startsWith("insert"))).toHaveLength(1);
+    expect(boundary.queries.filter((query) => query.sql.startsWith("insert"))).toHaveLength(1);
   });
   it("does not disclose a hidden project on a guest duplicate", async () => {
     const { createProject } = await import("./project-actions");
     boundary.session.role = "guest";
     boundary.responses = [[], []];
-    expect(await createProject({ name: "Website" }, { orgId: "org_a" })).toMatchObject({ success: false, error: { code: "conflict" } });
+    expect(await createProject({ name: "Website" }, { orgId: "org_a" })).toMatchObject({
+      success: false,
+      error: { code: "conflict" },
+    });
     expect(boundary.queries[1].sql).toContain('"requests"."created_by"');
   });
 });

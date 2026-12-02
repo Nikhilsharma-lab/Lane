@@ -11,23 +11,37 @@ import { runTool } from "./tools.mts";
 function passphraseInput(env: NodeJS.ProcessEnv) {
   const standIn = env.LANE_CUTOVER_PASSPHRASE_FILE;
   // gpg's own environment: HOME and GNUPGHOME find its agent, GPG_TTY and the rest let pinentry ask on the terminal.
-  const gpgEnv: NodeJS.ProcessEnv = { ...Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith("PG") && !key.startsWith("LANE_"))), NODE_ENV: env.NODE_ENV };
+  const gpgEnv: NodeJS.ProcessEnv = {
+    ...Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith("PG") && !key.startsWith("LANE_"))),
+    NODE_ENV: env.NODE_ENV,
+  };
   return standIn
-    ? { args: ["--batch", "--pinentry-mode", "loopback", "--passphrase-file", standIn], options: { env: gpgEnv, stdin: "ignore" as const } }
+    ? {
+        args: ["--batch", "--pinentry-mode", "loopback", "--passphrase-file", standIn],
+        options: { env: gpgEnv, stdin: "ignore" as const },
+      }
     : { args: [], options: { env: gpgEnv, stdin: "inherit" as const } };
 }
 
 /** Encrypts `plain` into `encrypted`. gpg asks for the passphrase twice. */
 export async function encrypt(plain: string, encrypted: string, env: NodeJS.ProcessEnv = process.env): Promise<void> {
   const { args, options } = passphraseInput(env);
-  await runTool("gpg", [...args, "--no-symkey-cache", "--symmetric", "--cipher-algo", "AES256", "--output", encrypted, plain], options);
+  await runTool(
+    "gpg",
+    [...args, "--no-symkey-cache", "--symmetric", "--cipher-algo", "AES256", "--output", encrypted, plain],
+    options,
+  );
 }
 
 /**
  * Decrypts `encrypted`, handing the plain bytes to `read` as they come, so no plain copy of the whole archive is
  * written. gpg checks the archive's integrity at its end; a damaged or altered archive, or a wrong passphrase, throws.
  */
-export async function decrypt(encrypted: string, read: (plain: Readable) => Promise<void>, env: NodeJS.ProcessEnv = process.env): Promise<void> {
+export async function decrypt(
+  encrypted: string,
+  read: (plain: Readable) => Promise<void>,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
   const { args, options } = passphraseInput(env);
   await runTool("gpg", [...args, "--no-symkey-cache", "--decrypt", encrypted], { ...options, stdout: read });
 }

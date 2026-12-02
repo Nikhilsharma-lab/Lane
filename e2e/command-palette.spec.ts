@@ -2,7 +2,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { cleanupTestWorkspace, seedTestRequest } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
-import { commandPalette as palette, paletteOption as option, runPaletteCommand as run } from "./helpers/command-palette";
+import {
+  commandPalette as palette,
+  paletteOption as option,
+  runPaletteCommand as run,
+} from "./helpers/command-palette";
 
 // Issue #107 (spec #101, Testing Decisions): ⌘K and Ctrl+K on the list, a
 // Request and Settings, for a member, at desktop 1440/light and phone
@@ -27,10 +31,15 @@ async function applySurface(page: Page, surface: Surface) {
 async function watchFirstFrame(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { __paletteFirstFrame?: Promise<string[]> };
-    w.__paletteFirstFrame = new Promise(resolve => {
+    w.__paletteFirstFrame = new Promise((resolve) => {
       const check = () => {
-        const dialog = document.querySelector<HTMLElement>('[role="dialog"]:has(input[placeholder="Find an action or place"])');
-        if (!dialog) { requestAnimationFrame(check); return; }
+        const dialog = document.querySelector<HTMLElement>(
+          '[role="dialog"]:has(input[placeholder="Find an action or place"])',
+        );
+        if (!dialog) {
+          requestAnimationFrame(check);
+          return;
+        }
         const overlay = dialog.previousElementSibling as HTMLElement | null;
         resolve([getComputedStyle(dialog).opacity, overlay ? getComputedStyle(overlay).opacity : "1"]);
       };
@@ -60,7 +69,9 @@ async function openAndClose(page: Page, surface: Surface, key: (typeof KEYS)[num
   await expect(palette(page).getByRole("combobox", { name: "Find an action or place" })).toBeFocused();
   if (surface.reducedMotion === "reduce") {
     // Spec #101 story 12: no animation under reduced motion. Fully opaque on its first frame.
-    expect(await page.evaluate(() => (window as unknown as { __paletteFirstFrame: Promise<string[]> }).__paletteFirstFrame)).toEqual(["1", "1"]);
+    expect(
+      await page.evaluate(() => (window as unknown as { __paletteFirstFrame: Promise<string[]> }).__paletteFirstFrame),
+    ).toEqual(["1", "1"]);
   }
   await expectInViewport(page, palette(page));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -70,7 +81,10 @@ async function openAndClose(page: Page, surface: Surface, key: (typeof KEYS)[num
   await expect(main).toBeFocused();
 }
 
-test("⌘K and Ctrl+K open the palette on the list, a Request and Settings, for a member", async ({ page, context }, testInfo) => {
+test("⌘K and Ctrl+K open the palette on the list, a Request and Settings, for a member", async ({
+  page,
+  context,
+}, testInfo) => {
   test.setTimeout(600_000);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const owner = await createTestUser("palette-owner");
@@ -136,7 +150,9 @@ test("⌘K and Ctrl+K open the palette on the list, a Request and Settings, for 
       await expect(page.getByRole("button", { name: "Pick up", exact: true })).toBeVisible();
       await run(page, "Copy link");
       await expect(page.getByText("Link copied.", { exact: true }).first()).toBeAttached();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`/requests/${request.id}`, page.url()).href);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        new URL(`/requests/${request.id}`, page.url()).href,
+      );
 
       await page.goto("/settings/profile");
       await expect(page.getByRole("button", { name: /Search settings/ })).toBeVisible();
@@ -144,8 +160,10 @@ test("⌘K and Ctrl+K open the palette on the list, a Request and Settings, for 
       await expect(page).toHaveURL(/section=preferences/);
       await expect(page.locator("#settings-preferences").filter({ visible: true })).toBeFocused();
 
-      await testInfo.attach(`palette-${surfaceName(surface)}`, { body: await page.screenshot(), contentType: "image/png" });
-
+      await testInfo.attach(`palette-${surfaceName(surface)}`, {
+        body: await page.screenshot(),
+        contentType: "image/png",
+      });
     }
   } finally {
     await cleanupTestWorkspace(owner.id);

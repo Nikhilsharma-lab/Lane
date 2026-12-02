@@ -21,16 +21,54 @@ afterAll(async () => {
   await connection?.end();
 });
 
-const release = { exposureDate: "2026-08-10", audience: "all", evidence: "Release log", dueDate: "2026-09-09", startDate: "2026-08-10", windowKind: "relative" };
-const measured = {
-  version: 1, kind: "measured", actorId: USER, ownerId: USER, closedAt: "2026-09-10T00:00:00.000Z", operationId: randomUUID(), fingerprint,
-  expected: { kind: "metric", metric: "Conversion", unit: "%", baseline: 40, target: 50, source: "Analytics", reviewAfterDays: 30 }, release,
-  primary: { kind: "numeric", actual: 46, unit: "%" }, guardrails: [], evidence: "Dashboard", observedFrom: "2026-08-10", observedTo: "2026-09-09", revision: 1,
+const release = {
+  exposureDate: "2026-08-10",
+  audience: "all",
+  evidence: "Release log",
+  dueDate: "2026-09-09",
+  startDate: "2026-08-10",
+  windowKind: "relative",
 };
-const correction = (over: Record<string, unknown>, revision = 2) => ({ operationId: randomUUID(), fingerprint, actorId: USER, at: "2026-09-12T00:00:00.000Z", field: "actual", correction: "It was 48%", reason: "Wrong export", revision, ...over });
+const measured = {
+  version: 1,
+  kind: "measured",
+  actorId: USER,
+  ownerId: USER,
+  closedAt: "2026-09-10T00:00:00.000Z",
+  operationId: randomUUID(),
+  fingerprint,
+  expected: {
+    kind: "metric",
+    metric: "Conversion",
+    unit: "%",
+    baseline: 40,
+    target: 50,
+    source: "Analytics",
+    reviewAfterDays: 30,
+  },
+  release,
+  primary: { kind: "numeric", actual: 46, unit: "%" },
+  guardrails: [],
+  evidence: "Dashboard",
+  observedFrom: "2026-08-10",
+  observedTo: "2026-09-09",
+  revision: 1,
+};
+const correction = (over: Record<string, unknown>, revision = 2) => ({
+  operationId: randomUUID(),
+  fingerprint,
+  actorId: USER,
+  at: "2026-09-12T00:00:00.000Z",
+  field: "actual",
+  correction: "It was 48%",
+  reason: "Wrong export",
+  revision,
+  ...over,
+});
 
 async function closedRequest() {
-  const [row] = await connection`insert into requests (org_id,title,description,created_by,status) values (${ORG},'Corrected','Fixture',${USER},'done') returning id`;
+  const [row] =
+    await connection`insert into requests (org_id,title,description,created_by,status) values (${ORG},'Corrected','Fixture',${USER},'done') returning id`;
   await connection`update requests set outcome_closure = ${connection.json({ ...measured, operationId: randomUUID() } as never)}, agreement_revision = 1 where id = ${row.id}`;
   return row.id as string;
 }
@@ -47,9 +85,13 @@ describe("a Correction's corrected value", () => {
     const first = correction({ value: { kind: "numeric", actual: 48 } });
     await correct(id, [first]);
     await correct(id, [first, correction({ value: { kind: "pass_fail", passed: false } }, 3)]);
-    const [row] = await connection`select closure_corrections, outcome_closure->'primary'->'actual' as actual from requests where id = ${id}`;
+    const [row] =
+      await connection`select closure_corrections, outcome_closure->'primary'->'actual' as actual from requests where id = ${id}`;
     expect(row.actual).toBe(46);
-    expect(row.closure_corrections.map((c: { value: unknown }) => c.value)).toEqual([{ kind: "numeric", actual: 48 }, { kind: "pass_fail", passed: false }]);
+    expect(row.closure_corrections.map((c: { value: unknown }) => c.value)).toEqual([
+      { kind: "numeric", actual: 48 },
+      { kind: "pass_fail", passed: false },
+    ]);
   });
 
   it("refuses a value on any other part of the closure, and any value that isn't a number or a pass/fail answer", async () => {
@@ -62,12 +104,15 @@ describe("a Correction's corrected value", () => {
       correction({ value: { kind: "verdict", passed: true } }),
       correction({ value: null }),
     ];
-    for (const item of invalid) await expect(correct(await closedRequest(), [item])).rejects.toMatchObject({ code: "23514" });
+    for (const item of invalid)
+      await expect(correct(await closedRequest(), [item])).rejects.toMatchObject({ code: "23514" });
   });
 
   it("stays append-only: a stored value can't be rewritten", async () => {
     const id = await closedRequest();
     await correct(id, [correction({ value: { kind: "numeric", actual: 48 } })]);
-    await expect(connection`update requests set closure_corrections = jsonb_set(closure_corrections, '{0,value,actual}', '50'), agreement_revision = agreement_revision + 1 where id = ${id}`).rejects.toThrow(/immutable/);
+    await expect(
+      connection`update requests set closure_corrections = jsonb_set(closure_corrections, '{0,value,actual}', '50'), agreement_revision = agreement_revision + 1 where id = ${id}`,
+    ).rejects.toThrow(/immutable/);
   });
 });

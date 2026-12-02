@@ -1,13 +1,13 @@
-import "server-only"
+import "server-only";
 
-import { createHmac, timingSafeEqual } from "node:crypto"
-import { and, asc, desc, eq, gt, notExists, or, sql } from "drizzle-orm"
-import { alias } from "drizzle-orm/pg-core"
-import { db, member, profiles, session, workspaces } from "@/db"
-import { betterAuthServer } from "./feature-switches"
-import { laneRole } from "./role-rules"
-import type { Session, SignedInSession } from "./session"
-import { sessionCookie, type RequestCookies } from "./session-cookies"
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { and, asc, desc, eq, gt, notExists, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { db, member, profiles, session, workspaces } from "@/db";
+import { betterAuthServer } from "./feature-switches";
+import { laneRole } from "./role-rules";
+import type { Session, SignedInSession } from "./session";
+import { sessionCookie, type RequestCookies } from "./session-cookies";
 
 /**
  * #374 (spec #369): the signed-in person, the workspace their session is in and their Lane role from Better Auth's
@@ -22,8 +22,8 @@ import { sessionCookie, type RequestCookies } from "./session-cookies"
  * - It never renews the session. Better Auth's own session calls do that.
  */
 export async function readBetterAuthSession(cookies: RequestCookies): Promise<Session | null> {
-  const token = sessionToken(cookies)
-  if (!token) return null
+  const token = sessionToken(cookies);
+  if (!token) return null;
   const [row] = await db
     .select({ userId: session.userId, orgId: member.organizationId, role: member.role })
     .from(session)
@@ -37,9 +37,9 @@ export async function readBetterAuthSession(cookies: RequestCookies): Promise<Se
       asc(member.createdAt),
       asc(member.id),
     )
-    .limit(1)
-  if (!row) return null
-  return { userId: row.userId, orgId: row.orgId, role: laneRole(row.role) }
+    .limit(1);
+  if (!row) return null;
+  return { userId: row.userId, orgId: row.orgId, role: laneRole(row.role) };
 }
 
 /**
@@ -49,21 +49,26 @@ export async function readBetterAuthSession(cookies: RequestCookies): Promise<Se
  * calls it.
  */
 export async function readBetterAuthWorkspaceLeft(cookies: RequestCookies): Promise<string | null> {
-  const token = sessionToken(cookies)
-  if (!token) return null
+  const token = sessionToken(cookies);
+  if (!token) return null;
   const [left] = await db
     .select({ name: workspaces.name })
     .from(session)
     .innerJoin(profiles, eq(profiles.id, session.userId))
-    .innerJoin(workspaces, or(eq(workspaces.id, session.activeOrganizationId), eq(workspaces.id, profiles.lastWorkspaceId)))
-    .where(and(
-      eq(session.token, token),
-      gt(session.expiresAt, sql`now()`),
-      notExists(db.select({ one: sql`1` }).from(member).where(eq(member.userId, session.userId))),
-    ))
+    .innerJoin(
+      workspaces,
+      or(eq(workspaces.id, session.activeOrganizationId), eq(workspaces.id, profiles.lastWorkspaceId)),
+    )
+    .where(
+      and(
+        eq(session.token, token),
+        gt(session.expiresAt, sql`now()`),
+        notExists(db.select({ one: sql`1` }).from(member).where(eq(member.userId, session.userId))),
+      ),
+    )
     .orderBy(sql`(${workspaces.id} = ${session.activeOrganizationId}) is true desc`)
-    .limit(1)
-  return left?.name ?? null
+    .limit(1);
+  return left?.name ?? null;
 }
 
 /**
@@ -72,24 +77,30 @@ export async function readBetterAuthWorkspaceLeft(cookies: RequestCookies): Prom
  * only its id goes to the browser (#346 point 5).
  */
 export async function readBetterAuthSessions(cookies: RequestCookies): Promise<SignedInSession[] | null> {
-  const token = sessionToken(cookies)
-  if (!token) return null
-  const own = alias(session, "own")
-  const current = sql<boolean>`${session.token} = ${own.token}`
+  const token = sessionToken(cookies);
+  if (!token) return null;
+  const own = alias(session, "own");
+  const current = sql<boolean>`${session.token} = ${own.token}`;
   const rows = await db
-    .select({ id: session.id, userAgent: session.userAgent, signedInAt: session.createdAt, lastUsedAt: session.updatedAt, current })
+    .select({
+      id: session.id,
+      userAgent: session.userAgent,
+      signedInAt: session.createdAt,
+      lastUsedAt: session.updatedAt,
+      current,
+    })
     .from(own)
     .innerJoin(session, eq(session.userId, own.userId))
     .where(and(eq(own.token, token), gt(own.expiresAt, sql`now()`), gt(session.expiresAt, sql`now()`)))
-    .orderBy(desc(current), desc(session.updatedAt), asc(session.id))
-  return rows.length ? rows : null
+    .orderBy(desc(current), desc(session.updatedAt), asc(session.id));
+  return rows.length ? rows : null;
 }
 
 /** The session token in the request's cookie, when Better Auth's server is on and signed it. */
 function sessionToken(cookies: RequestCookies): string | null {
-  const server = betterAuthServer()
-  const value = sessionCookie(cookies)
-  return server.on && value ? verifiedToken(value, server.secret) : null
+  const server = betterAuthServer();
+  const value = sessionCookie(cookies);
+  return server.on && value ? verifiedToken(value, server.secret) : null;
 }
 
 /**
@@ -98,15 +109,15 @@ function sessionToken(cookies: RequestCookies): string | null {
  * characters), as better-call's `getSignedCookie` checks it.
  */
 function verifiedToken(cookie: string, secret: string): string | null {
-  let value: string
+  let value: string;
   try {
-    value = decodeURIComponent(cookie)
+    value = decodeURIComponent(cookie);
   } catch {
-    return null
+    return null;
   }
-  const dot = value.lastIndexOf(".")
-  if (dot < 1) return null
-  const [token, signature] = [value.slice(0, dot), Buffer.from(value.slice(dot + 1))]
-  const expected = Buffer.from(createHmac("sha256", secret).update(token).digest("base64"))
-  return signature.length === expected.length && timingSafeEqual(signature, expected) ? token : null
+  const dot = value.lastIndexOf(".");
+  if (dot < 1) return null;
+  const [token, signature] = [value.slice(0, dot), Buffer.from(value.slice(dot + 1))];
+  const expected = Buffer.from(createHmac("sha256", secret).update(token).digest("base64"));
+  return signature.length === expected.length && timingSafeEqual(signature, expected) ? token : null;
 }

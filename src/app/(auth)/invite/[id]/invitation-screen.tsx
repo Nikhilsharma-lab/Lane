@@ -11,6 +11,15 @@ async function goOn() {
 }
 
 /** #392: increment 4's invitation view with its calls, which a Server Component can't pass. */
-export function InvitationScreen({ workspaceId, ...view }: Pick<InvitationViewProps, "invitation" | "viewer"> & { workspaceId: string }) {
-  return <InvitationView {...view} openWorkspace={() => callAction(() => switchWorkspace(workspaceId))} onJoined={() => void goOn()} />;
+export function InvitationScreen({
+  workspaceId,
+  ...view
+}: Pick<InvitationViewProps, "invitation" | "viewer"> & { workspaceId: string }) {
+  return (
+    <InvitationView
+      {...view}
+      openWorkspace={() => callAction(() => switchWorkspace(workspaceId))}
+      onJoined={() => void goOn()}
+    />
+  );
 }

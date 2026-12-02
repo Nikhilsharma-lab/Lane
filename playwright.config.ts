@@ -32,22 +32,33 @@ const perfBaseURL = process.env.LANE_PERF_BASE_URL;
 function perfTarget(value: string) {
   const url = new URL(value);
   const local = url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
-  if ((!local && url.origin !== "https://lane-staging.vercel.app") || url.pathname !== "/" || url.search || url.hash || url.username || url.password) {
-    throw new Error("[perf] LANE_PERF_BASE_URL must be a local build (http://localhost:<port>) or https://lane-staging.vercel.app.");
+  if (
+    (!local && url.origin !== "https://lane-staging.vercel.app") ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash ||
+    url.username ||
+    url.password
+  ) {
+    throw new Error(
+      "[perf] LANE_PERF_BASE_URL must be a local build (http://localhost:<port>) or https://lane-staging.vercel.app.",
+    );
   }
   return url.origin;
 }
 
-const perfConfig = perfBaseURL ? defineConfig({
-  testDir: "./e2e",
-  testMatch: /perf\.spec\.ts/,
-  timeout: 300_000,
-  retries: 0,
-  workers: 1,
-  expect: { timeout: 15_000 },
-  use: { baseURL: perfTarget(perfBaseURL), headless: true, navigationTimeout: 30_000, actionTimeout: 15_000 },
-  projects: [{ name: "perf", use: { ...devices["Desktop Chrome"] } }],
-}) : null;
+const perfConfig = perfBaseURL
+  ? defineConfig({
+      testDir: "./e2e",
+      testMatch: /perf\.spec\.ts/,
+      timeout: 300_000,
+      retries: 0,
+      workers: 1,
+      expect: { timeout: 15_000 },
+      use: { baseURL: perfTarget(perfBaseURL), headless: true, navigationTimeout: 30_000, actionTimeout: 15_000 },
+      projects: [{ name: "perf", use: { ...devices["Desktop Chrome"] } }],
+    })
+  : null;
 
 // Cloudflare's published always-pass Turnstile keys, for the app this config starts. `pnpm build` writes the site key
 // into the browser bundle, so a build served with LANE_E2E_START=1 needs it in its own environment too.
@@ -89,26 +100,26 @@ function e2eConfig() {
         use: { ...devices["Desktop Chrome"] },
       },
     ],
-    webServer: target.baseURL === "https://lane-staging.vercel.app"
-      ? undefined
-      : {
-          command:
-            `LANE_ENV_FILE=/dev/null NEXT_DIST_DIR=${distDir} PORT=${port} node node_modules/next/dist/bin/next ${serveBuild ? `start -p ${port}` : "dev"}`,
-          env: {
-            ...process.env,
-            LANE_ENV_FILE: "/dev/null",
-            NEXT_DIST_DIR: distDir,
-            DATABASE_URL: runtimeDatabaseUrl.toString(),
-            PORT: port,
-            BETTER_AUTH_URL: target.baseURL,
-            ...TURNSTILE_TEST_KEYS,
+    webServer:
+      target.baseURL === "https://lane-staging.vercel.app"
+        ? undefined
+        : {
+            command: `LANE_ENV_FILE=/dev/null NEXT_DIST_DIR=${distDir} PORT=${port} node node_modules/next/dist/bin/next ${serveBuild ? `start -p ${port}` : "dev"}`,
+            env: {
+              ...process.env,
+              LANE_ENV_FILE: "/dev/null",
+              NEXT_DIST_DIR: distDir,
+              DATABASE_URL: runtimeDatabaseUrl.toString(),
+              PORT: port,
+              BETTER_AUTH_URL: target.baseURL,
+              ...TURNSTILE_TEST_KEYS,
+            },
+            url: target.baseURL,
+            reuseExistingServer: false,
+            // A fresh checkout compiles both the app entry and the sign-in page before
+            // Playwright's readiness request completes.
+            timeout: 120_000,
           },
-          url: target.baseURL,
-          reuseExistingServer: false,
-          // A fresh checkout compiles both the app entry and the sign-in page before
-          // Playwright's readiness request completes.
-          timeout: 120_000,
-        },
   });
 }
 

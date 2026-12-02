@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const boundary = vi.hoisted(() => ({ keys: new Set<string>(), set: vi.fn(), exists: vi.fn(), initialize: vi.fn() }));
 vi.mock("@upstash/redis", () => ({
   Redis: class {
-    constructor() { boundary.initialize(); }
+    constructor() {
+      boundary.initialize();
+    }
     set = boundary.set;
     exists = boundary.exists;
   },
@@ -11,7 +13,10 @@ vi.mock("@upstash/redis", () => ({
 beforeEach(() => {
   vi.resetModules();
   boundary.keys.clear();
-  boundary.set.mockReset().mockImplementation(async (key: string) => { boundary.keys.add(key); return "OK"; });
+  boundary.set.mockReset().mockImplementation(async (key: string) => {
+    boundary.keys.add(key);
+    return "OK";
+  });
   boundary.exists.mockReset().mockImplementation(async (key: string) => (boundary.keys.has(key) ? 1 : 0));
   boundary.initialize.mockReset();
   vi.stubEnv("KV_REST_API_URL", "https://fake.upstash.io");
@@ -19,7 +24,10 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
-afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 describe("emailPause.pause", () => {
   it.each([
@@ -42,14 +50,17 @@ describe("emailPause.pause", () => {
     expect(console.info).toHaveBeenCalledWith("[email-pause] Inbox email is paused for the rest of the UTC day");
     expect(console.error).not.toHaveBeenCalled();
   });
-  it.each(["KV_REST_API_URL", "KV_REST_API_TOKEN"])("logs once and resolves when %s is missing, without a provider call", async (key) => {
-    vi.stubEnv(key, "");
-    const { emailPause } = await import("./email-pause");
-    await expect(emailPause.pause(new Date())).resolves.toBeUndefined();
-    expect(boundary.set).not.toHaveBeenCalled();
-    expect(console.error).toHaveBeenCalledTimes(1);
-    expect(console.info).not.toHaveBeenCalled();
-  });
+  it.each(["KV_REST_API_URL", "KV_REST_API_TOKEN"])(
+    "logs once and resolves when %s is missing, without a provider call",
+    async (key) => {
+      vi.stubEnv(key, "");
+      const { emailPause } = await import("./email-pause");
+      await expect(emailPause.pause(new Date())).resolves.toBeUndefined();
+      expect(boundary.set).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledTimes(1);
+      expect(console.info).not.toHaveBeenCalled();
+    },
+  );
   it("logs once and resolves when the client rejects, without leaking provider details", async () => {
     boundary.set.mockRejectedValue(new Error("PRIVATE_REDIS_TOKEN"));
     const { emailPause } = await import("./email-pause");
@@ -59,7 +70,9 @@ describe("emailPause.pause", () => {
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("PRIVATE_REDIS_TOKEN");
   });
   it("logs once and resolves when client initialization throws", async () => {
-    boundary.initialize.mockImplementation(() => { throw new Error("INVALID_CONFIG"); });
+    boundary.initialize.mockImplementation(() => {
+      throw new Error("INVALID_CONFIG");
+    });
     const { emailPause } = await import("./email-pause");
     await expect(emailPause.pause(new Date())).resolves.toBeUndefined();
     expect(boundary.set).not.toHaveBeenCalled();
@@ -113,7 +126,9 @@ describe("emailPause.isPaused", () => {
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("PRIVATE_REDIS_TOKEN");
   });
   it("answers paused and logs once when client initialization throws", async () => {
-    boundary.initialize.mockImplementation(() => { throw new Error("INVALID_CONFIG"); });
+    boundary.initialize.mockImplementation(() => {
+      throw new Error("INVALID_CONFIG");
+    });
     const { emailPause } = await import("./email-pause");
     expect(await emailPause.isPaused(now)).toBe(true);
     expect(console.error).toHaveBeenCalledTimes(1);

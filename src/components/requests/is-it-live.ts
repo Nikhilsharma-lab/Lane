@@ -1,13 +1,13 @@
 /** The Request a successful Mark Done just moved: its id and the name its toasts use. */
-export type IsItLiveRequest = { id: string; name: string }
+export type IsItLiveRequest = { id: string; name: string };
 
 /** That Mark Done's Undo: `reshow` brings its Marked Done toast back with Undo; `end` replaces it once a release is saved. */
-export type IsItLiveUndo = { reshow: () => void; end: () => void }
+export type IsItLiveUndo = { reshow: () => void; end: () => void };
 
 /** What the prompt shows: the question, or the release form after "Yes, record release". */
-export type IsItLiveView = { step: "ask" | "release"; request: IsItLiveRequest }
+export type IsItLiveView = { step: "ask" | "release"; request: IsItLiveRequest };
 
-export type AskIsItLive = (request: IsItLiveRequest, undo: IsItLiveUndo) => void
+export type AskIsItLive = (request: IsItLiveRequest, undo: IsItLiveUndo) => void;
 
 /** The prompt's words, shared by the dialog and its tests (and #137's end-to-end journey). */
 export const IS_IT_LIVE_COPY = {
@@ -17,9 +17,9 @@ export const IS_IT_LIVE_COPY = {
   yes: "Yes, record release",
   notYet: "Not yet",
   releaseTitle: "Record release",
-} as const
+} as const;
 
-type Focusable = { focus(options?: FocusOptions): void }
+type Focusable = { focus(options?: FocusOptions): void };
 
 /**
  * Where focus goes as the prompt closes: back to where it was when the prompt opened, else the Request title, else
@@ -27,15 +27,27 @@ type Focusable = { focus(options?: FocusOptions): void }
  * already moved focus on by then (Alt+T into the Marked Done toast, a click) keeps it there, so that toast stays
  * open and paused instead of losing focus and running out.
  */
-export function promptCloseFocus({ active, body, opener, title, restoreRow }: {
-  active: unknown
-  body: unknown
-  opener: (Focusable & { isConnected: boolean }) | null
-  title: Focusable | null
-  restoreRow: (() => void) | null
+export function promptCloseFocus({
+  active,
+  body,
+  opener,
+  title,
+  restoreRow,
+}: {
+  active: unknown;
+  body: unknown;
+  opener: (Focusable & { isConnected: boolean }) | null;
+  title: Focusable | null;
+  restoreRow: (() => void) | null;
 }) {
-  if (active && active !== body) return
-  if (opener?.isConnected) { opener.focus({ preventScroll: true }); return }
-  if (title) { title.focus({ preventScroll: true }); return }
-  restoreRow?.()
+  if (active && active !== body) return;
+  if (opener?.isConnected) {
+    opener.focus({ preventScroll: true });
+    return;
+  }
+  if (title) {
+    title.focus({ preventScroll: true });
+    return;
+  }
+  restoreRow?.();
 }

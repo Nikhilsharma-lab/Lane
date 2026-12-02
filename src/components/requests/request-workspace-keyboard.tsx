@@ -1,24 +1,36 @@
-"use client"
+"use client";
 
-import { useEffect, useRef } from "react"
-import { useRouter } from "next/navigation"
-import { focusRowWhenShown, isShown, restoreRequestFocus } from "@/components/requests/list-focus"
-import { isTypingTarget, overlayOpen } from "@/lib/keyboard-guards"
-import { dismissOpenForm } from "@/components/popup/dismiss-form"
-import { useRequestNavigation } from "./request-navigation"
+import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { focusRowWhenShown, isShown, restoreRequestFocus } from "@/components/requests/list-focus";
+import { isTypingTarget, overlayOpen } from "@/lib/keyboard-guards";
+import { dismissOpenForm } from "@/components/popup/dismiss-form";
+import { useRequestNavigation } from "./request-navigation";
 
-const RETURN_FOCUS_KEY = "lane:request-return-focus"
+const RETURN_FOCUS_KEY = "lane:request-return-focus";
 
 function readReturnFocus() {
-  try { return window.sessionStorage.getItem(RETURN_FOCUS_KEY) } catch { return null }
+  try {
+    return window.sessionStorage.getItem(RETURN_FOCUS_KEY);
+  } catch {
+    return null;
+  }
 }
 
 function rememberReturnFocus(id: string) {
-  try { window.sessionStorage.setItem(RETURN_FOCUS_KEY, id) } catch { /* Navigation works when storage is disabled. */ }
+  try {
+    window.sessionStorage.setItem(RETURN_FOCUS_KEY, id);
+  } catch {
+    /* Navigation works when storage is disabled. */
+  }
 }
 
 function clearReturnFocus() {
-  try { window.sessionStorage.removeItem(RETURN_FOCUS_KEY) } catch { /* Storage may be disabled. */ }
+  try {
+    window.sessionStorage.removeItem(RETURN_FOCUS_KEY);
+  } catch {
+    /* Storage may be disabled. */
+  }
 }
 
 export function RequestWorkspaceKeyboard({
@@ -26,40 +38,40 @@ export function RequestWorkspaceKeyboard({
   returnHref,
   onRestoreRequest,
 }: {
-  selectedRequestId?: string
-  returnHref: string
-  onRestoreRequest?: (id: string) => void
+  selectedRequestId?: string;
+  returnHref: string;
+  onRestoreRequest?: (id: string) => void;
 }) {
-  const router = useRouter()
-  const navigation = useRequestNavigation()
-  const markerRef = useRef<HTMLSpanElement>(null)
+  const router = useRouter();
+  const navigation = useRequestNavigation();
+  const markerRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    markerRef.current?.setAttribute("data-ready", "true")
-  }, [])
+    markerRef.current?.setAttribute("data-ready", "true");
+  }, []);
 
   useEffect(() => {
-    if (selectedRequestId) return
+    if (selectedRequestId) return;
 
-    const requestId = readReturnFocus()
-    if (!requestId) return
+    const requestId = readReturnFocus();
+    if (!requestId) return;
 
-    onRestoreRequest?.(requestId)
+    onRestoreRequest?.(requestId);
 
     // Plan item 2.4: the Request's row, the list's one tab stop. Restoring it
     // may first expand its group or change pages, so the marker stays until
     // the newly visible row accepts focus.
     return focusRowWhenShown(requestId, (focused) => {
-      clearReturnFocus()
+      clearReturnFocus();
       // A lifecycle change can remove the Request from the active filter:
       // the grid's tab stop, else the title filter.
-      if (!focused) restoreRequestFocus(requestId, { force: true })
-    })
-  }, [selectedRequestId, onRestoreRequest])
+      if (!focused) restoreRequestFocus(requestId, { force: true });
+    });
+  }, [selectedRequestId, onRestoreRequest]);
 
   useEffect(() => {
-    if (!selectedRequestId) return
-    const requestId = selectedRequestId
+    if (!selectedRequestId) return;
+    const requestId = selectedRequestId;
 
     // Plan item 2.5: Esc on detail does the first thing that applies. An open
     // menu, popover, drawer or dialog closes itself (and prevents default); a
@@ -75,55 +87,60 @@ export function RequestWorkspaceKeyboard({
         isTypingTarget(event.target) ||
         overlayOpen()
       ) {
-        return
+        return;
       }
       // Search hides the page; Esc then belongs to the search pane.
-      if (!isShown(document.querySelector('[data-slot="requests-workspace"]'))) return
+      if (!isShown(document.querySelector('[data-slot="requests-workspace"]'))) return;
 
       // #263: an open Journey or Reviewers form is the top layer. It closes (asking first if it holds typed text); the page stays.
-      const detail = document.querySelector("[data-detail]")
+      const detail = document.querySelector("[data-detail]");
       if (detail && dismissOpenForm(detail)) {
-        event.preventDefault()
-        return
+        event.preventDefault();
+        return;
       }
 
-      event.preventDefault()
-      rememberReturnFocus(requestId)
-      navigation.invalidate()
-      router.push(returnHref)
+      event.preventDefault();
+      rememberReturnFocus(requestId);
+      navigation.invalidate();
+      router.push(returnHref);
     }
 
     function handleReturnClick(event: MouseEvent) {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      const link = event.target instanceof Element ? event.target.closest("a[href]") : null
-      if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== "_self")) return
-      const destination = new URL(returnHref, window.location.origin)
-      if (link.origin === destination.origin && link.pathname === destination.pathname && link.search === destination.search) {
-        rememberReturnFocus(requestId)
-        navigation.invalidate()
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== "_self")) return;
+      const destination = new URL(returnHref, window.location.origin);
+      if (
+        link.origin === destination.origin &&
+        link.pathname === destination.pathname &&
+        link.search === destination.search
+      ) {
+        rememberReturnFocus(requestId);
+        navigation.invalidate();
       }
     }
 
     function handleBrowserBack() {
-      if (window.location.pathname === "/") rememberReturnFocus(requestId)
+      if (window.location.pathname === "/") rememberReturnFocus(requestId);
     }
 
-    window.addEventListener("keydown", handleKeyDown)
-    document.addEventListener("click", handleReturnClick, true)
-    const stopRemembering = navigation.onHistoryReturn(handleBrowserBack)
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("click", handleReturnClick, true);
+    const stopRemembering = navigation.onHistoryReturn(handleBrowserBack);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown)
-      document.removeEventListener("click", handleReturnClick, true)
-      stopRemembering()
-    }
-  }, [returnHref, router, selectedRequestId, navigation])
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("click", handleReturnClick, true);
+      stopRemembering();
+    };
+  }, [returnHref, router, selectedRequestId, navigation]);
 
-  return (
-    <span
-      ref={markerRef}
-      data-slot="request-workspace-keyboard"
-      data-ready="false"
-      className="hidden"
-    />
-  )
+  return <span ref={markerRef} data-slot="request-workspace-keyboard" data-ready="false" className="hidden" />;
 }

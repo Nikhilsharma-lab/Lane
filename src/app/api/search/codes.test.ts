@@ -4,7 +4,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { GET } from "./route";
 import type { WorkspaceSearchResponse } from "@/lib/workspace-search";
 
-const session = vi.hoisted(() => ({ userId: "user_code_search_member", orgId: "org_code_search_a", role: "member" as "member" | "guest" }));
+const session = vi.hoisted(() => ({
+  userId: "user_code_search_member",
+  orgId: "org_code_search_a",
+  role: "member" as "member" | "guest",
+}));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 
 const ORG_A = "org_code_search_a";
@@ -19,7 +23,7 @@ async function search(query: string) {
   const params = new URLSearchParams({ org: ORG_A, q: query });
   const response = await GET(new Request(`http://lane.test/api/search?${params}`));
   expect(response.status).toBe(200);
-  return await response.json() as WorkspaceSearchResponse;
+  return (await response.json()) as WorkspaceSearchResponse;
 }
 
 beforeAll(async () => {
@@ -40,7 +44,11 @@ beforeAll(async () => {
     values (${ORG_B},'Other workspace Request','Other private context',${MEMBER})`;
 });
 
-beforeEach(() => { session.userId = MEMBER; session.orgId = ORG_A; session.role = "member"; });
+beforeEach(() => {
+  session.userId = MEMBER;
+  session.orgId = ORG_A;
+  session.role = "member";
+});
 afterAll(async () => {
   if (!connection) return;
   await connection`delete from organizations where id in (${ORG_A},${ORG_B})`;
@@ -51,21 +59,28 @@ afterAll(async () => {
 describe("saved code retrieval with actual workspace data", () => {
   it("retrieves only the active workspace's Request when codes collide across workspaces", async () => {
     const result = await search(" lan-1 ");
-    expect(result).toMatchObject({ success: true, requests: { total: 1, items: [{ id: memberRequestId, requestNumber: 1 }] } });
+    expect(result).toMatchObject({
+      success: true,
+      requests: { total: 1, items: [{ id: memberRequestId, requestNumber: 1 }] },
+    });
     if (result.success) expect(result.requests.items).toHaveLength(1);
   });
 
   it("does not expose another submitter's Request or its total when a guest knows its code", async () => {
-    session.userId = GUEST; session.role = "guest";
+    session.userId = GUEST;
+    session.role = "guest";
     expect(await search("LAN-1")).toMatchObject({
-      success: true, requests: { items: [], total: 0, hasMore: false },
+      success: true,
+      requests: { items: [], total: 0, hasMore: false },
     });
   });
 
   it("lets a guest retrieve their own Request by code using the UUID detail identity", async () => {
-    session.userId = GUEST; session.role = "guest";
+    session.userId = GUEST;
+    session.role = "guest";
     expect(await search("LAN-2")).toMatchObject({
-      success: true, requests: { total: 1, items: [{ id: guestRequestId, requestNumber: 2 }] },
+      success: true,
+      requests: { total: 1, items: [{ id: guestRequestId, requestNumber: 2 }] },
     });
   });
 });

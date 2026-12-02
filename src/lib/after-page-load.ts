@@ -7,9 +7,16 @@
  * Returns a cancel function, for effects that unmount before it runs.
  */
 export function afterPageLoad(run: () => void): () => void {
-  let live = true
-  const wait = () => { (window.requestIdleCallback ?? setTimeout)(() => { if (live) run() }) }
-  if (document.readyState === "complete") wait()
-  else addEventListener("load", wait, { once: true })
-  return () => { live = false; removeEventListener("load", wait) }
+  let live = true;
+  const wait = () => {
+    (window.requestIdleCallback ?? setTimeout)(() => {
+      if (live) run();
+    });
+  };
+  if (document.readyState === "complete") wait();
+  else addEventListener("load", wait, { once: true });
+  return () => {
+    live = false;
+    removeEventListener("load", wait);
+  };
 }

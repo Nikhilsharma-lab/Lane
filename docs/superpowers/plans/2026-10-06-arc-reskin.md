@@ -17,15 +17,15 @@
 
 ## Inventory and mapping
 
-| Lane region | Arc source used | Parity to verify |
-| --- | --- | --- |
-| Product shell | Licensed `sidebar-rail`, `user-menu`, `notification-center`, `avatar`, `tooltip` | Workspace identity, routes, mobile menu, keyboard, unread count |
-| Requests empty state | `empty-state`, `button`, `skeleton` | One New Request action, admin invite action, guest copy |
-| Requests populated list | `sortable-data-table`, `filter-toolbar`/`FilterMenu`, `search-field`, `select`, `pagination` | Filters, sort, deep links, status and project/type labels |
-| Request detail | `avatar`, `badge`, `empty-state`, `input`, `textarea`, `alert` | Lifecycle, attachments, comments, expected impact, guest restrictions |
-| Request composer and review | `drawer`, `input`, `textarea`, `search-field`, `popover`, `radio-group`, `progress`, `alert` | Draft persistence, validation, focus, retries, uploads, signed review |
-| Auth and onboarding | `password-field`, `input`, `radio-group`, `button`, plus supported Clerk appearance variables | Sign-in, invites, reset, organization choice, role choice |
-| Settings Profile/Members | `input`, `radio-group`, `button`, `skeleton`, plus Clerk's supported invitation UI | Role save, theme preference, invitations, admin/member/guest behavior |
+| Lane region                 | Arc source used                                                                               | Parity to verify                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Product shell               | Licensed `sidebar-rail`, `user-menu`, `notification-center`, `avatar`, `tooltip`              | Workspace identity, routes, mobile menu, keyboard, unread count       |
+| Requests empty state        | `empty-state`, `button`, `skeleton`                                                           | One New Request action, admin invite action, guest copy               |
+| Requests populated list     | `sortable-data-table`, `filter-toolbar`/`FilterMenu`, `search-field`, `select`, `pagination`  | Filters, sort, deep links, status and project/type labels             |
+| Request detail              | `avatar`, `badge`, `empty-state`, `input`, `textarea`, `alert`                                | Lifecycle, attachments, comments, expected impact, guest restrictions |
+| Request composer and review | `drawer`, `input`, `textarea`, `search-field`, `popover`, `radio-group`, `progress`, `alert`  | Draft persistence, validation, focus, retries, uploads, signed review |
+| Auth and onboarding         | `password-field`, `input`, `radio-group`, `button`, plus supported Clerk appearance variables | Sign-in, invites, reset, organization choice, role choice             |
+| Settings Profile/Members    | `input`, `radio-group`, `button`, `skeleton`, plus Clerk's supported invitation UI            | Role save, theme preference, invitations, admin/member/guest behavior |
 
 ## Execution order
 

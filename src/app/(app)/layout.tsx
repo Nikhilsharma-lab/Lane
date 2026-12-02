@@ -8,11 +8,7 @@ import { followSeatChangesAfterResponse } from "@/lib/billing";
 // limit for the whole segment sits above it (plan item 1.1).
 export const maxDuration = 30;
 
-export default async function AppLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Identity and permission come from the session alone, so the reads below can
   // start before any database round trip (plan item 1.8).
   const member = await getMember();

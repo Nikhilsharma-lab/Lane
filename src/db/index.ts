@@ -17,9 +17,7 @@ function getDb(): DbClient {
   if (!globalForDb._db) {
     const databaseUrl = cleanDatabaseUrl(process.env.DATABASE_URL);
     if (!databaseUrl) {
-      throw new Error(
-        "[db] DATABASE_URL is not set. Add it to .env.local (local) or Vercel env vars (production)."
-      );
+      throw new Error("[db] DATABASE_URL is not set. Add it to .env.local (local) or Vercel env vars (production).");
     }
 
     const url = new URL(databaseUrl);

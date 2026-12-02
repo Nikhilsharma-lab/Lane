@@ -24,13 +24,22 @@ export async function GET(request: Request) {
     createdBefore: params.get("createdBefore") ?? undefined,
   });
   if (!parsed.success) {
-    return json({ success: false, error: { code: "validation", message: "Check your search, filters and date range, then try again." } }, { status: 400 });
+    return json(
+      {
+        success: false,
+        error: { code: "validation", message: "Check your search, filters and date range, then try again." },
+      },
+      { status: 400 },
+    );
   }
 
   try {
     return json(await loadWorkspaceSearch(auth, parsed.data));
   } catch {
     // Database errors may include bound search text; do not log them.
-    return json({ success: false, error: { code: "search_failed", message: "Search couldn’t be completed. Try again." } }, { status: 500 });
+    return json(
+      { success: false, error: { code: "search_failed", message: "Search couldn’t be completed. Try again." } },
+      { status: 500 },
+    );
   }
 }

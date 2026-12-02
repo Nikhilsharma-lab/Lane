@@ -8,8 +8,10 @@ import { readOnly, type Sql } from "../database.mts";
 const NOT_EXTENSION = (catalog: string, oid: string) =>
   `not exists (select 1 from pg_depend d where d.classid = '${catalog}'::regclass and d.objid = ${oid} and d.deptype = 'e')`;
 const GRANTEE = "case when g.grantee = 0 then 'PUBLIC' else pg_get_userbyid(g.grantee) end";
-const PRIVILEGES = "string_agg(g.privilege_type || case when g.is_grantable then ' (with grant option)' else '' end, ', ' order by g.privilege_type)";
-const RELATION_KIND = "case c.relkind when 'r' then 'table' when 'p' then 'partitioned table' when 'v' then 'view' when 'm' then 'materialized view' when 'S' then 'sequence' when 'f' then 'foreign table' end";
+const PRIVILEGES =
+  "string_agg(g.privilege_type || case when g.is_grantable then ' (with grant option)' else '' end, ', ' order by g.privilege_type)";
+const RELATION_KIND =
+  "case c.relkind when 'r' then 'table' when 'p' then 'partitioned table' when 'v' then 'view' when 'm' then 'materialized view' when 'S' then 'sequence' when 'f' then 'foreign table' end";
 
 /** One (key, definition) row per object, grant and policy in `public`. */
 const DESCRIBE = [
@@ -83,20 +85,30 @@ export const schemaDiff: Command = {
     const [a, b] = await Promise.all(targets.map((target) => readOnly(target.database, describeSchema)));
     const lines: string[] = [];
     for (const key of [...new Set([...a.keys(), ...b.keys()])].sort()) {
-      const left = a.get(key), right = b.get(key);
+      const left = a.get(key),
+        right = b.get(key);
       if (left === right) continue;
       if (right === undefined) lines.push(`  only in ${first.label}: ${key}: ${oneLine(left!)}`);
       else if (left === undefined) lines.push(`  only in ${second.label}: ${key}: ${oneLine(right)}`);
-      else lines.push(`  differs: ${key}`, `    ${first.label}: ${oneLine(left)}`, `    ${second.label}: ${oneLine(right)}`);
+      else
+        lines.push(
+          `  differs: ${key}`,
+          `    ${first.label}: ${oneLine(left)}`,
+          `    ${second.label}: ${oneLine(right)}`,
+        );
     }
     const differences = lines.filter((line) => !line.startsWith("    ")).length;
     const result = differences ? "stop" : "ok";
     if (differences) {
       print(`Differences between ${first.label} and ${second.label} (public schema, grants and policies included):`);
       for (const line of lines) print(line);
-      print(`Schema diff: stop. ${differences} difference(s). Bring ${first.label} level with ${second.label} by a migration, export first. Nothing was changed.`);
+      print(
+        `Schema diff: stop. ${differences} difference(s). Bring ${first.label} level with ${second.label} by a migration, export first. Nothing was changed.`,
+      );
     } else {
-      print(`No differences between ${first.label} and ${second.label} (${a.size} objects, grants and policies compared).`);
+      print(
+        `No differences between ${first.label} and ${second.label} (${a.size} objects, grants and policies compared).`,
+      );
       print("Schema diff: ok. Nothing was changed.");
     }
     logStep({ result, counts: { differences } });

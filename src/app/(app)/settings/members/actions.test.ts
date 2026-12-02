@@ -12,20 +12,37 @@ import { AUTH_ERROR_COPY } from "@/lib/auth-error-copy";
 import { loadMembers } from "@/lib/data/members";
 import { recordingPaymentProvider, type PaymentProvider, type SeatChange } from "@/lib/payment-provider";
 import { readSession } from "@/lib/session";
-import { AuthBrowser, authRouteTestFile, fakeOutbound, switchOnAuthRoute, type Outbound } from "@/test/auth-route-browser";
+import {
+  AuthBrowser,
+  authRouteTestFile,
+  fakeOutbound,
+  switchOnAuthRoute,
+  type Outbound,
+} from "@/test/auth-route-browser";
 import { changeMemberRole, inviteToWorkspace, removeMember, revokeInvitation } from "./actions";
 
 const stand = vi.hoisted(() => ({ provider: null as null | (PaymentProvider & { seatChanges: SeatChange[] }) }));
-vi.mock("@/lib/payment-provider", async (original) => ({ ...(await original<typeof import("@/lib/payment-provider")>()), paymentProvider: () => stand.provider }));
+vi.mock("@/lib/payment-provider", async (original) => ({
+  ...(await original<typeof import("@/lib/payment-provider")>()),
+  paymentProvider: () => stand.provider,
+}));
 
-vi.mock("next/cache", async (original) => ({ ...(await original<typeof import("next/cache")>()), revalidatePath: vi.fn() }));
+vi.mock("next/cache", async (original) => ({
+  ...(await original<typeof import("next/cache")>()),
+  revalidatePath: vi.fn(),
+}));
 
 const { connection, domain, person, signedIn, createWorkspace, join } = authRouteTestFile("members-actions.test");
 
 const ROLES = ["admin", "member", "guest", "viewer"];
-const VIEWER_REFUSED = "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
+const VIEWER_REFUSED =
+  "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
 /** Non-Admin roles, and what each is told by an action whose own refusal is `line`. */
-const refusedAs = (line: string): [role: string, refusal: string][] => [["member", line], ["guest", line], ["viewer", VIEWER_REFUSED]];
+const refusedAs = (line: string): [role: string, refusal: string][] => [
+  ["member", line],
+  ["guest", line],
+  ["viewer", VIEWER_REFUSED],
+];
 
 let outbound: Outbound;
 beforeEach(() => {
@@ -51,13 +68,19 @@ async function seated(orgId: string, role: string) {
   return userId;
 }
 const newAddress = () => person("invitee").email;
-const roleOf = async (orgId: string, userId: string) => (await connection`select role from member where organization_id = ${orgId} and user_id = ${userId}`)[0]?.role ?? null;
-const invitations = async (orgId: string) => (await connection`select email, role, status from invitation where organization_id = ${orgId} order by created_at`).map((row) => ({ ...row }));
-const invitationTo = async (email: string) => (await connection`select id from invitation where email = ${email}`)[0].id as string;
+const roleOf = async (orgId: string, userId: string) =>
+  (await connection`select role from member where organization_id = ${orgId} and user_id = ${userId}`)[0]?.role ?? null;
+const invitations = async (orgId: string) =>
+  (
+    await connection`select email, role, status from invitation where organization_id = ${orgId} order by created_at`
+  ).map((row) => ({ ...row }));
+const invitationTo = async (email: string) =>
+  (await connection`select id from invitation where email = ${email}`)[0].id as string;
 
 /** A Request this person filed and a comment they wrote on it; answers how many of each are left. */
 async function requestAndComment(orgId: string, userId: string) {
-  const [{ id }] = await connection`insert into requests (org_id, title, description, created_by) values (${orgId}, 'Checkout fails', 'On mobile', ${userId}) returning id`;
+  const [{ id }] =
+    await connection`insert into requests (org_id, title, description, created_by) values (${orgId}, 'Checkout fails', 'On mobile', ${userId}) returning id`;
   await connection`insert into comments (request_id, author_id, body) values (${id}, ${userId}, 'Seen again today')`;
   return async () => {
     const [left] = await connection`
@@ -94,7 +117,8 @@ describe("the lists after a change", () => {
 });
 
 describe("inviting someone", () => {
-  const invite = (admin: Caller, email: string, role: string) => admin.browser.action(() => inviteToWorkspace({ email, role }, admin.ctx));
+  const invite = (admin: Caller, email: string, role: string) =>
+    admin.browser.action(() => inviteToWorkspace({ email, role }, admin.ctx));
 
   it.each(ROLES)("as %s makes one pending invitation to this workspace and sends one email", async (role) => {
     const admin = await adminWithWorkspace();
@@ -110,25 +134,36 @@ describe("inviting someone", () => {
       expect(await invite(admin, newAddress(), role)).toEqual({ error: "Choose Admin, Member, Guest or Viewer." });
     // #288 (D27): the same two messages the invite field shows.
     expect(await invite(admin, "  ", "member")).toEqual({ error: "Enter an email address.", field: "email" });
-    expect(await invite(admin, "not-an-address", "member")).toEqual({ error: "Enter a valid email address.", field: "email" });
+    expect(await invite(admin, "not-an-address", "member")).toEqual({
+      error: "Enter a valid email address.",
+      field: "email",
+    });
     expect(await invitations(admin.orgId)).toEqual([]);
     expect(outbound.emails()).toEqual([]);
   });
 
-  it.each(refusedAs("Only Admins can invite people to this workspace."))("refuses a %s inviting anyone as any role, and sends nothing", async (role, refusal) => {
-    const admin = await adminWithWorkspace();
-    const { browser } = await join(outbound, admin.browser, role);
-    outbound.calls.length = 0;
-    for (const asked of ROLES) expect(await invite({ browser, ctx: admin.ctx }, newAddress(), asked)).toEqual({ error: refusal });
-    expect((await loadMembers(admin.ctx, "admin")).invitations).toEqual([]);
-    expect(outbound.emails()).toEqual([]);
-  });
+  it.each(refusedAs("Only Admins can invite people to this workspace."))(
+    "refuses a %s inviting anyone as any role, and sends nothing",
+    async (role, refusal) => {
+      const admin = await adminWithWorkspace();
+      const { browser } = await join(outbound, admin.browser, role);
+      outbound.calls.length = 0;
+      for (const asked of ROLES)
+        expect(await invite({ browser, ctx: admin.ctx }, newAddress(), asked)).toEqual({ error: refusal });
+      expect((await loadMembers(admin.ctx, "admin")).invitations).toEqual([]);
+      expect(outbound.emails()).toEqual([]);
+    },
+  );
 
   it("refuses an Admin of another workspace, and nobody signed in", async () => {
     const admin = await adminWithWorkspace();
     const other = await adminWithWorkspace("other");
-    expect(await invite({ browser: other.browser, ctx: admin.ctx }, newAddress(), "member")).toEqual({ error: "Only Admins can invite people to this workspace." });
-    expect(await invite({ browser: new AuthBrowser(), ctx: admin.ctx }, newAddress(), "member")).toMatchObject({ sessionExpired: true });
+    expect(await invite({ browser: other.browser, ctx: admin.ctx }, newAddress(), "member")).toEqual({
+      error: "Only Admins can invite people to this workspace.",
+    });
+    expect(await invite({ browser: new AuthBrowser(), ctx: admin.ctx }, newAddress(), "member")).toMatchObject({
+      sessionExpired: true,
+    });
     expect(await invitations(admin.orgId)).toEqual([]);
   });
 
@@ -136,7 +171,10 @@ describe("inviting someone", () => {
     const admin = await adminWithWorkspace();
     const email = newAddress();
     await invite(admin, email, "guest");
-    const line = (address: string) => ({ error: `${address} already has an invitation or is already in this workspace.`, field: "email" });
+    const line = (address: string) => ({
+      error: `${address} already has an invitation or is already in this workspace.`,
+      field: "email",
+    });
     expect(await invite(admin, email.toUpperCase(), "member")).toEqual(line(email));
     const memberEmail = `${await seated(admin.orgId, "member")}@${domain}`;
     expect(await invite(admin, memberEmail, "member")).toEqual(line(memberEmail));
@@ -158,7 +196,10 @@ describe("inviting someone", () => {
     await connection`
       insert into invitation (id, organization_id, email, role, status, created_at, expires_at, inviter_id)
       select gen_random_uuid()::text, ${admin.orgId}, 'waiting-' || n || '@' || ${domain}, 'guest', 'pending', now() - interval '2 days', now() + interval '5 days', ${admin.userId} from generate_series(1, 100) n`;
-    expect(await invite(admin, newAddress(), "member")).toEqual({ error: "This workspace already has 100 invitations waiting. Cancel some on the Members page in Settings, then invite again." });
+    expect(await invite(admin, newAddress(), "member")).toEqual({
+      error:
+        "This workspace already has 100 invitations waiting. Cancel some on the Members page in Settings, then invite again.",
+    });
   });
 
   // Better Auth would send the invitation, and refuse the person as they accept it: its limit and Lane's are the same.
@@ -170,12 +211,16 @@ describe("inviting someone", () => {
       insert into profiles (id, full_name, email)
       select gen_random_uuid()::text, 'Filler ' || n, 'filler-' || n || '-' || ${admin.orgId} || '@' || ${domain} from generate_series(1, 98) n returning id`;
     await connection`insert into member ${connection(others.map(({ id }) => ({ id: randomUUID(), organization_id: admin.orgId, user_id: id, role: "viewer", created_at: new Date() })))}`;
-    for (const { person } of [last, late]) expect(await invite(admin, person.email, "guest")).toEqual({ success: true });
-    const join = async ({ browser, person }: typeof last) => browser.post("/organization/accept-invitation", { invitationId: await invitationTo(person.email) });
+    for (const { person } of [last, late])
+      expect(await invite(admin, person.email, "guest")).toEqual({ success: true });
+    const join = async ({ browser, person }: typeof last) =>
+      browser.post("/organization/accept-invitation", { invitationId: await invitationTo(person.email) });
     expect((await join(last)).status).toBe(200);
     expect((await join(late)).body).toMatchObject({ code: "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED" });
     // Proposed for Nikhil (#396).
-    expect(await invite(admin, newAddress(), "member")).toEqual({ error: "This workspace already has 100 people, Lane’s limit. Remove someone, then invite again." });
+    expect(await invite(admin, newAddress(), "member")).toEqual({
+      error: "This workspace already has 100 people, Lane’s limit. Remove someone, then invite again.",
+    });
     expect(await invitations(admin.orgId)).toHaveLength(2);
     expect(outbound.emails()).toHaveLength(2);
   });
@@ -185,9 +230,12 @@ describe("inviting someone", () => {
     const sent = (admin: Admin, count: number, ago: string, orgId = admin.orgId, status = "pending") => connection`
       insert into invitation (id, organization_id, email, role, status, created_at, expires_at, inviter_id)
       select gen_random_uuid()::text, ${orgId}, gen_random_uuid()::text || '@' || ${domain}, 'guest', ${status}, now() - ${ago}::interval, now() + interval '6 days', ${admin.userId} from generate_series(1, ${count}) n`;
-    const sentBy = async (admin: Admin) => (await connection`select count(*)::int as n from invitation where inviter_id = ${admin.userId}`)[0].n as number;
+    const sentBy = async (admin: Admin) =>
+      (await connection`select count(*)::int as n from invitation where inviter_id = ${admin.userId}`)[0].n as number;
     // Proposed for Nikhil.
-    const limit = (when: string) => ({ error: `You’ve sent 30 invitations in the last 24 hours, Lane’s limit. You can invite again in ${when}.` });
+    const limit = (when: string) => ({
+      error: `You’ve sent 30 invitations in the last 24 hours, Lane’s limit. You can invite again in ${when}.`,
+    });
 
     it("counts every workspace's, cancelled ones too, and says when it works again", async () => {
       const admin = await adminWithWorkspace();
@@ -215,7 +263,8 @@ describe("inviting someone", () => {
       expect(await invite(other, taken, "guest")).toEqual({ success: true });
       await sent(admin, 28, "1 hour");
       // `join` sent one of the Admin's, so this is their 30th; the refusals before it made none.
-      for (const refused of [taken, "not-an-address"]) expect(await invite(admin, refused, "guest")).toMatchObject({ field: "email" });
+      for (const refused of [taken, "not-an-address"])
+        expect(await invite(admin, refused, "guest")).toMatchObject({ field: "email" });
       expect(await invite(admin, newAddress(), "guest")).toEqual({ success: true });
       expect(await invite(admin, newAddress(), "guest")).toEqual(limit("23 hours"));
       expect(await invite(other, newAddress(), "guest")).toEqual({ success: true });
@@ -230,7 +279,8 @@ describe("inviting someone", () => {
       expect(await sentBy(admin)).toBe(25 + through);
       expect(await sentBy(admin)).toBeLessThanOrEqual(30);
 
-      for (let left = 30 - (await sentBy(admin)); left > 0; left--) expect(await invite(admin, newAddress(), "guest")).toEqual({ success: true });
+      for (let left = 30 - (await sentBy(admin)); left > 0; left--)
+        expect(await invite(admin, newAddress(), "guest")).toEqual({ success: true });
       expect(await invite(admin, newAddress(), "guest")).toEqual(limit("23 hours"));
     });
   });
@@ -241,18 +291,23 @@ describe("inviting someone", () => {
     const email = newAddress();
     outbound.resend = () => Response.json({ name: "application_error" }, { status: 500 });
     // The first sentence is the spec's; the second is proposed for Nikhil (#396).
-    expect(await invite(admin, email, "member")).toEqual({ error: "The invitation couldn’t be sent. Revoke it on the Members page in Settings, then invite them again." });
+    expect(await invite(admin, email, "member")).toEqual({
+      error: "The invitation couldn’t be sent. Revoke it on the Members page in Settings, then invite them again.",
+    });
     const listed = (await loadMembers(admin.ctx, "admin")).invitations;
     expect(listed.map((invitation) => invitation.email)).toEqual([email]);
 
     outbound.resend = () => Response.json({ id: "email_sent" });
-    expect(await admin.browser.action(() => revokeInvitation({ invitationId: listed[0].id }, admin.ctx))).toEqual({ success: true });
+    expect(await admin.browser.action(() => revokeInvitation({ invitationId: listed[0].id }, admin.ctx))).toEqual({
+      success: true,
+    });
     expect(await invite(admin, email, "member")).toEqual({ success: true });
   });
 });
 
 describe("changing someone's role", () => {
-  const change = (admin: Caller, userId: string, role: string) => admin.browser.action(() => changeMemberRole({ userId, role }, admin.ctx));
+  const change = (admin: Caller, userId: string, role: string) =>
+    admin.browser.action(() => changeMemberRole({ userId, role }, admin.ctx));
 
   it("applies on that person's next read, for each of the four roles, and keeps their Requests and comments", async () => {
     const admin = await adminWithWorkspace();
@@ -260,7 +315,11 @@ describe("changing someone's role", () => {
     const history = await requestAndComment(admin.orgId, teammate.userId);
     for (const role of ["viewer", "guest", "admin", "member"]) {
       expect(await change(admin, teammate.userId, role)).toEqual({ success: true });
-      expect(await teammate.browser.action(() => readSession())).toEqual({ userId: teammate.userId, orgId: admin.orgId, role });
+      expect(await teammate.browser.action(() => readSession())).toEqual({
+        userId: teammate.userId,
+        orgId: admin.orgId,
+        role,
+      });
     }
     expect(await history()).toEqual({ requests: 1, comments: 1 });
   });
@@ -268,17 +327,22 @@ describe("changing someone's role", () => {
   it("refuses a role that isn't one of the four, and changes nothing", async () => {
     const admin = await adminWithWorkspace();
     const userId = await seated(admin.orgId, "member");
-    for (const role of ["owner", "org:viewer", "Viewer", "admin,member", ""]) expect(await change(admin, userId, role)).toEqual({ error: "Choose Admin, Member, Guest or Viewer." });
+    for (const role of ["owner", "org:viewer", "Viewer", "admin,member", ""])
+      expect(await change(admin, userId, role)).toEqual({ error: "Choose Admin, Member, Guest or Viewer." });
     expect(await roleOf(admin.orgId, userId)).toBe("member");
   });
 
-  it.each(refusedAs("Only Admins can change people’s roles."))("refuses a %s changing anyone to any role", async (role, refusal) => {
-    const admin = await adminWithWorkspace();
-    const { browser } = await join(outbound, admin.browser, role);
-    const target = await seated(admin.orgId, "viewer");
-    for (const asked of ROLES) expect(await change({ browser, ctx: admin.ctx }, target, asked)).toEqual({ error: refusal });
-    expect(await roleOf(admin.orgId, target)).toBe("viewer");
-  });
+  it.each(refusedAs("Only Admins can change people’s roles."))(
+    "refuses a %s changing anyone to any role",
+    async (role, refusal) => {
+      const admin = await adminWithWorkspace();
+      const { browser } = await join(outbound, admin.browser, role);
+      const target = await seated(admin.orgId, "viewer");
+      for (const asked of ROLES)
+        expect(await change({ browser, ctx: admin.ctx }, target, asked)).toEqual({ error: refusal });
+      expect(await roleOf(admin.orgId, target)).toBe("viewer");
+    },
+  );
 
   it("refuses an Admin's own role, though the workspace has another Admin, and someone in another workspace", async () => {
     const admin = await adminWithWorkspace();
@@ -286,12 +350,19 @@ describe("changing someone's role", () => {
     const other = await adminWithWorkspace("other");
     const elsewhere = await seated(other.orgId, "member");
     const gone = { error: "That person isn’t in this workspace any more. Reload to see who is." };
-    expect(await change(admin, admin.userId, "member")).toEqual({ error: "You can’t change your own role. Ask another Admin to do it." });
+    expect(await change(admin, admin.userId, "member")).toEqual({
+      error: "You can’t change your own role. Ask another Admin to do it.",
+    });
     expect(await change(admin, elsewhere, "admin")).toEqual(gone);
     expect(await change(admin, "user_nobody", "admin")).toEqual(gone);
     // Naming the other workspace doesn't reach it either.
-    expect(await change({ browser: admin.browser, ctx: other.ctx }, elsewhere, "admin")).toEqual({ error: "Only Admins can change people’s roles." });
-    expect([await roleOf(admin.orgId, admin.userId), await roleOf(other.orgId, elsewhere)]).toEqual(["admin", "member"]);
+    expect(await change({ browser: admin.browser, ctx: other.ctx }, elsewhere, "admin")).toEqual({
+      error: "Only Admins can change people’s roles.",
+    });
+    expect([await roleOf(admin.orgId, admin.userId), await roleOf(other.orgId, elsewhere)]).toEqual([
+      "admin",
+      "member",
+    ]);
   });
 
   it("gives a Lane role to someone holding a role Lane doesn't know", async () => {
@@ -303,7 +374,8 @@ describe("changing someone's role", () => {
 });
 
 describe("cancelling an invitation", () => {
-  const cancel = (admin: Caller, invitationId: string) => admin.browser.action(() => revokeInvitation({ invitationId }, admin.ctx));
+  const cancel = (admin: Caller, invitationId: string) =>
+    admin.browser.action(() => revokeInvitation({ invitationId }, admin.ctx));
   const gone = { error: "That invitation isn’t pending any more. Reload to see the latest." };
 
   it("leaves a link that can't be accepted, and an invitation that isn't pending any more", async () => {
@@ -360,19 +432,26 @@ describe("removing someone", () => {
   const NOT_ALLOWED = { ok: false, code: "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER" };
   const NOT_HERE = { ok: false, code: "MEMBER_NOT_FOUND" };
 
-  it.each(ROLES)("takes a person who is %s out on their next read, and keeps their Requests, comments and profile", async (role) => {
-    const admin = await adminWithWorkspace();
-    const teammate = await join(outbound, admin.browser, role);
-    const history = await requestAndComment(admin.orgId, teammate.userId);
-    expect(await remove(admin, teammate.userId)).toEqual({ ok: true });
+  it.each(ROLES)(
+    "takes a person who is %s out on their next read, and keeps their Requests, comments and profile",
+    async (role) => {
+      const admin = await adminWithWorkspace();
+      const teammate = await join(outbound, admin.browser, role);
+      const history = await requestAndComment(admin.orgId, teammate.userId);
+      expect(await remove(admin, teammate.userId)).toEqual({ ok: true });
 
-    expect(await teammate.browser.action(() => readSession())).toEqual({ userId: teammate.userId, orgId: null, role: null });
-    expect(await teammate.browser.action(() => guardOwnerOrAdmin(admin.orgId, "no"))).toEqual({ error: "no" });
-    expect(await history()).toEqual({ requests: 1, comments: 1 });
-    expect(await connection`select id from profiles where id = ${teammate.userId}`).toHaveLength(1);
-    expect((await loadMembers(admin.ctx, "admin")).people.map((each) => each.userId)).toEqual([admin.userId]);
-    expect(await remove(admin, teammate.userId)).toEqual(NOT_HERE);
-  });
+      expect(await teammate.browser.action(() => readSession())).toEqual({
+        userId: teammate.userId,
+        orgId: null,
+        role: null,
+      });
+      expect(await teammate.browser.action(() => guardOwnerOrAdmin(admin.orgId, "no"))).toEqual({ error: "no" });
+      expect(await history()).toEqual({ requests: 1, comments: 1 });
+      expect(await connection`select id from profiles where id = ${teammate.userId}`).toHaveLength(1);
+      expect((await loadMembers(admin.ctx, "admin")).people.map((each) => each.userId)).toEqual([admin.userId]);
+      expect(await remove(admin, teammate.userId)).toEqual(NOT_HERE);
+    },
+  );
 
   it("refuses removing yourself, though the workspace has another Admin", async () => {
     const admin = await adminWithWorkspace();
@@ -380,14 +459,17 @@ describe("removing someone", () => {
     expect(await remove(admin, admin.userId)).toEqual({ ok: false, code: "CANNOT_REMOVE_YOURSELF" });
     expect(await roleOf(admin.orgId, admin.userId)).toBe("admin");
     // Proposed for Nikhil (#396).
-    expect(AUTH_ERROR_COPY.CANNOT_REMOVE_YOURSELF).toBe("You can’t remove yourself. Leave the workspace in Settings instead.");
+    expect(AUTH_ERROR_COPY.CANNOT_REMOVE_YOURSELF).toBe(
+      "You can’t remove yourself. Leave the workspace in Settings instead.",
+    );
   });
 
   it.each(["member", "guest", "viewer"])("refuses a %s removing anyone", async (role) => {
     const admin = await adminWithWorkspace();
     const { browser } = await join(outbound, admin.browser, role);
     const target = await seated(admin.orgId, "viewer");
-    for (const userId of [target, admin.userId]) expect(await remove({ browser, ctx: admin.ctx }, userId)).toEqual(NOT_ALLOWED);
+    for (const userId of [target, admin.userId])
+      expect(await remove({ browser, ctx: admin.ctx }, userId)).toEqual(NOT_ALLOWED);
     expect([await roleOf(admin.orgId, target), await roleOf(admin.orgId, admin.userId)]).toEqual(["viewer", "admin"]);
   });
 
@@ -397,8 +479,14 @@ describe("removing someone", () => {
     const elsewhere = await seated(other.orgId, "member");
     expect(await remove(admin, elsewhere)).toEqual(NOT_HERE);
     expect(await remove(admin, "")).toEqual(NOT_HERE);
-    expect(await remove({ browser: admin.browser, ctx: other.ctx }, elsewhere)).toEqual({ ok: false, code: "WORKSPACE_NOT_OPEN" });
-    expect(await remove({ browser: new AuthBrowser(), ctx: other.ctx }, elsewhere)).toEqual({ ok: false, code: "UNAUTHORIZED" });
+    expect(await remove({ browser: admin.browser, ctx: other.ctx }, elsewhere)).toEqual({
+      ok: false,
+      code: "WORKSPACE_NOT_OPEN",
+    });
+    expect(await remove({ browser: new AuthBrowser(), ctx: other.ctx }, elsewhere)).toEqual({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
     expect(await roleOf(other.orgId, elsewhere)).toBe("member");
   });
 
@@ -420,12 +508,15 @@ describe("removing someone", () => {
 describe("paid seats", () => {
   const enforce = () => vi.stubEnv("LANE_BILLING_ENFORCED", "1");
   const confirm = { error: "Confirm that this adds a paid seat." };
-  beforeEach(() => { stand.provider = recordingPaymentProvider(); });
+  beforeEach(() => {
+    stand.provider = recordingPaymentProvider();
+  });
 
   it("asks for the confirmation before inviting a Member or an Admin, and sends nothing without it", async () => {
     const admin = await adminWithWorkspace();
     enforce();
-    const invite = (role: string, confirmedPaidSeat?: boolean) => admin.browser.action(() => inviteToWorkspace({ email: newAddress(), role, confirmedPaidSeat }, admin.ctx));
+    const invite = (role: string, confirmedPaidSeat?: boolean) =>
+      admin.browser.action(() => inviteToWorkspace({ email: newAddress(), role, confirmedPaidSeat }, admin.ctx));
     for (const role of ["member", "admin"]) expect(await invite(role)).toEqual(confirm);
     expect(await invitations(admin.orgId)).toEqual([]);
     expect(await invite("member", true)).toEqual({ success: true });
@@ -434,7 +525,8 @@ describe("paid seats", () => {
 
   it("needs no confirmation to invite a Guest or Viewer, or while billing isn't enforced", async () => {
     const admin = await adminWithWorkspace();
-    const invite = (role: string) => admin.browser.action(() => inviteToWorkspace({ email: newAddress(), role }, admin.ctx));
+    const invite = (role: string) =>
+      admin.browser.action(() => inviteToWorkspace({ email: newAddress(), role }, admin.ctx));
     expect(await invite("member")).toEqual({ success: true });
     enforce();
     for (const role of ["guest", "viewer"]) expect(await invite(role)).toEqual({ success: true });
@@ -446,7 +538,8 @@ describe("paid seats", () => {
     const viewer = await seated(admin.orgId, "viewer");
     const teammate = await seated(admin.orgId, "member");
     enforce();
-    const change = (userId: string, role: string, confirmedPaidSeat?: boolean) => admin.browser.action(() => changeMemberRole({ userId, role, confirmedPaidSeat }, admin.ctx));
+    const change = (userId: string, role: string, confirmedPaidSeat?: boolean) =>
+      admin.browser.action(() => changeMemberRole({ userId, role, confirmedPaidSeat }, admin.ctx));
     expect(await change(viewer, "member")).toEqual(confirm);
     expect(await roleOf(admin.orgId, viewer)).toBe("viewer");
     expect(await change(teammate, "admin")).toEqual({ success: true });
@@ -462,12 +555,15 @@ describe("paid seats", () => {
     const removed = await seated(admin.orgId, "member");
     const promoted = await seated(admin.orgId, "viewer");
     enforce();
-    const change = (userId: string, role: string) => admin.browser.action(() => changeMemberRole({ userId, role, confirmedPaidSeat: true }, admin.ctx));
+    const change = (userId: string, role: string) =>
+      admin.browser.action(() => changeMemberRole({ userId, role, confirmedPaidSeat: true }, admin.ctx));
     const remove = (userId: string) => admin.browser.action(() => removeMember({ userId }, admin.ctx));
     const seats = () => stand.provider!.seatChanges;
 
     expect(await change(viewer, "member")).toEqual({ success: true });
-    expect(seats()).toEqual([expect.objectContaining({ subscriptionId: "sub_members_paying", seats: 4, charge: "part_month_now" })]);
+    expect(seats()).toEqual([
+      expect.objectContaining({ subscriptionId: "sub_members_paying", seats: 4, charge: "part_month_now" }),
+    ]);
     expect(await change(demoted, "viewer")).toEqual({ success: true });
     expect(seats().at(-1)).toMatchObject({ seats: 3, charge: "next_bill" });
 

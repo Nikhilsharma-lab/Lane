@@ -269,7 +269,6 @@ one. Both histories record the merge. Requests are not rewritten: their metrics 
 combine at once. There is no unmerge, and a merged-away definition can't be merged again. An archived definition can be
 merged away or kept.
 
-
 2026-10-12 Intake simplification, explicitly approved by Nikhil: do not ask the requester where
 they will check the result. Source/method is no longer required at creation; previously saved
 source details remain preserved and readable. Keep the compact “Check in [X] days” interval.
@@ -384,6 +383,7 @@ Supersedes the named PM/Designer/Developer agreement gate. Workspace membership 
 **Reviewer supersession — 2026-10-25 (#195, approved by Nikhil):** email-address (pending-invitation)
 reviewers, which an admin could add before, are retired. Migration 0044 removes the ones saved so far
 (test data) and the database accepts member reviewers only.
+
 - A reviewer answers **Looks good** or **Raise a concern** with a reason. A concern clears only when that
   reviewer changes their answer or the Request is edited.
 - Editing what the Request says (content, Goal, type, Project, labels) resets every answer and
@@ -414,14 +414,14 @@ collection/closure remain target only; period totals are approved (2026-10-23, #
 Every delivery commitment has **one primary success criterion**. Secondary metrics are optional. Capture
 the initial expectation and complete the measurement contract before pickup:
 
-| Item | Contract |
-|---|---|
-| Criterion | Specific change or observable result expected. |
+| Item           | Contract                                                              |
+| -------------- | --------------------------------------------------------------------- |
+| Criterion      | Specific change or observable result expected.                        |
 | Starting point | Baseline, or a justified alternative where a baseline does not apply. |
-| Target | Result that would meet expectations. |
-| Evidence | Source and method for establishing the result. |
-| Review window | When and over what period the outcome is assessed. |
-| Guardrails | Relevant things that must not deteriorate, with acceptable limits. |
+| Target         | Result that would meet expectations.                                  |
+| Evidence       | Source and method for establishing the result.                        |
+| Review window  | When and over what period the outcome is assessed.                    |
+| Guardrails     | Relevant things that must not deteriorate, with acceptable limits.    |
 
 A numeric business goal is not compulsory for every kind of work. A specific, verifiable acceptance
 criterion with evidence is valid; “improve UX” is not. Use only relevant guardrails, not an arbitrary count.
@@ -611,12 +611,12 @@ appear beside the unchanged closure record.
 
 ### Amendments and follow-up Requests — Confirmed 2026-09-28
 
-| Situation | Treatment |
-|---|---|
-| Routine exploration within planned scope | Continue the same Request; no branch or change form. |
-| Change before pickup | Edit the Request; editing resets every review. |
+| Situation                                    | Treatment                                                                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Routine exploration within planned scope     | Continue the same Request; no branch or change form.                                                                                             |
+| Change before pickup                         | Edit the Request; editing resets every review.                                                                                                   |
 | Material change after pickup, before release | Create a linked replacement Request with its own optional reviewers; creator explicitly confirms the original as permanent Superseded exception. |
-| New work after release or closure | Create a linked follow-up Request; the predecessor is not reopened. |
+| New work after release or closure            | Create a linked follow-up Request; the predecessor is not reopened.                                                                              |
 
 The user-facing action is **Create follow-up Request**, not a Git-style branch/merge workflow. A follow-up
 links back to the original Request and references useful problem context, artifacts and outcomes; it states
@@ -926,12 +926,12 @@ presented as evidence of an individual's performance or used to rank PMs, Design
   - one "Record the release" exactly 3 days after Done (3 days after the latest void if a Release was voided),
     until the Release is recorded or the Request is closed;
   - one Result due from the measurement due date (UTC), until the Request is Closed.
-  "Your Request" means you are its current Requester, so a handover moves these items to the new Requester and out
-  of the former one's Inbox. Record the release now goes to the Requester, not whoever picked the work up. Only
-  Admins and Members get Needs-you items; Guests and Viewers get none. The repeated
-  reminders (#127: due soon, weekly overdue, weekly release reminder) are retired with the stored reminder types,
-  and the reminder writer that ran when the bell was checked is removed: checking the bell writes nothing
-  (migration 0040 deletes the stored reminder rows and refuses those types).
+    "Your Request" means you are its current Requester, so a handover moves these items to the new Requester and out
+    of the former one's Inbox. Record the release now goes to the Requester, not whoever picked the work up. Only
+    Admins and Members get Needs-you items; Guests and Viewers get none. The repeated
+    reminders (#127: due soon, weekly overdue, weekly release reminder) are retired with the stored reminder types,
+    and the reminder writer that ran when the bell was checked is removed: checking the bell writes nothing
+    (migration 0040 deletes the stored reminder rows and refuses those types).
 - **Inbox delivery (#195 item 2, #206, 2026-10-25, on the integration branch):** Needs-you items reach people outside
   Lane, one plain-text email per item with one link to the Request, never bundled, each at most once (the delivery
   log, migration 0041, holds each person's item once). A review asked (on a Request, at Intake, carried to a

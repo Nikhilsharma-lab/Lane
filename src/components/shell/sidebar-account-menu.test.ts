@@ -18,7 +18,10 @@ vi.mock("next/navigation", () => ({
 }));
 // The Arc block owns the menu itself; what the shell hands it is what the person is offered.
 vi.mock("@/components/arc/blocks/workspace-sidebar/workspace-sidebar", () => ({
-  WorkspaceSidebar: (props: WorkspaceSidebarProps) => { sidebar = props; return null; },
+  WorkspaceSidebar: (props: WorkspaceSidebarProps) => {
+    sidebar = props;
+    return null;
+  },
 }));
 
 import { SidebarView } from "./sidebar-view";
@@ -27,9 +30,22 @@ import { membersItemLabel } from "@/lib/role-rules";
 function openAccountMenu(role: WorkspacePermission) {
   sidebar = null;
   prefetch.mockClear();
-  renderToStaticMarkup(createElement(AppProviders, null, createElement(SidebarView, {
-    workspaceName: "Lane Studio", fullName: "Test Person", email: "person@example.test", role, membersLabel: membersItemLabel(role), pathname: "/", projects: [], notifications: null,
-  })));
+  renderToStaticMarkup(
+    createElement(
+      AppProviders,
+      null,
+      createElement(SidebarView, {
+        workspaceName: "Lane Studio",
+        fullName: "Test Person",
+        email: "person@example.test",
+        role,
+        membersLabel: membersItemLabel(role),
+        pathname: "/",
+        projects: [],
+        notifications: null,
+      }),
+    ),
+  );
   sidebar!.onAccountMenuOpen?.();
   return { members: sidebar!.membersHref, loaded: prefetch.mock.calls.map(([href]) => href) };
 }
@@ -40,14 +56,19 @@ function membersItem(role: WorkspacePermission) {
 }
 
 describe("The account menu's Settings, loaded ahead (#258)", () => {
-  beforeEach(() => { prefetch.mockClear(); });
+  beforeEach(() => {
+    prefetch.mockClear();
+  });
 
   it.each(["viewer", "guest"] as const)("offers a %s no Members and loads only Settings → Profile ahead", (role) => {
     expect(openAccountMenu(role)).toEqual({ members: undefined, loaded: ["/settings/profile"] });
   });
 
   it.each(["admin", "member"] as const)("offers an %s Members and loads it ahead with Settings → Profile", (role) => {
-    expect(openAccountMenu(role)).toEqual({ members: "/settings/members", loaded: ["/settings/profile", "/settings/members"] });
+    expect(openAccountMenu(role)).toEqual({
+      members: "/settings/members",
+      loaded: ["/settings/profile", "/settings/members"],
+    });
   });
 
   // #259: the menu reports heading for it (the pointer reaching its button, focus, opening) several times in one
@@ -62,7 +83,12 @@ describe("The account menu's Settings, loaded ahead (#258)", () => {
       expect(prefetch.mock.calls.map(([href]) => href)).toEqual(["/settings/profile", "/settings/members"]);
       clock.mockReturnValue(31_000);
       sidebar!.onAccountMenuOpen?.();
-      expect(prefetch.mock.calls.map(([href]) => href)).toEqual(["/settings/profile", "/settings/members", "/settings/profile", "/settings/members"]);
+      expect(prefetch.mock.calls.map(([href]) => href)).toEqual([
+        "/settings/profile",
+        "/settings/members",
+        "/settings/profile",
+        "/settings/members",
+      ]);
     } finally {
       clock.mockRestore();
     }

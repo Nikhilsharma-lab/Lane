@@ -1,18 +1,9 @@
-import {
-  expect,
-  type Browser,
-  type Page,
-  type TestInfo,
-} from "@playwright/test";
+import { expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { createTestUser, deleteTestUser, readTestSession, signInTestUser, type TestUser } from "./test-user";
 import { provisionAndSignIn } from "./auth";
 import { e2eDatabase, finishFirstRuns } from "./cleanup";
 import { addTestMember } from "./workspaces";
-import {
-  intakeDraftScope,
-  intakeDraftStorageKey,
-  type IntakeDraft,
-} from "../../src/lib/intake-draft";
+import { intakeDraftScope, intakeDraftStorageKey, type IntakeDraft } from "../../src/lib/intake-draft";
 import { createTriageToken } from "../../src/lib/triage-token";
 
 // These fixtures have review history. Retain exact creation receipts
@@ -38,20 +29,18 @@ export async function createReviewTeam(browser: Browser, ownerPage: Page) {
       await sql`update profiles set full_name = ${`Review ${index === 0 ? "Designer" : "Developer"}`}, role = ${index === 0 ? "designer" : "developer"} where id = ${user.id}`;
     }
     // #217: these journeys aren't about the first run; the teammates have already seen theirs.
-    await finishFirstRuns(sql, orgId, users.slice(1).map((user) => user.id), "joined");
+    await finishFirstRuns(
+      sql,
+      orgId,
+      users.slice(1).map((user) => user.id),
+      "joined",
+    );
   } finally {
     await sql.end();
   }
-  const contexts = await Promise.all([
-    browser.newContext(),
-    browser.newContext(),
-  ]);
-  const pages = [
-    ownerPage,
-    ...(await Promise.all(contexts.map((context) => context.newPage()))),
-  ];
-  for (const [index, page] of pages.slice(1).entries())
-    await signInTestUser(page, users[index + 1], orgId);
+  const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
+  const pages = [ownerPage, ...(await Promise.all(contexts.map((context) => context.newPage())))];
+  for (const [index, page] of pages.slice(1).entries()) await signInTestUser(page, users[index + 1], orgId);
   return {
     users,
     orgId,
@@ -77,16 +66,12 @@ export type ReviewTeam = Awaited<ReturnType<typeof createReviewTeam>>;
 export async function createRequestThroughIntake(
   team: ReviewTeam,
   title: string,
-  {
-    reviewers = [],
-    windowDays = 30,
-  }: { reviewers?: string[]; windowDays?: 7 | 14 | 30 | 90 } = {},
+  { reviewers = [], windowDays = 30 }: { reviewers?: string[]; windowDays?: 7 | 14 | 30 | 90 } = {},
 ) {
   const page = team.pages[0];
   const source = {
     title,
-    description:
-      "Customers lose the payment details they entered after a recoverable checkout error.",
+    description: "Customers lose the payment details they entered after a recoverable checkout error.",
     affectedPeople: "Returning customers",
     desiredChange: "Recover checkout without losing entered details",
     observedEvidence: "Pilot walkthrough fixture",
@@ -96,9 +81,25 @@ export async function createRequestThroughIntake(
     requestType: null,
     // New Requests take a measurement plan only; a current value makes it ready to pick up.
     expectedImpact: {
-      kind: "measurement" as const, version: 2 as const,
-      primary: { key: "conversion" as const, name: "", unit: "percent" as const, current: 62, target: 80, noBaseline: false, check: "" as const },
-      measurement: { audience: "all" as const, platform: "web" as const, windowDays, exactDates: false, startDate: "", endDate: "" },
+      kind: "measurement" as const,
+      version: 2 as const,
+      primary: {
+        key: "conversion" as const,
+        name: "",
+        unit: "percent" as const,
+        current: 62,
+        target: 80,
+        noBaseline: false,
+        check: "" as const,
+      },
+      measurement: {
+        audience: "all" as const,
+        platform: "web" as const,
+        windowDays,
+        exactDates: false,
+        startDate: "",
+        endDate: "",
+      },
       guardrails: [],
     },
   };
@@ -127,15 +128,10 @@ export async function createRequestThroughIntake(
   // The composer's form loads once the page is idle and saves the (empty) draft it starts with, which removes the
   // draft key; injected before then, the review below was erased before the reload about half the time.
   await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 60_000 });
-  await page.evaluate(
-    ({ key, value }) => sessionStorage.setItem(key, JSON.stringify(value)),
-    {
-      key: intakeDraftStorageKey(
-        intakeDraftScope(team.users[0].id, team.orgId),
-      ),
-      value: draft,
-    },
-  );
+  await page.evaluate(({ key, value }) => sessionStorage.setItem(key, JSON.stringify(value)), {
+    key: intakeDraftStorageKey(intakeDraftScope(team.users[0].id, team.orgId)),
+    value: draft,
+  });
   await page.reload();
   // The real action submits the restored review as the fixture's person in the team's workspace.
   expect(await readTestSession(page)).toEqual({ userId: team.users[0].id, orgId: team.orgId });
@@ -149,7 +145,10 @@ export async function createRequestThroughIntake(
     // Searched for first: rows whose email wraps overlap, and a neighbour's takes the click.
     for (const name of reviewers) {
       await picker.getByRole("searchbox").fill(name);
-      await picker.getByRole("option").filter({ has: page.getByText(name, { exact: true }) }).click();
+      await picker
+        .getByRole("option")
+        .filter({ has: page.getByText(name, { exact: true }) })
+        .click();
     }
     await page.keyboard.press("Escape");
     await expect(page.locator("#intake-reviewers")).toHaveAccessibleName(`Reviewers: ${reviewers.join(", ")}`);
@@ -174,7 +173,10 @@ export async function addReviewerThroughUI(team: ReviewTeam, name: string, quest
   const panel = page.getByRole("region", { name: "Reviewers", exact: true });
   await panel.getByRole("button", { name: "Add reviewer", exact: true }).click();
   const popover = addReviewerPopover(page);
-  await popover.getByRole("option").filter({ has: page.getByText(name, { exact: true }) }).click();
+  await popover
+    .getByRole("option")
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .click();
   if (question) await popover.getByLabel("Question (optional)").fill(question);
   const submit = popover.getByRole("button", { name: "Add reviewer", exact: true });
   await submit.focus();

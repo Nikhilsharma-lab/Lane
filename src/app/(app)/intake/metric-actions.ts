@@ -9,10 +9,11 @@ import { canChangeThings, readsWholeWorkspace } from "@/lib/role-rules";
 
 export type PredictionMetricsResult =
   | {
-    metrics: MetricChoice[]; saved: (MetricChoice | null)[]
-    /** Whether the Metrics page is open to this person (not to Guests). */ canOpenLibrary: boolean
-    /** Whether this person can add a metric from the prediction form (#199; not Guests). */ canAddMetrics: boolean
-  }
+      metrics: MetricChoice[];
+      saved: (MetricChoice | null)[];
+      /** Whether the Metrics page is open to this person (not to Guests). */ canOpenLibrary: boolean;
+      /** Whether this person can add a metric from the prediction form (#199; not Guests). */ canAddMetrics: boolean;
+    }
   | { error: string; sessionExpired?: true };
 
 /**
@@ -21,12 +22,15 @@ export type PredictionMetricsResult =
  * definition it names stays offered, and its older metrics are resolved by position. Nothing is written beyond the
  * starter metrics a library is filled with the first time it is read.
  */
-export async function listPredictionMetrics(input: { impact: unknown }, context: { orgId: string }): Promise<PredictionMetricsResult> {
+export async function listPredictionMetrics(
+  input: { impact: unknown },
+  context: { orgId: string },
+): Promise<PredictionMetricsResult> {
   const auth = await guardActiveMember(context.orgId, "You can’t use the Metrics library in this workspace.");
   if ("error" in auth) return auth;
   try {
     return {
-      ...await predictionMetricChoices(auth, input?.impact ?? null),
+      ...(await predictionMetricChoices(auth, input?.impact ?? null)),
       canOpenLibrary: readsWholeWorkspace(auth.role),
       canAddMetrics: canChangeThings(auth.role),
     };
@@ -37,7 +41,11 @@ export async function listPredictionMetrics(input: { impact: unknown }, context:
 }
 
 export type InlineMetricResult =
-  | { ok: true; /** The definition to select: the one just added, or the active one that already had the name. */ metric: MetricChoice; existing: boolean }
+  | {
+      ok: true /** The definition to select: the one just added, or the active one that already had the name. */;
+      metric: MetricChoice;
+      existing: boolean;
+    }
   | { error: string; sessionExpired?: true; fields?: Partial<Record<"name" | "unit", string>> };
 
 /**
@@ -46,10 +54,17 @@ export type InlineMetricResult =
  * ready to select. If an active definition already has that name, nothing is added and that one comes back as
  * `existing`, to be offered instead. Members and Admins only: Guests pick from the library as it is.
  */
-export async function addPredictionMetric(data: { name: string; unit: string; howCounted?: string | null }, context: { orgId: string }): Promise<InlineMetricResult> {
+export async function addPredictionMetric(
+  data: { name: string; unit: string; howCounted?: string | null },
+  context: { orgId: string },
+): Promise<InlineMetricResult> {
   const parsed = inlineMetricInputSchema.safeParse(data);
-  if (!parsed.success) return { error: "Check the highlighted fields.", fields: metricDefinitionFieldErrors(parsed.error) };
-  const auth = await guardCanChange(context.orgId, "Guests can’t add metrics to the Metrics library. Pick one that’s there, or ask a Member to add it.");
+  if (!parsed.success)
+    return { error: "Check the highlighted fields.", fields: metricDefinitionFieldErrors(parsed.error) };
+  const auth = await guardCanChange(
+    context.orgId,
+    "Guests can’t add metrics to the Metrics library. Pick one that’s there, or ask a Member to add it.",
+  );
   if ("error" in auth) return auth;
   try {
     const result = await addOrOfferMetricDefinition(auth, auth.userId, parsed.data);

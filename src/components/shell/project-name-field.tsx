@@ -12,6 +12,19 @@ import { PROJECT_NAME_MAX } from "@/lib/request-constants";
  * reaches New Project), so the field's code stays out of every page's first load; the composer draws a plain field
  * with the same look until it arrives.
  */
-export function ProjectNameField({ ref, ...props }: Omit<InputProps, "label" | "maxLength" | "description"> & { value: string; ref?: Ref<HTMLInputElement> }) {
-  return <Input {...props} ref={ref} label="Project name" hideLabel appearance="plain" maxLength={PROJECT_NAME_MAX} description={charactersLeftNote(props.value, PROJECT_NAME_MAX)} />;
+export function ProjectNameField({
+  ref,
+  ...props
+}: Omit<InputProps, "label" | "maxLength" | "description"> & { value: string; ref?: Ref<HTMLInputElement> }) {
+  return (
+    <Input
+      {...props}
+      ref={ref}
+      label="Project name"
+      hideLabel
+      appearance="plain"
+      maxLength={PROJECT_NAME_MAX}
+      description={charactersLeftNote(props.value, PROJECT_NAME_MAX)}
+    />
+  );
 }

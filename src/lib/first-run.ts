@@ -6,7 +6,15 @@ import { db, firstRunProgress, requests, workspaces } from "@/db";
 import type { MemberAuth, WorkspacePerson } from "./auth-guard";
 import { readFreeRequests, type WorkspaceFreeRequests } from "./billing";
 import {
-  backTo, firstRunGuideFor, firstRunView, startingProgress, withStepRead, type FirstRunChange, type FirstRunGuide, type FirstRunProgress, type FirstRunView,
+  backTo,
+  firstRunGuideFor,
+  firstRunView,
+  startingProgress,
+  withStepRead,
+  type FirstRunChange,
+  type FirstRunGuide,
+  type FirstRunProgress,
+  type FirstRunView,
 } from "./first-run-rules";
 
 /**
@@ -47,7 +55,10 @@ async function readProgress(person: Person): Promise<{ progress: FirstRunProgres
 
 /** The guide for someone without a first run yet. While the workspace's creator isn't known, everyone joined it. */
 async function guideFor({ orgId, userId }: Person): Promise<FirstRunGuide> {
-  const [workspace] = await db.select({ createdBy: workspaces.ownerUserId }).from(workspaces).where(eq(workspaces.id, orgId));
+  const [workspace] = await db
+    .select({ createdBy: workspaces.ownerUserId })
+    .from(workspaces)
+    .where(eq(workspaces.id, orgId));
   return firstRunGuideFor({ createdBy: workspace?.createdBy, userId });
 }
 
@@ -77,14 +88,24 @@ export async function loadFirstRun(member: MemberAuth): Promise<FirstRunData | n
 export type FirstRunRefusal = "not_started" | "not_a_step";
 
 /** Applies one change to the person's first run; the caller has already checked who they are. */
-export async function changeFirstRun(person: Person, change: FirstRunChange): Promise<{ ok: true } | { refused: FirstRunRefusal }> {
+export async function changeFirstRun(
+  person: Person,
+  change: FirstRunChange,
+): Promise<{ ok: true } | { refused: FirstRunRefusal }> {
   const where = and(eq(firstRunProgress.orgId, person.orgId), eq(firstRunProgress.userId, person.userId));
   return db.transaction(async (tx) => {
-    const [row] = await tx.select({ guide: firstRunProgress.guide, steps: firstRunProgress.steps }).from(firstRunProgress).where(where).for("update");
+    const [row] = await tx
+      .select({ guide: firstRunProgress.guide, steps: firstRunProgress.steps })
+      .from(firstRunProgress)
+      .where(where)
+      .for("update");
     if (!row) return { refused: "not_started" as const };
     const now = new Date();
     if (change.change === "step" || change.change === "back") {
-      const steps = change.change === "step" ? withStepRead(row.guide, row.steps, change.step) : backTo(row.guide, row.steps, change.step);
+      const steps =
+        change.change === "step"
+          ? withStepRead(row.guide, row.steps, change.step)
+          : backTo(row.guide, row.steps, change.step);
       if (!steps) return { refused: "not_a_step" as const };
       await tx.update(firstRunProgress).set({ steps, updatedAt: now }).where(where);
     } else if (change.change === "skip") {
@@ -93,7 +114,10 @@ export async function changeFirstRun(person: Person, change: FirstRunChange): Pr
       await tx.update(firstRunProgress).set({ completedAt: now, updatedAt: now }).where(where);
     } else {
       // Found again from help: from the start, as if new.
-      await tx.update(firstRunProgress).set({ steps: [], skippedAt: null, completedAt: null, updatedAt: now }).where(where);
+      await tx
+        .update(firstRunProgress)
+        .set({ steps: [], skippedAt: null, completedAt: null, updatedAt: now })
+        .where(where);
     }
     return { ok: true as const };
   });

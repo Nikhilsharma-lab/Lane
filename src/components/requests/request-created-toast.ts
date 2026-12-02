@@ -7,7 +7,11 @@ import type { ToastOptions } from "@/components/arc/toast-stack/toast-stack";
  * alignment increment changes "Open and ready to be picked up." here once its
  * guard ships.
  */
-export function requestCreatedToast({ hidden = false, onOpen, onShow }: {
+export function requestCreatedToast({
+  hidden = false,
+  onOpen,
+  onShow,
+}: {
   hidden?: boolean;
   onOpen?: () => void;
   onShow?: () => void;

@@ -150,7 +150,6 @@ Authoritative new receipts: `/private/tmp/lane-spec-176-open-final-fresh-bundle.
 and `/private/tmp/lane-spec-176-open-final-bundle-comparison.json`. Historical
 checks and measurements below remain scoped to the initial reviewed candidate.
 
-
 ## Initial reviewed candidate
 
 Initial reviewed a93 source checks: UI 992 tests across 94 files, full TypeScript, full repository

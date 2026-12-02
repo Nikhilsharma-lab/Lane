@@ -1,5 +1,5 @@
 import "server-only";
-import { seeable } from "@/lib/request-access"
+import { seeable } from "@/lib/request-access";
 
 import { and, count, eq, exists, inArray, isNull, or } from "drizzle-orm";
 
@@ -16,12 +16,7 @@ export function notificationVisibility(auth: MemberAuth) {
     db
       .select({ id: requests.id })
       .from(requests)
-      .where(
-        and(
-          eq(requests.id, notifications.requestId),
-          seeable(auth)
-        )
-      )
+      .where(and(eq(requests.id, notifications.requestId), seeable(auth))),
   );
 
   return and(
@@ -29,9 +24,7 @@ export function notificationVisibility(auth: MemberAuth) {
     eq(notifications.orgId, auth.orgId),
     // Historical delivery never grants access after a role change. Guests have
     // no workspace-wide notification surface, so non-Request events stay hidden.
-    auth.role === "guest"
-      ? visibleRequest
-      : or(isNull(notifications.requestId), visibleRequest)
+    auth.role === "guest" ? visibleRequest : or(isNull(notifications.requestId), visibleRequest),
   );
 }
 
@@ -43,7 +36,13 @@ export async function countInboxUnread(auth: MemberAuth): Promise<number> {
   const [row] = await db
     .select({ value: count() })
     .from(notifications)
-    .where(and(notificationVisibility(auth), isNull(notifications.readAt), inArray(notifications.type, [...FOR_YOUR_INFORMATION_KINDS])));
+    .where(
+      and(
+        notificationVisibility(auth),
+        isNull(notifications.readAt),
+        inArray(notifications.type, [...FOR_YOUR_INFORMATION_KINDS]),
+      ),
+    );
 
   return row?.value ?? 0;
 }

@@ -1,5 +1,11 @@
 import * as z from "zod";
-import { MAX_REVIEWERS, REVIEW_NOTE_MAX, REVIEW_REASON_MAX, type RequestChangeContext, type ReviewerIdentity } from "./request-reviewer-rules";
+import {
+  MAX_REVIEWERS,
+  REVIEW_NOTE_MAX,
+  REVIEW_REASON_MAX,
+  type RequestChangeContext,
+  type ReviewerIdentity,
+} from "./request-reviewer-rules";
 /**
  * The reviewer schemas server actions and the New Request form validate with. Kept apart from the plain rules in
  * request-reviewer-rules.ts, which the Requests list's rows import, so the list's browser code carries no zod (#266).
@@ -37,9 +43,7 @@ export const addReviewersSchema = z
   })
   .strict();
 /** Removing a reviewer, and its Undo (#279), name the one reviewer. */
-export const oneReviewerSchema = z
-  .object({ reviewerId: z.uuid() })
-  .strict();
+export const oneReviewerSchema = z.object({ reviewerId: z.uuid() }).strict();
 export const answerReviewSchema = z
   .object({
     reviewerId: z.uuid(),
@@ -52,4 +56,5 @@ export const answerReviewSchema = z
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const sameIdentity: Same<z.infer<typeof reviewerIdentitySchema>, ReviewerIdentity> = true;
 const sameContext: Same<z.infer<typeof requestChangeContextSchema>, RequestChangeContext> = true;
-void sameIdentity; void sameContext;
+void sameIdentity;
+void sameContext;

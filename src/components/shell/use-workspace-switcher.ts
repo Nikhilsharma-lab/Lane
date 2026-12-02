@@ -35,22 +35,30 @@ export function useWorkspaceSwitcher(currentOrgId: string, workspaces: OwnWorksp
   const selectWorkspace = useRef<((id: string) => Promise<void>) | null>(null);
   const onSelect = useCallback(async (id: string) => {
     // #269: the switch's own code loads when someone switches, not with every page. Offline it can't load, and says so.
-    const { createWorkspaceSwitch } = await import("./workspace-switcher").catch((cause: unknown) => { throw isOffline() ? new OfflineError() : cause; });
+    const { createWorkspaceSwitch } = await import("./workspace-switcher").catch((cause: unknown) => {
+      throw isOffline() ? new OfflineError() : cause;
+    });
     selectWorkspace.current ??= createWorkspaceSwitch({
       getSnapshot: () => latest.current,
-      switchTo: workspaceId => callAction(() => switchWorkspace(workspaceId)),
+      switchTo: (workspaceId) => callAction(() => switchWorkspace(workspaceId)),
       beforeSwitch: assertWorkspaceCanSwitch,
       onPendingChange: setPendingId,
-      replace: href => window.location.replace(href),
+      replace: (href) => window.location.replace(href),
       isOffline,
-      watchOffline: onOffline => { addEventListener("offline", onOffline); return () => removeEventListener("offline", onOffline); },
+      watchOffline: (onOffline) => {
+        addEventListener("offline", onOffline);
+        return () => removeEventListener("offline", onOffline);
+      },
     });
     // #269 (A111): what it throws is for the menu, which says the switch failed, with Try again for the same workspace.
     await selectWorkspace.current(id);
   }, []);
 
   return {
-    items, currentId: currentOrgId, pendingId, onSelect,
+    items,
+    currentId: currentOrgId,
+    pendingId,
+    onSelect,
     onRetry: async () => refresh(),
     error: workspaces ? null : "Couldn’t load workspaces. Try again.",
   };

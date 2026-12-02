@@ -4,7 +4,14 @@ import { provisionTestWorkspace } from "./helpers/cleanup";
 import { withE2EDatabase } from "./helpers/database";
 import { replaceEmailCode } from "./helpers/email-codes";
 import { testEmail } from "./helpers/fixtures";
-import { createTestUser, deleteSignedUpUser, deleteTestUser, readTestSession, signInTestUser, type TestUser } from "./helpers/test-user";
+import {
+  createTestUser,
+  deleteSignedUpUser,
+  deleteTestUser,
+  readTestSession,
+  signInTestUser,
+  type TestUser,
+} from "./helpers/test-user";
 import { addTestMember, createTestInvitation, createTestWorkspace, testMemberRole } from "./helpers/workspaces";
 
 test.describe.configure({ timeout: 180_000 });
@@ -16,7 +23,10 @@ const email = (page: Page) => page.getByLabel("Email address", { exact: true });
 type Inviting = { orgId: string; workspace: string; admin: TestUser };
 
 /** Runs with an Admin's workspace to be invited to. It and everyone `person` made are deleted after, the Admin first. */
-async function withInviting(label: string, run: (inviting: Inviting, person: (label: string) => Promise<TestUser>) => Promise<void>) {
+async function withInviting(
+  label: string,
+  run: (inviting: Inviting, person: (label: string) => Promise<TestUser>) => Promise<void>,
+) {
   const people: TestUser[] = [];
   const person = async (of: string) => {
     const user = await createTestUser(of);
@@ -26,7 +36,12 @@ async function withInviting(label: string, run: (inviting: Inviting, person: (la
   try {
     const admin = await person(`${label}-admin`);
     const workspace = `Lane E2E ${label} ${Date.now()}`;
-    const orgId = await provisionTestWorkspace({ userId: admin.id, email: admin.email, name: "Ida Inviter", workspaceName: workspace });
+    const orgId = await provisionTestWorkspace({
+      userId: admin.id,
+      email: admin.email,
+      name: "Ida Inviter",
+      workspaceName: workspace,
+    });
     await run({ orgId, workspace, admin }, person);
   } finally {
     for (const { id } of people) await deleteTestUser(id);
@@ -37,7 +52,9 @@ async function withInviting(label: string, run: (inviting: Inviting, person: (la
 async function expectOpened(page: Page, { orgId, workspace }: Inviting) {
   await expect(page).toHaveURL("/");
   await expect(heading(page, "Requests")).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "Workspace sidebar" }).getByText(workspace, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("complementary", { name: "Workspace sidebar" }).getByText(workspace, { exact: true }),
+  ).toBeVisible();
   expect((await readTestSession(page))?.orgId).toBe(orgId);
 }
 
@@ -52,7 +69,9 @@ test("signed out with an account: sign in to accept, and back to the invitation"
     await page.goto(`/invite/${id}`);
     await expect(heading(page, `Join ${workspace}`)).toBeVisible();
     await expect(page.getByText(`Sign in as ${invited.email} to accept.`, { exact: true })).toBeVisible();
-    await expect(page.getByText(`Ida Inviter invited ${invited.email} to join as a Member.`, { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(`Ida Inviter invited ${invited.email} to join as a Member.`, { exact: true }),
+    ).toBeVisible();
     await expect(button(page, "Accept and join")).toHaveCount(0);
     await button(page, "Sign in to accept").click();
 
@@ -81,7 +100,9 @@ test("signed out without an account: sign up, back to the invitation, accept, th
       await page.goto(`/invite/${id}`);
       await expect(heading(page, `Join ${workspace}`)).toBeVisible();
       await expect(page.getByText(`Create a Lane account with ${address} to accept.`, { exact: true })).toBeVisible();
-      await expect(page.getByText(`Ida Inviter invited ${address} to join as a Viewer.`, { exact: true })).toBeVisible();
+      await expect(
+        page.getByText(`Ida Inviter invited ${address} to join as a Viewer.`, { exact: true }),
+      ).toBeVisible();
       await button(page, "Create an account").click();
 
       await expect(heading(page, "Create your Lane account")).toBeVisible();
@@ -123,12 +144,17 @@ test("signed in with a different email: told whose it is, and not let in", async
     await signInTestUser(page, other);
     await page.goto(`/invite/${id}`);
     await expect(heading(page, "This invitation is for someone else")).toBeVisible();
-    await expect(page.getByText(`It was sent to ${invited.email}, and you’re signed in as ${other.email}.`)).toBeVisible();
+    await expect(
+      page.getByText(`It was sent to ${invited.email}, and you’re signed in as ${other.email}.`),
+    ).toBeVisible();
     await expect(button(page, `Stay signed in as ${other.email}`)).toBeVisible();
     await expect(button(page, "Accept and join")).toHaveCount(0);
 
     // Accepting it past the screen, as the person signed in here, is refused too.
-    const forged = await page.request.post("/api/auth/organization/accept-invitation", { data: { invitationId: id }, headers: { origin: baseURL! } });
+    const forged = await page.request.post("/api/auth/organization/accept-invitation", {
+      data: { invitationId: id },
+      headers: { origin: baseURL! },
+    });
     expect(forged.status()).toBe(403);
     expect(await forged.json()).toMatchObject({ code: "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION" });
     expect(await testMemberRole(orgId, other.id)).toBeNull();
@@ -175,7 +201,9 @@ test("expired: told to ask an Admin to send it again", async ({ page }) => {
     await signInTestUser(page, invited);
     await page.goto(`/invite/${id}`);
     await expect(heading(page, "This invitation has expired")).toBeVisible();
-    await expect(page.getByText(`Invitations last 7 days. Ask an Admin of ${workspace} to send it again.`, { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(`Invitations last 7 days. Ask an Admin of ${workspace} to send it again.`, { exact: true }),
+    ).toBeVisible();
     await expect(button(page, "Accept and join")).toHaveCount(0);
     expect(await testMemberRole(orgId, invited.id)).toBeNull();
     await button(page, "Go to Lane").click();

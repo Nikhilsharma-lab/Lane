@@ -4,7 +4,15 @@ import { inArray, sql } from "drizzle-orm";
 import { db, profiles } from "@/db";
 import { notify } from "./notify";
 import type { MemberAuth } from "./auth-guard";
-import { MAX_REVIEWERS, PAID_SEATS_ONLY, reviewerKey, reviewStateOf, PROFILE_ROLE_LABELS, type ReviewerIdentity, type Reviewer } from "./request-reviewer-rules";
+import {
+  MAX_REVIEWERS,
+  PAID_SEATS_ONLY,
+  reviewerKey,
+  reviewStateOf,
+  PROFILE_ROLE_LABELS,
+  type ReviewerIdentity,
+  type Reviewer,
+} from "./request-reviewer-rules";
 import { workspaceRoster, type RosterPerson } from "./workspace-roster";
 import { insist, type RequestTx } from "./request-change-store";
 import { canChangeThings } from "./role-rules";
@@ -40,18 +48,10 @@ export async function appendReviewers({
   const reviewers = [...existing];
   const asked: ReviewNotification[] = [];
   for (const nominee of nominees) {
-    const person = roster.find(
-      (p) => reviewerKey(p.nominee) === reviewerKey(nominee),
-    );
+    const person = roster.find((p) => reviewerKey(p.nominee) === reviewerKey(nominee));
     insist(person, PAID_SEATS_ONLY);
-    insist(
-      nominee.userId !== auth.userId,
-      "You can’t add yourself as a reviewer.",
-    );
-    insist(
-      nominee.userId !== requesterId,
-      "The Requester can’t review their own Request.",
-    );
+    insist(nominee.userId !== auth.userId, "You can’t add yourself as a reviewer.");
+    insist(nominee.userId !== requesterId, "The Requester can’t review their own Request.");
     insist(
       !reviewers.some((r) => reviewerKey(r.nominee) === reviewerKey(nominee)),
       `${person.name} is already a reviewer.`,
@@ -66,10 +66,7 @@ export async function appendReviewers({
     });
     asked.push({ userId: person.nominee.userId, type: "review_requested", detail: note });
   }
-  insist(
-    reviewers.length <= MAX_REVIEWERS,
-    `A Request can have at most ${MAX_REVIEWERS} reviewers.`,
-  );
+  insist(reviewers.length <= MAX_REVIEWERS, `A Request can have at most ${MAX_REVIEWERS} reviewers.`);
   return { reviewers, asked };
 }
 
@@ -124,7 +121,8 @@ export async function reviewerStanding(orgId: string, reviewers: Reviewer[]) {
     }
   return {
     counts: (r: Reviewer) => !active || active.has(r.nominee.userId),
-    name: (r: Pick<Reviewer, "nominee" | "displayNameAtSelection">) => active?.get(r.nominee.userId) ?? r.displayNameAtSelection,
+    name: (r: Pick<Reviewer, "nominee" | "displayNameAtSelection">) =>
+      active?.get(r.nominee.userId) ?? r.displayNameAtSelection,
   };
 }
 export type ReviewerStanding = Awaited<ReturnType<typeof reviewerStanding>>;
@@ -135,11 +133,16 @@ export const outstandingReviewers = (reviewers: Reviewer[] | null) =>
 
 /** One Request's review state, its reviewers read through `standing`. */
 export const reviewStateFrom = (reviewers: Reviewer[] | null, standing: ReviewerStanding) =>
-  reviewStateOf((reviewers ?? []).map((r) => ({ name: standing.name(r), decision: r.decision, counts: standing.counts(r) })));
+  reviewStateOf(
+    (reviewers ?? []).map((r) => ({ name: standing.name(r), decision: r.decision, counts: standing.counts(r) })),
+  );
 
 /** The review state of saved reviewers: only reviewers who still count. */
 export async function reviewStatesOf(orgId: string, rows: { id: string; reviewers: Reviewer[] | null }[]) {
-  const standing = await reviewerStanding(orgId, rows.flatMap((row) => outstandingReviewers(row.reviewers)));
+  const standing = await reviewerStanding(
+    orgId,
+    rows.flatMap((row) => outstandingReviewers(row.reviewers)),
+  );
   return new Map(rows.map((row) => [row.id, reviewStateFrom(row.reviewers, standing)]));
 }
 
@@ -152,10 +155,7 @@ export async function reviewerViews(saved: Reviewer[], auth: MemberAuth, open: b
   const standing = await reviewerStanding(auth.orgId, saved);
   const memberIds = saved.map((r) => r.nominee.userId);
   const roles = memberIds.length
-    ? await db
-        .select({ id: profiles.id, role: profiles.role })
-        .from(profiles)
-        .where(inArray(profiles.id, memberIds))
+    ? await db.select({ id: profiles.id, role: profiles.role }).from(profiles).where(inArray(profiles.id, memberIds))
     : [];
   return saved.map((r) => {
     const userId = r.nominee.userId;

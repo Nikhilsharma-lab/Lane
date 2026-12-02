@@ -40,7 +40,8 @@ export const newTimingId = () => crypto.randomUUID();
  * Whether a header value could be an id the proxy made. A browser can send the header itself to an address the proxy
  * skips; anything else is not a timing id.
  */
-export const isTimingId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+export const isTimingId = (value: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
 
 type Interval = { start: number; end: number };
 
@@ -82,7 +83,12 @@ function covered(intervals: Interval[]): number {
   return total;
 }
 
-export function createServerTimings({ route, clock, kind = "page", cold = false }: {
+export function createServerTimings({
+  route,
+  clock,
+  kind = "page",
+  cold = false,
+}: {
   route?: RoutePattern;
   clock: () => number;
   kind?: RenderKind;

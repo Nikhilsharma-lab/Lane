@@ -34,7 +34,8 @@ function header(name: string, size: number, type: "0" | "x"): Buffer {
 function paxRecord(key: string, value: string): string {
   const body = ` ${key}=${value}\n`;
   let length = Buffer.byteLength(body) + 1;
-  while (String(length).length + Buffer.byteLength(body) !== length) length = String(length).length + Buffer.byteLength(body);
+  while (String(length).length + Buffer.byteLength(body) !== length)
+    length = String(length).length + Buffer.byteLength(body);
   return `${length}${body}`;
 }
 
@@ -44,7 +45,8 @@ function padding(size: number): Buffer {
 
 function safeName(name: string): string {
   const parts = name.split("/");
-  if (!name || name.startsWith("/") || parts.some((part) => part === ".." || part === "")) throw new Error(`The archive holds an unsafe path: ${name}`);
+  if (!name || name.startsWith("/") || parts.some((part) => part === ".." || part === ""))
+    throw new Error(`The archive holds an unsafe path: ${name}`);
   return name;
 }
 
@@ -65,7 +67,8 @@ export function writeTar(file: string, entries: ReadonlyArray<Readonly<{ name: s
         }
         writeSync(out, header(Buffer.byteLength(name) > 100 ? "long-path" : name, size, "0"));
         let copied = 0;
-        for (let read; (read = readSync(input, buffer, 0, CHUNK, copied)) > 0; copied += read) writeSync(out, buffer, 0, read);
+        for (let read; (read = readSync(input, buffer, 0, CHUNK, copied)) > 0; copied += read)
+          writeSync(out, buffer, 0, read);
         if (copied !== size) throw new Error(`${source} changed while it was archived.`);
         writeSync(out, padding(size));
       } finally {
@@ -138,7 +141,7 @@ export async function extractTar(stream: Readable, folder: string): Promise<stri
     const padded = size + padding(size).length;
     if (type === "x" || type === "L") {
       const body = (await reader.take(padded)).subarray(0, size).toString("utf8");
-      longName = type === "L" ? body.replace(/\0+$/, "") : /(?:^|\n)\d+ path=([^\n]*)\n/.exec(body)?.[1] ?? longName;
+      longName = type === "L" ? body.replace(/\0+$/, "") : (/(?:^|\n)\d+ path=([^\n]*)\n/.exec(body)?.[1] ?? longName);
       continue;
     }
     const name = (longName ?? ustarName).replace(/^\.\//, "").replace(/\/$/, "");

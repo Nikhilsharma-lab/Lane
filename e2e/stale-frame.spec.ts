@@ -14,14 +14,19 @@ import { createTestWorkspace, removeTestMember, setTestMemberRole, type Workspac
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Workspace sidebar" });
 const inWorkspace = (page: Page, name: string) => sidebar(page).getByRole("heading", { name, exact: true });
 const sidebarLink = (page: Page, name: string) => sidebar(page).getByRole("link", { name, exact: true });
-const requestLink = (page: Page, title: string) => page.getByRole("main").getByRole("link", { name: title, exact: true });
+const requestLink = (page: Page, title: string) =>
+  page.getByRole("main").getByRole("link", { name: title, exact: true });
 const newRequest = (page: Page) => page.getByRole("main").getByRole("link", { name: "New Request", exact: true });
 
 /** Counts what the page does from here on: full loads, and the frame's own questions to the server. */
 function watch(page: Page) {
   const seen = { loads: 0, checks: 0 };
-  page.on("domcontentloaded", () => { seen.loads++; });
-  page.on("request", (request) => { if (new URL(request.url()).searchParams.get("only") === "role") seen.checks++; });
+  page.on("domcontentloaded", () => {
+    seen.loads++;
+  });
+  page.on("request", (request) => {
+    if (new URL(request.url()).searchParams.get("only") === "role") seen.checks++;
+  });
   return seen;
 }
 
@@ -41,7 +46,10 @@ async function expectWholeLighthouse(page: Page) {
 }
 
 /** A Harbour team whose Member, Mina, is also in Lighthouse, with a Request in each; Harbour is the one she has open. */
-async function teamWithMinaInTwo(browser: Parameters<typeof createRoleWorkspace>[0], roles: WorkspaceRole[] = ["admin", "member"]) {
+async function teamWithMinaInTwo(
+  browser: Parameters<typeof createRoleWorkspace>[0],
+  roles: WorkspaceRole[] = ["admin", "member"],
+) {
   const team = await createRoleWorkspace(browser, "Harbour", roles);
   try {
     const { admin, member } = team.people;
@@ -62,7 +70,11 @@ async function teamWithMinaInTwo(browser: Parameters<typeof createRoleWorkspace>
 /** Runs the test on a team of its own and closes it. */
 async function withTeam<T extends { close: () => Promise<void> }>(made: Promise<T>, run: (team: T) => Promise<void>) {
   const team = await made;
-  try { await run(team); } finally { await team.close(); }
+  try {
+    await run(team);
+  } finally {
+    await team.close();
+  }
 }
 
 test("a removed person's next in-app click lands whole in their other workspace", async ({ browser }) => {
@@ -136,7 +148,9 @@ test("a removed person with no workspace left can't go Back to it from Onboardin
 /** Watches every frame from here on, full loads included, for the words on screen. */
 async function watchFor(page: Page, words: string) {
   let shown = false;
-  await page.exposeFunction("laneSaw", () => { shown = true; });
+  await page.exposeFunction("laneSaw", () => {
+    shown = true;
+  });
   const watchFrames = (text: string) => {
     const look = () => {
       if (document.body?.innerText.includes(text)) (window as unknown as { laneSaw: () => void }).laneSaw();
@@ -150,14 +164,20 @@ async function watchFor(page: Page, words: string) {
 }
 
 for (const [to, changed] of [
-  ["viewer", async (page: Page) => {
-    await expect(requestLink(page, "Harbour request")).toBeVisible();
-    await expect(newRequest(page)).toHaveCount(0);
-  }],
-  ["guest", async (page: Page) => {
-    await expect(page.getByRole("heading", { name: "My Requests", level: 1 })).toBeVisible();
-    await expect(page.getByText("Harbour request")).toHaveCount(0);
-  }],
+  [
+    "viewer",
+    async (page: Page) => {
+      await expect(requestLink(page, "Harbour request")).toBeVisible();
+      await expect(newRequest(page)).toHaveCount(0);
+    },
+  ],
+  [
+    "guest",
+    async (page: Page) => {
+      await expect(page.getByRole("heading", { name: "My Requests", level: 1 })).toBeVisible();
+      await expect(page.getByText("Harbour request")).toHaveCount(0);
+    },
+  ],
 ] as const) {
   test(`a Member made a ${to} has that role's app from their next in-app click`, async ({ browser }) => {
     test.setTimeout(180_000);
@@ -195,9 +215,14 @@ test("a workspace switched in another tab is this tab's from its next in-app cli
     await settleOnList(page, "Harbour request");
     const other = await page.context().newPage();
     await settleOnList(other, "Harbour request");
-    await sidebar(other).getByRole("button", { name: `Account menu, ${name}` }).click();
+    await sidebar(other)
+      .getByRole("button", { name: `Account menu, ${name}` })
+      .click();
     await other.getByRole("menuitem", { name: "Switch workspace" }).click();
-    await other.getByRole("menuitemradio", { name: "Lighthouse" }).or(other.getByRole("menuitem", { name: "Lighthouse" })).click();
+    await other
+      .getByRole("menuitemradio", { name: "Lighthouse" })
+      .or(other.getByRole("menuitem", { name: "Lighthouse" }))
+      .click();
     await expectWholeLighthouse(other);
 
     await expect(inWorkspace(page, "Harbour")).toBeVisible();
@@ -226,7 +251,9 @@ test("an unsent Request survives the full load a role change brings", async ({ b
     await expect.poll(() => seen.loads, "one full load").toBe(1);
     await settleOnList(page, "Harbour request");
     if (!(await composer.isVisible())) await newRequest(page).first().click();
-    await expect(composer.getByRole("textbox", { name: "Request title", exact: true })).toHaveValue("Typed before the role change");
+    await expect(composer.getByRole("textbox", { name: "Request title", exact: true })).toHaveValue(
+      "Typed before the role change",
+    );
   });
 });
 
@@ -243,7 +270,9 @@ test("typing a filter, switching status views and closing popups ask nothing", a
     await page.keyboard.type("harb");
     await expect(page).toHaveURL(/title=harb/);
     await page.keyboard.press("Escape");
-    await sidebar(page).getByRole("button", { name: /^Account menu/ }).click();
+    await sidebar(page)
+      .getByRole("button", { name: /^Account menu/ })
+      .click();
     await page.keyboard.press("Escape");
     await page.waitForLoadState("networkidle");
     expect(seen).toEqual({ loads: 0, checks: 0 });

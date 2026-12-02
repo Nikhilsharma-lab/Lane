@@ -30,8 +30,13 @@ function isTextEntry(target: EventTarget | null) {
 /** A saved role answers with a redirect to /: the call rejects with Next's
  * redirect error while the router is already rendering / from the response. */
 function isRedirect(error: unknown) {
-  return typeof error === "object" && error !== null && "digest" in error
-    && typeof error.digest === "string" && error.digest.startsWith("NEXT_REDIRECT;");
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    typeof error.digest === "string" &&
+    error.digest.startsWith("NEXT_REDIRECT;")
+  );
 }
 
 type RoleError = { message: string; link?: { href: string; label: string } };
@@ -39,7 +44,8 @@ type RoleError = { message: string; link?: { href: string; label: string } };
 /** #290: the two save errors that name a step link to it. */
 export function roleSaveError(failure: { error: string; sessionExpired?: true; needsWorkspace?: true }): RoleError {
   if (failure.sessionExpired) return { message: failure.error, link: { href: SIGN_IN_URL, label: "Sign in" } };
-  if (failure.needsWorkspace) return { message: failure.error, link: { href: ONBOARDING_URL, label: "Create or join a workspace" } };
+  if (failure.needsWorkspace)
+    return { message: failure.error, link: { href: ONBOARDING_URL, label: "Create or join a workspace" } };
   return { message: failure.error };
 }
 
@@ -59,12 +65,25 @@ export function RoleForm({ headerAction }: { headerAction?: ReactNode } = {}) {
   // focus to the checked radio is the announcement ("Designer, radio button,
   // checked, 2 of 3"), so no live region is added.
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (busy || event.defaultPrevented || event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || isTextEntry(event.target)) return;
+    if (
+      busy ||
+      event.defaultPrevented ||
+      event.repeat ||
+      event.isComposing ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      isTextEntry(event.target)
+    )
+      return;
     const next = roleForKey(event.key);
     if (!next) return;
     event.preventDefault();
     // Commit the checked state first, so focus lands on a radio that is already checked.
-    flushSync(() => { setRole(next); setError(null); });
+    flushSync(() => {
+      setRole(next);
+      setError(null);
+    });
     formRef.current?.querySelector<HTMLInputElement>(`input[type="radio"][value="${next}"]`)?.focus();
   });
   // #391: the role step is shown once, so its marker comes off the address. The history entry keeps its state, which
@@ -96,9 +115,10 @@ export function RoleForm({ headerAction }: { headerAction?: ReactNode } = {}) {
       return;
     }
     if (outcome.status === "failed") {
-      setError({ message:
-        isOfflineError(outcome.error) ? `${OFFLINE_ANSWER} Your role selection is still here.` :
-        `Your role selection is still here. ${CHECK_CONNECTION}`,
+      setError({
+        message: isOfflineError(outcome.error)
+          ? `${OFFLINE_ANSWER} Your role selection is still here.`
+          : `Your role selection is still here. ${CHECK_CONNECTION}`,
       });
       return;
     }
@@ -108,13 +128,32 @@ export function RoleForm({ headerAction }: { headerAction?: ReactNode } = {}) {
 
   return (
     <OnboardingChrome headerAction={headerAction}>
-      <AuthFormCard title="Choose your role" description="A label for your team, not a permission. Change it any time in Profile settings.">
+      <AuthFormCard
+        title="Choose your role"
+        description="A label for your team, not a permission. Change it any time in Profile settings."
+      >
         <form ref={formRef} onSubmit={submit} className="grid gap-6" noValidate>
-          <RoleSelection value={role} disabled={busy} invalid={Boolean(error)} onValueChange={(value) => { setRole(value); setError(null); }} />
-          {error && <Alert tone="danger" title={error.message}>
-            {error.link && <Link href={error.link.href} className={styles.alertLink}>{error.link.label}</Link>}
-          </Alert>}
-          <AuthAction type="submit" loading={busy}>Continue</AuthAction>
+          <RoleSelection
+            value={role}
+            disabled={busy}
+            invalid={Boolean(error)}
+            onValueChange={(value) => {
+              setRole(value);
+              setError(null);
+            }}
+          />
+          {error && (
+            <Alert tone="danger" title={error.message}>
+              {error.link && (
+                <Link href={error.link.href} className={styles.alertLink}>
+                  {error.link.label}
+                </Link>
+              )}
+            </Alert>
+          )}
+          <AuthAction type="submit" loading={busy}>
+            Continue
+          </AuthAction>
           {/* D10: the rows show 1, 2 and 3 as key caps; fine pointers get this line naming them, phones neither. */}
           <p className={styles.shortcuts}>Press 1, 2 or 3 to choose</p>
         </form>

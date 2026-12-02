@@ -1,10 +1,7 @@
 import { X509Certificate } from "node:crypto";
 
 /** Shared by the runtime and migration tooling; no environment or client side effects. */
-export function databaseTlsOptions(
-  url: URL,
-  certificate?: string
-): false | { rejectUnauthorized: true; ca?: string } {
+export function databaseTlsOptions(url: URL, certificate?: string): false | { rejectUnauthorized: true; ca?: string } {
   if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return false;
 
   const ca = certificate?.replaceAll("\\n", "\n").trim();

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { BILLING_PERIODS, BILLING_PILOT_LINE, foundingDiscountFor, foundingEndsAt, money, NOTHING_TO_PAY, paidSeats, seatPrice } from "./billing-plan-rules";
+import {
+  BILLING_PERIODS,
+  BILLING_PILOT_LINE,
+  foundingDiscountFor,
+  foundingEndsAt,
+  money,
+  NOTHING_TO_PAY,
+  paidSeats,
+  seatPrice,
+} from "./billing-plan-rules";
 
 describe("the pilot's words (#287)", () => {
   it("refuses a checkout asked for in the pilot in the pilot line's words", () => {

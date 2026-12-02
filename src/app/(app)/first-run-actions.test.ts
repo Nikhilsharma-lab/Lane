@@ -9,8 +9,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_first_run";
-const OTHER = "org_first_run_other", OWNERLESS = "org_first_run_ownerless";
-const FOUNDER = "first_run_founder", TEAMMATE = "first_run_teammate", VIEWER = "first_run_viewer";
+const OTHER = "org_first_run_other",
+  OWNERLESS = "org_first_run_ownerless";
+const FOUNDER = "first_run_founder",
+  TEAMMATE = "first_run_teammate",
+  VIEWER = "first_run_viewer";
 const session = vi.hoisted(() => ({ userId: "first_run_founder", orgId: "org_first_run", role: "admin" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => (session.userId ? { ...session } : null) }));
@@ -21,9 +24,12 @@ const connection = postgres(url.toString(), { max: 1, prepare: false, onnotice: 
 
 beforeAll(async () => {
   await connection`insert into organizations(id,name,slug,owner_id) values (${ORG},'First run','first-run',${FOUNDER}), (${OTHER},'Other','first-run-other',${FOUNDER}), (${OWNERLESS},'Ownerless','first-run-ownerless',null)`;
-  for (const id of [FOUNDER, TEAMMATE, VIEWER]) await connection`insert into profiles(id,full_name,email) values (${id},${id},${id + "@first-run.test"})`;
+  for (const id of [FOUNDER, TEAMMATE, VIEWER])
+    await connection`insert into profiles(id,full_name,email) values (${id},${id},${id + "@first-run.test"})`;
 });
-afterEach(() => { Object.assign(session, { userId: FOUNDER, orgId: ORG, role: "admin" }); });
+afterEach(() => {
+  Object.assign(session, { userId: FOUNDER, orgId: ORG, role: "admin" });
+});
 afterAll(async () => {
   await connection`delete from organizations where id in (${ORG}, ${OTHER}, ${OWNERLESS})`;
   await connection`delete from profiles where id in (${FOUNDER}, ${TEAMMATE}, ${VIEWER})`;
@@ -31,17 +37,26 @@ afterAll(async () => {
 });
 
 const as = (userId: string, role = "member", orgId = ORG) => Object.assign(session, { userId, role, orgId });
-const member = () => ({ userId: session.userId, orgId: session.orgId, role: session.role as "admin" | "member" | "guest" | "viewer" });
+const member = () => ({
+  userId: session.userId,
+  orgId: session.orgId,
+  role: session.role as "admin" | "member" | "guest" | "viewer",
+});
 const load = async () => (await import("@/lib/first-run")).loadFirstRun(member());
-const update = async (data: unknown, orgId = ORG) => (await import("./first-run-actions")).updateFirstRun(data as never, { orgId });
+const update = async (data: unknown, orgId = ORG) =>
+  (await import("./first-run-actions")).updateFirstRun(data as never, { orgId });
 /** Everything a first run could have created in a workspace, besides the person's progress. */
 const workspaceContents = async (orgId: string) => ({
   requests: (await connection`select count(*)::int as n from requests where org_id = ${orgId}`)[0].n,
   projects: (await connection`select count(*)::int as n from projects where org_id = ${orgId}`)[0].n,
   labels: (await connection`select count(*)::int as n from workspace_labels where org_id = ${orgId}`)[0].n,
-  comments: (await connection`select count(*)::int as n from comments c join requests r on r.id = c.request_id where r.org_id = ${orgId}`)[0].n,
+  comments: (
+    await connection`select count(*)::int as n from comments c join requests r on r.id = c.request_id where r.org_id = ${orgId}`
+  )[0].n,
   notifications: (await connection`select count(*)::int as n from notifications where org_id = ${orgId}`)[0].n,
-  workspaces: (await connection`select count(*)::int as n from organizations where name ilike '%demo%' or name ilike '%sample%'`)[0].n,
+  workspaces: (
+    await connection`select count(*)::int as n from organizations where name ilike '%demo%' or name ilike '%sample%'`
+  )[0].n,
 });
 
 describe("the workspace's first person", () => {
@@ -71,12 +86,18 @@ describe("the workspace's first person", () => {
     expect((await load())?.view).toMatchObject({ step: "prediction", read: ["framing"] });
     expect(await update({ change: "step", step: "prediction" })).toEqual({ success: true });
     expect((await load())?.view).toMatchObject({ step: "reviewers", read: ["framing", "prediction"] });
-    expect(await update({ change: "back", step: "inbox" })).toEqual({ error: "That step isn’t part of your first run." });
+    expect(await update({ change: "back", step: "inbox" })).toEqual({
+      error: "That step isn’t part of your first run.",
+    });
   });
 
   it("refuses a step from the other guide, and anything that isn't a step", async () => {
-    expect(await update({ change: "step", step: "inbox" })).toEqual({ error: "That step isn’t part of your first run." });
-    expect(await update({ change: "step", step: "sample_data" })).toEqual({ error: "That step isn’t part of your first run." });
+    expect(await update({ change: "step", step: "inbox" })).toEqual({
+      error: "That step isn’t part of your first run.",
+    });
+    expect(await update({ change: "step", step: "sample_data" })).toEqual({
+      error: "That step isn’t part of your first run.",
+    });
     expect(await update({ change: "demo" })).toEqual({ error: "That step isn’t part of your first run." });
     expect((await load())?.view).toMatchObject({ step: "reviewers" });
   });
@@ -137,7 +158,9 @@ describe("people who join later", () => {
 
 describe("when the first run can't be changed", () => {
   it("changes nothing for another workspace than the session's, or when signed out", async () => {
-    expect(await update({ change: "skip" }, OTHER)).toEqual({ error: "You can’t change the first run in this workspace." });
+    expect(await update({ change: "skip" }, OTHER)).toEqual({
+      error: "You can’t change the first run in this workspace.",
+    });
     Object.assign(session, { userId: null, orgId: null, role: null });
     expect(await update({ change: "skip" })).toMatchObject({ error: expect.any(String) });
     as(FOUNDER, "admin");
@@ -146,6 +169,8 @@ describe("when the first run can't be changed", () => {
 
   it("refuses to change a first run that hasn't started", async () => {
     as(TEAMMATE, "member", OTHER);
-    expect(await update({ change: "skip" }, OTHER)).toEqual({ error: "Your first run isn’t ready yet. Reload the page and try again." });
+    expect(await update({ change: "skip" }, OTHER)).toEqual({
+      error: "Your first run isn’t ready yet. Reload the page and try again.",
+    });
   });
 });

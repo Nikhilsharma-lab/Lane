@@ -17,12 +17,13 @@ type FirstFrame = { opacity: number; transform: string };
  * while opening it, as the browser does just before painting.
  */
 async function watchFirstFrame(page: Page, selector: string) {
-  await page.evaluate(selector => {
+  await page.evaluate((selector) => {
     const w = window as unknown as { __laneFirstFrame?: Promise<FirstFrame> };
-    w.__laneFirstFrame = new Promise(resolve => {
+    w.__laneFirstFrame = new Promise((resolve) => {
       const read = (element: HTMLElement) => {
         let opacity = 1;
-        for (let node: HTMLElement | null = element; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+        for (let node: HTMLElement | null = element; node; node = node.parentElement)
+          opacity *= Number(getComputedStyle(node).opacity);
         resolve({ opacity, transform: getComputedStyle(element).transform });
       };
       const observer = new MutationObserver(() => {
@@ -35,7 +36,8 @@ async function watchFirstFrame(page: Page, selector: string) {
     });
   }, selector);
 }
-const firstFrame = (page: Page) => page.evaluate(() => (window as unknown as { __laneFirstFrame: Promise<FirstFrame> }).__laneFirstFrame);
+const firstFrame = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __laneFirstFrame: Promise<FirstFrame> }).__laneFirstFrame);
 const still = (frame: FirstFrame) => {
   expect(frame.opacity).toBe(1);
   expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(frame.transform);
@@ -51,18 +53,27 @@ async function watchPlaceholders(page: Page) {
     const w = window as unknown as { __lanePlaceholder?: { clickedAt?: number; shownAt?: number; stop?: boolean } };
     const state: { clickedAt?: number; shownAt?: number; stop?: boolean } = {};
     w.__lanePlaceholder = state;
-    document.addEventListener("click", () => { state.clickedAt ??= performance.now(); }, { capture: true, once: true });
+    document.addEventListener(
+      "click",
+      () => {
+        state.clickedAt ??= performance.now();
+      },
+      { capture: true, once: true },
+    );
     const visible = (element: HTMLElement) => {
       const box = element.getBoundingClientRect();
       if (!box.width || !box.height) return false;
       let opacity = 1;
-      for (let node: HTMLElement | null = element; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+      for (let node: HTMLElement | null = element; node; node = node.parentElement)
+        opacity *= Number(getComputedStyle(node).opacity);
       return opacity > 0.01;
     };
     const look = () => {
       if (state.stop) return;
       if (state.clickedAt !== undefined && state.shownAt === undefined) {
-        const shapes = document.querySelectorAll<HTMLElement>('#lane-main [data-skeleton], #lane-main [role="status"][aria-busy="true"]');
+        const shapes = document.querySelectorAll<HTMLElement>(
+          '#lane-main [data-skeleton], #lane-main [role="status"][aria-busy="true"]',
+        );
         if ([...shapes].some(visible)) state.shownAt = performance.now() - state.clickedAt;
       }
       requestAnimationFrame(look);
@@ -70,11 +81,12 @@ async function watchPlaceholders(page: Page) {
     requestAnimationFrame(look);
   });
 }
-const placeholderShownAt = (page: Page) => page.evaluate(() => {
-  const state = (window as unknown as { __lanePlaceholder: { shownAt?: number; stop?: boolean } }).__lanePlaceholder;
-  state.stop = true;
-  return state.shownAt ?? null;
-});
+const placeholderShownAt = (page: Page) =>
+  page.evaluate(() => {
+    const state = (window as unknown as { __lanePlaceholder: { shownAt?: number; stop?: boolean } }).__lanePlaceholder;
+    state.stop = true;
+    return state.shownAt ?? null;
+  });
 
 test("motion off, placeholders, busy buttons and key caps", async ({ page }, testInfo) => {
   test.setTimeout(600_000);
@@ -142,10 +154,14 @@ test("motion off, placeholders, busy buttons and key caps", async ({ page }, tes
       await watchPlaceholders(page);
       const sql = e2eDatabase();
       let release!: () => void;
-      const held = new Promise<void>(resolve => { release = resolve; });
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
       let locked!: () => void;
-      const lockTaken = new Promise<void>(resolve => { locked = resolve; });
-      const transaction = sql.begin(async tx => {
+      const lockTaken = new Promise<void>((resolve) => {
+        locked = resolve;
+      });
+      const transaction = sql.begin(async (tx) => {
         await tx`lock table notifications in access exclusive mode`;
         locked();
         await held;
@@ -200,8 +216,13 @@ test("motion off, placeholders, busy buttons and key caps", async ({ page }, tes
       // Holds the Request page from before the list loads, so a production build's prefetch can't bring it in
       // within the frame the row is read on.
       let release!: () => void;
-      const held = new Promise<void>(resolve => { release = resolve; });
-      await page.route(/\/requests\/[^/?]+(\?|$)/, async route => { await held; await route.continue().catch(() => undefined); });
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(/\/requests\/[^/?]+(\?|$)/, async (route) => {
+        await held;
+        await route.continue().catch(() => undefined);
+      });
       let looks: { before: string; after: string; pressed: string };
       try {
         await page.goto("/");
@@ -210,7 +231,7 @@ test("motion off, placeholders, busy buttons and key caps", async ({ page }, tes
         // The pressed state loads once the page has loaded and is idle (src/lib/after-page-load.ts).
         await expect(page.locator("html[data-loading-feel=ready]")).toHaveCount(1, { timeout: 20_000 });
         // Clicks the row's title link and reads the row on the next frame, while the Request page is held back.
-        looks = await row.evaluate(async element => {
+        looks = await row.evaluate(async (element) => {
           const probe = document.createElement("div");
           probe.style.background = "var(--interaction-pressed)";
           element.append(probe);
@@ -234,20 +255,26 @@ test("motion off, placeholders, busy buttons and key caps", async ({ page }, tes
     await test.step("The sidebar's and Settings' own links show as pressed too, and nothing is pressed offline", async () => {
       // The pointer rests on the link it clicked, so hover styles must not hide the pressed wash. The next page is
       // held back until the wash has been read, and the link's own colour transition has run.
-      const pressedColour = (link: ReturnType<Page["locator"]>) => link.evaluate(element => {
-        const probe = document.createElement("span");
-        probe.style.background = "var(--interaction-pressed)";
-        element.parentElement!.append(probe);
-        const colour = getComputedStyle(probe).backgroundColor;
-        probe.remove();
-        return colour;
-      });
+      const pressedColour = (link: ReturnType<Page["locator"]>) =>
+        link.evaluate((element) => {
+          const probe = document.createElement("span");
+          probe.style.background = "var(--interaction-pressed)";
+          element.parentElement!.append(probe);
+          const colour = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return colour;
+        });
       // Holds every request for the next page from before the page that links to it loads, so neither a prefetch
       // nor the move itself can bring it in while the link is read.
       const pressedOnClick = async (from: string, link: ReturnType<Page["locator"]>, path: RegExp, url: RegExp) => {
         let release!: () => void;
-        const held = new Promise<void>(resolve => { release = resolve; });
-        await page.route(path, async route => { await held; await route.continue().catch(() => undefined); });
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route(path, async (route) => {
+          await held;
+          await route.continue().catch(() => undefined);
+        });
         try {
           await page.goto(from);
           await expect(link).toBeVisible({ timeout: 20_000 });
@@ -255,7 +282,7 @@ test("motion off, placeholders, busy buttons and key caps", async ({ page }, tes
           await link.hover();
           const pressed = await pressedColour(link);
           await link.click({ noWaitAfter: true });
-          await expect.poll(() => link.evaluate(element => getComputedStyle(element).backgroundColor)).toBe(pressed);
+          await expect.poll(() => link.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(pressed);
         } finally {
           release();
         }
@@ -267,8 +294,12 @@ test("motion off, placeholders, busy buttons and key caps", async ({ page }, tes
       await pressedOnClick("/", sidebar.getByRole("link", { name: /^Impact$/ }), /\/impact(\?|$)/, /\/impact$/);
       await pressedOnClick("/", sidebar.getByRole("link", { name: /^Inbox/ }), /\/inbox(\?|$)/, /\/inbox$/);
       // Metrics has its own page; the Profile page's own sections show in place, with nothing to wait for.
-      await pressedOnClick("/settings/profile", page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Metrics", exact: true }),
-        /\/settings\/metrics(\?|$)/, /\/settings\/metrics$/);
+      await pressedOnClick(
+        "/settings/profile",
+        page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Metrics", exact: true }),
+        /\/settings\/metrics(\?|$)/,
+        /\/settings\/metrics$/,
+      );
       await page.screenshot({ path: testInfo.outputPath("pressed-settings-nav.png") });
 
       await page.goto("/");
@@ -285,7 +316,7 @@ test("motion off, placeholders, busy buttons and key caps", async ({ page }, tes
     await test.step("Check-page samples: light and dark, desktop and phone", async () => {
       // Screenshots for the pull request's check page; the behaviour is asserted in the steps above.
       for (const theme of ["light", "dark"] as const) {
-        await page.evaluate(saved => localStorage.setItem("theme", saved), theme);
+        await page.evaluate((saved) => localStorage.setItem("theme", saved), theme);
         for (const width of [1440, 390]) {
           await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
           await page.emulateMedia({ reducedMotion: "reduce" });

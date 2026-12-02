@@ -58,15 +58,18 @@ type Parsed = Readonly<{ url: URL; user: string; password: string; database: str
 function parseConnection(raw: string, name: string): Parsed {
   const cleaned = raw.replace(EDGE_JUNK, "");
   if (!cleaned) throw new Refusal(`The clipboard held no connection string for ${name}. ${nothingDone}`);
-  if (PLACEHOLDER.test(cleaned)) throw new Refusal(`The connection string still has a placeholder such as [YOUR-PASSWORD]. ${nothingDone}`);
+  if (PLACEHOLDER.test(cleaned))
+    throw new Refusal(`The connection string still has a placeholder such as [YOUR-PASSWORD]. ${nothingDone}`);
   let url: URL;
   try {
     url = new URL(cleaned);
   } catch {
     throw new Refusal(`The clipboard doesn't hold a connection string. ${nothingDone}`);
   }
-  if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Refusal(`That isn't a Postgres connection string. ${nothingDone}`);
-  if (url.search || url.hash) throw new Refusal(`The connection string has options after it (?…); copy it without them. ${nothingDone}`);
+  if (!["postgres:", "postgresql:"].includes(url.protocol))
+    throw new Refusal(`That isn't a Postgres connection string. ${nothingDone}`);
+  if (url.search || url.hash)
+    throw new Refusal(`The connection string has options after it (?…); copy it without them. ${nothingDone}`);
   let user: string, password: string, database: string;
   try {
     user = decodeURIComponent(url.username);
@@ -77,7 +80,9 @@ function parseConnection(raw: string, name: string): Parsed {
   }
   const port = Number(url.port || "5432");
   if (port === 6543) {
-    throw new Refusal(`That is Supabase's transaction pooler (port 6543). The kit needs the session pooler (port 5432) or the direct connection. ${nothingDone}`);
+    throw new Refusal(
+      `That is Supabase's transaction pooler (port 6543). The kit needs the session pooler (port 5432) or the direct connection. ${nothingDone}`,
+    );
   }
   if (!user) throw new Refusal(`The connection string names no user. ${nothingDone}`);
   return { url, user, password, database, port, local: LOOPBACK.includes(url.hostname) };
@@ -90,16 +95,25 @@ export function databaseTarget(environment: Environment, raw: string): DatabaseT
 
   if (environment === "rehearsal") {
     if (!local || !new RegExp(`^${REHEARSAL_PREFIX}[a-z0-9_]+$`).test(database)) {
-      throw new Refusal(`A rehearsal runs only on a throwaway local database named ${REHEARSAL_PREFIX}…. ${nothingDone}`);
+      throw new Refusal(
+        `A rehearsal runs only on a throwaway local database named ${REHEARSAL_PREFIX}…. ${nothingDone}`,
+      );
     }
     return { environment, host: url.hostname, port, user, password, database, local };
   }
 
   const ref = hostedRef(url, user);
-  const other = (Object.keys(PROJECT_REFS) as HostedEnvironment[]).find((key) => key !== environment && PROJECT_REFS[key] === ref);
-  if (other) throw new Refusal(`That is ${ENVIRONMENT_NAMES[other]}'s database (${PROJECT_REFS[other]}), not ${name}'s (${PROJECT_REFS[environment]}). ${nothingDone}`);
-  if (ref !== PROJECT_REFS[environment]) throw new Refusal(`That isn't ${name}'s database (project ${PROJECT_REFS[environment]}). ${nothingDone}`);
-  if (port !== 5432 || database !== "postgres") throw new Refusal(`That isn't ${name}'s session connection (port 5432, database postgres). ${nothingDone}`);
+  const other = (Object.keys(PROJECT_REFS) as HostedEnvironment[]).find(
+    (key) => key !== environment && PROJECT_REFS[key] === ref,
+  );
+  if (other)
+    throw new Refusal(
+      `That is ${ENVIRONMENT_NAMES[other]}'s database (${PROJECT_REFS[other]}), not ${name}'s (${PROJECT_REFS[environment]}). ${nothingDone}`,
+    );
+  if (ref !== PROJECT_REFS[environment])
+    throw new Refusal(`That isn't ${name}'s database (project ${PROJECT_REFS[environment]}). ${nothingDone}`);
+  if (port !== 5432 || database !== "postgres")
+    throw new Refusal(`That isn't ${name}'s session connection (port 5432, database postgres). ${nothingDone}`);
   if (!password) throw new Refusal(`The connection string has no password. ${nothingDone}`);
   return { environment, host: url.hostname, port, user, password, database, local };
 }
@@ -110,8 +124,19 @@ export function databaseTarget(environment: Environment, raw: string): DatabaseT
  */
 export function localServer(raw: string): DatabaseTarget {
   const { url, user, password, database, port, local } = parseConnection(raw, "the local Postgres server");
-  if (!local) throw new Refusal(`A rehearsal's throwaway copy is made only on the local Postgres server (127.0.0.1 or localhost). ${nothingDone}`);
-  return { environment: "rehearsal", host: url.hostname, port, user, password, database: database || "postgres", local };
+  if (!local)
+    throw new Refusal(
+      `A rehearsal's throwaway copy is made only on the local Postgres server (127.0.0.1 or localhost). ${nothingDone}`,
+    );
+  return {
+    environment: "rehearsal",
+    host: url.hostname,
+    port,
+    user,
+    password,
+    database: database || "postgres",
+    local,
+  };
 }
 
 /** Supabase's secret key for `environment`'s storage: a secret key, or a legacy service_role key for that project. */
@@ -119,7 +144,8 @@ export function storageKey(environment: HostedEnvironment, raw: string): string 
   const name = ENVIRONMENT_NAMES[environment];
   const key = raw.trim();
   if (!key) throw new Refusal(`The clipboard held no storage key for ${name}. ${nothingDone}`);
-  if (PLACEHOLDER.test(key) || /placeholder/i.test(key)) throw new Refusal(`The storage key is a placeholder. ${nothingDone}`);
+  if (PLACEHOLDER.test(key) || /placeholder/i.test(key))
+    throw new Refusal(`The storage key is a placeholder. ${nothingDone}`);
   if (/^sb_secret_[A-Za-z0-9_-]+$/.test(key)) return key;
   const parts = key.split(".");
   if (parts.length === 3) {
@@ -127,7 +153,9 @@ export function storageKey(environment: HostedEnvironment, raw: string): string 
     try {
       claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
     } catch {}
-    const other = (Object.keys(PROJECT_REFS) as HostedEnvironment[]).find((env) => env !== environment && PROJECT_REFS[env] === claims.ref);
+    const other = (Object.keys(PROJECT_REFS) as HostedEnvironment[]).find(
+      (env) => env !== environment && PROJECT_REFS[env] === claims.ref,
+    );
     if (other) throw new Refusal(`That is ${ENVIRONMENT_NAMES[other]}'s storage key, not ${name}'s. ${nothingDone}`);
     if (claims.ref === PROJECT_REFS[environment] && claims.role === "service_role") return key;
   }
@@ -136,11 +164,15 @@ export function storageKey(environment: HostedEnvironment, raw: string): string 
 
 /** The local folder that stands in for the bucket in a rehearsal: an existing folder named lane_rehearsal_…. */
 export function rehearsalFolder(folder: string | undefined): string {
-  if (!folder) throw new Refusal(`A rehearsal needs --folder, the local folder standing in for request-attachments. ${nothingDone}`);
+  if (!folder)
+    throw new Refusal(
+      `A rehearsal needs --folder, the local folder standing in for request-attachments. ${nothingDone}`,
+    );
   const resolved = path.resolve(folder);
   if (!path.basename(resolved).startsWith(REHEARSAL_PREFIX)) {
     throw new Refusal(`A rehearsal folder is a throwaway one named ${REHEARSAL_PREFIX}…. ${nothingDone}`);
   }
-  if (!existsSync(resolved) || !statSync(resolved).isDirectory()) throw new Refusal(`The rehearsal folder doesn't exist. ${nothingDone}`);
+  if (!existsSync(resolved) || !statSync(resolved).isDirectory())
+    throw new Refusal(`The rehearsal folder doesn't exist. ${nothingDone}`);
   return realpathSync(resolved);
 }

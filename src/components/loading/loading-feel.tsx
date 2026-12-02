@@ -9,6 +9,12 @@ import { afterPageLoad } from "@/lib/after-page-load";
  * no first-load script; both only matter from the first click or the first placeholder. Renders nothing.
  */
 export function LoadingFeel() {
-  useEffect(() => afterPageLoad(() => { void import("./loading-feel-listeners"); }), []);
+  useEffect(
+    () =>
+      afterPageLoad(() => {
+        void import("./loading-feel-listeners");
+      }),
+    [],
+  );
   return null;
 }

@@ -20,20 +20,24 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
   if (!member) return sendAwayMemberless();
 
   const address = readImpactAddress(await searchParams);
-  const { dashboard, teammates, person } = await timed("data", () => loadImpactPage(member, { period: address.period, personId: address.person ?? undefined }));
+  const { dashboard, teammates, person } = await timed("data", () =>
+    loadImpactPage(member, { period: address.period, personId: address.person ?? undefined }),
+  );
   // #285: the shared "can create Requests" rule. Someone who can't file opens on the Outcome report (Nikhil, 2026-11-09).
   const canFile = canCreateRequests(member.role);
 
-  return <>
-    <PageStrip title="Impact" heading />
-    <ImpactScreenLive
-      dashboard={dashboard}
-      period={address.period}
-      teammates={teammates}
-      person={person}
-      tab={tabToOpen(address.tab, { canFile })}
-      canFile={canFile}
-      quarterNoteEditor={member.role === "admin" ? { orgId: member.orgId } : null}
-    />
-  </>;
+  return (
+    <>
+      <PageStrip title="Impact" heading />
+      <ImpactScreenLive
+        dashboard={dashboard}
+        period={address.period}
+        teammates={teammates}
+        person={person}
+        tab={tabToOpen(address.tab, { canFile })}
+        canFile={canFile}
+        quarterNoteEditor={member.role === "admin" ? { orgId: member.orgId } : null}
+      />
+    </>
+  );
 }

@@ -2,14 +2,31 @@
 
 import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
-import { memo, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { Dialog, DialogContent } from "@/components/popup/adaptive-dialog";
 import { couldNotOpen, popupCode, usePopupCode } from "@/components/popup/lazy-popup";
 import type { IntakeCloseAttempt, RegisterIntakeCloseAttempt } from "./intake-navigation-guard";
 import { NewRequestContext } from "./new-request-context";
-import { listFiltersOf, listViewHref, revealRequest, useListViewSnapshot, useRequestListContext, useSetRequestListView } from "./list-view-state";
+import {
+  listFiltersOf,
+  listViewHref,
+  revealRequest,
+  useListViewSnapshot,
+  useRequestListContext,
+  useSetRequestListView,
+} from "./list-view-state";
 import { requestCreatedToast } from "./request-created-toast";
 import { matchesListFilters, type OverviewRequest } from "@/lib/request-overview";
 import { projectIdOrNull } from "@/lib/request-constants";
@@ -38,7 +55,9 @@ export { NewRequestLink } from "./new-request-link";
 // can't load (offline, an old tab after a deploy), the open is given up and Lane
 // says so, with Try again (lazy-popup.tsx).
 // Memoised: the closed form renders ahead of the first open, and a list view change re-renders this provider.
-const composerForm = popupCode(() => import("@/app/(app)/intake/intake-form").then(module => ({ IntakeForm: memo(module.default) })));
+const composerForm = popupCode(() =>
+  import("@/app/(app)/intake/intake-form").then((module) => ({ IntakeForm: memo(module.default) })),
+);
 
 // The composer dialog's body hands its height to its child, so the composer can
 // scroll its own content and keep the footer at the bottom of the panel.
@@ -52,7 +71,9 @@ function createFormHost() {
 
 /** The page itself is never a place to return focus to: a closed composer would leave focus on nothing. */
 function focusable(element: Element | null): HTMLElement | null {
-  return element instanceof HTMLElement && element !== document.body && element !== document.documentElement ? element : null;
+  return element instanceof HTMLElement && element !== document.body && element !== document.documentElement
+    ? element
+    : null;
 }
 
 /** /intake's New Request (intake-launcher.tsx). */
@@ -61,7 +82,13 @@ const intakeLauncher = () => document.querySelector<HTMLElement>("[data-intake-l
 const LAUNCHER = "intake-launcher";
 
 /** Lives with the authenticated workspace, so closing a composer does not discard File objects. */
-export function NewRequestProvider({ children, context, draftOwnerId, canAddReviewers = false, withoutPrediction = false }: {
+export function NewRequestProvider({
+  children,
+  context,
+  draftOwnerId,
+  canAddReviewers = false,
+  withoutPrediction = false,
+}: {
   children: ReactNode;
   context: { orgId: string };
   draftOwnerId: string;
@@ -81,7 +108,8 @@ export function NewRequestProvider({ children, context, draftOwnerId, canAddRevi
   const listContext = useRequestListContext();
   const urlContext = parseRequestListContext(searchParams);
   const statusFilter = (listContext ?? urlContext).status;
-  const projectFilter = pathname === "/intake" && searchParams.has("project") ? urlContext.project : (listContext ?? urlContext).project;
+  const projectFilter =
+    pathname === "/intake" && searchParams.has("project") ? urlContext.project : (listContext ?? urlContext).project;
   const projectId = projectIdOrNull(projectFilter);
   const listSnapshot = useListViewSnapshot();
   const setListView = useSetRequestListView();
@@ -104,16 +132,23 @@ export function NewRequestProvider({ children, context, draftOwnerId, canAddRevi
   // Try again, when the form couldn't load, opens the composer again as it was opened.
   const reopen = useRef<() => void>(() => {});
   // A transition: the closed form's first render yields to any input that arrives meanwhile.
-  const form = usePopupCode(composerForm, open, () => couldNotOpen("composer", setOpen, { retry: () => reopen.current() }), { ahead: true, transition: true });
+  const form = usePopupCode(
+    composerForm,
+    open,
+    () => couldNotOpen("composer", setOpen, { retry: () => reopen.current() }),
+    { ahead: true, transition: true },
+  );
   const preload = composerForm.preload;
   useEffect(() => {
-    if (form && !formHost) startTransition(() => setFormHost(current => current ?? createFormHost()));
+    if (form && !formHost) startTransition(() => setFormHost((current) => current ?? createFormHost()));
   }, [form, formHost]);
   const busy = useRef(false);
   const closeAttempt = useRef<IntakeCloseAttempt | null>(null);
-  const registerCloseAttempt = useCallback<RegisterIntakeCloseAttempt>(attempt => {
+  const registerCloseAttempt = useCallback<RegisterIntakeCloseAttempt>((attempt) => {
     closeAttempt.current = attempt;
-    return () => { if (closeAttempt.current === attempt) closeAttempt.current = null; };
+    return () => {
+      if (closeAttempt.current === attempt) closeAttempt.current = null;
+    };
   }, []);
   // Decision 2026-10-21 (critique 2.3): while the problem check runs, X and Esc cancel it and keep the draft.
   const cancelCheck = useRef<(() => void) | null>(null);
@@ -122,31 +157,38 @@ export function NewRequestProvider({ children, context, draftOwnerId, canAddRevi
   const createdId = useRef<string | null>(null);
   // Where the person is now, for a toast action that runs after a navigation.
   const onList = useRef(pathname === "/");
-  useEffect(() => { onList.current = pathname === "/"; }, [pathname]);
+  useEffect(() => {
+    onList.current = pathname === "/";
+  }, [pathname]);
 
-  const openComposer = useCallback((element?: HTMLElement | typeof LAUNCHER, options?: { guided?: boolean }) => {
-    // C pressed with nothing focused names no trigger, and close falls back below.
-    trigger.current = element ?? focusable(document.activeElement);
-    createdId.current = null;
-    // A retained composer belongs to its draft, even after navigating to a
-    // different Project. Only a new generation inherits the current location.
-    if (!hasOpened || completed.current) {
-      setInitialProjectId(projectId);
-      returnContext.current = { status: statusFilter, project: projectFilter };
-      setGuided(Boolean(options?.guided));
-    } else if (options?.guided) setGuided(true);
-    if (completed.current) {
-      setGeneration((value) => value + 1);
-      completed.current = false;
-    }
-    setFormHost(current => current ?? createFormHost());
-    if (!form) preload();
-    setHasOpened(true);
-    setOpen(true);
-    setFormActive(false);
-    startTransition(() => setFormActive(true));
-  }, [form, hasOpened, preload, projectFilter, projectId, statusFilter]);
-  useEffect(() => { reopen.current = () => openComposer(trigger.current ?? undefined); }, [openComposer]);
+  const openComposer = useCallback(
+    (element?: HTMLElement | typeof LAUNCHER, options?: { guided?: boolean }) => {
+      // C pressed with nothing focused names no trigger, and close falls back below.
+      trigger.current = element ?? focusable(document.activeElement);
+      createdId.current = null;
+      // A retained composer belongs to its draft, even after navigating to a
+      // different Project. Only a new generation inherits the current location.
+      if (!hasOpened || completed.current) {
+        setInitialProjectId(projectId);
+        returnContext.current = { status: statusFilter, project: projectFilter };
+        setGuided(Boolean(options?.guided));
+      } else if (options?.guided) setGuided(true);
+      if (completed.current) {
+        setGeneration((value) => value + 1);
+        completed.current = false;
+      }
+      setFormHost((current) => current ?? createFormHost());
+      if (!form) preload();
+      setHasOpened(true);
+      setOpen(true);
+      setFormActive(false);
+      startTransition(() => setFormActive(true));
+    },
+    [form, hasOpened, preload, projectFilter, projectId, statusFilter],
+  );
+  useEffect(() => {
+    reopen.current = () => openComposer(trigger.current ?? undefined);
+  }, [openComposer]);
 
   useEffect(() => {
     if (!form) return afterPageLoad(preload);
@@ -154,7 +196,18 @@ export function NewRequestProvider({ children, context, draftOwnerId, canAddRevi
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.isComposing || event.key.toLowerCase() !== "c" || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || isTypingTarget(event.target)) return;
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        event.key.toLowerCase() !== "c" ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        isTypingTarget(event.target)
+      )
+        return;
       // Plan item 2.4: C, ? and the list keys share one guard.
       if (overlayOpen()) return;
       event.preventDefault();
@@ -169,17 +222,26 @@ export function NewRequestProvider({ children, context, draftOwnerId, canAddRevi
 
   // #285: while the form is busy, X and Esc are holdOpen's; otherwise typed text asks "Discard what you typed?" first.
   const [busyNow, setBusyNow] = useState(false);
-  const onBusyChange = useCallback((value: boolean) => { busy.current = value; setBusyNow(value); }, []);
-  const onCancelCheckChange = useCallback((cancel: (() => void) | null) => { cancelCheck.current = cancel; }, []);
+  const onBusyChange = useCallback((value: boolean) => {
+    busy.current = value;
+    setBusyNow(value);
+  }, []);
+  const onCancelCheckChange = useCallback((cancel: (() => void) | null) => {
+    cancelCheck.current = cancel;
+  }, []);
   /** X/Escape cancel a check, confirm leaving saved uploads, or hold other busy work open. */
   const holdOpen = useCallback(() => {
-    if (cancelCheck.current) { cancelCheck.current(); return true; }
+    if (cancelCheck.current) {
+      cancelCheck.current();
+      return true;
+    }
     if (closeAttempt.current) {
       closeAttempt.current(() => {
         // Leave retires this saved generation without announcing completion.
         // Its owner keeps the in-flight transfer and recovery lease.
         completed.current = true;
-        busy.current = false; setBusyNow(false);
+        busy.current = false;
+        setBusyNow(false);
         setOpen(false);
       });
       return true;
@@ -190,45 +252,57 @@ export function NewRequestProvider({ children, context, draftOwnerId, canAddRevi
   // already carries the created Request; the composer has already put the row
   // in the Open group through the pending overlay (plan item 2.3). A router
   // refresh would render twice.
-  const onCreated = useCallback((requestId: string, { open: openRequest, created, sending }: { open: boolean; created?: OverviewRequest; sending?: boolean }) => {
-    // #286: Create with no files closes at once while the save runs; the composer keeps its draft, and reopens with it if the save fails.
-    if (sending) return setOpen(false);
-    createdId.current = requestId;
-    completed.current = true;
-    busy.current = false; setBusyNow(false);
-    setOpen(false);
-    const href = requestDetailHref(requestId, returnContext.current.status, returnContext.current.project);
-    if (openRequest) {
-      // #263, #285 (C22): an arrival the navigation prepared, so the new Request's page puts focus on its title.
-      navigation?.prepareDetail(requestId);
-      router.push(href);
-      return;
-    }
-    // /intake is a launcher with no list to show the new Request in. As 2.3's
-    // /intake page did, creating there opens the Request.
-    if (pathname === "/intake") {
-      toast(requestCreatedToast({}));
-      navigation?.prepareDetail(requestId);
-      router.push(href);
-      return;
-    }
-    // Plan item 2.3 (S4): on the list, say when the current filters leave the
-    // new Request out, and offer to show it. Filters never clear silently.
-    const view = pathname === "/" && created?.id === requestId ? listSnapshot?.() : undefined;
-    const hidden = Boolean(view && created && !matchesListFilters(created, listFiltersOf(view)));
-    toast(requestCreatedToast({
-      hidden,
-      onOpen: () => router.push(href),
-      onShow: view && created ? () => {
-        setListView((previous) => revealRequest(previous, created));
-        // The toast outlives the page. Away from the list, Show it goes back to
-        // it, in the view that holds the new Request, and the list consumes the reveal there.
-        if (onList.current) return;
-        const revealed = revealRequest(listSnapshot?.() ?? view, created);
-        router.push(listViewHref(revealed));
-      } : undefined,
-    }));
-  }, [listSnapshot, navigation, pathname, router, setListView, toast]);
+  const onCreated = useCallback(
+    (
+      requestId: string,
+      { open: openRequest, created, sending }: { open: boolean; created?: OverviewRequest; sending?: boolean },
+    ) => {
+      // #286: Create with no files closes at once while the save runs; the composer keeps its draft, and reopens with it if the save fails.
+      if (sending) return setOpen(false);
+      createdId.current = requestId;
+      completed.current = true;
+      busy.current = false;
+      setBusyNow(false);
+      setOpen(false);
+      const href = requestDetailHref(requestId, returnContext.current.status, returnContext.current.project);
+      if (openRequest) {
+        // #263, #285 (C22): an arrival the navigation prepared, so the new Request's page puts focus on its title.
+        navigation?.prepareDetail(requestId);
+        router.push(href);
+        return;
+      }
+      // /intake is a launcher with no list to show the new Request in. As 2.3's
+      // /intake page did, creating there opens the Request.
+      if (pathname === "/intake") {
+        toast(requestCreatedToast({}));
+        navigation?.prepareDetail(requestId);
+        router.push(href);
+        return;
+      }
+      // Plan item 2.3 (S4): on the list, say when the current filters leave the
+      // new Request out, and offer to show it. Filters never clear silently.
+      const view = pathname === "/" && created?.id === requestId ? listSnapshot?.() : undefined;
+      const hidden = Boolean(view && created && !matchesListFilters(created, listFiltersOf(view)));
+      toast(
+        requestCreatedToast({
+          hidden,
+          onOpen: () => router.push(href),
+          onShow:
+            view && created
+              ? () => {
+                  setListView((previous) => revealRequest(previous, created));
+                  // The toast outlives the page. Away from the list, Show it goes back to
+                  // it, in the view that holds the new Request, and the list consumes the reveal there.
+                  if (onList.current) return;
+                  const revealed = revealRequest(listSnapshot?.() ?? view, created);
+                  router.push(listViewHref(revealed));
+                }
+              : undefined,
+        }),
+      );
+    },
+    [listSnapshot, navigation, pathname, router, setListView, toast],
+  );
 
   // After hydration, the composer opens by itself for what this tab kept.
   // Plan item 2.3 (S3): a reload interrupted uploads after a Request was
@@ -250,10 +324,14 @@ export function NewRequestProvider({ children, context, draftOwnerId, canAddRevi
       const firstCheck = !checkedLoad.current;
       checkedLoad.current = true;
       if (onIntake) checkedIntake.current = true;
-      const lostUploads = firstCheck && readLostUploads(window.sessionStorage, unfinishedUploadsScope(draftOwnerId, context.orgId));
+      const lostUploads =
+        firstCheck && readLostUploads(window.sessionStorage, unfinishedUploadsScope(draftOwnerId, context.orgId));
       const draft = onIntake && hasIntakeDraft(window.sessionStorage, intakeDraftScope(draftOwnerId, context.orgId));
       // A backup kept by Discard comes back here too, in a new composer.
-      if (draft && backup) { completed.current = true; setBackup(false); }
+      if (draft && backup) {
+        completed.current = true;
+        setBackup(false);
+      }
       if (lostUploads || draft) openComposer(onIntake ? LAUNCHER : undefined);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -268,65 +346,130 @@ export function NewRequestProvider({ children, context, draftOwnerId, canAddRevi
       {/* Keep the controller and File objects alive in a detached host while the
           Arc dialog is closed, before the first open too. Its overlay and focus
           scope still unmount normally. */}
-      {form && formHost && createPortal(<form.IntakeForm key={`${draftOwnerId}:${context.orgId}:${generation}`} context={context} draftOwnerId={draftOwnerId} canAddReviewers={canAddReviewers} withoutPrediction={withoutPrediction} guided={guided} keepsBackup={backup} initialProjectId={initialProjectId} active={open && formActive} onCreated={onCreated} onBusyChange={onBusyChange} onCancelCheckChange={onCancelCheckChange} registerCloseAttempt={registerCloseAttempt} />, formHost)}
-      {hasOpened && formHost && <>
-        <Dialog guardTypedText={!busyNow} open={open} onOpenChange={(next) => {
-          if (!next && holdOpen()) return;
-          // #285: closing with typed text happens only after Discard. The next open starts empty, and the tab's
-          // draft stays as the backup (spec story 29); any other close keeps the composer as it is.
-          if (!next && hasTypedText(formHost)) {
-            setBackup(true);
-            completed.current = true;
-            setGeneration(value => value + 1);
-          }
-          setOpen(next);
-        }}>
-          <DialogContent layout="composer" title="New Request" description="Describe your Request and the result you expect." canDismiss={() => !busy.current}
-            onOpenAutoFocus={event => {
-              // The title in the compose step, the step's heading otherwise. Until
-              // the form arrives, Radix focuses the close button.
-              const target = formHost.querySelector<HTMLElement>("[data-composer-autofocus]");
-              if (!target || (target.matches("input, textarea") && window.matchMedia("(pointer: coarse)").matches)) return;
-              event.preventDefault();
-              target.focus({ preventScroll: true });
-            }}
-            onCloseAutoFocus={event => {
-              event.preventDefault();
-              // #263 (C22): the new Request's page already gave its title focus.
-              if (document.activeElement?.id === "request-title") return;
-              // Focus goes back to the trigger. The welcome's New Request
-              // unmounts when the first Request lands in its place (plan item
-              // 2.1), so the new Request is next: its row, the list's one tab
-              // stop (plan item 2.4), or the detail pane's link to it. Mobile
-              // navigation stays mounted while closed, and its compose link
-              // cannot receive focus once navigation is inert, so its opener
-              // stands in. /intake's New Request and the page's main region
-              // come last. The document itself is never a target.
-              const opener = trigger.current === LAUNCHER ? intakeLauncher() : trigger.current;
-              const id = createdId.current;
-              const created = id ? document.querySelector<HTMLElement>(requestRowSelector(id)) ?? document.getElementById(`request-${id}`) : null;
-              const targets = [opener, created, ...document.querySelectorAll<HTMLElement>('button[aria-label="Expand sidebar"], button[aria-label="Open navigation"]'), intakeLauncher(), document.getElementById("lane-main")];
-              for (const candidate of targets) {
-                const target = focusable(candidate);
-                if (!target?.isConnected || !target.getClientRects().length || target.closest("[hidden], [inert]") || getComputedStyle(target).visibility !== "visible") continue;
-                target.focus({ preventScroll: true });
-                if (document.activeElement !== target) continue;
-                if (target === created) target.scrollIntoView({ block: "nearest" });
-                break;
+      {form &&
+        formHost &&
+        createPortal(
+          <form.IntakeForm
+            key={`${draftOwnerId}:${context.orgId}:${generation}`}
+            context={context}
+            draftOwnerId={draftOwnerId}
+            canAddReviewers={canAddReviewers}
+            withoutPrediction={withoutPrediction}
+            guided={guided}
+            keepsBackup={backup}
+            initialProjectId={initialProjectId}
+            active={open && formActive}
+            onCreated={onCreated}
+            onBusyChange={onBusyChange}
+            onCancelCheckChange={onCancelCheckChange}
+            registerCloseAttempt={registerCloseAttempt}
+          />,
+          formHost,
+        )}
+      {hasOpened && formHost && (
+        <>
+          <Dialog
+            guardTypedText={!busyNow}
+            open={open}
+            onOpenChange={(next) => {
+              if (!next && holdOpen()) return;
+              // #285: closing with typed text happens only after Discard. The next open starts empty, and the tab's
+              // draft stays as the backup (spec story 29); any other close keeps the composer as it is.
+              if (!next && hasTypedText(formHost)) {
+                setBackup(true);
+                completed.current = true;
+                setGeneration((value) => value + 1);
               }
+              setOpen(next);
             }}
-            onEscapeKeyDown={event => { if (holdOpen()) event.preventDefault(); }}
-            onInteractOutside={event => {
-              const target = event.target;
-              if (busy.current || isRequestPopoverEvent(event.detail.originalEvent) || (target instanceof Element && target.closest("[data-lane-request-property-popover]"))) {
+          >
+            <DialogContent
+              layout="composer"
+              title="New Request"
+              description="Describe your Request and the result you expect."
+              canDismiss={() => !busy.current}
+              onOpenAutoFocus={(event) => {
+                // The title in the compose step, the step's heading otherwise. Until
+                // the form arrives, Radix focuses the close button.
+                const target = formHost.querySelector<HTMLElement>("[data-composer-autofocus]");
+                if (!target || (target.matches("input, textarea") && window.matchMedia("(pointer: coarse)").matches))
+                  return;
                 event.preventDefault();
-              }
-            }}>
-            {!form && <Placeholder><div className="p-6"><Skeleton label="Loading New Request" lines={5} /></div></Placeholder>}
-            <div style={fill} ref={element => { if (element && formHost.parentElement !== element) element.appendChild(formHost); }} />
-          </DialogContent>
-        </Dialog>
-      </>}
+                target.focus({ preventScroll: true });
+              }}
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                // #263 (C22): the new Request's page already gave its title focus.
+                if (document.activeElement?.id === "request-title") return;
+                // Focus goes back to the trigger. The welcome's New Request
+                // unmounts when the first Request lands in its place (plan item
+                // 2.1), so the new Request is next: its row, the list's one tab
+                // stop (plan item 2.4), or the detail pane's link to it. Mobile
+                // navigation stays mounted while closed, and its compose link
+                // cannot receive focus once navigation is inert, so its opener
+                // stands in. /intake's New Request and the page's main region
+                // come last. The document itself is never a target.
+                const opener = trigger.current === LAUNCHER ? intakeLauncher() : trigger.current;
+                const id = createdId.current;
+                const created = id
+                  ? (document.querySelector<HTMLElement>(requestRowSelector(id)) ??
+                    document.getElementById(`request-${id}`))
+                  : null;
+                const targets = [
+                  opener,
+                  created,
+                  ...document.querySelectorAll<HTMLElement>(
+                    'button[aria-label="Expand sidebar"], button[aria-label="Open navigation"]',
+                  ),
+                  intakeLauncher(),
+                  document.getElementById("lane-main"),
+                ];
+                for (const candidate of targets) {
+                  const target = focusable(candidate);
+                  if (
+                    !target?.isConnected ||
+                    !target.getClientRects().length ||
+                    target.closest("[hidden], [inert]") ||
+                    getComputedStyle(target).visibility !== "visible"
+                  )
+                    continue;
+                  target.focus({ preventScroll: true });
+                  if (document.activeElement !== target) continue;
+                  if (target === created) target.scrollIntoView({ block: "nearest" });
+                  break;
+                }
+              }}
+              onEscapeKeyDown={(event) => {
+                if (holdOpen()) event.preventDefault();
+              }}
+              onInteractOutside={(event) => {
+                const target = event.target;
+                if (
+                  busy.current ||
+                  isRequestPopoverEvent(event.detail.originalEvent) ||
+                  (target instanceof Element && target.closest("[data-lane-request-property-popover]"))
+                ) {
+                  event.preventDefault();
+                }
+              }}
+            >
+              {!form && (
+                <Placeholder>
+                  <div className="p-6">
+                    <Skeleton label="Loading New Request" lines={5} />
+                  </div>
+                </Placeholder>
+              )}
+              <div
+                style={fill}
+                ref={(element) => {
+                  if (element && formHost.parentElement !== element) element.appendChild(formHost);
+                }}
+              />
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
     </NewRequestContext.Provider>
   );
 }

@@ -66,12 +66,12 @@ Do the `sed` before you start anything: `next.config.ts` loads `.env.local` **ov
 `DATABASE_URL` in front of `pnpm dev` or `pnpm build` doesn't win. Playwright's server is safe either way (it sets
 `LANE_ENV_FILE=/dev/null`).
 
-| The walk needs | Names |
-|---|---|
-| a code or invitation email that really sends | `RESEND_API_KEY`, `LANE_AUTH_EMAIL_FROM` |
-| the AI check when filing a Request | `ANTHROPIC_API_KEY`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` |
-| attachments (Lane Staging's private storage) | `SUPABASE_SECRET_KEY` |
-| a Google round trip (§5) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| The walk needs                               | Names                                                       |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| a code or invitation email that really sends | `RESEND_API_KEY`, `LANE_AUTH_EMAIL_FROM`                    |
+| the AI check when filing a Request           | `ANTHROPIC_API_KEY`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` |
+| attachments (Lane Staging's private storage) | `SUPABASE_SECRET_KEY`                                       |
+| a Google round trip (§5)                     | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                  |
 
 Feature switches (`LANE_BILLING_ENFORCED`, … see `.env.example`) go in `.env.local` only for the walk.
 
@@ -92,7 +92,9 @@ test("walk", async ({ browser }) => {
     for (const { page, name } of Object.values(team.people)) {
       await page.goto("/");
       // The frame names the workspace for every role; the page's heading is "My Requests" for a Guest.
-      await expect(page.getByRole("complementary", { name: "Workspace sidebar" }).getByRole("heading", { name: "Walk Harbour" })).toBeVisible();
+      await expect(
+        page.getByRole("complementary", { name: "Workspace sidebar" }).getByRole("heading", { name: "Walk Harbour" }),
+      ).toBeVisible();
       await page.screenshot({ path: `<scratch folder>/${name}.png` });
     }
   } finally {

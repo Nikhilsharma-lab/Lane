@@ -16,8 +16,12 @@ const HYDRATION = /Minified React error #4(18|19|23|25)\b|Hydration failed|didn.
 /** Hydration errors reported while `load` runs, as uncaught errors or console errors. */
 async function hydrationErrors(page: Page, load: () => Promise<void>) {
   const errors: string[] = [];
-  const onError = (error: Error) => { if (HYDRATION.test(error.message)) errors.push(error.message.slice(0, 200)); };
-  const onConsole = (message: { type(): string; text(): string }) => { if (message.type() === "error" && HYDRATION.test(message.text())) errors.push(message.text().slice(0, 200)); };
+  const onError = (error: Error) => {
+    if (HYDRATION.test(error.message)) errors.push(error.message.slice(0, 200));
+  };
+  const onConsole = (message: { type(): string; text(): string }) => {
+    if (message.type() === "error" && HYDRATION.test(message.text())) errors.push(message.text().slice(0, 200));
+  };
   page.on("pageerror", onError);
   page.on("console", onConsole);
   try {
@@ -36,11 +40,18 @@ test("Impact opened on the Outcome report hydrates without a mismatch, load afte
     await provisionAndSignIn(page, user, { name: "Hydration Tester", workspaceName: "#283 Impact hydration" });
     const now = new Date();
     const address = `/impact?tab=outcome-report&period=${now.getUTCFullYear()}-q${Math.floor(now.getUTCMonth() / 3) + 1}`;
-    for (const [width, height] of [[1440, 900], [390, 844], [1440, 900]]) {
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+      [1440, 900],
+    ]) {
       await page.setViewportSize({ width, height });
       const errors = await hydrationErrors(page, async () => {
         await page.goto(address);
-        await expect(page.getByRole("tab", { name: "Outcome report", exact: true })).toHaveAttribute("aria-selected", "true");
+        await expect(page.getByRole("tab", { name: "Outcome report", exact: true })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
         await expect(page.getByRole("tabpanel", { name: "Outcome report", exact: true })).toBeVisible();
         // Lane's popup behaviour loads once the page is idle, well after hydration has finished or failed.
         await expect(page.locator("html[data-popup-behaviour=ready]")).toHaveCount(1, { timeout: 30_000 });

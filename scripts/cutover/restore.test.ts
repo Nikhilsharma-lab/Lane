@@ -50,7 +50,10 @@ function bucketState(folder: string): Record<string, string> {
       .filter((entry) => entry.isFile() && entry.name !== ".content-types.json")
       .map((entry) => {
         const objectPath = path.relative(folder, path.join(entry.parentPath, entry.name));
-        return [objectPath, `${types[objectPath] ?? "(no type)"} ${readFileSync(path.join(folder, objectPath), "base64")}`];
+        return [
+          objectPath,
+          `${types[objectPath] ?? "(no type)"} ${readFileSync(path.join(folder, objectPath), "base64")}`,
+        ];
       })
       .sort(([a], [b]) => (a < b ? -1 : 1)),
   );
@@ -64,23 +67,33 @@ beforeAll(async () => {
     values ('user_clerk_era_413', 'Clerk era', 'clerk-era-413@example.test', ${NEWEST}::text::timestamptz, ${NEWEST}::text::timestamptz)`;
   putFile(scratch.folder, "org_a/request_1/brief.pdf", "%PDF made-up 413", "application/pdf");
   putFile(scratch.folder, "org_a/request_2/deep/notes.txt", "made-up notes 413", "text/plain");
-  putFile(scratch.folder, "org_b/request_3/photo.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 255]), "image/png");
-  const kit = (args: string[], clipboard: string[], env?: Readonly<Record<string, string>>) => runKit(args, { dir, clipboard, env });
+  putFile(
+    scratch.folder,
+    "org_b/request_3/photo.png",
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 255]),
+    "image/png",
+  );
+  const kit = (args: string[], clipboard: string[], env?: Readonly<Record<string, string>>) =>
+    runKit(args, { dir, clipboard, env });
   // The whole cutover, as the runbook runs it.
   expect((await kit(["export", "rehearsal", "--folder", scratch.folder], [scratch.url], gnupg.env)).code).toBe(0);
   expect((await kit(["rehearse", "rehearsal"], [localServerUrl()], gnupg.env)).code).toBe(0);
   expect((await kit(["apply", "rehearsal"], [scratch.url])).code).toBe(0);
   expect((await kit(["check-writes", "rehearsal", "--folder", scratch.folder], [scratch.url])).code).toBe(0);
-  atCutover = { rows: await tableDigests(scratch.sql), bucket: bucketState(scratch.folder), keysAndTriggers: await keysAndTriggers(scratch.sql) };
+  atCutover = {
+    rows: await tableDigests(scratch.sql),
+    bucket: bucketState(scratch.folder),
+    keysAndTriggers: await keysAndTriggers(scratch.sql),
+  };
   expect(atCutover.keysAndTriggers.filter((line) => line.startsWith("foreign key")).length).toBeGreaterThan(10);
   expect(atCutover.keysAndTriggers.filter((line) => line.startsWith("trigger")).length).toBeGreaterThan(10);
   // From here on the kit connects as the tables' owner, which isn't a superuser and may not set the replication role.
   owner = await handToOwner(scratch);
   const [{ rolsuper }] = await owner.sql`select rolsuper from pg_roles where rolname = current_user`;
   expect(rolsuper).toBe(false);
-  await expect(owner.sql.begin((tx) => tx`select set_config('session_replication_role', 'replica', true)`)).rejects.toThrow(
-    /permission denied to set parameter "session_replication_role"/,
-  );
+  await expect(
+    owner.sql.begin((tx) => tx`select set_config('session_replication_role', 'replica', true)`),
+  ).rejects.toThrow(/permission denied to set parameter "session_replication_role"/);
   expect((await kit(["empty", "rehearsal"], [owner.url])).code).toBe(0);
   expect((await kit(["empty-bucket", "rehearsal", "--folder", scratch.folder], [owner.url])).code).toBe(0);
   // Then Better Auth's era: a sign-up with a password, a session, a code and an attachment.
@@ -99,7 +112,8 @@ afterAll(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const restore = () => runKit(["restore", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [owner.url], env: gnupg.env });
+const restore = () =>
+  runKit(["restore", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [owner.url], env: gnupg.env });
 
 function expectNoSecret(...runs: KitRun[]): void {
   const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
@@ -124,7 +138,9 @@ describe("runbook 3.10's check", () => {
     // The local superuser handed its tables over; it may still run every function.
     expect(await run(scratch.sql)).toBe(`tables ${tables}, not owned by you ${tables}, functions you can't run 0`);
     // anon owns nothing, and some functions public's checks call have EXECUTE revoked from PUBLIC.
-    expect(await run(scratch.sql, "anon")).toMatch(new RegExp(`^tables ${tables}, not owned by you ${tables}, functions you can't run [1-9]\\d*$`));
+    expect(await run(scratch.sql, "anon")).toMatch(
+      new RegExp(`^tables ${tables}, not owned by you ${tables}, functions you can't run [1-9]\\d*$`),
+    );
   });
 });
 
@@ -161,13 +177,21 @@ describe("restore", () => {
     expect(run.stdout).toMatch(new RegExp(`Restore: ok\\. rehearsal holds exactly what ${name} holds`));
     // Row for row as it was when check-writes passed, 0055's columns included; Better Auth's tables empty.
     expect(await tableDigests(scratch.sql)).toEqual(atCutover.rows);
-    for (const table of ["account", "session", "verification", "member", "invitation", "rate_limit"]) expect(atCutover.rows[table]).toBe("0:");
+    for (const table of ["account", "session", "verification", "member", "invitation", "rate_limit"])
+      expect(atCutover.rows[table]).toBe("0:");
     expect(await keysAndTriggers(scratch.sql)).toEqual(atCutover.keysAndTriggers);
     expect(bucketState(scratch.folder)).toEqual(atCutover.bucket);
-    expect(Object.keys(atCutover.bucket)).toEqual(["org_a/request_1/brief.pdf", "org_a/request_2/deep/notes.txt", "org_b/request_3/photo.png"]);
-    const [{ columns }] = await scratch.sql`select count(*)::int as columns from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'email_verified'`;
+    expect(Object.keys(atCutover.bucket)).toEqual([
+      "org_a/request_1/brief.pdf",
+      "org_a/request_2/deep/notes.txt",
+      "org_b/request_3/photo.png",
+    ]);
+    const [{ columns }] =
+      await scratch.sql`select count(*)::int as columns from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'email_verified'`;
     expect(columns).toBe(1);
-    const rows = Object.fromEntries(Object.entries(record.tables).map(([table, summary]) => [table, (summary as { rows: number }).rows]));
+    const rows = Object.fromEntries(
+      Object.entries(record.tables).map(([table, summary]) => [table, (summary as { rows: number }).rows]),
+    );
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "restore",
       result: "ok",
@@ -193,11 +217,16 @@ describe("restore", () => {
     const { name } = onlyExport(dir, "rehearsal");
     const before = { rows: await tableDigests(scratch.sql), bucket: bucketState(scratch.folder) };
 
-    const runs = [await runKit(["empty", "rehearsal"], { dir, clipboard: [owner.url] }), await runKit(["empty-bucket", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [owner.url] })];
+    const runs = [
+      await runKit(["empty", "rehearsal"], { dir, clipboard: [owner.url] }),
+      await runKit(["empty-bucket", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [owner.url] }),
+    ];
 
     for (const run of runs) {
       expect(run.code).toBe(1);
-      expect(run.stdout).toContain(`STOP: restore rehearsal ran after ${name} was taken. After a rollback, export, rehearse, apply and check-writes rehearsal again before emptying.`);
+      expect(run.stdout).toContain(
+        `STOP: restore rehearsal ran after ${name} was taken. After a rollback, export, rehearse, apply and check-writes rehearsal again before emptying.`,
+      );
     }
     expect({ rows: await tableDigests(scratch.sql), bucket: bucketState(scratch.folder) }).toEqual(before);
     expect(before.rows).toEqual(atCutover.rows);
@@ -206,12 +235,23 @@ describe("restore", () => {
 });
 
 /** The tables, the bucket and the public tables' foreign keys and triggers, to show a failed restore left them all. */
-async function everything(): Promise<{ rows: Record<string, string>; bucket: Record<string, string>; keysAndTriggers: string[] }> {
-  return { rows: await tableDigests(scratch.sql), bucket: bucketState(scratch.folder), keysAndTriggers: await keysAndTriggers(scratch.sql) };
+async function everything(): Promise<{
+  rows: Record<string, string>;
+  bucket: Record<string, string>;
+  keysAndTriggers: string[];
+}> {
+  return {
+    rows: await tableDigests(scratch.sql),
+    bucket: bucketState(scratch.folder),
+    keysAndTriggers: await keysAndTriggers(scratch.sql),
+  };
 }
 
 /** Runs `body` with the export changed by `change` (on its opened copy), then puts the export back as it was. */
-async function withChangedExport(change: (opened: string, manifest: Record<string, unknown>) => Promise<void>, body: () => Promise<void>): Promise<void> {
+async function withChangedExport(
+  change: (opened: string, manifest: Record<string, unknown>) => Promise<void>,
+  body: () => Promise<void>,
+): Promise<void> {
   const { folder, name } = onlyExport(dir, "rehearsal");
   const archive = path.join(folder, `${name}.tar.gpg`);
   const saved = { archive: readFileSync(archive), manifest: readFileSync(path.join(folder, "manifest.json")) };
@@ -231,8 +271,13 @@ async function withChangedExport(change: (opened: string, manifest: Record<strin
 describe("a restore that fails partway", () => {
   // Mid-outage, as empty and empty-bucket leave it: what a failed restore must leave exactly as it found it.
   beforeEach(async () => {
-    await scratch.sql.unsafe(`truncate table ${Object.keys(atCutover.rows).map((table) => `public."${table}"`).join(", ")}`);
-    for (const entry of readdirSync(scratch.folder)) rmSync(path.join(scratch.folder, entry), { recursive: true, force: true });
+    await scratch.sql.unsafe(
+      `truncate table ${Object.keys(atCutover.rows)
+        .map((table) => `public."${table}"`)
+        .join(", ")}`,
+    );
+    for (const entry of readdirSync(scratch.folder))
+      rmSync(path.join(scratch.folder, entry), { recursive: true, force: true });
   });
 
   it("rolls back when a foreign key can't be added back: the database is as it was, every foreign key and trigger with it", async () => {
@@ -243,10 +288,12 @@ describe("a restore that fails partway", () => {
       async (opened, manifest) => {
         const dump = path.join(opened, "public.dump");
         // Every request in the export left pointing at a workspace the export doesn't have.
-        await rewriteDump(dump, (sql) => sql.begin(async (tx) => {
-          await tx`set local session_replication_role = replica`;
-          await tx`delete from public.organizations`;
-        }));
+        await rewriteDump(dump, (sql) =>
+          sql.begin(async (tx) => {
+            await tx`set local session_replication_role = replica`;
+            await tx`delete from public.organizations`;
+          }),
+        );
         const bytes = readFileSync(dump);
         manifest.dump = { file: "public.dump", sha256: sha256(bytes), bytes: bytes.length };
       },

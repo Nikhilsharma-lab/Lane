@@ -18,7 +18,9 @@ const OFFLINE_ANSWER = /You.re offline, this will work when you.re back/;
  * offline afterwards tests Lane, not a chunk that was still on its way. */
 async function markDocument(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-  await page.evaluate(() => { (window as unknown as { __laneStayed?: boolean }).__laneStayed = true; });
+  await page.evaluate(() => {
+    (window as unknown as { __laneStayed?: boolean }).__laneStayed = true;
+  });
 }
 
 /** The same Lane document is still on screen: no full page load, no browser error page. */
@@ -35,7 +37,10 @@ const offlineLine = (page: Page) => page.getByRole("status").filter({ hasText: O
 const toasts = (page: Page) => page.getByRole("region", { name: /^Messages/ });
 const row = (page: Page, id: string) => page.locator(`[role=row][data-request-id="${id}"]`);
 
-test("offline, list changes roll back, pages stay put, and Try again works once back online", async ({ page, context }) => {
+test("offline, list changes roll back, pages stay put, and Try again works once back online", async ({
+  page,
+  context,
+}) => {
   test.setTimeout(480_000);
   const user = await createTestUser("offline-lane");
   try {
@@ -48,7 +53,9 @@ test("offline, list changes roll back, pages stay put, and Try again works once 
     const requestPath = `/requests/${pickUp.id}`;
     const desktop = page.viewportSize()!;
     await page.goto(requestPath);
-    await expect(page.getByRole("region", { name: "Request detail: Offline pick up keeps its place", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Request detail: Offline pick up keeps its place", exact: true }),
+    ).toBeVisible();
     await markDocument(page);
     await context.setOffline(true);
     await expect(offlineLine(page)).toBeVisible();
@@ -90,7 +97,9 @@ test("offline, list changes roll back, pages stay put, and Try again works once 
     await page.waitForTimeout(1_000);
     await expect(row(page, pickUp.id).locator("button[data-status]")).toHaveAttribute("data-status", "open");
     await toasts(page).getByRole("button", { name: "Try again" }).first().click();
-    await expect(row(page, pickUp.id).locator("button[data-status]")).toHaveAttribute("data-status", "in_progress", { timeout: 20_000 });
+    await expect(row(page, pickUp.id).locator("button[data-status]")).toHaveAttribute("data-status", "in_progress", {
+      timeout: 20_000,
+    });
 
     // A21: a priority change offline rolls back the same way.
     await context.setOffline(true);
@@ -102,7 +111,9 @@ test("offline, list changes roll back, pages stay put, and Try again works once 
     await expectStillInLane(page, "/");
     await context.setOffline(false);
     await toasts(page).getByRole("button", { name: "Try again" }).first().click();
-    await expect(row(page, priority.id).locator("button[data-priority]")).toHaveAttribute("data-priority", "high", { timeout: 20_000 });
+    await expect(row(page, priority.id).locator("button[data-priority]")).toHaveAttribute("data-priority", "high", {
+      timeout: 20_000,
+    });
 
     // C6: on the Outcome report, Month / Quarter / Year offline keeps the page.
     await page.getByRole("link", { name: "Impact", exact: true }).click();
@@ -129,24 +140,48 @@ async function openReviewedDraft(page: Page, user: TestUser, orgId: string, titl
   const source = {
     title,
     description: "Customers lose the payment details they entered after a recoverable checkout error.",
-    affectedPeople: "", desiredChange: "", observedEvidence: "", uncertainty: "", usefulLink: "",
-    projectId: null, requestType: null,
+    affectedPeople: "",
+    desiredChange: "",
+    observedEvidence: "",
+    uncertainty: "",
+    usefulLink: "",
+    projectId: null,
+    requestType: null,
     // New Requests take a measurement plan; a current value makes it ready to pick up.
     expectedImpact: {
-      kind: "measurement" as const, version: 2 as const,
-      primary: { key: "conversion" as const, name: "", unit: "percent" as const, current: 62, target: 80, noBaseline: false, check: "" as const },
-      measurement: { audience: "all" as const, platform: "web" as const, windowDays: 30 as const, exactDates: false, startDate: "", endDate: "" },
+      kind: "measurement" as const,
+      version: 2 as const,
+      primary: {
+        key: "conversion" as const,
+        name: "",
+        unit: "percent" as const,
+        current: 62,
+        target: 80,
+        noBaseline: false,
+        check: "" as const,
+      },
+      measurement: {
+        audience: "all" as const,
+        platform: "web" as const,
+        windowDays: 30 as const,
+        exactDates: false,
+        startDate: "",
+        endDate: "",
+      },
       guardrails: [],
     },
   };
   const triage = { classification: "problem" as const, reframedProblem: null, extractedSolution: null };
   const draft: IntakeDraft = {
-    version: 2, savedAt: Date.now(), source,
+    version: 2,
+    savedAt: Date.now(),
+    source,
     review: { triage, token: createTriageToken(source, triage, { orgId, userId: user.id }), editedProblem: "" },
   };
   await page.goto("/intake");
   await page.evaluate(({ key, value }) => sessionStorage.setItem(key, JSON.stringify(value)), {
-    key: intakeDraftStorageKey(intakeDraftScope(user.id, orgId)), value: draft,
+    key: intakeDraftStorageKey(intakeDraftScope(user.id, orgId)),
+    value: draft,
   });
   await page.reload();
 }
@@ -166,18 +201,22 @@ test("a page move still loading when the connection drops keeps Lane on screen",
 
     // Impact's page is held on its way, as on a slow link, until the connection has gone.
     const held: Route[] = [];
-    const hold = (route: Route) => { held.push(route); };
+    const hold = (route: Route) => {
+      held.push(route);
+    };
     const impactPage = (url: URL) => url.pathname === "/impact" && url.searchParams.has("_rsc");
     await page.route(impactPage, hold);
     await page.getByRole("link", { name: "Impact", exact: true }).click();
     await expect.poll(() => held.length).toBeGreaterThan(0);
     await context.setOffline(true);
-    await Promise.all(held.map(route => route.abort("internetdisconnected")));
+    await Promise.all(held.map((route) => route.abort("internetdisconnected")));
     await page.unroute(impactPage, hold);
 
     await page.waitForTimeout(1_500);
     expect(page.url()).toMatch(/^http:\/\/localhost:\d+\//);
-    expect(await page.evaluate(() => (window as unknown as { __laneStayed?: boolean }).__laneStayed === true)).toBe(true);
+    expect(await page.evaluate(() => (window as unknown as { __laneStayed?: boolean }).__laneStayed === true)).toBe(
+      true,
+    );
     await expect(offlineLine(page)).toBeVisible();
     await context.setOffline(false);
   } finally {
@@ -187,11 +226,18 @@ test("a page move still loading when the connection drops keeps Lane on screen",
   }
 });
 
-test("offline, Create Request says so in view and keeps the text; New Project shows Lane's own words", async ({ page, context }) => {
+test("offline, Create Request says so in view and keeps the text; New Project shows Lane's own words", async ({
+  page,
+  context,
+}) => {
   test.setTimeout(360_000);
   const user = await createTestUser("offline-create");
   try {
-    const orgId = await provisionAndSignIn(page, user, { name: "Offline Filer", workspaceName: "Lane E2E Offline Create", role: "pm" });
+    const orgId = await provisionAndSignIn(page, user, {
+      name: "Offline Filer",
+      workspaceName: "Lane E2E Offline Create",
+      role: "pm",
+    });
     const title = "Offline filing keeps what I wrote";
     await openReviewedDraft(page, user, orgId, title);
     const create = page.getByRole("button", { name: "Create Request", exact: true });

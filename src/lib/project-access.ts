@@ -11,10 +11,12 @@ export function accessibleProjectsWhere(auth: MemberAuth) {
       ? or(
           eq(projects.createdBy, auth.userId),
           // A guest sees a Project they created or one holding a Request they can see.
-          exists(db.select({ id: requests.id }).from(requests).where(and(
-            seeable(auth),
-            eq(requests.projectId, projects.id),
-          ))),
+          exists(
+            db
+              .select({ id: requests.id })
+              .from(requests)
+              .where(and(seeable(auth), eq(requests.projectId, projects.id))),
+          ),
         )
       : undefined,
   );
@@ -22,7 +24,9 @@ export function accessibleProjectsWhere(auth: MemberAuth) {
 
 export async function canUseProject(projectId: string | null, auth: MemberAuth) {
   if (projectId === null) return true;
-  const [project] = await db.select({ id: projects.id }).from(projects)
+  const [project] = await db
+    .select({ id: projects.id })
+    .from(projects)
     .where(and(accessibleProjectsWhere(auth), eq(projects.id, projectId)))
     .limit(1);
   return Boolean(project);

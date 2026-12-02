@@ -48,15 +48,16 @@ export function CommentForm({
   const authorName = author ?? detail?.viewer.name ?? "You";
   const requestName = detail?.name ?? "this Request";
   const [body, setBody] = useState(() => commentDrafts.get(requestId) ?? "");
-  const [submissionState, setSubmissionState] =
-    useState<SubmissionState>("idle");
+  const [submissionState, setSubmissionState] = useState<SubmissionState>("idle");
   const [error, setError] = useState<string | null>(null);
   const submissionLock = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   const pending = submissionState === "posting";
   const empty = body.trim().length === 0;
@@ -90,7 +91,11 @@ export function CommentForm({
       const restored = current.trim() ? `${text}\n\n${current}` : text;
       keepDraft(restored);
       if (!mounted.current) {
-        toast({ type: "error", title: "Couldn’t post your comment", description: `Your draft is back in the comment box on ${requestName}.` });
+        toast({
+          type: "error",
+          title: "Couldn’t post your comment",
+          description: `Your draft is back in the comment box on ${requestName}.`,
+        });
         return;
       }
       setBody(restored);
@@ -139,7 +144,13 @@ export function CommentForm({
       }
     },
     onKeyDown(event) {
-      if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing && !submissionLock.current && !empty) {
+      if (
+        event.key === "Enter" &&
+        (event.metaKey || event.ctrlKey) &&
+        !event.nativeEvent.isComposing &&
+        !submissionLock.current &&
+        !empty
+      ) {
         event.preventDefault();
         formRef.current?.requestSubmit();
       }
@@ -151,26 +162,39 @@ export function CommentForm({
     },
   };
 
-  return <form ref={formRef} onSubmit={handleSubmit} className={styles.form} aria-busy={pending || undefined}>
-    <div className={threadStyles.composer}>
-      <CommentThreadAvatar author={{ id: detail?.viewer.id ?? requestId, name: authorName }} />
-      <div className={threadStyles.fieldWrap}>
-        <label htmlFor={fieldId} className="sr-only">Comment</label>
-        <textarea {...fieldProps} data-1p-ignore="" data-lpignore="true" className={threadStyles.field} />
+  return (
+    <form ref={formRef} onSubmit={handleSubmit} className={styles.form} aria-busy={pending || undefined}>
+      <div className={threadStyles.composer}>
+        <CommentThreadAvatar author={{ id: detail?.viewer.id ?? requestId, name: authorName }} />
+        <div className={threadStyles.fieldWrap}>
+          <label htmlFor={fieldId} className="sr-only">
+            Comment
+          </label>
+          <textarea {...fieldProps} data-1p-ignore="" data-lpignore="true" className={threadStyles.field} />
+        </div>
+        <div className={threadStyles.composerActions}>
+          <Button type="submit" size="sm" className={styles.post} loading={pending} disabled={empty && !pending}>
+            {submissionState === "error" ? "Try again" : "Post comment"}
+          </Button>
+        </div>
       </div>
-      <div className={threadStyles.composerActions}>
-        <Button type="submit" size="sm" className={styles.post} loading={pending} disabled={empty && !pending}>
-          {submissionState === "error" ? "Try again" : "Post comment"}
-        </Button>
-      </div>
-    </div>
-    {error && <div id="comment-posting-error"><Alert tone="danger" title="Action failed">{error}</Alert></div>}
-    <p id="comment-posting-status" className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-      {pending ? "Posting comment." : submissionState === "success" ? "Comment posted." : ""}
-    </p>
-    <span id="comment-posting-shortcut" className="sr-only">Press Command or Control plus Enter to post.</span>
-    <span aria-hidden="true" className={styles.shortcut}>
-      <KeyCap>{platform === "mac" ? "⌘" : "Ctrl"}</KeyCap><KeyCap>↵</KeyCap> to post
-    </span>
-  </form>;
+      {error && (
+        <div id="comment-posting-error">
+          <Alert tone="danger" title="Action failed">
+            {error}
+          </Alert>
+        </div>
+      )}
+      <p id="comment-posting-status" className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {pending ? "Posting comment." : submissionState === "success" ? "Comment posted." : ""}
+      </p>
+      <span id="comment-posting-shortcut" className="sr-only">
+        Press Command or Control plus Enter to post.
+      </span>
+      <span aria-hidden="true" className={styles.shortcut}>
+        <KeyCap>{platform === "mac" ? "⌘" : "Ctrl"}</KeyCap>
+        <KeyCap>↵</KeyCap> to post
+      </span>
+    </form>
+  );
 }

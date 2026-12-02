@@ -13,10 +13,16 @@ type FunctionalRole = "pm" | "designer" | "developer";
  * #217: marks these people's first runs in the workspace as finished, so journeys that don't test the first run
  * see the page as an existing team does. Skipped where migration 0050 isn't applied yet (staging before it).
  */
-export async function finishFirstRuns(sql: postgres.Sql | postgres.TransactionSql, orgId: string, userIds: string[], guide: "first_request" | "joined") {
+export async function finishFirstRuns(
+  sql: postgres.Sql | postgres.TransactionSql,
+  orgId: string,
+  userIds: string[],
+  guide: "first_request" | "joined",
+) {
   const [{ ready }] = await sql`SELECT to_regclass('public.first_run_progress') IS NOT NULL AS ready`;
   if (!ready) return;
-  for (const userId of userIds) await sql`
+  for (const userId of userIds)
+    await sql`
     INSERT INTO first_run_progress (org_id, user_id, guide, completed_at)
     VALUES (${orgId}, ${userId}, ${guide}, now())
     ON CONFLICT (org_id, user_id) DO UPDATE SET completed_at = now(), skipped_at = NULL
@@ -66,9 +72,7 @@ export async function cleanupTestWorkspace(userId: string): Promise<void> {
   }
 }
 
-export async function getProfileFullName(
-  userId: string
-): Promise<string | null> {
+export async function getProfileFullName(userId: string): Promise<string | null> {
   const sql = e2eDatabase();
   try {
     const [row] = await sql<{ full_name: string }[]>`
@@ -109,10 +113,7 @@ export async function getTestWorkspaceId(userId: string): Promise<string> {
   }
 }
 
-export async function seedTestRequest(
-  userId: string,
-  title: string
-): Promise<{ id: string; orgId: string }> {
+export async function seedTestRequest(userId: string, title: string): Promise<{ id: string; orgId: string }> {
   const orgId = await getTestWorkspaceId(userId);
   const sql = e2eDatabase();
 
@@ -135,9 +136,7 @@ export async function seedTestRequest(
   }
 }
 
-export async function seedRowIdentityFixtures(
-  userId: string
-): Promise<{ requestId: string }> {
+export async function seedRowIdentityFixtures(userId: string): Promise<{ requestId: string }> {
   const orgId = await getTestWorkspaceId(userId);
   const sql = e2eDatabase();
 

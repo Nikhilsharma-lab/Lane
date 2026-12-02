@@ -42,8 +42,10 @@ export function SlackConnectionCard({ connection, result, onConnect, onDisconnec
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState(result === "connected" ? "Slack is connected. People here can now choose Slack DM under Inbox delivery." : "");
-  const problem = error ?? (status || busy ? null : RETURN_PROBLEMS[result ?? "connected"] ?? null);
+  const [status, setStatus] = useState(
+    result === "connected" ? "Slack is connected. People here can now choose Slack DM under Inbox delivery." : "",
+  );
+  const problem = error ?? (status || busy ? null : (RETURN_PROBLEMS[result ?? "connected"] ?? null));
 
   async function connect() {
     setBusy(true);
@@ -78,41 +80,98 @@ export function SlackConnectionCard({ connection, result, onConnect, onDisconnec
     setBusy(false);
   }
 
-  const action = connection.kind === "disconnected"
-    ? <Button onClick={() => { void connect(); }} loading={busy}>Connect Slack</Button>
-    : connection.kind === "connected"
+  const action =
+    connection.kind === "disconnected" ? (
+      <Button
+        onClick={() => {
+          void connect();
+        }}
+        loading={busy}
+      >
+        Connect Slack
+      </Button>
+    ) : connection.kind === "connected" ? (
       // The trigger inside the Dialog, so closing it returns focus here.
-      ? <Dialog open={confirming} onOpenChange={open => { if (!busy) { setError(null); setConfirming(open); } }}>
-        <DialogTrigger asChild><Button variant="secondary">Disconnect Slack</Button></DialogTrigger>
-        <DialogContent title="Disconnect Slack?" description="People who chose Slack DM get email instead. They can choose Slack DM again once Slack is connected.">
+      <Dialog
+        open={confirming}
+        onOpenChange={(open) => {
+          if (!busy) {
+            setError(null);
+            setConfirming(open);
+          }
+        }}
+      >
+        <DialogTrigger asChild>
+          <Button variant="secondary">Disconnect Slack</Button>
+        </DialogTrigger>
+        <DialogContent
+          title="Disconnect Slack?"
+          description="People who chose Slack DM get email instead. They can choose Slack DM again once Slack is connected."
+        >
           {error && <Alert role="alert" tone="danger" title={error} />}
           <div className={styles.dialogActions}>
-            <DialogClose asChild><Button variant="ghost" disabled={busy}>Cancel</Button></DialogClose>
-            <Button variant="danger" onClick={() => { void disconnect(); }} loading={busy}>Disconnect Slack</Button>
+            <DialogClose asChild>
+              <Button variant="ghost" disabled={busy}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              variant="danger"
+              onClick={() => {
+                void disconnect();
+              }}
+              loading={busy}
+            >
+              Disconnect Slack
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
-      : null;
+    ) : null;
 
   // #287: the same content inside one row group; the footer's line and action close the group.
-  const about = connection.kind === "unavailable" ? "Slack isn’t available in Lane yet. Once it is, an Admin can connect your Slack workspace here, and people can then choose Slack DM under Inbox delivery."
-    : connection.kind === "disconnected" ? "Connect your Slack workspace so people here can choose Slack DM for items that need them. Lane only sends those DMs, and finds people by their email address."
-    : "People here can choose Slack DM for items that need them. Disconnecting sends those items by email instead.";
-  return <SettingsGroup label="Slack DMs" labelId="slack-dms" description={about}>
-    {connection.kind === "connected" && <>
-      <SettingsRow label="Slack workspace" control={connection.teamName} />
-      <SettingsRow label="Connected" control={connection.connectedByName ? `By ${connection.connectedByName} on ${connection.connectedOn}` : `On ${connection.connectedOn}`} />
-    </>}
-    <SettingsBlock>
-      {connection.kind === "connected" && !connection.available && <p className={styles.note}>Slack DMs are switched off in Lane right now, so items go by email.</p>}
-      {problem && <Alert role="alert" tone={result === "cancelled" && !error ? "warning" : "danger"} title={problem} />}
-      <div className={styles.groupActions}>
-        <div>
-          <span>{connection.kind === "disconnected" ? "You’ll approve it in Slack, then come back here." : "One connection for this workspace, managed by Admins."}</span>
-          <p role="status" className={styles.feedback}>{status}</p>
+  const about =
+    connection.kind === "unavailable"
+      ? "Slack isn’t available in Lane yet. Once it is, an Admin can connect your Slack workspace here, and people can then choose Slack DM under Inbox delivery."
+      : connection.kind === "disconnected"
+        ? "Connect your Slack workspace so people here can choose Slack DM for items that need them. Lane only sends those DMs, and finds people by their email address."
+        : "People here can choose Slack DM for items that need them. Disconnecting sends those items by email instead.";
+  return (
+    <SettingsGroup label="Slack DMs" labelId="slack-dms" description={about}>
+      {connection.kind === "connected" && (
+        <>
+          <SettingsRow label="Slack workspace" control={connection.teamName} />
+          <SettingsRow
+            label="Connected"
+            control={
+              connection.connectedByName
+                ? `By ${connection.connectedByName} on ${connection.connectedOn}`
+                : `On ${connection.connectedOn}`
+            }
+          />
+        </>
+      )}
+      <SettingsBlock>
+        {connection.kind === "connected" && !connection.available && (
+          <p className={styles.note}>Slack DMs are switched off in Lane right now, so items go by email.</p>
+        )}
+        {problem && (
+          <Alert role="alert" tone={result === "cancelled" && !error ? "warning" : "danger"} title={problem} />
+        )}
+        <div className={styles.groupActions}>
+          <div>
+            <span>
+              {connection.kind === "disconnected"
+                ? "You’ll approve it in Slack, then come back here."
+                : "One connection for this workspace, managed by Admins."}
+            </span>
+            <p role="status" className={styles.feedback}>
+              {status}
+            </p>
+          </div>
+          {action}
         </div>
-        {action}
-      </div>
-    </SettingsBlock>
-  </SettingsGroup>;
+      </SettingsBlock>
+    </SettingsGroup>
+  );
 }

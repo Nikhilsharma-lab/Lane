@@ -5,19 +5,49 @@ import type { MetricChoice } from "@/lib/metric-definition-rules";
 import { activeMetricNamed, inlineAddName, MetricOptionList, metricPickerOptions } from "./measurement-metric-picker";
 
 // #198: the prediction form's metric picker offers the Metrics library.
-const choice = (over: Partial<MetricChoice>): MetricChoice => ({ id: "id", name: "Name", unit: "count", link: null, howCounted: null, archived: false, ...over });
-const SIGNUPS = choice({ id: "a", name: "Signups", unit: "count", link: "https://analytics.example.test/signups", howCounted: "New accounts created in the window." });
+const choice = (over: Partial<MetricChoice>): MetricChoice => ({
+  id: "id",
+  name: "Name",
+  unit: "count",
+  link: null,
+  howCounted: null,
+  archived: false,
+  ...over,
+});
+const SIGNUPS = choice({
+  id: "a",
+  name: "Signups",
+  unit: "count",
+  link: "https://analytics.example.test/signups",
+  howCounted: "New accounts created in the window.",
+});
 const SIGNUP_RATE = choice({ id: "b", name: "Signup completion rate", unit: "percent" });
 const CSAT = choice({ id: "c", name: "Customer satisfaction", unit: "percent" });
 const OLD = choice({ id: "d", name: "Old signups", archived: true });
 const library = [CSAT, OLD, SIGNUP_RATE, SIGNUPS];
-const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ")
+    .trim();
 
 describe("filtering the library as you type", () => {
   it("matches the plain text of the name anywhere, ignoring case and extra spaces", () => {
-    expect(metricPickerOptions(library, "", null).map(c => c.name)).toEqual(["Customer satisfaction", "Signup completion rate", "Signups"]);
-    expect(metricPickerOptions(library, "  SIGNUP ", null).map(c => c.name)).toEqual(["Signup completion rate", "Signups"]);
-    expect(metricPickerOptions(library, "completion   rate", null).map(c => c.name)).toEqual(["Signup completion rate"]);
+    expect(metricPickerOptions(library, "", null).map((c) => c.name)).toEqual([
+      "Customer satisfaction",
+      "Signup completion rate",
+      "Signups",
+    ]);
+    expect(metricPickerOptions(library, "  SIGNUP ", null).map((c) => c.name)).toEqual([
+      "Signup completion rate",
+      "Signups",
+    ]);
+    expect(metricPickerOptions(library, "completion   rate", null).map((c) => c.name)).toEqual([
+      "Signup completion rate",
+    ]);
   });
 
   it("doesn't guess at similar names", () => {
@@ -26,15 +56,24 @@ describe("filtering the library as you type", () => {
   });
 
   it("never offers an archived definition, except the one already selected", () => {
-    expect(metricPickerOptions(library, "signups", null).map(c => c.id)).toEqual(["a"]);
-    expect(metricPickerOptions(library, "signups", "d").map(c => c.id)).toEqual(["d", "a"]);
+    expect(metricPickerOptions(library, "signups", null).map((c) => c.id)).toEqual(["a"]);
+    expect(metricPickerOptions(library, "signups", "d").map((c) => c.id)).toEqual(["d", "a"]);
   });
 });
 
 describe("the options", () => {
-  const render = (props: Partial<Parameters<typeof MetricOptionList>[0]> = {}) => renderToStaticMarkup(createElement(MetricOptionList, {
-    id: "metric", options: [SIGNUPS, SIGNUP_RATE], selectedId: "a", passFail: false, passFailSelected: false, onPick: () => {}, ...props,
-  }));
+  const render = (props: Partial<Parameters<typeof MetricOptionList>[0]> = {}) =>
+    renderToStaticMarkup(
+      createElement(MetricOptionList, {
+        id: "metric",
+        options: [SIGNUPS, SIGNUP_RATE],
+        selectedId: "a",
+        passFail: false,
+        passFailSelected: false,
+        onPick: () => {},
+        ...props,
+      }),
+    );
 
   it("identifies options by name and unit without copying the full definition into the menu", () => {
     const html = render();
@@ -42,8 +81,7 @@ describe("the options", () => {
     expect(first).toContain('aria-selected="true"');
     expect(first).toMatch(/aria-label="Signups"/);
     const described = first.match(/aria-describedby="([^"]+)"/)![1];
-    expect(text(html.match(new RegExp(`<span[^>]*id="${described}"[\\s\\S]*?</span></span>`))![0])).toBe(
-      "Count");
+    expect(text(html.match(new RegExp(`<span[^>]*id="${described}"[\\s\\S]*?</span></span>`))![0])).toBe("Count");
     expect(text(html)).toContain("Percentage");
     expect(html).not.toContain(SIGNUPS.howCounted);
     expect(html).not.toContain(SIGNUPS.link);
@@ -57,8 +95,8 @@ describe("the options", () => {
   it("has one tab stop, starting on the selected metric", () => {
     const html = render({ selectedId: "b", passFail: true, addName: "Another metric" });
     const options = html.match(/<button[^>]*role="option"[^>]*>/g)!;
-    expect(options.filter(option => option.includes('tabindex="0"'))).toHaveLength(1);
-    expect(options.find(option => option.includes('tabindex="0"'))).toContain('aria-label="Signup completion rate"');
+    expect(options.filter((option) => option.includes('tabindex="0"'))).toHaveLength(1);
+    expect(options.find((option) => option.includes('tabindex="0"'))).toContain('aria-label="Signup completion rate"');
   });
 
   it("keeps the list reachable when the selected metric is filtered out", () => {
@@ -75,7 +113,9 @@ describe("the options", () => {
 
   it("offers to add what's typed as its own choice after the library (#199)", () => {
     const html = render({ addName: "Checkout completions" });
-    expect(html).toMatch(/role="group" aria-label="Metrics library"[\s\S]*role="group" aria-label="Add to the Metrics library"[\s\S]*role="option"[^>]*>[\s\S]*Add “Checkout completions”/);
+    expect(html).toMatch(
+      /role="group" aria-label="Metrics library"[\s\S]*role="group" aria-label="Add to the Metrics library"[\s\S]*role="option"[^>]*>[\s\S]*Add “Checkout completions”/,
+    );
     expect(render()).not.toContain("Add to the Metrics library");
   });
 });

@@ -14,14 +14,31 @@ export const ROLE_OPTIONS: readonly { value: FunctionalRole; label: string; shor
 
 /** The role a key picks, matched on `KeyboardEvent.key` so the numpad and Shift-digit layouts (AZERTY) work too. */
 export function roleForKey(key: string): FunctionalRole | null {
-  return ROLE_OPTIONS.find(option => option.shortcut === key)?.value ?? null;
+  return ROLE_OPTIONS.find((option) => option.shortcut === key)?.value ?? null;
 }
 
-export function RoleSelection({ value, onValueChange, disabled = false, invalid = false }: {
-  value: FunctionalRole | null; onValueChange: (value: FunctionalRole) => void; disabled?: boolean; invalid?: boolean;
+export function RoleSelection({
+  value,
+  onValueChange,
+  disabled = false,
+  invalid = false,
+}: {
+  value: FunctionalRole | null;
+  onValueChange: (value: FunctionalRole) => void;
+  disabled?: boolean;
+  invalid?: boolean;
 }) {
-  return <fieldset className={styles.disabled} disabled={disabled} aria-invalid={invalid || undefined}>
-    <RadioGroup label="Your role" name="functionalRole" options={[...ROLE_OPTIONS]} value={value ?? ""}
-      onValueChange={(next) => { if (!disabled && (next === "pm" || next === "designer" || next === "developer")) onValueChange(next); }} />
-  </fieldset>;
+  return (
+    <fieldset className={styles.disabled} disabled={disabled} aria-invalid={invalid || undefined}>
+      <RadioGroup
+        label="Your role"
+        name="functionalRole"
+        options={[...ROLE_OPTIONS]}
+        value={value ?? ""}
+        onValueChange={(next) => {
+          if (!disabled && (next === "pm" || next === "designer" || next === "developer")) onValueChange(next);
+        }}
+      />
+    </fieldset>
+  );
 }

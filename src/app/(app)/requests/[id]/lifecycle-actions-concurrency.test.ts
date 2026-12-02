@@ -3,14 +3,7 @@ import { queryCounter } from "@/db";
 import { addMembers } from "@/test/member-fixtures";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/session";
-import {
-  db,
-  comments,
-  notifications,
-  profiles,
-  requests,
-  workspaces,
-} from "@/db";
+import { db, comments, notifications, profiles, requests, workspaces } from "@/db";
 import { and, eq, inArray } from "drizzle-orm";
 
 vi.mock("next/cache", () => ({
@@ -66,7 +59,11 @@ beforeAll(async () => {
       role: "developer",
     },
   ]);
-  await addMembers(WORKSPACE_ID, { [REQUESTER_ID]: "member", [FIRST_MEMBER_ID]: "member", [SECOND_MEMBER_ID]: "member" });
+  await addMembers(WORKSPACE_ID, {
+    [REQUESTER_ID]: "member",
+    [FIRST_MEMBER_ID]: "member",
+    [SECOND_MEMBER_ID]: "member",
+  });
   await db.insert(requests).values({
     id: REQUEST_ID,
     orgId: WORKSPACE_ID,
@@ -80,15 +77,25 @@ beforeAll(async () => {
       { id: FOREIGN_OPEN_ID, status: "open" as const },
       { id: FOREIGN_PROGRESS_ID, status: "in_progress" as const },
       { id: FOREIGN_DONE_ID, status: "done" as const },
-    ].map(row => ({ ...row, orgId: OTHER_WORKSPACE_ID, title: "Hidden Request", description: "Visibility regression fixture", createdBy: REQUESTER_ID })),
-    { id: GUEST_REQUEST_ID, orgId: WORKSPACE_ID, title: "Guest-owned Request", description: "Visibility regression fixture", createdBy: SECOND_MEMBER_ID },
+    ].map((row) => ({
+      ...row,
+      orgId: OTHER_WORKSPACE_ID,
+      title: "Hidden Request",
+      description: "Visibility regression fixture",
+      createdBy: REQUESTER_ID,
+    })),
+    {
+      id: GUEST_REQUEST_ID,
+      orgId: WORKSPACE_ID,
+      title: "Guest-owned Request",
+      description: "Visibility regression fixture",
+      createdBy: SECOND_MEMBER_ID,
+    },
   ]);
 });
 
 afterAll(async () => {
-  await db
-    .delete(notifications)
-    .where(inArray(notifications.orgId, [WORKSPACE_ID, OTHER_WORKSPACE_ID]));
+  await db.delete(notifications).where(inArray(notifications.orgId, [WORKSPACE_ID, OTHER_WORKSPACE_ID]));
   await db.delete(requests).where(inArray(requests.orgId, [WORKSPACE_ID, OTHER_WORKSPACE_ID]));
   await db.delete(profiles).where(eq(profiles.id, REQUESTER_ID));
   await db.delete(profiles).where(eq(profiles.id, FIRST_MEMBER_ID));
@@ -96,9 +103,7 @@ afterAll(async () => {
   await db.delete(workspaces).where(inArray(workspaces.id, [WORKSPACE_ID, OTHER_WORKSPACE_ID]));
 });
 
-function splitResults(
-  results: Array<{ error?: string; success?: boolean }>
-) {
+function splitResults(results: Array<{ error?: string; success?: boolean }>) {
   return {
     successes: results.filter((result) => result.success === true),
     failures: results.filter((result) => Boolean(result.error)),
@@ -135,12 +140,7 @@ describe("atomic Request lifecycle transitions", () => {
     const pickupNotifications = await db
       .select({ id: notifications.id })
       .from(notifications)
-      .where(
-        and(
-          eq(notifications.requestId, REQUEST_ID),
-          eq(notifications.type, "request_picked_up")
-        )
-      );
+      .where(and(eq(notifications.requestId, REQUEST_ID), eq(notifications.type, "request_picked_up")));
     expect(pickupNotifications).toHaveLength(1);
   });
 
@@ -160,21 +160,13 @@ describe("atomic Request lifecycle transitions", () => {
     expect(successes).toHaveLength(1);
     expect(failures).toHaveLength(1);
 
-    const [request] = await db
-      .select({ status: requests.status })
-      .from(requests)
-      .where(eq(requests.id, REQUEST_ID));
+    const [request] = await db.select({ status: requests.status }).from(requests).where(eq(requests.id, REQUEST_ID));
     expect(request.status).toBe("done");
 
     const doneNotifications = await db
       .select({ id: notifications.id })
       .from(notifications)
-      .where(
-        and(
-          eq(notifications.requestId, REQUEST_ID),
-          eq(notifications.type, "request_done")
-        )
-      );
+      .where(and(eq(notifications.requestId, REQUEST_ID), eq(notifications.type, "request_done")));
     expect(doneNotifications).toHaveLength(1);
   });
 });
@@ -188,16 +180,24 @@ describe("Request visibility in rejected actions", () => {
     { action: "pickUpRequest" as const, hiddenId: FOREIGN_OPEN_ID, status: "open" },
     { action: "markDone" as const, hiddenId: FOREIGN_PROGRESS_ID, status: "in_progress" },
     { action: "undoMarkDone" as const, hiddenId: FOREIGN_DONE_ID, status: "done" },
-  ])("$action returns the same denial for missing and foreign Requests without changing the hidden Request", async ({ action, hiddenId, status }) => {
-    const actions = await import("./actions");
-    for (const id of [MISSING_REQUEST_ID, hiddenId, "not-a-uuid"]) {
-      actAs();
-      expect(await actions[action](id, { orgId: WORKSPACE_ID })).toEqual({ error: "Not found" });
-    }
-    const [hidden] = await db.select({ status: requests.status, assignedTo: requests.assignedTo }).from(requests).where(eq(requests.id, hiddenId));
-    expect(hidden).toEqual({ status, assignedTo: null });
-    expect(await db.select({ id: notifications.id }).from(notifications).where(eq(notifications.requestId, hiddenId))).toEqual([]);
-  });
+  ])(
+    "$action returns the same denial for missing and foreign Requests without changing the hidden Request",
+    async ({ action, hiddenId, status }) => {
+      const actions = await import("./actions");
+      for (const id of [MISSING_REQUEST_ID, hiddenId, "not-a-uuid"]) {
+        actAs();
+        expect(await actions[action](id, { orgId: WORKSPACE_ID })).toEqual({ error: "Not found" });
+      }
+      const [hidden] = await db
+        .select({ status: requests.status, assignedTo: requests.assignedTo })
+        .from(requests)
+        .where(eq(requests.id, hiddenId));
+      expect(hidden).toEqual({ status, assignedTo: null });
+      expect(
+        await db.select({ id: notifications.id }).from(notifications).where(eq(notifications.requestId, hiddenId)),
+      ).toEqual([]);
+    },
+  );
 
   it.each([
     { action: "pickUpRequests" as const, hiddenId: FOREIGN_OPEN_ID, status: "open" },
@@ -207,11 +207,19 @@ describe("Request visibility in rejected actions", () => {
     actAs();
     expect(await actions[action]([MISSING_REQUEST_ID, hiddenId], { orgId: WORKSPACE_ID })).toEqual({
       moved: [],
-      failed: [{ id: MISSING_REQUEST_ID, error: "Not found" }, { id: hiddenId, error: "Not found" }],
+      failed: [
+        { id: MISSING_REQUEST_ID, error: "Not found" },
+        { id: hiddenId, error: "Not found" },
+      ],
     });
-    const [hidden] = await db.select({ status: requests.status, assignedTo: requests.assignedTo }).from(requests).where(eq(requests.id, hiddenId));
+    const [hidden] = await db
+      .select({ status: requests.status, assignedTo: requests.assignedTo })
+      .from(requests)
+      .where(eq(requests.id, hiddenId));
     expect(hidden).toEqual({ status, assignedTo: null });
-    expect(await db.select({ id: notifications.id }).from(notifications).where(eq(notifications.requestId, hiddenId))).toEqual([]);
+    expect(
+      await db.select({ id: notifications.id }).from(notifications).where(eq(notifications.requestId, hiddenId)),
+    ).toEqual([]);
   });
 
   it("guest comments do not distinguish another person's Request from a missing or foreign Request", async () => {
@@ -222,19 +230,31 @@ describe("Request visibility in rejected actions", () => {
       actAs("guest");
       expect(await addComment(id, form, { orgId: WORKSPACE_ID })).toEqual({ error: "Not found" });
     }
-    expect(await db.select({ id: comments.id }).from(comments).where(inArray(comments.requestId, [REQUEST_ID, FOREIGN_OPEN_ID]))).toEqual([]);
+    expect(
+      await db
+        .select({ id: comments.id })
+        .from(comments)
+        .where(inArray(comments.requestId, [REQUEST_ID, FOREIGN_OPEN_ID])),
+    ).toEqual([]);
     // The same guest can still comment on their own Request.
     actAs("guest");
     expect(await addComment(GUEST_REQUEST_ID, form, { orgId: WORKSPACE_ID })).toMatchObject({ success: true });
-    expect(await db.select({ authorId: comments.authorId, body: comments.body }).from(comments).where(eq(comments.requestId, GUEST_REQUEST_ID)))
-      .toEqual([{ authorId: SECOND_MEMBER_ID, body: "Visibility regression comment" }]);
+    expect(
+      await db
+        .select({ authorId: comments.authorId, body: comments.body })
+        .from(comments)
+        .where(eq(comments.requestId, GUEST_REQUEST_ID)),
+    ).toEqual([{ authorId: SECOND_MEMBER_ID, body: "Visibility regression comment" }]);
   });
 });
 
 it("forwards pre-write expiry through both the single and bulk adapters", async () => {
   sessionQueue = [];
   const { markDone, markDoneMany } = await import("./actions");
-  for (const action of [() => markDone(REQUEST_ID, { orgId: WORKSPACE_ID }), () => markDoneMany([REQUEST_ID], { orgId: WORKSPACE_ID })]) {
+  for (const action of [
+    () => markDone(REQUEST_ID, { orgId: WORKSPACE_ID }),
+    () => markDoneMany([REQUEST_ID], { orgId: WORKSPACE_ID }),
+  ]) {
     const run = vi.fn(action);
     const observed = await queryCounter.measure(() => callAction(run));
     expect(observed.result).toMatchObject({ sessionExpired: true });
@@ -252,12 +272,23 @@ it("never retries a real role denial containing the former matched phrase", asyn
   expect(observed.statements).toBe(0);
 });
 it("never marks or replays a batch with a committed move and a refused row", async () => {
-  const [row] = await db.insert(requests).values({ orgId: WORKSPACE_ID, title: "Partial recovery", description: "Batch boundary", createdBy: REQUESTER_ID, status: "in_progress" }).returning({ id: requests.id });
+  const [row] = await db
+    .insert(requests)
+    .values({
+      orgId: WORKSPACE_ID,
+      title: "Partial recovery",
+      description: "Batch boundary",
+      createdBy: REQUESTER_ID,
+      status: "in_progress",
+    })
+    .returning({ id: requests.id });
   sessionQueue = [{ userId: FIRST_MEMBER_ID, orgId: WORKSPACE_ID, role: "member" }];
   const { markDoneMany } = await import("./actions");
   const run = vi.fn(() => markDoneMany([row.id, MISSING_REQUEST_ID], { orgId: WORKSPACE_ID }));
   const result = await callAction(run);
   expect(result).toEqual({ moved: [row.id], failed: [{ id: MISSING_REQUEST_ID, error: "Not found" }] });
   expect(run).toHaveBeenCalledTimes(1);
-  expect(await db.select({ status: requests.status }).from(requests).where(eq(requests.id, row.id))).toEqual([{ status: "done" }]);
+  expect(await db.select({ status: requests.status }).from(requests).where(eq(requests.id, row.id))).toEqual([
+    { status: "done" },
+  ]);
 });

@@ -52,15 +52,15 @@ Predictions can be useful in other contexts. The proposed Lane decision is narro
 
 Verified in the local checkout on 13 October 2026:
 
-| Area | Current implementation | Work this proposal adds |
-|---|---|---|
-| Primary metric | Freeform name, optional baseline, required target and editable unit | Defined templates, observations and no compulsory target |
-| Alternative | Verified result text | Preserve a concrete check and record its actual verification |
-| Guardrail | One optional name, absolute numeric limit and unit | Structured current/actual observations and limit evaluation |
-| Timing | Check-in interval | Release anchor and actual observation dates |
-| Saving | Draft recovery, signed AI review and persisted expected-impact snapshot | Versioned measurement compatibility across those boundaries |
-| Results | Read-only expectation summary | Actual-result entry and a comparison record |
-| Closure | Mark Done for work | Creator-owned outcome closure and its required recovery paths |
+| Area           | Current implementation                                                  | Work this proposal adds                                       |
+| -------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Primary metric | Freeform name, optional baseline, required target and editable unit     | Defined templates, observations and no compulsory target      |
+| Alternative    | Verified result text                                                    | Preserve a concrete check and record its actual verification  |
+| Guardrail      | One optional name, absolute numeric limit and unit                      | Structured current/actual observations and limit evaluation   |
+| Timing         | Check-in interval                                                       | Release anchor and actual observation dates                   |
+| Saving         | Draft recovery, signed AI review and persisted expected-impact snapshot | Versioned measurement compatibility across those boundaries   |
+| Results        | Read-only expectation summary                                           | Actual-result entry and a comparison record                   |
+| Closure        | Mark Done for work                                                      | Creator-owned outcome closure and its required recovery paths |
 
 Hosted deployment was not inspected for this planning exercise. Local implementation does not prove staging or production availability.
 
@@ -68,13 +68,13 @@ Hosted deployment was not inspected for this planning exercise. Local implementa
 
 Offer a small menu of recognizable questions. These are templates with clear definitions, not generic suggestions such as engagement, quality or business impact.
 
-| Requester chooses | Example | Current numbers | Normal direction |
-|---|---|---|---|
-| More people finish a task | Signup completion | Completed attempts and eligible started attempts | Higher completion rate |
-| People finish a task faster | Time to complete checkout | Median duration, unit and number of measured completions | Lower duration |
-| Fewer attempts fail | Failed payment attempts | Failed attempts and eligible payment attempts | Lower failure rate |
-| Fewer people need help | People contacting support about checkout | Unique people needing help and eligible people in the same population | Lower support-contact rate |
-| More eligible people use something | Use of a new export action | Unique users of the action and eligible users | Higher adoption rate |
+| Requester chooses                  | Example                                  | Current numbers                                                       | Normal direction           |
+| ---------------------------------- | ---------------------------------------- | --------------------------------------------------------------------- | -------------------------- |
+| More people finish a task          | Signup completion                        | Completed attempts and eligible started attempts                      | Higher completion rate     |
+| People finish a task faster        | Time to complete checkout                | Median duration, unit and number of measured completions              | Lower duration             |
+| Fewer attempts fail                | Failed payment attempts                  | Failed attempts and eligible payment attempts                         | Lower failure rate         |
+| Fewer people need help             | People contacting support about checkout | Unique people needing help and eligible people in the same population | Lower support-contact rate |
+| More eligible people use something | Use of a new export action               | Unique users of the action and eligible users                         | Higher adoption rate       |
 
 Completion, failure, support and adoption share a rate model, but have distinct event and eligibility definitions. Do not treat visitors, people, sessions and attempts as interchangeable.
 
@@ -119,14 +119,14 @@ Do not reinstate a separate creation-time “Where will you check?” questionna
 
 ## Missing numbers and new capabilities
 
-| Situation | Treatment |
-|---|---|
-| Existing measure, baseline known | Record it and compare against the same definition later |
-| Baseline not yet measured | Keep it explicitly missing while Open; collect and agree it before Pick up starts delivery work |
-| New capability with an existing journey | Prefer measuring the existing journey, such as task completion or time |
-| Entirely new measure | Agree a first-observation route; record the result without claiming improvement. If closing without a comparison, use an inconclusive outcome with the reason “No comparable before measurement” |
-| A concrete capability must work | Use an observable check and evidence, such as keyboard completion of the whole checkout |
-| Baseline cannot be recovered | Close with the existing truthful exception route and reason; retain available actual numbers but do not count them as measured improvement |
+| Situation                               | Treatment                                                                                                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Existing measure, baseline known        | Record it and compare against the same definition later                                                                                                                                          |
+| Baseline not yet measured               | Keep it explicitly missing while Open; collect and agree it before Pick up starts delivery work                                                                                                  |
+| New capability with an existing journey | Prefer measuring the existing journey, such as task completion or time                                                                                                                           |
+| Entirely new measure                    | Agree a first-observation route; record the result without claiming improvement. If closing without a comparison, use an inconclusive outcome with the reason “No comparable before measurement” |
+| A concrete capability must work         | Use an observable check and evidence, such as keyboard completion of the whole checkout                                                                                                          |
+| Baseline cannot be recovered            | Close with the existing truthful exception route and reason; retain available actual numbers but do not count them as measured improvement                                                       |
 
 Absence of a feature is not automatically a zero baseline. Zero is valid only when it is a real observation under the same definition. A zero denominator is undefined, not 0%.
 
@@ -177,12 +177,12 @@ Inside Request detail, the creator uses **Record results**. Definitions and star
 
 Lane calculates a preview immediately. **Close outcome** records the outcome snapshot after that preview. Negative, unchanged and inconclusive results are valid; positive change is not a closure requirement. This remains separate from the existing **Mark Done** action. **Done** means the agreed work was delivered. **Closed** means the requester recorded what happened and the next decision. Closed does not mean successful.
 
-| What happened | Treatment |
-|---|---|
-| Agreed functionality is missing or broken | Delivery is unfinished; complete the agreed scope rather than marking it Done and calling the defect a disappointing outcome |
-| The agreed change was delivered, but the metric stayed flat or worsened | Record the observations and evidence, choose the next decision and close honestly |
-| The primary measure improved but a guardrail breached | Preserve both facts prominently; closure requires evidence and an explicit next decision |
-| Someone proposes further product work | Create a linked follow-up with its own scope and agreement; do not quietly extend the completed Request |
+| What happened                                                           | Treatment                                                                                                                    |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Agreed functionality is missing or broken                               | Delivery is unfinished; complete the agreed scope rather than marking it Done and calling the defect a disappointing outcome |
+| The agreed change was delivered, but the metric stayed flat or worsened | Record the observations and evidence, choose the next decision and close honestly                                            |
+| The primary measure improved but a guardrail breached                   | Preserve both facts prominently; closure requires evidence and an explicit next decision                                     |
+| Someone proposes further product work                                   | Create a linked follow-up with its own scope and agreement; do not quietly extend the completed Request                      |
 
 For a disappointing outcome or guardrail breach, require a next decision: **Accept the tradeoff** with a reason, **Pursue a linked follow-up**, or **Rolled back** with the recorded action and reason. Recording rollback is a factual report, not a button that performs a deployment. A plan to roll back must not be represented as a completed rollback.
 
@@ -200,10 +200,10 @@ Put the useful numbers first. Use one primary comparison (or concrete verificati
 >
 > **+12 percentage points**
 
-| Measure | Before | After | Reading |
-|---|---:|---:|---|
+| Measure                                      |            Before |             After | Reading                                   |
+| -------------------------------------------- | ----------------: | ----------------: | ----------------------------------------- |
 | People completing their first signup attempt | 640 / 1,000 (64%) | 760 / 1,000 (76%) | Observed increase of 12 percentage points |
-| People needing signup help | 40 / 1,000 (4%) | 30 / 1,000 (3%) | Within the agreed maximum of 5% |
+| People needing signup help                   |   40 / 1,000 (4%) |   30 / 1,000 (3%) | Within the agreed maximum of 5%           |
 
 Below it, show who was included, both actual observation periods, evidence and who recorded the outcome. This example uses two comparable 14-day periods, each with 1,000 eligible first-time mobile signup users and one initial attempt per person. The support measure counts distinct people from each corresponding group, not the number of contacts. Its figures are illustrative observations, not a causal claim.
 
@@ -221,18 +221,18 @@ If the primary measure improves but the guardrail breaches, both facts remain in
 
 ## Calculation and comparison rules
 
-| Case | Required behavior |
-|---|---|
-| Rate from counts | Numerator / denominator × 100; validate the relevant population and counting rule |
-| Percentage change | Show after − before in percentage points first |
-| Relative change | Optional detail only; (after − before) / before × 100 when the baseline is nonzero |
-| Zero baseline | Show absolute change; relative change is unavailable |
-| Lower is better | A lower error rate or duration is favorable; preserve the numeric sign in the displayed change |
-| Different durations | Convert compatible units explicitly; retain the same statistic |
-| Different audiences, instrumentation or definitions | Flag the comparison; do not silently produce an improvement verdict |
-| Different traffic | Show denominators; raw event counts do not imply per-user improvement |
-| Missing sample | Label it; do not manufacture one or infer certainty |
-| Tiny observed change | Preserve calculation precision and disclose rounding; no universal significance threshold |
+| Case                                                | Required behavior                                                                              |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Rate from counts                                    | Numerator / denominator × 100; validate the relevant population and counting rule              |
+| Percentage change                                   | Show after − before in percentage points first                                                 |
+| Relative change                                     | Optional detail only; (after − before) / before × 100 when the baseline is nonzero             |
+| Zero baseline                                       | Show absolute change; relative change is unavailable                                           |
+| Lower is better                                     | A lower error rate or duration is favorable; preserve the numeric sign in the displayed change |
+| Different durations                                 | Convert compatible units explicitly; retain the same statistic                                 |
+| Different audiences, instrumentation or definitions | Flag the comparison; do not silently produce an improvement verdict                            |
+| Different traffic                                   | Show denominators; raw event counts do not imply per-user improvement                          |
+| Missing sample                                      | Label it; do not manufacture one or infer certainty                                            |
+| Tiny observed change                                | Preserve calculation precision and disclose rounding; no universal significance threshold      |
 
 For the illustrative 64% → 76% example, the absolute difference is **12 percentage points** and the relative increase is **18.75%**. They must never share an ambiguous “+12%” label.
 
@@ -313,27 +313,27 @@ Use existing Request detail, its actions and shared auth guards. The outcome dom
 
 ## Required acceptance examples
 
-| Scenario | Expected result |
-|---|---|
-| 640/1,000 → 760/1,000 | 64% → 76%, +12 percentage points; optional +18.75% relative |
-| Median time 120s → 90s | 30 seconds less; optional 25% decrease |
-| Count 0 → 5 | +5; no infinite or fabricated relative percentage |
-| Empty baseline | Missing state; never coerced to zero |
-| Rate denominator zero | No calculated rate; prompt for a valid observation or truthful exception |
-| Maximum guardrail 5%, actual 5% | Within limit |
-| Maximum guardrail 5%, actual 6% | Outside limit; closure still possible with breach preserved |
-| Guardrail actual missing | Not measured; never marked within limit |
-| Two guardrails, one within and one outside its limit | Both states remain visible; closure records the breach, evidence and next decision |
-| Custom count or duration metric | Relevant unit/period or statistic is preserved; no automatic percentage default |
-| Direct current percentage with no counts | Preserve the entered rate and label sample unavailable; do not fabricate a denominator |
-| Concrete pass/fail check | Passed, Failed or Could not verify with evidence or an explicit unavailable-verification reason; no fictitious numeric baseline |
-| Agreed delivery capability is still broken | Delivery is unfinished; do not label it Done to use outcome closure |
-| Delivered change worsened the measured result | Preserve the negative result; permit closure with evidence and the next decision |
-| Closed Request has a linked follow-up still Open | Original stays Closed; follow-up needs separate scope and agreement |
-| Baseline from another audience | Comparison issue shown; no unqualified improvement headline |
-| New capability without comparable before | First observation or verification; no invented lift |
-| Old target-based Request | Original baseline, target, source and text remain readable |
-| Unauthorized or stale close | Server rejects it and preserves the valid record |
-| Correction after closure | Original remains visible; correction is attributable; Closed remains Closed |
+| Scenario                                             | Expected result                                                                                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 640/1,000 → 760/1,000                                | 64% → 76%, +12 percentage points; optional +18.75% relative                                                                     |
+| Median time 120s → 90s                               | 30 seconds less; optional 25% decrease                                                                                          |
+| Count 0 → 5                                          | +5; no infinite or fabricated relative percentage                                                                               |
+| Empty baseline                                       | Missing state; never coerced to zero                                                                                            |
+| Rate denominator zero                                | No calculated rate; prompt for a valid observation or truthful exception                                                        |
+| Maximum guardrail 5%, actual 5%                      | Within limit                                                                                                                    |
+| Maximum guardrail 5%, actual 6%                      | Outside limit; closure still possible with breach preserved                                                                     |
+| Guardrail actual missing                             | Not measured; never marked within limit                                                                                         |
+| Two guardrails, one within and one outside its limit | Both states remain visible; closure records the breach, evidence and next decision                                              |
+| Custom count or duration metric                      | Relevant unit/period or statistic is preserved; no automatic percentage default                                                 |
+| Direct current percentage with no counts             | Preserve the entered rate and label sample unavailable; do not fabricate a denominator                                          |
+| Concrete pass/fail check                             | Passed, Failed or Could not verify with evidence or an explicit unavailable-verification reason; no fictitious numeric baseline |
+| Agreed delivery capability is still broken           | Delivery is unfinished; do not label it Done to use outcome closure                                                             |
+| Delivered change worsened the measured result        | Preserve the negative result; permit closure with evidence and the next decision                                                |
+| Closed Request has a linked follow-up still Open     | Original stays Closed; follow-up needs separate scope and agreement                                                             |
+| Baseline from another audience                       | Comparison issue shown; no unqualified improvement headline                                                                     |
+| New capability without comparable before             | First observation or verification; no invented lift                                                                             |
+| Old target-based Request                             | Original baseline, target, source and text remain readable                                                                      |
+| Unauthorized or stale close                          | Server rejects it and preserves the valid record                                                                                |
+| Correction after closure                             | Original remains visible; correction is attributable; Closed remains Closed                                                     |
 
 No application behavior, canonical requirement, database or deployment was changed in this planning pass. The accepted decisions above authorize the planning and disposable prototype update only; production implementation remains separately scoped.

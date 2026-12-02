@@ -47,11 +47,11 @@
   --shadow-color: #000000;
   --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.05);
   --shadow-xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.05);
-  --shadow-sm: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
-  --shadow: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
-  --shadow-md: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 2px 4px -1px hsl(0 0% 0% / 0.10);
-  --shadow-lg: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 4px 6px -1px hsl(0 0% 0% / 0.10);
-  --shadow-xl: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 8px 10px -1px hsl(0 0% 0% / 0.10);
+  --shadow-sm: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 8px 10px -1px hsl(0 0% 0% / 0.1);
   --shadow-2xl: 0px 1px 2px 0px hsl(0 0% 0% / 0.25);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
@@ -102,11 +102,11 @@
   --shadow-color: #000000;
   --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.05);
   --shadow-xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.05);
-  --shadow-sm: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
-  --shadow: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
-  --shadow-md: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 2px 4px -1px hsl(0 0% 0% / 0.10);
-  --shadow-lg: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 4px 6px -1px hsl(0 0% 0% / 0.10);
-  --shadow-xl: 0px 1px 2px 0px hsl(0 0% 0% / 0.10), 0px 8px 10px -1px hsl(0 0% 0% / 0.10);
+  --shadow-sm: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 1px 2px -1px hsl(0 0% 0% / 0.1);
+  --shadow-md: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 2px 4px -1px hsl(0 0% 0% / 0.1);
+  --shadow-lg: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 4px 6px -1px hsl(0 0% 0% / 0.1);
+  --shadow-xl: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 8px 10px -1px hsl(0 0% 0% / 0.1);
   --shadow-2xl: 0px 1px 2px 0px hsl(0 0% 0% / 0.25);
 }
 
@@ -269,15 +269,26 @@
 
   /* Raised and floating shadows and the button edge: tweakcn's shadow model can't reproduce
      them, and dark mode uses its own dialog and button shadows. */
-  --lane-shadow-raised: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1);
-  --lane-shadow-floating: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1);
+  --lane-shadow-raised: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --lane-shadow-floating: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --lane-dialog-shadow: var(--lane-shadow-raised);
   --lane-button-shadow-drop: 0 1px 3px 0 hsl(0deg 0% 0% / 0.04);
-  --lane-button-edge-strength: calc(.30636225 / .275625 * .6);
+  --lane-button-edge-strength: calc(0.30636225 / 0.275625 * 0.6);
   --lane-button-edge-colour: 0 0% 0%;
-  --lane-button-raised-shadow: var(--lane-button-shadow-drop), inset 0 1px 0 0 hsl(var(--lane-button-edge-colour) / calc(.04 * var(--lane-button-edge-strength))), inset 0 0 0 1px hsl(var(--lane-button-edge-colour) / calc(.06 * var(--lane-button-edge-strength))), inset 0 0 0 1px hsl(var(--lane-button-edge-colour) / calc(.1 * var(--lane-button-edge-strength)));
-  --lane-button-default-shadow: var(--lane-button-shadow-drop), inset 0 1px 0 0 hsl(var(--lane-button-edge-colour) / calc(.04 * var(--lane-button-edge-strength))), inset 0 0 0 1px hsl(0 0% 0% / calc(.06 * var(--lane-button-edge-strength))), inset 0 -1px 0 0 hsl(0 0% 0% / calc(.06 * var(--lane-button-edge-strength))), inset 0 0 0 1px hsl(var(--lane-button-edge-colour) / calc(.1 * var(--lane-button-edge-strength)));
-  --lane-button-solid-sheen: linear-gradient(to bottom, hsl(0 0% 100% / .015), hsl(0 0% 0% / .01));
+  --lane-button-raised-shadow:
+    var(--lane-button-shadow-drop),
+    inset 0 1px 0 0 hsl(var(--lane-button-edge-colour) / calc(0.04 * var(--lane-button-edge-strength))),
+    inset 0 0 0 1px hsl(var(--lane-button-edge-colour) / calc(0.06 * var(--lane-button-edge-strength))),
+    inset 0 0 0 1px hsl(var(--lane-button-edge-colour) / calc(0.1 * var(--lane-button-edge-strength)));
+  --lane-button-default-shadow:
+    var(--lane-button-shadow-drop), inset 0 1px 0 0 hsl(
+      var(--lane-button-edge-colour) /
+      calc(0.04 * var(--lane-button-edge-strength))
+    ), inset 0 0 0 1px hsl(0 0% 0% / calc(0.06 * var(--lane-button-edge-strength))), inset 0 -1px 0 0 hsl(
+      0 0% 0% /
+      calc(0.06 * var(--lane-button-edge-strength))
+    ), inset 0 0 0 1px hsl(var(--lane-button-edge-colour) / calc(0.1 * var(--lane-button-edge-strength)));
+  --lane-button-solid-sheen: linear-gradient(to bottom, hsl(0 0% 100% / 0.015), hsl(0 0% 0% / 0.01));
   --lane-button-secondary-sheen: none;
   --lane-project-dot-shadow: none;
   --lane-avatar-status-shadow: none;
@@ -318,18 +329,18 @@
   --lane-corner-item: calc(var(--radius) - 2px);
   --lane-corner-command-result: calc(var(--radius) * 9 / 8);
   --lane-button-radius-sm: var(--radius);
-  --lane-button-radius-md: calc(var(--radius) * (1 + (34 / 26 - 1) * .35));
-  --lane-button-radius-lg: calc(var(--radius) * (1 + (38 / 26 - 1) * .35));
+  --lane-button-radius-md: calc(var(--radius) * (1 + (34 / 26 - 1) * 0.35));
+  --lane-button-radius-lg: calc(var(--radius) * (1 + (38 / 26 - 1) * 0.35));
 
   /* Type scale and weights: tweakcn sets only the font families. */
   --lane-weight-normal: 450;
   --lane-weight-medium: 500;
   --lane-weight-semibold: 600;
   --lane-leading-relaxed: 1.625;
-  --lane-text-xs: .75rem;
-  --lane-text-xs--line-height: calc(1 / .75);
-  --lane-text-sm: .875rem;
-  --lane-text-sm--line-height: calc(1.25 / .875);
+  --lane-text-xs: 0.75rem;
+  --lane-text-xs--line-height: calc(1 / 0.75);
+  --lane-text-sm: 0.875rem;
+  --lane-text-sm--line-height: calc(1.25 / 0.875);
   --lane-text-base: 1rem;
   --lane-text-base--line-height: 1.5;
   --lane-text-lg: 1.125rem;
@@ -344,7 +355,7 @@
   --lane-text-4xl--line-height: calc(2.5 / 2.25);
   --lane-text-5xl: 2.875rem;
   --lane-text-5xl--line-height: 1;
-  --lane-tracking-display: -.025em;
+  --lane-tracking-display: -0.025em;
   /* Small badges (row chips, tags): the polish bar's 11px floor, Arc's own small badge size (#274). */
   --lane-badge-sm-font: 11px;
 
@@ -364,12 +375,12 @@
   --lane-button-padding-sm: calc(var(--spacing) * 2.5);
   --lane-button-padding-md: calc(var(--spacing) * 3);
   --lane-button-padding-lg: calc(var(--spacing) * 4);
-  --lane-menu-padding: .25rem;
+  --lane-menu-padding: 0.25rem;
   --lane-menu-item-padding: 0 calc(var(--spacing) * 2);
   --lane-select-item-padding: 0 calc(var(--spacing) * 8) 0 calc(var(--spacing) * 2);
   --lane-textarea-padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
   --lane-badge-padding-y: 3px;
-  --lane-badge-gap: .25rem;
+  --lane-badge-gap: 0.25rem;
 
   /* Component sizes: control heights, rows, header, navigation, icons, badges. */
   --lane-border-width: 1px;
@@ -396,24 +407,33 @@
   --lane-icon-size-xl: 20px;
   --lane-icon-size-2xl: 24px;
   --lane-badge-height: calc(var(--lane-badge-sm-font) + var(--lane-badge-padding-y) * 2 + 2px);
-  --lane-badge-sm-height: max(var(--lane-badge-height), calc(max(calc(var(--lane-badge-sm-font) * var(--lane-text-sm--line-height)), var(--lane-icon-size-xs)) + var(--lane-badge-padding-y) * 2 + var(--lane-border-width) * 2));
+  --lane-badge-sm-height: max(
+    var(--lane-badge-height),
+    calc(
+      max(calc(var(--lane-badge-sm-font) * var(--lane-text-sm--line-height)), var(--lane-icon-size-xs)) +
+      var(--lane-badge-padding-y) *
+      2 +
+      var(--lane-border-width) *
+      2
+    )
+  );
   --lane-segment-border-width: 0;
   --lane-segment-gap: 0;
   --lane-segment-selection-border-width: 0;
   --lane-segment-background: transparent;
   --lane-button-solid-border-width: 0;
   --lane-select-viewport-padding: 0;
-  --lane-opacity-disabled: .5;
+  --lane-opacity-disabled: 0.5;
 
   /* Motion: one scale (#262, polish bar §10). Small popups 150ms in, 100ms out; dialogs, bottom panels,
      the preview, rows and placeholders 200ms in, 150ms out. src/components/arc/motion-tokens.ts restates
      these for Motion and design:check keeps the two equal. "Considered" is Arc's longer step: Lane points
      it at the standard duration so nothing in the product runs longer. */
-  --lane-ease-enter: cubic-bezier(.16, 1, .3, 1);
-  --lane-ease-standard: cubic-bezier(.22, 1, .36, 1);
-  --lane-ease-exit: cubic-bezier(.4, 0, 1, 1);
-  --lane-ease-in-out: cubic-bezier(.4, 0, .2, 1);
-  --lane-ease-spring: cubic-bezier(.22, 1, .36, 1);
+  --lane-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --lane-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --lane-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --lane-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --lane-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --lane-duration-instant: 100ms;
   --lane-duration-fast: 150ms;
   --lane-duration-standard: 200ms;
@@ -493,14 +513,21 @@
   --lane-gradient-from: oklch(0.282 0.091 267.935);
   --lane-gradient-to: oklch(0.379 0.146 265.522);
 
-  --lane-shadow-raised: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1);
-  --lane-shadow-floating: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1);
+  --lane-shadow-raised: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --lane-shadow-floating: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --lane-dialog-shadow: var(--shadow-xs);
   --lane-button-shadow-drop: 0 1px 3px 0 hsl(0deg 0% 0% / 0.2);
   --lane-button-edge-strength: 1;
   --lane-button-edge-colour: 0 0% 100%;
-  --lane-button-default-shadow: var(--lane-button-shadow-drop), inset 0 1px 0 0 hsl(var(--lane-button-edge-colour) / calc(.04 * var(--lane-button-edge-strength))), inset 0 0 0 1px hsl(0 0% 0% / calc(.06 * var(--lane-button-edge-strength))), inset 0 -1px 0 0 hsl(0 0% 0% / calc(.06 * var(--lane-button-edge-strength))), inset 0 0 0 1px hsl(var(--lane-button-edge-colour) / calc(.1 * var(--lane-button-edge-strength)));
-  --lane-button-solid-sheen: linear-gradient(to bottom, hsl(0 0% 100% / .015), hsl(0 0% 0% / .01));
+  --lane-button-default-shadow:
+    var(--lane-button-shadow-drop), inset 0 1px 0 0 hsl(
+      var(--lane-button-edge-colour) /
+      calc(0.04 * var(--lane-button-edge-strength))
+    ), inset 0 0 0 1px hsl(0 0% 0% / calc(0.06 * var(--lane-button-edge-strength))), inset 0 -1px 0 0 hsl(
+      0 0% 0% /
+      calc(0.06 * var(--lane-button-edge-strength))
+    ), inset 0 0 0 1px hsl(var(--lane-button-edge-colour) / calc(0.1 * var(--lane-button-edge-strength)));
+  --lane-button-solid-sheen: linear-gradient(to bottom, hsl(0 0% 100% / 0.015), hsl(0 0% 0% / 0.01));
   --lane-button-secondary-sheen: var(--lane-button-solid-sheen);
   --lane-user-menu-thumb-shadow: none;
 }
@@ -527,13 +554,13 @@
   --lane-layer-context: 100;
   --lane-layer-select: 1000;
   --lane-layer-underlay: -1;
-  --lane-opacity-faint: .22;
-  --lane-opacity-subtle: .35;
-  --lane-opacity-muted: .4;
-  --lane-opacity-quiet: .45;
-  --lane-opacity-skeleton: .52;
-  --lane-opacity-medium: .6;
-  --lane-opacity-strong: .75;
+  --lane-opacity-faint: 0.22;
+  --lane-opacity-subtle: 0.35;
+  --lane-opacity-muted: 0.4;
+  --lane-opacity-quiet: 0.45;
+  --lane-opacity-skeleton: 0.52;
+  --lane-opacity-medium: 0.6;
+  --lane-opacity-strong: 0.75;
   --lane-icon-stroke: 1.75;
   --lane-character-width: 1ch;
   --lane-prose-width: 62ch;

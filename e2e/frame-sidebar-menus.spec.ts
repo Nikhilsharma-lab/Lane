@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type BrowserContextOptions, type Page, type TestInfo } from "@playwright/test";
 
-import { cleanupTestWorkspace, e2eDatabase, finishFirstRuns, provisionTestWorkspace, seedTestRequest } from "./helpers/cleanup";
+import {
+  cleanupTestWorkspace,
+  e2eDatabase,
+  finishFirstRuns,
+  provisionTestWorkspace,
+  seedTestRequest,
+} from "./helpers/cleanup";
 import { commandPalette, paletteOption } from "./helpers/command-palette";
 import { addTestMember } from "./helpers/workspaces";
 import { NAVIGATION_WIDTH } from "../src/components/shell/sidebar-motion";
@@ -48,7 +54,7 @@ const menuWatch = (page: Page) => ({
  * menu's own transform. `arm()` then counts the frames it stays painted after the next key or pointer press.
  */
 async function watchMenuFrames(page: Page, label: string) {
-  await page.evaluate(label => {
+  await page.evaluate((label) => {
     const shown: MenuFrame[] = [];
     let closing = false;
     let afterClose = 0;
@@ -58,7 +64,8 @@ async function watchMenuFrames(page: Page, label: string) {
       let lowest = 1;
       for (const element of [menu, ...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')]) {
         let opacity = 1;
-        for (let node: HTMLElement | null = element; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+        for (let node: HTMLElement | null = element; node; node = node.parentElement)
+          opacity *= Number(getComputedStyle(node).opacity);
         lowest = Math.min(lowest, opacity);
       }
       const transform = getComputedStyle(menu).transform;
@@ -75,14 +82,20 @@ async function watchMenuFrames(page: Page, label: string) {
       requestAnimationFrame(() => look(menu));
     });
     observer.observe(document.body, { childList: true, subtree: true });
-    const press = () => { closing = true; };
+    const press = () => {
+      closing = true;
+    };
     (window as unknown as { __laneMenuWatch: MenuWatch }).__laneMenuWatch = {
       painted: () => shown.length,
       arm: () => {
         document.addEventListener("keydown", press, { capture: true, once: true });
         document.addEventListener("pointerdown", press, { capture: true, once: true });
       },
-      stop: () => { running = false; observer.disconnect(); return { shown, afterClose }; },
+      stop: () => {
+        running = false;
+        observer.disconnect();
+        return { shown, afterClose };
+      },
     };
   }, label);
 }
@@ -99,17 +112,25 @@ async function expectWholeName(page: Page, fullName: string, testInfo: TestInfo,
       await expect(page.locator("#lane-sidebar")).toHaveAttribute("data-peeking", "true");
       const panel = page.locator("[data-sidebar-panel]");
       await expect.poll(async () => (await panel.boundingBox())?.x).toBe(0);
-      expect((await panel.boundingBox())!.width, "the peek opens as wide as the expanded sidebar").toBe(NAVIGATION_WIDTH);
+      expect((await panel.boundingBox())!.width, "the peek opens as wide as the expanded sidebar").toBe(
+        NAVIGATION_WIDTH,
+      );
     }
     const name = accountButton(page).getByText(fullName, { exact: true });
     await expect(name).toBeVisible();
-    expect(await name.evaluate(node => node.scrollWidth - node.clientWidth), `${fullName} at ${width}`).toBeLessThanOrEqual(0);
+    expect(
+      await name.evaluate((node) => node.scrollWidth - node.clientWidth),
+      `${fullName} at ${width}`,
+    ).toBeLessThanOrEqual(0);
     await expect(sidebar(page).getByRole("button", { name: "Search workspace", exact: true })).toBeVisible();
     await expect(sidebar(page).getByRole("link", { name: "New Request", exact: true }).first()).toBeVisible();
     await name.hover();
     await page.waitForTimeout(600);
     await expect(page.getByRole("tooltip")).toHaveCount(0);
-    await page.screenshot({ path: testInfo.outputPath(`A112-account-row-${who}-${width}.png`), clip: { x: 0, y: 0, width: 300, height: 80 } });
+    await page.screenshot({
+      path: testInfo.outputPath(`A112-account-row-${who}-${width}.png`),
+      clip: { x: 0, y: 0, width: 300, height: 80 },
+    });
     await page.mouse.move(width - 40, 600);
     if (width === 768) await expect(page.locator("#lane-sidebar")).not.toHaveAttribute("data-peeking", /.*/);
   }
@@ -128,13 +149,27 @@ async function signedIn(browser: Browser, user: TestUser, orgId: string, options
   return { context, page };
 }
 
-test("the sidebar, account menu and New Project: menus only close, names and limits are clear, offline never freezes", async ({ page, context, browser }, testInfo) => {
+test("the sidebar, account menu and New Project: menus only close, names and limits are clear, offline never freezes", async ({
+  page,
+  context,
+  browser,
+}, testInfo) => {
   test.setTimeout(900_000);
   const admin = await createTestUser("frame-admin");
   let member: TestUser | undefined;
   try {
-    const otherOrgId = await provisionTestWorkspace({ userId: admin.id, email: admin.email, name: "Priya Raman", workspaceName: OTHER_WORKSPACE });
-    const orgId = await provisionTestWorkspace({ userId: admin.id, email: admin.email, name: "Priya Raman", workspaceName: WORKSPACE });
+    const otherOrgId = await provisionTestWorkspace({
+      userId: admin.id,
+      email: admin.email,
+      name: "Priya Raman",
+      workspaceName: OTHER_WORKSPACE,
+    });
+    const orgId = await provisionTestWorkspace({
+      userId: admin.id,
+      email: admin.email,
+      name: "Priya Raman",
+      workspaceName: WORKSPACE,
+    });
     member = await createTestUser("frame-member");
     await addTestMember(orgId, member.id, "member");
     const request = await seedTestRequest(admin.id, "Frame check Request");
@@ -211,7 +246,10 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
         await expect(menu).toHaveCount(0);
         const frames = await menuWatch(page).stop();
         expect(frames.shown[0], "its first frame is the whole menu, still").toEqual({ opacity: 1, transform: "none" });
-        expect(frames.shown.filter(frame => frame.opacity !== 1 || frame.transform !== "none"), `no frame fades or scales, closed by ${how}`).toEqual([]);
+        expect(
+          frames.shown.filter((frame) => frame.opacity !== 1 || frame.transform !== "none"),
+          `no frame fades or scales, closed by ${how}`,
+        ).toEqual([]);
         expect(frames.afterClose, `gone within two frames of ${how}`).toBeLessThanOrEqual(2);
       }
       await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -226,7 +264,7 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
         await page.reload();
         await hydrated(page);
         const name = accountButton(page).getByText(long, { exact: true });
-        expect(await name.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
+        expect(await name.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
         await name.hover();
         await expect(page.getByRole("tooltip")).toHaveText(long);
         await page.mouse.move(800, 600);
@@ -242,12 +280,19 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
     await test.step("A17: New Project with keyboard focus reads New Project once", async () => {
       const newProject = sidebar(page).getByRole("button", { name: "New Project", exact: true });
       await sidebar(page).getByRole("button", { name: "Projects", exact: true }).focus();
-      for (let presses = 0; presses < 12 && !(await newProject.evaluate(node => node === document.activeElement)); presses += 1) await page.keyboard.press("Tab");
+      for (
+        let presses = 0;
+        presses < 12 && !(await newProject.evaluate((node) => node === document.activeElement));
+        presses += 1
+      )
+        await page.keyboard.press("Tab");
       await expect(newProject).toBeFocused();
       await expect(newProject).toHaveAccessibleName("New Project");
       // The button's own text stays invisible: only the label beside it is drawn.
-      expect(await newProject.evaluate(node => getComputedStyle(node).color)).toBe("rgba(0, 0, 0, 0)");
-      await expect(newProject.locator("xpath=ancestor::form[1]")).toHaveScreenshot("new-project-keyboard-focus.png", { animations: "disabled" });
+      expect(await newProject.evaluate((node) => getComputedStyle(node).color)).toBe("rgba(0, 0, 0, 0)");
+      await expect(newProject.locator("xpath=ancestor::form[1]")).toHaveScreenshot("new-project-keyboard-focus.png", {
+        animations: "disabled",
+      });
     });
 
     await test.step("A19: a name that exists, in other capitals, is refused under the field and the text stays", async () => {
@@ -257,12 +302,20 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
       await field.fill("checkout");
       await field.press("Enter");
       // A development server compiles the action on its first call.
-      await expect(sidebar(page).getByRole("alert")).toContainText("A Project called Checkout already exists. Choose another name.", { timeout: 45_000 });
-      await expect(field).toHaveAccessibleDescription(/A Project called Checkout already exists\. Choose another name\./);
+      await expect(sidebar(page).getByRole("alert")).toContainText(
+        "A Project called Checkout already exists. Choose another name.",
+        { timeout: 45_000 },
+      );
+      await expect(field).toHaveAccessibleDescription(
+        /A Project called Checkout already exists\. Choose another name\./,
+      );
       await expect(field).toHaveValue("checkout");
       await expect(field).toHaveAttribute("aria-invalid", "true");
       await expect(sidebar(page).getByRole("link", { name: "Checkout", exact: true })).toHaveCount(1);
-      await page.screenshot({ path: testInfo.outputPath("A19-duplicate-1440.png"), clip: { x: 0, y: 0, width: 260, height: 460 } });
+      await page.screenshot({
+        path: testInfo.outputPath("A19-duplicate-1440.png"),
+        clip: { x: 0, y: 0, width: 260, height: 460 },
+      });
     });
 
     await test.step("A110: the counter appears near the 80-character limit and the field stops at 80", async () => {
@@ -274,7 +327,10 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
       await field.pressSequentially("b".repeat(15));
       await expect(field).toHaveValue("a".repeat(70) + "b".repeat(10));
       await expect(sidebar(page).getByText("No characters left").first()).toBeVisible();
-      await page.screenshot({ path: testInfo.outputPath("A110-counter-1440.png"), clip: { x: 0, y: 0, width: 260, height: 460 } });
+      await page.screenshot({
+        path: testInfo.outputPath("A110-counter-1440.png"),
+        clip: { x: 0, y: 0, width: 260, height: 460 },
+      });
       await field.press("Escape");
     });
 
@@ -309,9 +365,12 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
       const workspace = trail.getByRole("link", { name: WORKSPACE });
       const project = trail.getByRole("link", { name: LONG_PROJECT });
       await expect(project).toBeVisible({ timeout: 30_000 });
-      expect(await workspace.evaluate(node => node.scrollWidth - node.getBoundingClientRect().width)).toBeLessThan(1);
-      expect(await project.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
-      await page.locator("[data-slot=page-strip]").first().screenshot({ path: testInfo.outputPath("A126-trail-1024.png") });
+      expect(await workspace.evaluate((node) => node.scrollWidth - node.getBoundingClientRect().width)).toBeLessThan(1);
+      expect(await project.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+      await page
+        .locator("[data-slot=page-strip]")
+        .first()
+        .screenshot({ path: testInfo.outputPath("A126-trail-1024.png") });
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/");
       await expect(row(page, request.id)).toBeVisible();
@@ -347,10 +406,21 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
       const workspaces = page.getByRole("menu", { name: "Workspaces" });
       await workspaces.getByRole("menuitemradio", { name: OTHER_WORKSPACE }).click();
       // Curly apostrophes, as in the rest of the menu ("Couldn’t sign out").
-      await expect(workspaces.getByRole("alert")).toHaveText("Couldn’t switch workspace. You’re offline, this will work when you’re back.", { timeout: 5_000 });
+      await expect(workspaces.getByRole("alert")).toHaveText(
+        "Couldn’t switch workspace. You’re offline, this will work when you’re back.",
+        { timeout: 5_000 },
+      );
       // Try again is drawn as a button (Arc's secondary button), not as one more plain menu row.
       const retry = workspaces.getByRole("menuitem", { name: "Try again" });
-      const look = await retry.evaluate(node => { const style = getComputedStyle(node); return { edge: style.boxShadow, fill: style.backgroundColor, width: node.getBoundingClientRect().width, menu: node.closest("[role=menu]")!.getBoundingClientRect().width }; });
+      const look = await retry.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return {
+          edge: style.boxShadow,
+          fill: style.backgroundColor,
+          width: node.getBoundingClientRect().width,
+          menu: node.closest("[role=menu]")!.getBoundingClientRect().width,
+        };
+      });
       expect(look.edge, "Try again has a button's edge").not.toBe("none");
       expect(look.fill, "and a button's fill").not.toBe("rgba(0, 0, 0, 0)");
       expect(look.width, "Try again is sized to its label, not a full-width row").toBeLessThan(look.menu / 2);
@@ -367,7 +437,9 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
     });
 
     await test.step("A113: a Member sees Members, which opens Settings → Members", async () => {
-      const { context: memberContext, page: memberPage } = await signedIn(browser, member!, orgId, { viewport: { width: 1440, height: 900 } });
+      const { context: memberContext, page: memberPage } = await signedIn(browser, member!, orgId, {
+        viewport: { width: 1440, height: 900 },
+      });
       try {
         await expect(accountButton(memberPage)).toBeVisible({ timeout: 60_000 });
         await expectWholeName(memberPage, "Daniel Okafor", testInfo, "member");
@@ -388,11 +460,18 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
       { name: "tablet", viewport: { width: 768, height: 1024 }, isMobile: false },
     ]) {
       await test.step(`A15: on a ${device.name}, a tap beside the open navigation only closes it`, async () => {
-        const { context: touchContext, page: touchPage } = await signedIn(browser, admin, orgId, { viewport: device.viewport, hasTouch: true, isMobile: device.isMobile });
+        const { context: touchContext, page: touchPage } = await signedIn(browser, admin, orgId, {
+          viewport: device.viewport,
+          hasTouch: true,
+          isMobile: device.isMobile,
+        });
         try {
           const target = row(touchPage, other.id);
           await expect(target).toBeVisible({ timeout: 60_000 });
-          for (const spot of [() => target.getByText("Another frame Request"), () => target.getByRole("button", { name: /Assignee/ })]) {
+          for (const spot of [
+            () => target.getByText("Another frame Request"),
+            () => target.getByRole("button", { name: /Assignee/ }),
+          ]) {
             await touchPage.getByRole("button", { name: "Expand sidebar" }).first().tap();
             await expect(touchPage.locator("#lane-sidebar")).toHaveAttribute("data-peeking", "true");
             // The tap lands beside the peek once it has slid fully in: on a phone it covers the start of each row.
@@ -413,14 +492,15 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
             await touchPage.getByRole("button", { name: "Expand sidebar" }).first().tap();
             await touchPage.evaluate(() => {
               const w = window as unknown as { __laneSheet?: Promise<number> };
-              w.__laneSheet = new Promise(resolve => {
+              w.__laneSheet = new Promise((resolve) => {
                 const observer = new MutationObserver(() => {
                   const sheet = document.querySelector<HTMLElement>('[role="menu"]');
                   if (!sheet) return;
                   observer.disconnect();
                   requestAnimationFrame(() => {
                     let opacity = 1;
-                    for (let node: HTMLElement | null = sheet; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+                    for (let node: HTMLElement | null = sheet; node; node = node.parentElement)
+                      opacity *= Number(getComputedStyle(node).opacity);
                     resolve(opacity);
                   });
                 });
@@ -429,7 +509,9 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
             });
             await accountButton(touchPage).tap();
             await expect(touchPage.getByRole("menu")).toBeVisible();
-            expect(await touchPage.evaluate(() => (window as unknown as { __laneSheet: Promise<number> }).__laneSheet)).toBe(1);
+            expect(
+              await touchPage.evaluate(() => (window as unknown as { __laneSheet: Promise<number> }).__laneSheet),
+            ).toBe(1);
             // Phones get no Keyboard shortcuts item.
             await expect(touchPage.getByRole("menuitem", { name: "Keyboard shortcuts" })).toHaveCount(0);
           }

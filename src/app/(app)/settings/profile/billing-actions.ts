@@ -36,7 +36,11 @@ export async function startPlanCheckout(data: { period: "yearly" | "monthly" }, 
     return { error: "Couldn’t count this workspace’s seats. Try again." };
   }
   const [profile] = await db.select({ email: profiles.email }).from(profiles).where(eq(profiles.id, auth.userId));
-  const started = await startCheckout(auth, { period: parsed.data.period, seats, email: profile?.email ?? null, origin: appOrigin() }, provider);
+  const started = await startCheckout(
+    auth,
+    { period: parsed.data.period, seats, email: profile?.email ?? null, origin: appOrigin() },
+    provider,
+  );
   return started.ok ? { ok: true as const, url: started.url } : { error: started.error };
 }
 

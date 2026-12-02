@@ -48,7 +48,7 @@ export async function verifyImpactMyWork(page: Page, requests: ImpactRequest[], 
   await row.focus();
   await expect(row).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(url => url.pathname === `/requests/${first.id}`);
+  await expect(page).toHaveURL((url) => url.pathname === `/requests/${first.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(first.title);
   await page.goBack();
   await expectImpact(page);
@@ -65,7 +65,7 @@ export async function choosePreviousYearQuarter(page: Page) {
   await page.keyboard.press("End");
   await expect(page.getByRole("option", { name: label, exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(url => url.pathname === "/impact" && url.searchParams.get("period") === key);
+  await expect(page).toHaveURL((url) => url.pathname === "/impact" && url.searchParams.get("period") === key);
   return { key, label };
 }
 
@@ -86,7 +86,9 @@ export async function verifyImpactEmptyAndTeammate(
   await showing.focus();
   await page.keyboard.press("Enter");
   await page.getByRole("option", { name: fixture.personName, exact: true }).press("Enter");
-  await expect(page).toHaveURL(url => url.pathname === "/impact" && url.searchParams.get("person") === fixture.personId);
+  await expect(page).toHaveURL(
+    (url) => url.pathname === "/impact" && url.searchParams.get("person") === fixture.personId,
+  );
   await expect(showing).toMatchAriaSnapshot(`- combobox "Showing": ${fixture.personName}`);
   const chosen = page.getByRole("region", { name: `Requests by ${fixture.personName}`, exact: true });
   await expect(chosen).toBeVisible();

@@ -13,5 +13,9 @@ import { ShortcutKbd } from "@/components/arc/shortcut-recorder/shortcut-recorde
  * (`aria-keyshortcuts`, a label or screen-reader text).
  */
 export function KeyCap({ children, className, ...props }: HTMLAttributes<HTMLElement> & { children: ReactNode }) {
-  return <ShortcutKbd size="sm" aria-hidden="true" {...props} className={className}>{children}</ShortcutKbd>;
+  return (
+    <ShortcutKbd size="sm" aria-hidden="true" {...props} className={className}>
+      {children}
+    </ShortcutKbd>
+  );
 }

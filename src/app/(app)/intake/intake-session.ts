@@ -5,7 +5,16 @@ import type { RequestInput } from "@/lib/request-schema";
 import type { UnfinishedUpload, UnfinishedUploads } from "@/lib/unfinished-uploads";
 
 /** The composer steps a draft can be saved from or restored to. */
-export type ComposerStage = "compose" | "checking" | "framing" | "creating" | "uploading" | "attachment_recovery" | "uploads_checking" | "uploads_lost" | "complete";
+export type ComposerStage =
+  | "compose"
+  | "checking"
+  | "framing"
+  | "creating"
+  | "uploading"
+  | "attachment_recovery"
+  | "uploads_checking"
+  | "uploads_lost"
+  | "complete";
 
 /** What the composer holds that a draft keeps. */
 export type ComposerDraftState = {
@@ -30,9 +39,10 @@ export type ComposerDraftState = {
  * values are kept with any earlier problem wording.
  */
 export function composerDraft(state: ComposerDraftState): Omit<IntakeDraft, "version" | "savedAt"> {
-  const review = (state.stage === "framing" || state.stage === "creating") && state.triage && state.token
-    ? { triage: state.triage, token: state.token, editedProblem: state.editedProblem }
-    : null;
+  const review =
+    (state.stage === "framing" || state.stage === "creating") && state.triage && state.token
+      ? { triage: state.triage, token: state.token, editedProblem: state.editedProblem }
+      : null;
   return {
     source: review && state.source ? state.source : state.values,
     review,
@@ -69,8 +79,11 @@ export function restoredComposer(draft: IntakeDraft): RestoredComposer {
     reviewers: draft.reviewers?.people ?? [],
     reviewQuestion: draft.reviewers?.question ?? "",
     previousProblem: draft.previousProblem || draft.review?.editedProblem || "",
-    previousProblemSource: framed ? { title: draft.source.title, description: draft.source.description } : draft.previousProblemSource ?? null,
-    review: draft.review && requiredExpectedImpactSchema.safeParse(draft.source.expectedImpact).success ? draft.review : null,
+    previousProblemSource: framed
+      ? { title: draft.source.title, description: draft.source.description }
+      : (draft.previousProblemSource ?? null),
+    review:
+      draft.review && requiredExpectedImpactSchema.safeParse(draft.source.expectedImpact).success ? draft.review : null,
     framing: draft.framing ?? null,
   };
 }
@@ -82,19 +95,24 @@ export function restoredComposer(draft: IntakeDraft): RestoredComposer {
  */
 export async function settleLostUploads(
   lost: UnfinishedUploads,
-  discard: (input: { requestId: string; attachmentId: string }) => Promise<{ success: boolean; alreadyUploaded?: boolean }>,
+  discard: (input: {
+    requestId: string;
+    attachmentId: string;
+  }) => Promise<{ success: boolean; alreadyUploaded?: boolean }>,
 ): Promise<UnfinishedUpload[]> {
-  const settled = await Promise.all(lost.files.map(async (file): Promise<UnfinishedUpload | null> => {
-    const attachmentId = file.attachmentId;
-    if (!attachmentId) return file;
-    try {
-      const result = await discard({ requestId: lost.requestId, attachmentId });
-      if (result.success && result.alreadyUploaded) return null;
-      return result.success ? { ...file, attachmentId: null } : file;
-    } catch {
-      return file;
-    }
-  }));
+  const settled = await Promise.all(
+    lost.files.map(async (file): Promise<UnfinishedUpload | null> => {
+      const attachmentId = file.attachmentId;
+      if (!attachmentId) return file;
+      try {
+        const result = await discard({ requestId: lost.requestId, attachmentId });
+        if (result.success && result.alreadyUploaded) return null;
+        return result.success ? { ...file, attachmentId: null } : file;
+      } catch {
+        return file;
+      }
+    }),
+  );
   return settled.filter((file): file is UnfinishedUpload => file !== null);
 }
 

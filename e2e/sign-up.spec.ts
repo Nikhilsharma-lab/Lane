@@ -19,7 +19,9 @@ test("a new person signs up, confirms their email, and is signed straight in to 
     await page.getByRole("button", { name: "Create account", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "Confirm your email", exact: true })).toBeVisible();
-    await expect(page.getByText(`Enter the 6-digit code we sent to ${email} to finish creating your account.`)).toBeVisible();
+    await expect(
+      page.getByText(`Enter the 6-digit code we sent to ${email} to finish creating your account.`),
+    ).toBeVisible();
     expect(await readTestSession(page)).toBeNull();
     await typeCode(page, "Confirmation code", await replaceEmailCode(email, "email-verification"));
     await page.getByRole("button", { name: "Confirm email", exact: true }).click();

@@ -25,14 +25,20 @@ const sentTo = (path: string, init?: Init) => {
 function passedOn(response: Response) {
   if (response.headers.get("x-middleware-next") !== "1") return null;
   const names = (response.headers.get("x-middleware-override-headers") ?? "").split(",");
-  return new Headers(names.map((name): [string, string] => [name, response.headers.get(`x-middleware-request-${name}`)!]));
+  return new Headers(
+    names.map((name): [string, string] => [name, response.headers.get(`x-middleware-request-${name}`)!]),
+  );
 }
 
-afterEach(() => { vi.unstubAllEnvs(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("a page request without a session cookie", () => {
   it("goes to sign in, with its path and query as the return address", () => {
-    expect(sentTo("/requests/LAN-7?view=board&item=1")).toBe("/login?redirect_url=%2Frequests%2FLAN-7%3Fview%3Dboard%26item%3D1");
+    expect(sentTo("/requests/LAN-7?view=board&item=1")).toBe(
+      "/login?redirect_url=%2Frequests%2FLAN-7%3Fview%3Dboard%26item%3D1",
+    );
     expect(sentTo("/onboarding")).toBe("/login?redirect_url=%2Fonboarding");
     expect(sentTo("/inbox", { method: "HEAD" })).toBe("/login?redirect_url=%2Finbox");
   });
@@ -49,18 +55,32 @@ describe("a page request without a session cookie", () => {
   });
 
   it("ignores an empty session cookie and other cookies", () => {
-    expect(sentTo("/requests", { cookie: "better-auth.session_token=; theme=dark" })).toBe("/login?redirect_url=%2Frequests");
+    expect(sentTo("/requests", { cookie: "better-auth.session_token=; theme=dark" })).toBe(
+      "/login?redirect_url=%2Frequests",
+    );
   });
 
-  it.each(["/login", "/login?redirect_url=%2Frequests", "/signup", "/forgot-password", "/reset-password", "/invite/inv_123", "/privacy", "/terms"])("passes to the signed-out page %s", (path) => {
+  it.each([
+    "/login",
+    "/login?redirect_url=%2Frequests",
+    "/signup",
+    "/forgot-password",
+    "/reset-password",
+    "/invite/inv_123",
+    "/privacy",
+    "/terms",
+  ])("passes to the signed-out page %s", (path) => {
     const response = proxy(request(path));
     expect(response.headers.get("location")).toBeNull();
     expect(passedOn(response)).not.toBeNull();
   });
 
-  it.each(["/loginx", "/login/tasks", "/privacy/more", "/invite", "/invitex/1", "/apiary"])("doesn't take %s for a signed-out page", (path) => {
-    expect(sentTo(path)).toBe(`/login?redirect_url=${encodeURIComponent(path)}`);
-  });
+  it.each(["/loginx", "/login/tasks", "/privacy/more", "/invite", "/invitex/1", "/apiary"])(
+    "doesn't take %s for a signed-out page",
+    (path) => {
+      expect(sentTo(path)).toBe(`/login?redirect_url=${encodeURIComponent(path)}`);
+    },
+  );
 
   it.each(["/api/auth/get-session", "/api/requests/1?org=o", "/api/inbox/daily", "/api"])("passes %s", (path) => {
     expect(passedOn(proxy(request(path)))).not.toBeNull();
@@ -78,24 +98,39 @@ describe("a page request with a session cookie", () => {
   });
 
   it("hands the server its path and query, whatever the browser sent in that header", () => {
-    const response = proxy(request("/requests/LAN-7?view=board", { cookie: COOKIE, headers: { [RETURN_ADDRESS_HEADER]: "https://x" } }));
+    const response = proxy(
+      request("/requests/LAN-7?view=board", { cookie: COOKIE, headers: { [RETURN_ADDRESS_HEADER]: "https://x" } }),
+    );
     expect(passedOn(response)!.get(RETURN_ADDRESS_HEADER)).toBe("/requests/LAN-7?view=board");
   });
 
   it("keeps the request's own headers", () => {
-    expect(passedOn(proxy(request("/requests", { cookie: COOKIE, headers: { "x-some-header": "kept" } })))!.get("x-some-header")).toBe("kept");
+    expect(
+      passedOn(proxy(request("/requests", { cookie: COOKIE, headers: { "x-some-header": "kept" } })))!.get(
+        "x-some-header",
+      ),
+    ).toBe("kept");
   });
 });
 
 describe("timings", () => {
   it("tags a page with a page timing id, replacing any the browser sent", () => {
-    const passed = passedOn(proxy(request("/requests", { cookie: COOKIE, headers: { [TIMING_ID_HEADER]: "mine", [READ_TIMING_ID_HEADER]: "mine" } })))!;
+    const passed = passedOn(
+      proxy(
+        request("/requests", {
+          cookie: COOKIE,
+          headers: { [TIMING_ID_HEADER]: "mine", [READ_TIMING_ID_HEADER]: "mine" },
+        }),
+      ),
+    )!;
     expect(isTimingId(passed.get(TIMING_ID_HEADER)!)).toBe(true);
     expect(passed.get(READ_TIMING_ID_HEADER)).toBeNull();
   });
 
   it("tags a read route with a read timing id, replacing any the browser sent", () => {
-    const passed = passedOn(proxy(request("/api/requests/1", { headers: { [TIMING_ID_HEADER]: "mine", [READ_TIMING_ID_HEADER]: "mine" } })))!;
+    const passed = passedOn(
+      proxy(request("/api/requests/1", { headers: { [TIMING_ID_HEADER]: "mine", [READ_TIMING_ID_HEADER]: "mine" } })),
+    )!;
     expect(isTimingId(passed.get(READ_TIMING_ID_HEADER)!)).toBe(true);
     expect(passed.get(TIMING_ID_HEADER)).toBeNull();
   });
@@ -104,7 +139,12 @@ describe("timings", () => {
     vi.stubEnv("LANE_SERVER_TIMING_HEADER", "");
     expect(proxy(request("/requests", { cookie: COOKIE })).headers.get("server-timing")).toBeNull();
     vi.stubEnv("LANE_SERVER_TIMING_HEADER", "1");
-    for (const response of [proxy(request("/requests", { cookie: COOKIE })), proxy(request("/requests")), proxy(request("/privacy")), proxy(request("/api/requests/1"))]) {
+    for (const response of [
+      proxy(request("/requests", { cookie: COOKIE })),
+      proxy(request("/requests")),
+      proxy(request("/privacy")),
+      proxy(request("/api/requests/1")),
+    ]) {
       expect(response.headers.get("server-timing")).toMatch(/^proxy;dur=[\d.]+$/);
     }
   });
@@ -121,7 +161,9 @@ it("runs no database query", async () => {
 
 it("runs for pages and /api, and not for Next's own files or static ones", () => {
   const runsFor = (path: string) => config.matcher.some((pattern) => new RegExp(`^${pattern}$`).test(path));
-  for (const path of ["/", "/requests/LAN-7", "/login", "/api/auth/get-session", "/api/requests/1"]) expect(runsFor(path)).toBe(true);
-  for (const path of ["/_next/static/chunk.js", "/icon.svg", "/opengraph-image.png", "/manifest.webmanifest"]) expect(runsFor(path)).toBe(false);
+  for (const path of ["/", "/requests/LAN-7", "/login", "/api/auth/get-session", "/api/requests/1"])
+    expect(runsFor(path)).toBe(true);
+  for (const path of ["/_next/static/chunk.js", "/icon.svg", "/opengraph-image.png", "/manifest.webmanifest"])
+    expect(runsFor(path)).toBe(false);
   expect(config.matcher.join(" ")).not.toContain("clerk");
 });

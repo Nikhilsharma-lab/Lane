@@ -22,7 +22,9 @@ export const checkBlanks: Command = {
       if (present.columns !== COLUMNS.length) return undefined;
       const values: Record<string, number> = {};
       for (const { key, table, column } of COLUMNS) {
-        const [row] = await sql<{ rows: number }[]>`select count(*)::int as rows from ${sql(`public.${table}`)} where ${sql(column)} is not null`;
+        const [row] = await sql<
+          { rows: number }[]
+        >`select count(*)::int as rows from ${sql(`public.${table}`)} where ${sql(column)} is not null`;
         values[key] = row.rows;
       }
       return values;
@@ -33,10 +35,15 @@ export const checkBlanks: Command = {
       return "stop";
     }
     const filled = COLUMNS.filter(({ key }) => counts[key] > 0);
-    for (const { key, table, column } of filled) print(`STOP: ${table}.${column} holds a value in ${counts[key]} row(s). Lane keeps it empty.`);
+    for (const { key, table, column } of filled)
+      print(`STOP: ${table}.${column} holds a value in ${counts[key]} row(s). Lane keeps it empty.`);
     const result = filled.length ? "stop" : "ok";
     logStep({ result, counts });
-    print(result === "ok" ? "Check blanks: ok. No profile image, workspace logo or workspace metadata. Nothing was changed." : "Check blanks: stop. Nothing was changed.");
+    print(
+      result === "ok"
+        ? "Check blanks: ok. No profile image, workspace logo or workspace metadata. Nothing was changed."
+        : "Check blanks: stop. Nothing was changed.",
+    );
     return result;
   },
 };

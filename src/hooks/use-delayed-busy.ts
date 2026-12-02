@@ -12,7 +12,10 @@ export function useDelayedBusy(pending: boolean): boolean {
   useEffect(() => {
     if (!pending) return;
     const timer = window.setTimeout(() => setLate(true), motionTokens.duration.fast * 1000);
-    return () => { window.clearTimeout(timer); setLate(false); };
+    return () => {
+      window.clearTimeout(timer);
+      setLate(false);
+    };
   }, [pending]);
   return pending && late;
 }

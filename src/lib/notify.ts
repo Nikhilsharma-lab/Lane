@@ -13,6 +13,13 @@ const value = (item: SQL | string) => (typeof item === "string" ? sql`${item}` :
  * notifies the actor, a missing recipient, anyone twice, or anyone without a
  * profile, and evaluates to how many it wrote.
  */
-export function notify(recipients: (SQL | string)[], orgId: SQL | string, kind: NotificationType, requestId: SQL | string, actorId: string, detail?: string | null): SQL<number> {
+export function notify(
+  recipients: (SQL | string)[],
+  orgId: SQL | string,
+  kind: NotificationType,
+  requestId: SQL | string,
+  actorId: string,
+  detail?: string | null,
+): SQL<number> {
   return sql<number>`public.notify(array[${sql.join(recipients.map(value), sql`, `)}]::text[], ${value(orgId)}, ${kind}::notification_type, ${value(requestId)}, ${actorId}, ${detail ?? null})`;
 }

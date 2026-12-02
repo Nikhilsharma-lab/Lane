@@ -4,7 +4,15 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { db, notifications, profiles, requestAgreements, requests } from "@/db";
 import type { MemberAuth } from "@/lib/auth-guard";
-import { buildInbox, FOR_YOUR_INFORMATION_KINDS, getsNeedsYou, REVIEW_ASK_KINDS, type Inbox, type InboxRequest, type NeedsYouItem } from "@/lib/inbox-read-model";
+import {
+  buildInbox,
+  FOR_YOUR_INFORMATION_KINDS,
+  getsNeedsYou,
+  REVIEW_ASK_KINDS,
+  type Inbox,
+  type InboxRequest,
+  type NeedsYouItem,
+} from "@/lib/inbox-read-model";
 import { seeable } from "@/lib/request-access";
 import { journeyStatusCondition, requesterColumn } from "@/lib/request-journey-sql";
 import type { Reviewer } from "@/lib/request-reviewer-rules";
@@ -42,11 +50,17 @@ async function loadNeedsYouRequests(auth: MemberAuth, only?: { requestId: string
       reviewAskedAt: sql<string | Date | null>`(
         select max(asked.created_at) from ${notifications} asked
         where asked.request_id = ${requests.id} and asked.user_id = ${auth.userId} and asked.org_id = ${auth.orgId}
-          and asked.type in (${sql.join(REVIEW_ASK_KINDS.map((kind) => sql`${kind}::public.notification_type`), sql`, `)})
+          and asked.type in (${sql.join(
+            REVIEW_ASK_KINDS.map((kind) => sql`${kind}::public.notification_type`),
+            sql`, `,
+          )})
       )`.mapWith(toDate),
     })
     .from(requests)
-    .leftJoin(requestAgreements, and(eq(requestAgreements.requestId, requests.id), eq(requestAgreements.orgId, requests.orgId)))
+    .leftJoin(
+      requestAgreements,
+      and(eq(requestAgreements.requestId, requests.id), eq(requestAgreements.orgId, requests.orgId)),
+    )
     .where(
       and(
         seeable(auth),
@@ -56,7 +70,11 @@ async function loadNeedsYouRequests(auth: MemberAuth, only?: { requestId: string
       ),
     );
 
-  return rows.map((row) => ({ ...row, reviewers: (row.reviewers ?? []) as Reviewer[], reviewAskedAt: toDate(row.reviewAskedAt) }));
+  return rows.map((row) => ({
+    ...row,
+    reviewers: (row.reviewers ?? []) as Reviewer[],
+    reviewAskedAt: toDate(row.reviewAskedAt),
+  }));
 }
 
 /** #204: the person's unread For-your-information notifications (the read model's kinds; a read item has cleared), and `keep`, read or not. */
@@ -79,16 +97,29 @@ async function loadForYourInformation(auth: MemberAuth, keep?: string) {
     .from(notifications)
     .leftJoin(profiles, eq(notifications.actorId, profiles.id))
     .leftJoin(requests, eq(notifications.requestId, requests.id))
-    .where(and(notificationVisibility(auth), keep ? or(isNull(notifications.readAt), eq(notifications.id, keep)) : isNull(notifications.readAt), inArray(notifications.type, [...FOR_YOUR_INFORMATION_KINDS])))
+    .where(
+      and(
+        notificationVisibility(auth),
+        keep ? or(isNull(notifications.readAt), eq(notifications.id, keep)) : isNull(notifications.readAt),
+        inArray(notifications.type, [...FOR_YOUR_INFORMATION_KINDS]),
+      ),
+    )
     .orderBy(desc(notifications.createdAt))
     .limit(INBOX_LIMIT);
 }
 
 /** #284: the sign-in names (the profile's copy) of the Reviewers whose Concern an item names; nothing is read when there is none. */
 async function concernNames(rows: readonly InboxRequest[]): Promise<Map<string, string>> {
-  const ids = [...new Set(rows.flatMap((row) => row.reviewers.filter((r) => r.decision?.kind === "concern").map((r) => r.nominee.userId)))];
+  const ids = [
+    ...new Set(
+      rows.flatMap((row) => row.reviewers.filter((r) => r.decision?.kind === "concern").map((r) => r.nominee.userId)),
+    ),
+  ];
   if (!ids.length) return new Map();
-  const people = await db.select({ id: profiles.id, name: profiles.fullName }).from(profiles).where(inArray(profiles.id, ids));
+  const people = await db
+    .select({ id: profiles.id, name: profiles.fullName })
+    .from(profiles)
+    .where(inArray(profiles.id, ids));
   return new Map(people.map((person) => [person.id, person.name]));
 }
 
@@ -97,9 +128,20 @@ async function concernNames(rows: readonly InboxRequest[]): Promise<Map<string, 
  * they can see; For-your-information items come from their stored notifications, scoped like every
  * notification read so a historical delivery never grants access to a Request they can no longer see.
  */
-export async function loadInbox(auth: MemberAuth, now: Date = new Date(), { keep }: { keep?: string } = {}): Promise<Inbox> {
-  const [requestRows, notificationRows] = await Promise.all([loadNeedsYouRequests(auth), loadForYourInformation(auth, keep)]);
-  return buildInbox({ userId: auth.userId, role: auth.role }, { notifications: notificationRows, requests: requestRows, names: await concernNames(requestRows) }, { now, keep });
+export async function loadInbox(
+  auth: MemberAuth,
+  now: Date = new Date(),
+  { keep }: { keep?: string } = {},
+): Promise<Inbox> {
+  const [requestRows, notificationRows] = await Promise.all([
+    loadNeedsYouRequests(auth),
+    loadForYourInformation(auth, keep),
+  ]);
+  return buildInbox(
+    { userId: auth.userId, role: auth.role },
+    { notifications: notificationRows, requests: requestRows, names: await concernNames(requestRows) },
+    { now, keep },
+  );
 }
 
 /**
@@ -108,11 +150,13 @@ export async function loadInbox(auth: MemberAuth, now: Date = new Date(), { keep
  */
 export async function loadNeedsYou(auth: MemberAuth, now: Date, only?: { requestId: string }): Promise<NeedsYouItem[]> {
   const requestRows = await loadNeedsYouRequests(auth, only);
-  return buildInbox({ userId: auth.userId, role: auth.role }, { notifications: [], requests: requestRows }, { now }).needsYou;
+  return buildInbox({ userId: auth.userId, role: auth.role }, { notifications: [], requests: requestRows }, { now })
+    .needsYou;
 }
 
 /** #205: what the bell counts, the person's Needs-you items at `now`. One statement; nothing is written. */
 export async function countNeedsYou(auth: MemberAuth, now: Date = new Date()): Promise<number> {
   const requestRows = await loadNeedsYouRequests(auth);
-  return buildInbox({ userId: auth.userId, role: auth.role }, { notifications: [], requests: requestRows }, { now }).needsYou.length;
+  return buildInbox({ userId: auth.userId, role: auth.role }, { notifications: [], requests: requestRows }, { now })
+    .needsYou.length;
 }

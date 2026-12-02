@@ -5,9 +5,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const boundary = vi.hoisted(() => ({ rsc: false, workspace: null as unknown, found: false, reads: 0 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(boundary.rsc ? { rsc: "1" } : {}) }));
-vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not-found"); } }));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("not-found");
+  },
+}));
 vi.mock("@/lib/ensure-workspace", () => ({ getWorkspace: async () => boundary.workspace }));
-vi.mock("@/lib/data/metric-page", () => ({ readMetricPage: async () => { boundary.reads += 1; return boundary.found ? { id: "m" } : null; } }));
+vi.mock("@/lib/data/metric-page", () => ({
+  readMetricPage: async () => {
+    boundary.reads += 1;
+    return boundary.found ? { id: "m" } : null;
+  },
+}));
 
 const member = { role: "member", orgId: "org_a", userId: "user_a" };
 const open = async (id = "00000000-0000-4000-a000-000000000001") => {
@@ -15,7 +24,9 @@ const open = async (id = "00000000-0000-4000-a000-000000000001") => {
   return MetricLayout({ children: "page", params: Promise.resolve({ id }) });
 };
 
-beforeEach(() => { Object.assign(boundary, { rsc: false, workspace: member, found: false, reads: 0 }); });
+beforeEach(() => {
+  Object.assign(boundary, { rsc: false, workspace: member, found: false, reads: 0 });
+});
 
 describe("a Metric's Settings page", () => {
   it("answers 404 on a full load of a Metric that isn't this workspace's", async () => {

@@ -46,9 +46,7 @@ export type PrepareAttachmentResponse =
     }
   | { success: false; error: AttachmentActionFailure };
 
-export type FinalizeAttachmentResponse =
-  | { success: true }
-  | { success: false; error: AttachmentActionFailure };
+export type FinalizeAttachmentResponse = { success: true } | { success: false; error: AttachmentActionFailure };
 
 export type DiscardAttachmentResponse =
   | { success: true; alreadyUploaded?: boolean }
@@ -76,33 +74,37 @@ function signedUploadExpiry(signedUrl: string): Date {
 type AttachmentInput = { requestId: string; attachmentId: string };
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 async function managedAttachment(connection: typeof db | Transaction, input: AttachmentInput, auth: MemberAuth) {
-  const [attachment] = await connection.select({
-    id: requestAttachments.id,
-    storagePath: requestAttachments.storagePath,
-    mimeType: requestAttachments.mimeType,
-    sizeBytes: requestAttachments.sizeBytes,
-    uploadedAt: requestAttachments.uploadedAt,
-    discardedAt: requestAttachments.discardedAt,
-    uploadBlockedAt: requestAttachments.uploadBlockedAt,
-  }).from(requestAttachments)
+  const [attachment] = await connection
+    .select({
+      id: requestAttachments.id,
+      storagePath: requestAttachments.storagePath,
+      mimeType: requestAttachments.mimeType,
+      sizeBytes: requestAttachments.sizeBytes,
+      uploadedAt: requestAttachments.uploadedAt,
+      discardedAt: requestAttachments.discardedAt,
+      uploadBlockedAt: requestAttachments.uploadBlockedAt,
+    })
+    .from(requestAttachments)
     .innerJoin(requests, eq(requestAttachments.requestId, requests.id))
-    .where(and(
-      eq(requestAttachments.id, input.attachmentId),
-      eq(requestAttachments.requestId, input.requestId),
-      eq(requestAttachments.orgId, auth.orgId),
-      eq(requestAttachments.uploadedBy, auth.userId),
-      eq(requests.createdBy, auth.userId),
-    )).limit(1);
+    .where(
+      and(
+        eq(requestAttachments.id, input.attachmentId),
+        eq(requestAttachments.requestId, input.requestId),
+        eq(requestAttachments.orgId, auth.orgId),
+        eq(requestAttachments.uploadedBy, auth.userId),
+        eq(requests.createdBy, auth.userId),
+      ),
+    )
+    .limit(1);
   return attachment;
 }
 
 async function cancelUpload(input: AttachmentInput, auth: MemberAuth): Promise<DiscardAttachmentResponse> {
-  const attachment = await db.transaction(async tx => {
+  const attachment = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${input.requestId}))`);
     const row = await managedAttachment(tx, input, auth);
     if (row && !row.uploadedAt && !row.discardedAt) {
-      await tx.update(requestAttachments).set({ discardedAt: new Date() })
-        .where(eq(requestAttachments.id, row.id));
+      await tx.update(requestAttachments).set({ discardedAt: new Date() }).where(eq(requestAttachments.id, row.id));
     }
     return row;
   });
@@ -113,26 +115,18 @@ async function cancelUpload(input: AttachmentInput, auth: MemberAuth): Promise<D
   // The signed URL can't be revoked, so its path is occupied for good
   // (attachment-storage.ts). Keep the zero-byte object and its row when releasing quota.
   await blockPath(attachment.storagePath, attachment.mimeType);
-  await db.update(requestAttachments).set({ uploadBlockedAt: new Date() })
+  await db
+    .update(requestAttachments)
+    .set({ uploadBlockedAt: new Date() })
     .where(and(eq(requestAttachments.id, attachment.id), isNull(requestAttachments.uploadedAt)));
   return { success: true };
 }
 
-async function canManageRequest(
-  requestId: string,
-  orgId: string,
-  userId: string
-) {
+async function canManageRequest(requestId: string, orgId: string, userId: string) {
   const [request] = await db
     .select({ id: requests.id })
     .from(requests)
-    .where(
-      and(
-        eq(requests.id, requestId),
-        eq(requests.orgId, orgId),
-        eq(requests.createdBy, userId)
-      )
-    )
+    .where(and(eq(requests.id, requestId), eq(requests.orgId, orgId), eq(requests.createdBy, userId)))
     .limit(1);
 
   return Boolean(request);
@@ -145,10 +139,14 @@ export async function prepareAttachmentUpload(
     mimeType: string;
     sizeBytes: number;
   },
-  context: { orgId: string }
+  context: { orgId: string },
 ): Promise<PrepareAttachmentResponse> {
   const auth = await guardCanContribute(context.orgId, "Request unavailable.");
-  if ("error" in auth) return { success: false, error: auth.sessionExpired ? sessionFailure() : { code: "request_unavailable", message: auth.error } };
+  if ("error" in auth)
+    return {
+      success: false,
+      error: auth.sessionExpired ? sessionFailure() : { code: "request_unavailable", message: auth.error },
+    };
 
   const parsed = prepareUploadSchema.safeParse(input);
   if (!parsed.success) {
@@ -173,13 +171,7 @@ export async function prepareAttachmentUpload(
     };
   }
 
-  if (
-    !(await canManageRequest(
-      parsed.data.requestId,
-      auth.orgId,
-      auth.userId
-    ))
-  ) {
+  if (!(await canManageRequest(parsed.data.requestId, auth.orgId, auth.userId))) {
     return {
       success: false,
       error: {
@@ -195,9 +187,7 @@ export async function prepareAttachmentUpload(
 
   try {
     const reservation = await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${parsed.data.requestId}))`
-      );
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${parsed.data.requestId}))`);
 
       const [usage] = await tx
         .select({
@@ -217,15 +207,14 @@ export async function prepareAttachmentUpload(
               isNull(requestAttachments.uploadExpiresAt),
               gt(requestAttachments.uploadExpiresAt, new Date()),
             ),
-          )
+          ),
         );
 
       const fileCount = Number(usage?.fileCount ?? 0);
       const totalBytes = Number(usage?.totalBytes ?? 0);
       if (
         fileCount >= MAX_ATTACHMENT_FILES ||
-        totalBytes + validation.metadata.sizeBytes >
-          MAX_ATTACHMENTS_TOTAL_BYTES
+        totalBytes + validation.metadata.sizeBytes > MAX_ATTACHMENTS_TOTAL_BYTES
       ) {
         return false;
       }
@@ -249,7 +238,8 @@ export async function prepareAttachmentUpload(
         success: false,
         error: {
           code: "limit_reached",
-          message: "Add up to 5 files and keep them together under 25 MB. Recent cancelled uploads may hold space for up to 2 hours.",
+          message:
+            "Add up to 5 files and keep them together under 25 MB. Recent cancelled uploads may hold space for up to 2 hours.",
         },
       };
     }
@@ -257,7 +247,8 @@ export async function prepareAttachmentUpload(
 
     const data = await signUpload(storagePath);
 
-    const recorded = await db.update(requestAttachments)
+    const recorded = await db
+      .update(requestAttachments)
       .set({ uploadExpiresAt: signedUploadExpiry(data.signedUrl) })
       .where(and(eq(requestAttachments.id, attachmentId), eq(requestAttachments.orgId, auth.orgId)))
       .returning({ id: requestAttachments.id });
@@ -280,8 +271,8 @@ export async function prepareAttachmentUpload(
               eq(requestAttachments.orgId, auth.orgId),
               eq(requestAttachments.requestId, parsed.data.requestId),
               eq(requestAttachments.uploadedBy, auth.userId),
-              sql`${requestAttachments.uploadedAt} is null`
-            )
+              sql`${requestAttachments.uploadedAt} is null`,
+            ),
           );
       } catch (cleanupError) {
         console.error("[intake/attachments] reservation cleanup failed:", cleanupError);
@@ -292,8 +283,7 @@ export async function prepareAttachmentUpload(
       success: false,
       error: {
         code: "storage_unavailable",
-        message:
-          "Lane couldn’t start this upload. The Request is safe. Try the file again.",
+        message: "Lane couldn’t start this upload. The Request is safe. Try the file again.",
       },
     };
   }
@@ -301,10 +291,14 @@ export async function prepareAttachmentUpload(
 
 export async function finalizeAttachmentUpload(
   input: { requestId: string; attachmentId: string },
-  context: { orgId: string }
+  context: { orgId: string },
 ): Promise<FinalizeAttachmentResponse> {
   const auth = await guardCanContribute(context.orgId, "Request unavailable.");
-  if ("error" in auth) return { success: false, error: auth.sessionExpired ? sessionFailure() : { code: "request_unavailable", message: auth.error } };
+  if ("error" in auth)
+    return {
+      success: false,
+      error: auth.sessionExpired ? sessionFailure() : { code: "request_unavailable", message: auth.error },
+    };
 
   const parsed = attachmentActionSchema.safeParse(input);
   if (!parsed.success) {
@@ -330,37 +324,38 @@ export async function finalizeAttachmentUpload(
   }
 
   if (attachment.uploadedAt) return { success: true };
-  if (attachment.discardedAt) return {
-    success: false, error: { code: "upload_incomplete", message: "This upload was cancelled. Choose the file again." },
-  };
+  if (attachment.discardedAt)
+    return {
+      success: false,
+      error: { code: "upload_incomplete", message: "This upload was cancelled. Choose the file again." },
+    };
 
   try {
     const stored = await storedObject(attachment.storagePath);
-    if (
-      !stored ||
-      stored.size !== attachment.sizeBytes ||
-      stored.contentType !== attachment.mimeType
-    ) {
+    if (!stored || stored.size !== attachment.sizeBytes || stored.contentType !== attachment.mimeType) {
       await cancelUpload(parsed.data, auth);
       return {
         success: false,
         error: {
           code: "upload_incomplete",
-          message:
-            "The file did not arrive completely. The Request is safe. Try the file again.",
+          message: "The file did not arrive completely. The Request is safe. Try the file again.",
         },
       };
     }
 
-    return await db.transaction(async tx => {
+    return await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${parsed.data.requestId}))`);
       const current = await managedAttachment(tx, parsed.data, auth);
-      if (!current || current.discardedAt) return {
-        success: false as const,
-        error: { code: "upload_incomplete" as const, message: "This upload was cancelled. Choose the file again." },
-      };
-      if (!current.uploadedAt) await tx.update(requestAttachments)
-        .set({ uploadedAt: new Date() }).where(eq(requestAttachments.id, current.id));
+      if (!current || current.discardedAt)
+        return {
+          success: false as const,
+          error: { code: "upload_incomplete" as const, message: "This upload was cancelled. Choose the file again." },
+        };
+      if (!current.uploadedAt)
+        await tx
+          .update(requestAttachments)
+          .set({ uploadedAt: new Date() })
+          .where(eq(requestAttachments.id, current.id));
       return { success: true as const };
     });
   } catch (error) {
@@ -369,8 +364,7 @@ export async function finalizeAttachmentUpload(
       success: false,
       error: {
         code: "upload_incomplete",
-        message:
-          "Lane couldn’t verify the file. The Request is safe. Try the file again.",
+        message: "Lane couldn’t verify the file. The Request is safe. Try the file again.",
       },
     };
   }
@@ -378,10 +372,14 @@ export async function finalizeAttachmentUpload(
 
 export async function discardAttachmentUpload(
   input: { requestId: string; attachmentId: string },
-  context: { orgId: string }
+  context: { orgId: string },
 ): Promise<DiscardAttachmentResponse> {
   const auth = await guardCanContribute(context.orgId, "Request unavailable.");
-  if ("error" in auth) return { success: false, error: auth.sessionExpired ? sessionFailure() : { code: "request_unavailable", message: auth.error } };
+  if ("error" in auth)
+    return {
+      success: false,
+      error: auth.sessionExpired ? sessionFailure() : { code: "request_unavailable", message: auth.error },
+    };
 
   const parsed = attachmentActionSchema.safeParse(input);
   if (!parsed.success) {

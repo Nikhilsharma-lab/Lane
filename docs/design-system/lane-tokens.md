@@ -45,29 +45,33 @@ compares every mapped light/dark role with the capture.
 
 ```css
 /* Correct: the installed Timeline consumes a semantic role. */
-.segment { background: var(--border-strong); }
+.segment {
+  background: var(--border-strong);
+}
 /* Incorrect in a component: locks it to one preview and theme. */
-.segment { background: #292929; }
+.segment {
+  background: #292929;
+}
 ```
 
 ## Surface and text decisions
 
-| Role consumed by components | Light preview backing | Dark preview backing |
-| --- | --- | --- |
-| `--background`, `--sidebar` | gray-50 | polar-950 `#090909` |
-| `--surface` via `--card` | white | polar-900 `#111111` |
-| `--surface-raised` via `--popover` | white | polar-900 `#111111` |
-| `--surface-muted` | gray-100 | polar-800 `#181818` |
-| `--input-background` | gray-50 | polar-800 `#181818` |
-| `--foreground` | gray-900 | white |
-| `--text-secondary` via `--muted-foreground` | gray-600 | polar-400 `#858585` |
-| `--text-muted` | gray-600 | polar-400 `#858585` |
-| `--border` via `--hairline` | gray-200 | polar-700 `#212121` |
-| `--border-strong` | gray-300 | polar-600 `#292929` |
-| `--primary` | blue-600 | blue-600 |
-| `--success` | green-600 | green-400 |
-| `--warning` | yellow-600 | yellow-500 |
-| `--destructive` | red-500 | red-500 |
+| Role consumed by components                 | Light preview backing | Dark preview backing |
+| ------------------------------------------- | --------------------- | -------------------- |
+| `--background`, `--sidebar`                 | gray-50               | polar-950 `#090909`  |
+| `--surface` via `--card`                    | white                 | polar-900 `#111111`  |
+| `--surface-raised` via `--popover`          | white                 | polar-900 `#111111`  |
+| `--surface-muted`                           | gray-100              | polar-800 `#181818`  |
+| `--input-background`                        | gray-50               | polar-800 `#181818`  |
+| `--foreground`                              | gray-900              | white                |
+| `--text-secondary` via `--muted-foreground` | gray-600              | polar-400 `#858585`  |
+| `--text-muted`                              | gray-600              | polar-400 `#858585`  |
+| `--border` via `--hairline`                 | gray-200              | polar-700 `#212121`  |
+| `--border-strong`                           | gray-300              | polar-600 `#292929`  |
+| `--primary`                                 | blue-600              | blue-600             |
+| `--success`                                 | green-600             | green-400            |
+| `--warning`                                 | yellow-600            | yellow-500           |
+| `--destructive`                             | red-500               | red-500              |
 
 These are Lane-role mappings, not Polar's semantic aliases copied verbatim.
 Polar's captured `--foreground` is polar-500, while prominent page text paints white.
@@ -91,13 +95,13 @@ What needs ink?
 
 ## Polar neutral primitives
 
-| Step | 50 | 100 | 200 | 300 | 400 | 500 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Hex | #d9d9d9 | #c9c9c9 | #adadad | #9e9e9e | #858585 | #757575 |
+| Step | 50      | 100     | 200     | 300     | 400     | 500     |
+| ---- | ------- | ------- | ------- | ------- | ------- | ------- |
+| Hex  | #d9d9d9 | #c9c9c9 | #adadad | #9e9e9e | #858585 | #757575 |
 
-| Step | 600 | 700 | 800 | 900 | 950 |
-| --- | --- | --- | --- | --- | --- |
-| Hex | #292929 | #212121 | #181818 | #111111 | #090909 |
+| Step | 600     | 700     | 800     | 900     | 950     |
+| ---- | ------- | ------- | ------- | ------- | ------- |
+| Hex  | #292929 | #212121 | #181818 | #111111 | #090909 |
 
 Never use Orbit tokens for the dashboard mapping: they are present in the stylesheet
 but are a separate surface family. Never treat extension-injected colours as Polar.

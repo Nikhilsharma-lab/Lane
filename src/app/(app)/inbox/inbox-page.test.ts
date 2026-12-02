@@ -11,16 +11,28 @@ import { AppProviders } from "@/test/app-providers";
 import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_inbox_page";
-const MEMBER = "user_inbox_page_member", GUEST = "user_inbox_page_guest", ACTOR = "user_inbox_page_actor";
+const MEMBER = "user_inbox_page_member",
+  GUEST = "user_inbox_page_guest",
+  ACTOR = "user_inbox_page_actor";
 const session = vi.hoisted(() => ({ userId: "", role: "member" as "admin" | "member" | "guest" }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/ensure-workspace", () => ({
   getMember: async () => ({ userId: session.userId, orgId: ORG, role: session.role }),
-  getWorkspace: async () => ({ userId: session.userId, orgId: ORG, role: session.role, profileRole: "pm", fullName: "Pat", email: "pat@example.test", workspaceName: "Inbox page" }),
+  getWorkspace: async () => ({
+    userId: session.userId,
+    orgId: ORG,
+    role: session.role,
+    profileRole: "pm",
+    fullName: "Pat",
+    email: "pat@example.test",
+    workspaceName: "Inbox page",
+  }),
 }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  redirect: (to: string) => { throw new Error(`redirect:${to}`); },
+  redirect: (to: string) => {
+    throw new Error(`redirect:${to}`);
+  },
   usePathname: () => "/inbox",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -29,9 +41,16 @@ vi.mock("next/navigation", async (original) => ({
 const open = async (userId: string, role: typeof session.role, query: { item?: string } = {}) => {
   Object.assign(session, { userId, role });
   const { default: InboxPage } = await import("./page");
-  return renderToStaticMarkup(createElement(ToastStackProvider, null, createElement(AppProviders, { orgId: ORG }, await InboxPage({ searchParams: Promise.resolve(query) }))));
+  return renderToStaticMarkup(
+    createElement(
+      ToastStackProvider,
+      null,
+      createElement(AppProviders, { orgId: ORG }, await InboxPage({ searchParams: Promise.resolve(query) })),
+    ),
+  );
 };
-const items = (html: string) => [...html.matchAll(/data-inbox-item="[^"]+"[^>]*>[\s\S]*?aria-label="([^"]+)"/g)].map(match => match[1]);
+const items = (html: string) =>
+  [...html.matchAll(/data-inbox-item="[^"]+"[^>]*>[\s\S]*?aria-label="([^"]+)"/g)].map((match) => match[1]);
 
 let connection: ReturnType<typeof postgres>;
 beforeAll(async () => {
@@ -39,9 +58,16 @@ beforeAll(async () => {
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(url.toString(), { max: 1, prepare: false });
   await connection`insert into organizations (id,name,slug) values (${ORG},'Inbox page','inbox-page')`;
-  for (const [id, name] of [[MEMBER, "Morgan"], [GUEST, "Gale"], [ACTOR, "Priya Shah"]]) await connection`insert into profiles (id,full_name,email) values (${id},${name},${id + "@example.test"})`;
-  const [mine] = await connection`insert into requests (org_id,title,description,created_by,reframed_problem) values (${ORG},'Checkout copy','Fixture',${MEMBER},'Customers cannot find the delivery date') returning id, request_number`;
-  const [guests] = await connection`insert into requests (org_id,title,description,created_by,reframed_problem) values (${ORG},'Guest form','Fixture',${GUEST},'Visitors give up on the contact form') returning id, request_number`;
+  for (const [id, name] of [
+    [MEMBER, "Morgan"],
+    [GUEST, "Gale"],
+    [ACTOR, "Priya Shah"],
+  ])
+    await connection`insert into profiles (id,full_name,email) values (${id},${name},${id + "@example.test"})`;
+  const [mine] =
+    await connection`insert into requests (org_id,title,description,created_by,reframed_problem) values (${ORG},'Checkout copy','Fixture',${MEMBER},'Customers cannot find the delivery date') returning id, request_number`;
+  const [guests] =
+    await connection`insert into requests (org_id,title,description,created_by,reframed_problem) values (${ORG},'Guest form','Fixture',${GUEST},'Visitors give up on the contact form') returning id, request_number`;
   await connection`insert into notifications (user_id,org_id,type,request_id,actor_id,read_at,created_at) values
     (${MEMBER},${ORG},'comment_added',${mine.id},${ACTOR},null,'2026-10-25T09:00:00Z'),
     (${MEMBER},${ORG},'request_done',${mine.id},${ACTOR},'2026-10-25T09:30:00Z','2026-10-25T09:10:00Z'),
@@ -51,7 +77,8 @@ beforeAll(async () => {
     (${GUEST},${ORG},'comment_added',${mine.id},${ACTOR},null,'2026-10-25T09:05:00Z'),
     (${GUEST},${ORG},'invite_accepted',null,${ACTOR},null,'2026-10-25T09:06:00Z')`;
   // Done long ago and never released: one Record the release for its Requester.
-  const [done] = await connection`insert into requests (org_id,title,description,created_by,reframed_problem,status,done_at) values (${ORG},'Checkout total','Fixture',${MEMBER},'Checkout total is unclear','done','2026-01-05T09:00:00Z') returning request_number`;
+  const [done] =
+    await connection`insert into requests (org_id,title,description,created_by,reframed_problem,status,done_at) values (${ORG},'Checkout total','Fixture',${MEMBER},'Checkout total is unclear','done','2026-01-05T09:00:00Z') returning request_number`;
   codes.done = `LAN-${done.request_number}`;
   codes.mine = `LAN-${mine.request_number}`;
   codes.guests = `LAN-${guests.request_number}`;
@@ -85,27 +112,46 @@ describe("the Inbox page", () => {
   it("lists what needs a Member above their updates, worked out from their Requests", async () => {
     const html = await open(MEMBER, "member");
     expect(html).toMatch(/<h2[^>]*id="inbox-needs-you"[^>]*>Needs you<\/h2>/);
-    expect(html).toContain(`aria-label="${codes.done} · Checkout total, Still Done. Record the release once it is live"`);
+    expect(html).toContain(
+      `aria-label="${codes.done} · Checkout total, Still Done. Record the release once it is live"`,
+    );
     expect(html).toContain('aria-label="1 needs you"');
   });
 
   // #284: the address keeps the open item, so coming back to it (a reload, or Back to a page read afresh) finds it,
   // read, in its place, though a read item has otherwise cleared.
   it("keeps the item the address names, read, and no other read item", async () => {
-    const [done] = await connection`select id from notifications where org_id = ${ORG} and user_id = ${MEMBER} and type = 'request_done'`;
-    expect(items(await open(MEMBER, "member", { item: done.id }))).toContain(`${codes.mine} · Checkout copy, Priya Shah marked it Done`);
-    expect(items(await open(MEMBER, "member"))).not.toContain(`${codes.mine} · Checkout copy, Priya Shah marked it Done`);
-    const [guestsOwn] = await connection`select id from notifications where org_id = ${ORG} and user_id = ${GUEST} and type = 'comment_added'`;
+    const [done] =
+      await connection`select id from notifications where org_id = ${ORG} and user_id = ${MEMBER} and type = 'request_done'`;
+    expect(items(await open(MEMBER, "member", { item: done.id }))).toContain(
+      `${codes.mine} · Checkout copy, Priya Shah marked it Done`,
+    );
+    expect(items(await open(MEMBER, "member"))).not.toContain(
+      `${codes.mine} · Checkout copy, Priya Shah marked it Done`,
+    );
+    const [guestsOwn] =
+      await connection`select id from notifications where org_id = ${ORG} and user_id = ${GUEST} and type = 'comment_added'`;
     // Never someone else's item, nor one the person may not see.
-    expect(items(await open(GUEST, "guest", { item: guestsOwn.id }))).toEqual([`${codes.guests} · Guest form, Priya Shah picked it up, unread`]);
-    expect(items(await open(MEMBER, "member", { item: guestsOwn.id }))).not.toContain(`${codes.mine} · Checkout copy, Priya Shah commented`);
+    expect(items(await open(GUEST, "guest", { item: guestsOwn.id }))).toEqual([
+      `${codes.guests} · Guest form, Priya Shah picked it up, unread`,
+    ]);
+    expect(items(await open(MEMBER, "member", { item: guestsOwn.id }))).not.toContain(
+      `${codes.mine} · Checkout copy, Priya Shah commented`,
+    );
   });
 
   // #284 (#235 item 1): a Concern names its Reviewer by their sign-in name, not the name they were picked by.
   it("names the Reviewer who raised a Concern by their sign-in name", async () => {
-    const [request] = await connection`insert into requests (org_id,title,description,created_by) values (${ORG},'Concern copy','Fixture',${MEMBER}) returning id`;
-    const reviewer = { id: "8f6d1c3e-5b2a-4c1d-9e7f-0a1b2c3d4e5f", nominee: { kind: "member", userId: ACTOR }, displayNameAtSelection: "Priya", addedBy: MEMBER, note: "",
-      decision: { kind: "concern", actorId: ACTOR, at: "2026-10-25T09:50:00.000Z", reason: "The date is wrong" } };
+    const [request] =
+      await connection`insert into requests (org_id,title,description,created_by) values (${ORG},'Concern copy','Fixture',${MEMBER}) returning id`;
+    const reviewer = {
+      id: "8f6d1c3e-5b2a-4c1d-9e7f-0a1b2c3d4e5f",
+      nominee: { kind: "member", userId: ACTOR },
+      displayNameAtSelection: "Priya",
+      addedBy: MEMBER,
+      note: "",
+      decision: { kind: "concern", actorId: ACTOR, at: "2026-10-25T09:50:00.000Z", reason: "The date is wrong" },
+    };
     await connection`insert into request_agreements (request_id,org_id,reviewers) values (${request.id},${ORG},${connection.json([reviewer])})`;
     try {
       expect(await open(MEMBER, "member")).toContain("Priya Shah raised a concern");

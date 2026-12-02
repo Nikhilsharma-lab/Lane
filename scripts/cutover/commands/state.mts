@@ -33,20 +33,39 @@ export const state: Command = {
 
     const missing = Object.keys(SIGNS).filter((migration) => !read.present.includes(migration));
     print(`Latest migration: ${read.present.at(-1) ?? "none of 0034–0055"}`);
-    print(`Missing: ${missing.length ? missing.join(", ") : "none"} (0040 and 0044 change only rows and aren't probed)`);
+    print(
+      `Missing: ${missing.length ? missing.join(", ") : "none"} (0040 and 0044 change only rows and aren't probed)`,
+    );
     print("Rows per public table:");
     const width = Math.max(...Object.keys(read.tables).map((name) => name.length));
     for (const [name, rows] of Object.entries(read.tables)) print(`  ${name.padEnd(width)}  ${rows}`);
     print(`Files in request-attachments: ${files} (${target.bucket!.description})`);
 
     const stops: string[] = read.duplicates.length ? caseDuplicateLines(read.duplicates) : [];
-    if (read.stripe.length) stops.push(`workspace_billing holds a Stripe ID for workspace(s) ${read.stripe.map((row) => row.org_id).join(", ")}; emptying would strand it in Stripe.`);
-    if (read.slack.length) stops.push(`slack_connections holds a Slack ID for workspace(s) ${read.slack.map((row) => row.org_id).join(", ")}; emptying would strand it in Slack.`);
+    if (read.stripe.length)
+      stops.push(
+        `workspace_billing holds a Stripe ID for workspace(s) ${read.stripe.map((row) => row.org_id).join(", ")}; emptying would strand it in Stripe.`,
+      );
+    if (read.slack.length)
+      stops.push(
+        `slack_connections holds a Slack ID for workspace(s) ${read.slack.map((row) => row.org_id).join(", ")}; emptying would strand it in Slack.`,
+      );
     if (!read.duplicates.length) print("Emails that differ only in case: none");
     if (!read.stripe.length && !read.slack.length) print("Stripe or Slack IDs: none");
-    const counts = { latestMigration: read.present.at(-1) ?? null, missingMigrations: missing, tables: read.tables, files, caseDuplicateEmails: read.duplicates.length, stripeIds: read.stripe.length, slackIds: read.slack.length };
+    const counts = {
+      latestMigration: read.present.at(-1) ?? null,
+      missingMigrations: missing,
+      tables: read.tables,
+      files,
+      caseDuplicateEmails: read.duplicates.length,
+      stripeIds: read.stripe.length,
+      slackIds: read.slack.length,
+    };
     if (stops.length) {
-      return stop(stops, "State: stop. Fix what's listed before the export. Nothing was changed.", { counts, detail: "state found a case-only duplicate email or a Stripe or Slack ID" });
+      return stop(stops, "State: stop. Fix what's listed before the export. Nothing was changed.", {
+        counts,
+        detail: "state found a case-only duplicate email or a Stripe or Slack ID",
+      });
     }
     logStep({ result: "ok", counts });
     print("State: ok. Nothing was changed.");

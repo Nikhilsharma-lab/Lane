@@ -19,20 +19,48 @@ export function inboxBellLabel(needsYou: number) {
  * Plan item 1.8: the (app) layout streams the Needs-you count as a promise, and the bell suspends on it inside
  * its own boundary, so the shell paints at once with a plain bell.
  */
-export function InboxBell({ orgId, needsYouCount, current }: { orgId: string; needsYouCount?: Promise<number>; current: boolean }) {
-  return <Suspense fallback={<InboxBellLink unread={0} current={current} />}>
-    <LoadedInboxBell orgId={orgId} needsYouCount={needsYouCount} current={current} />
-  </Suspense>;
+export function InboxBell({
+  orgId,
+  needsYouCount,
+  current,
+}: {
+  orgId: string;
+  needsYouCount?: Promise<number>;
+  current: boolean;
+}) {
+  return (
+    <Suspense fallback={<InboxBellLink unread={0} current={current} />}>
+      <LoadedInboxBell orgId={orgId} needsYouCount={needsYouCount} current={current} />
+    </Suspense>
+  );
 }
 
 function InboxBellLink({ unread, current }: { unread: number; current: boolean }) {
   const navigation = useRequestNavigation();
   const count = unread > 99 ? "99+" : unread;
-  return <Link href="/inbox" onClick={event => { navigation.followLink(event, "/inbox"); }} className={`${shellStyles.row} ${styles.trigger}`} aria-label={inboxBellLabel(unread)} aria-current={current ? "page" : undefined} data-inbox-bell="" data-pressable="">
-    <span className={shellStyles.lead}><Bell aria-hidden="true" /></span>
-    <span className={shellStyles.name}>Inbox</span>
-    {unread > 0 && <span className={notificationStyles.count} aria-hidden="true">{count}</span>}
-  </Link>;
+  return (
+    <Link
+      href="/inbox"
+      onClick={(event) => {
+        navigation.followLink(event, "/inbox");
+      }}
+      className={`${shellStyles.row} ${styles.trigger}`}
+      aria-label={inboxBellLabel(unread)}
+      aria-current={current ? "page" : undefined}
+      data-inbox-bell=""
+      data-pressable=""
+    >
+      <span className={shellStyles.lead}>
+        <Bell aria-hidden="true" />
+      </span>
+      <span className={shellStyles.name}>Inbox</span>
+      {unread > 0 && (
+        <span className={notificationStyles.count} aria-hidden="true">
+          {count}
+        </span>
+      )}
+    </Link>
+  );
 }
 
 /**
@@ -40,7 +68,15 @@ function InboxBellLink({ unread, current }: { unread: number; current: boolean }
  * tab becoming visible, and when the Inbox page closes. While the Inbox page is open, its own
  * count (with its pending marks) is the one shown.
  */
-function LoadedInboxBell({ orgId, needsYouCount, current }: { orgId: string; needsYouCount?: Promise<number>; current: boolean }) {
+function LoadedInboxBell({
+  orgId,
+  needsYouCount,
+  current,
+}: {
+  orgId: string;
+  needsYouCount?: Promise<number>;
+  current: boolean;
+}) {
   // Only the first promise is read: a later server render hands over a new one and the bell must not suspend again.
   const [initialCount] = useState(needsYouCount);
   const serverUnread = initialCount ? use(initialCount) : 0;
@@ -53,7 +89,11 @@ function LoadedInboxBell({ orgId, needsYouCount, current }: { orgId: string; nee
     const controller = new AbortController();
     request.current = controller;
     try {
-      const response = await fetch(`/api/notifications/unread?${new URLSearchParams({ org: orgId })}`, { signal: controller.signal, headers: { accept: "application/json" }, credentials: "same-origin" });
+      const response = await fetch(`/api/notifications/unread?${new URLSearchParams({ org: orgId })}`, {
+        signal: controller.signal,
+        headers: { accept: "application/json" },
+        credentials: "same-origin",
+      });
       const body = response.ok ? await response.json() : null;
       if (!controller.signal.aborted && typeof body?.count === "number") setCount(body.count);
     } catch {
@@ -63,15 +103,28 @@ function LoadedInboxBell({ orgId, needsYouCount, current }: { orgId: string; nee
 
   useEffect(() => () => request.current?.abort(), []);
   // Leaving the Inbox page (it stops publishing) reads the count again.
-  useEffect(() => inboxNeedsYou.subscribe(() => { if (inboxNeedsYou.get() === null) void refresh(); }), [refresh]);
+  useEffect(
+    () =>
+      inboxNeedsYou.subscribe(() => {
+        if (inboxNeedsYou.get() === null) void refresh();
+      }),
+    [refresh],
+  );
 
-  const onFocus = useEffectEvent(() => { if (published === null) void refresh(); });
+  const onFocus = useEffectEvent(() => {
+    if (published === null) void refresh();
+  });
   useEffect(() => {
     const focus = () => onFocus();
-    const visible = () => { if (document.visibilityState === "visible") onFocus(); };
+    const visible = () => {
+      if (document.visibilityState === "visible") onFocus();
+    };
     window.addEventListener("focus", focus);
     document.addEventListener("visibilitychange", visible);
-    return () => { window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visible); };
+    return () => {
+      window.removeEventListener("focus", focus);
+      document.removeEventListener("visibilitychange", visible);
+    };
   }, []);
 
   return <InboxBellLink unread={published ?? count} current={current} />;
