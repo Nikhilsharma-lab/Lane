@@ -8,6 +8,8 @@ import { SignInAgain } from "./sign-in-again";
 function source(path: string) {
   return readFileSync(join(process.cwd(), path), "utf8");
 }
+/** Code with no whitespace, so a check holds however the formatter wraps the lines. */
+const squash = (code: string) => code.replace(/\s+/g, "");
 
 const PAGE = source("src/app/(app)/intake/page.tsx");
 // #271: the (app) layout hands its session-derived workspace to WorkspaceFrame, which mounts the composer.
@@ -31,10 +33,10 @@ describe("Intake Gate contract", () => {
   });
 
   it("checks reworded framing with the rule the save uses, beside its field", () => {
-    expect(FORM).toContain("savedFraming(storedShape(");
+    expect(squash(FORM)).toContain(squash("savedFraming(storedShape("));
     expect(FORM).toContain('error={framingError?.field === "reframedProblem"');
     expect(FORM).toContain('error={framingError?.field === "extractedSolution"');
-    expect(ACTIONS).toContain("savedFraming(framingShape(payload.classification)");
+    expect(squash(ACTIONS)).toContain(squash("savedFraming(framingShape(payload.classification)"));
   });
 
   it("preserves source content and never resets the review with Escape", () => {
@@ -85,8 +87,8 @@ describe("Intake Gate contract", () => {
   });
 
   it("routes the AI check and save through the shared action boundary", () => {
-    expect(FORM).toContain("run: () => callAction(() => editing ? runTriage(");
-    expect(SAVE).toContain("return callAction(() => saveRequest(");
+    expect(squash(FORM)).toMatch(/run:\(\)=>callAction\(\(\)=>\(?editing\?runTriage\(/);
+    expect(squash(SAVE)).toContain(squash("return callAction(() => saveRequest("));
   });
 
   it("returns a person whose session ended to Intake after signing in, with the draft saved as they leave (#397)", () => {
@@ -114,7 +116,7 @@ describe("Intake Gate contract", () => {
   });
 
   it("names the review step's way back for each editor: Back to editing on Edit Request, Edit Request on New Request (#280, B26)", () => {
-    const back = /\{editing\?\.backLabel \?\? "([^"]+)"\}<\/Button>/.exec(FORM);
+    const back = /\{editing\?\.backLabel \?\? "([^"]+)"\}\s*<\/Button>/.exec(FORM);
     expect(back?.[1]).toBe("Edit Request");
     expect(EDIT_FORM).toMatch(/editing=\{\{[^}]*backLabel: "Back to editing"/);
     const composer = /<form\.IntakeForm\b[^>]*\/>/.exec(NEW_REQUEST)?.[0];
