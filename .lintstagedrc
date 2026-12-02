@@ -1,0 +1,4 @@
+{
+  "*": "prettier --ignore-unknown --write",
+  "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css,md,mdx,sql}": "node scripts/token-budget.mjs"
+}

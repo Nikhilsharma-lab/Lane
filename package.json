@@ -19,7 +19,8 @@
     "theme:reset": "node scripts/design-system/theme-paste.mjs --reset",
     "design:check": "node --test scripts/design-system/token-contract.test.mjs scripts/design-system/theme-paste.test.mjs scripts/design-system/lane-theme.test.mjs scripts/brand/brand-assets.test.mjs && node scripts/design-system/token-contract.mjs && node scripts/design-system/arc-source-check.mjs && node scripts/brand/brand-assets.mjs --check",
     "brand:assets": "node scripts/brand/brand-assets.mjs",
-    "bundle:check": "node scripts/bundle-baseline.mjs"
+    "bundle:check": "node scripts/bundle-baseline.mjs",
+    "prepare": "husky"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.81",
@@ -68,7 +69,10 @@
     "drizzle-kit": "^0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
     "postcss": "8.5.15",
+    "prettier": "^3.10.1",
     "shadcn": "^4.21.0",
     "tailwindcss": "^4",
     "typescript": "^5",
