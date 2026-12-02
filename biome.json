@@ -1,0 +1,23 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "**",
+      "!pnpm-lock.yaml",
+      "!src/components/arc",
+      "!docs/design-system/references",
+      "!.agents",
+      "!skills-lock.json",
+      "!src/db/migrations",
+      "!src/db/baseline.sql",
+      "!e2e/theme-parity",
+      "!docs/**/*.json"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": { "enabled": false },
+  "assist": { "enabled": false }
+}

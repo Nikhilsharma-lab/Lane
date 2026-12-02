@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "theme-parity:record": "LANE_THEME_PARITY_RECORD=1 playwright test e2e/theme-parity.spec.ts",
     "test:ui": "vitest run --config vitest.ui.config.ts --no-file-parallelism",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "next typegen && node node_modules/typescript/bin/tsc --noEmit",
+    "format": "biome format --write",
     "theme:paste": "node scripts/design-system/theme-paste.mjs",
     "theme:copy": "node scripts/design-system/theme-paste.mjs --copy",
     "theme:reset": "node scripts/design-system/theme-paste.mjs --reset",
@@ -59,6 +60,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.9",
     "@clerk/testing": "^2.2.36",
     "@playwright/test": "^1.61.0",
     "@tailwindcss/postcss": "^4",
@@ -72,10 +74,10 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "postcss": "8.5.15",
-    "prettier": "^3.10.1",
     "shadcn": "^4.21.0",
     "tailwindcss": "^4",
     "typescript": "^5",
+    "typescript-7": "npm:typescript@7.0.2",
     "vite": "^7.3.6",
     "vitest": "^4.1.9"
   }
