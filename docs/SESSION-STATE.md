@@ -11,8 +11,10 @@ any staged code or doc over 5,000 tokens (bytes / 4) with how to split it. About
 after a branch switch or pull takes longer while TypeScript rebuilds its cache. ESLint and the tests stay in CI:
 ESLint alone took the hook to 3–4s. `typescript` stays 5.9 for typescript-eslint and Next's build; TypeScript 7 is
 `typescript-7`, called by path, and `pnpm typecheck` names 5.9's `tsc`, because both packages ship one. Source-text
-tests now hold however lines wrap. About 75 files are already over the token budget: the next commit that touches one
-splits it first. Once the format lands on `main`, its commit goes in `.git-blame-ignore-revs`.
+tests now hold however lines wrap. The 61 files already over the token budget are listed in
+`scripts/token-budget-baseline.json` and pass until split; whoever splits one takes it off. `theme.css` (ADR 0007) and
+dated records (any doc whose filename carries a date) are exempt for good. Once the format lands on `main`, its commit
+goes in `.git-blame-ignore-revs`.
 
 ## November 25 — Increment 5 of Better Auth built: the switch from Clerk (#383)
 
