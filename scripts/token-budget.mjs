@@ -1,7 +1,7 @@
 // Pre-commit check: every staged code or doc file stays under 5,000 tokens, so an agent can read it whole.
 // lint-staged passes the staged paths. Tokens are estimated as bytes / 4, which is cheap and close enough.
-import { statSync } from "node:fs";
-import { relative } from "node:path";
+import { readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 
 const BUDGET = 5000;
 const BYTES_PER_TOKEN = 4;
@@ -14,12 +14,16 @@ const EXEMPT = [
   [/^docs\/design-system\/references\//, "hash-checked captured evidence"],
   [/^\.agents\//, "vendored skills, hashed in skills-lock.json"],
   [/^docs\/SESSION-STATE\.md$/, "append-only handoff log"],
+  [/^src\/styles\/theme\.css$/, "the one theme file: every visual value lives in it (ADR 0007)"],
 ];
+
+// Files already over budget when the hook arrived (2026-12-03). They pass until they are split; the list only shrinks.
+const BASELINE = new Set(JSON.parse(readFileSync(join(import.meta.dirname, "token-budget-baseline.json"), "utf8")));
 
 const over = process.argv
   .slice(2)
   .map((path) => relative(process.cwd(), path).replaceAll("\\", "/"))
-  .filter((file) => !EXEMPT.some(([pattern]) => pattern.test(file)))
+  .filter((file) => !EXEMPT.some(([pattern]) => pattern.test(file)) && !BASELINE.has(file))
   .map((file) => ({ file, tokens: Math.ceil(statSync(file).size / BYTES_PER_TOKEN) }))
   .filter(({ tokens }) => tokens > BUDGET)
   .sort((a, b) => b.tokens - a.tokens);
@@ -45,7 +49,9 @@ How to split:
 3. Name each new file for what it does, next to the original. Update imports at the call sites; don't add a
    barrel or pass-through file that only re-exports.
 4. Leave headroom: aim for under ~3,000 tokens a file, so the next change doesn't trip the budget again.
-5. Run pnpm typecheck and the tests for the files you touched (pnpm vitest run <files>), then commit again.
+5. Find everything that names the old path (git grep -F '<path>'): tests that read source, eslint.config.mjs,
+   scripts and doc links. Point each at the file that now holds what it checks.
+6. Run pnpm typecheck and the tests for the files you touched (pnpm vitest run <files>), then commit again.
 
 By file type:
 - .tsx component: subcomponents into sibling files; state and effects into use-<name>.ts; pure derivation into
@@ -57,7 +63,8 @@ By file type:
 - .md doc: one file per top-level section in a folder, with a short index linking each part; fix links that
   pointed at the old headings.
 
-Do not commit with --no-verify. If a file truly cannot be split (generated, vendored or hash-checked), add it to
-EXEMPT in scripts/token-budget.mjs with its reason, and say so in the PR.`);
+Do not commit with --no-verify, and never add a file to scripts/token-budget-baseline.json: it lists only files that
+were over budget when this check arrived, and it only shrinks. If a file truly cannot be split (generated, vendored
+or hash-checked), add it to EXEMPT in scripts/token-budget.mjs with its reason, and say so in the PR.`);
   process.exitCode = 1;
 }
