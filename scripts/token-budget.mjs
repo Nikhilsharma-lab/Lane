@@ -14,6 +14,7 @@ const EXEMPT = [
   [/^docs\/design-system\/references\//, "hash-checked captured evidence"],
   [/^\.agents\//, "vendored skills, hashed in skills-lock.json"],
   [/^docs\/SESSION-STATE\.md$/, "append-only handoff log"],
+  [/^docs\/.*\d{4}-\d{2}-\d{2}[^/]*$/, "dated record: a plan, spec or audit kept as written on that day"],
   [/^src\/styles\/theme\.css$/, "the one theme file: every visual value lives in it (ADR 0007)"],
 ];
 
