@@ -1,5 +1,19 @@
 # Shared Claude / Codex handoff
 
+## December 3 — A pre-commit hook: Biome, TypeScript 7 and a 5,000-token file budget
+
+Two stacked branches, not pushed: `pre-commit-prettier-token-budget` (the hook) and `biome-format-repo` on top (the
+whole repository formatted once, and CI's format check). Nikhil set the hook's budget at three seconds.
+
+`.husky/pre-commit` runs TypeScript 7 over the whole project (`tsconfig.pre-commit.json`) while lint-staged formats
+staged files with Biome, twice, since Biome's first pass doesn't always settle, and `scripts/token-budget.mjs` fails
+any staged code or doc over 5,000 tokens (bytes / 4) with how to split it. About 1.5–2s once warm; the first commit
+after a branch switch or pull takes longer while TypeScript rebuilds its cache. ESLint and the tests stay in CI:
+ESLint alone took the hook to 3–4s. `typescript` stays 5.9 for typescript-eslint and Next's build; TypeScript 7 is
+`typescript-7`, called by path, and `pnpm typecheck` names 5.9's `tsc`, because both packages ship one. Source-text
+tests now hold however lines wrap. About 75 files are already over the token budget: the next commit that touches one
+splits it first. Once the format lands on `main`, its commit goes in `.git-blame-ignore-revs`.
+
 ## November 25 — Increment 5 of Better Auth built: the switch from Clerk (#383)
 
 [PR #406](https://github.com/Nikhilsharma-lab/Lane/pull/406), a draft, on `better-auth-increment-5` (closes #383 and #387–#405); not merged. **Nothing is deployed:** no Vercel env set, no migration applied to a hosted database, and nothing is promoted except through increment 6. Approved on #349: increment 5 (2026-11-23); Lane's server door and Have I Been Pwned's check on a first password (2026-11-24); Better Auth's unused routes off and 30 invitations a day per person (2026-11-25).

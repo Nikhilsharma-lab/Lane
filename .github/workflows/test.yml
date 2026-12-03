@@ -35,6 +35,9 @@ jobs:
 
       - run: pnpm lint
 
+      # The pre-commit hook formats staged files; this catches a commit made without it.
+      - run: pnpm exec biome ci
+
       - run: pnpm design:check
 
   # Plan §2.4 item 6 and the Phase 1b exit: no route's first-load client JS
