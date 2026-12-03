@@ -6,25 +6,19 @@ function source(path: string) {
   return readFileSync(join(process.cwd(), path), "utf8");
 }
 
-const LIFECYCLE = source(
-  "src/app/(app)/requests/[id]/lifecycle-buttons.tsx"
-);
+const LIFECYCLE = source("src/app/(app)/requests/[id]/lifecycle-buttons.tsx");
 const ACTIONS = source("src/app/(app)/requests/[id]/actions.ts");
 // Every Pick up and Mark Done, single or bulk, runs through this one module.
 const TRANSITION = source("src/lib/request-transition.ts");
 const MOVE_RULES = source("src/lib/request-lifecycle.ts");
-const RECOVERY_HOOK = source(
-  "src/hooks/use-recoverable-action.ts"
-);
+const RECOVERY_HOOK = source("src/hooks/use-recoverable-action.ts");
 const WORKSPACE = source("src/app/(app)/request-detail-workspace.tsx");
 // Plan item 2.12: the page and the list's preview render the same detail pane.
 const DETAIL_PANE = source("src/components/requests/request-detail-pane.tsx");
 
 describe("Reliable Request lifecycle action contract", () => {
   it("uses the shared immediate lock and guaranteed release path", () => {
-    expect(LIFECYCLE).toContain(
-      'from "@/hooks/use-recoverable-action"'
-    );
+    expect(LIFECYCLE).toContain('from "@/hooks/use-recoverable-action"');
     expect(LIFECYCLE).toContain("useRecoverableAction()");
     expect(LIFECYCLE).not.toMatch(/\bsetPending\(/);
     expect(RECOVERY_HOOK).toContain("const activeRef = useRef(false)");
@@ -49,9 +43,7 @@ describe("Reliable Request lifecycle action contract", () => {
     expect(LIFECYCLE).toContain("Couldn’t confirm pickup");
     expect(LIFECYCLE).toContain("Try again if this Request is still Open");
     expect(LIFECYCLE).toContain("Couldn’t confirm completion");
-    expect(LIFECYCLE).toContain(
-      "Try again if this Request is still In progress"
-    );
+    expect(LIFECYCLE).toContain("Try again if this Request is still In progress");
     expect(LIFECYCLE).toContain("router.refresh()");
   });
 
@@ -60,11 +52,9 @@ describe("Reliable Request lifecycle action contract", () => {
     // status guard and the notification INSERT reads from its RETURNING row,
     // so the two commit or fail together (decision 8.17) and a race can only
     // win once. Pick up guards Open → In progress; Done guards In progress → Done.
-    expect(MOVE_RULES).toContain('from: "open", to: "in_progress"');
-    expect(MOVE_RULES).toContain('from: "in_progress", to: "done"');
-    expect(TRANSITION).toContain(
-      "and ${requests.status} = ${transition.from}::request_status"
-    );
+    expect(MOVE_RULES).toMatch(/from: "open",\s*to: "in_progress"/);
+    expect(MOVE_RULES).toMatch(/from: "in_progress",\s*to: "done"/);
+    expect(TRANSITION).toContain("and ${requests.status} = ${transition.from}::request_status");
     // The one notification writer (migration 0032), inside the same statement.
     expect(TRANSITION).toContain("${notify([sql`u.created_by`]");
     // The moved ids come from the UPDATE, not the INSERT, so a self pick up
@@ -77,13 +67,13 @@ describe("Reliable Request lifecycle action contract", () => {
   });
 
   it("makes a single move a bulk move of one", () => {
-    expect(ACTIONS).toContain('transitionRequests(move, [requestId], context)');
+    expect(ACTIONS).toContain("transitionRequests(move, [requestId], context)");
     expect(ACTIONS).not.toContain("explainFailedTransition");
   });
 
   it("tells a guest or an outsider apart from a missing Request", () => {
     expect(TRANSITION).toContain(
-      'export const CANNOT_CHANGE_REQUESTS = "You can’t change Requests in this workspace."'
+      'export const CANNOT_CHANGE_REQUESTS = "You can’t change Requests in this workspace."',
     );
   });
 
@@ -91,10 +81,6 @@ describe("Reliable Request lifecycle action contract", () => {
     expect(WORKSPACE).toContain("<RequestDetailPane");
     expect(DETAIL_PANE).toContain("<LifecycleButtons");
     expect(WORKSPACE).not.toContain("PickUpButton");
-    expect(
-      existsSync(
-        join(process.cwd(), "src/app/(app)/pick-up-button.tsx")
-      )
-    ).toBe(false);
+    expect(existsSync(join(process.cwd(), "src/app/(app)/pick-up-button.tsx"))).toBe(false);
   });
 });
