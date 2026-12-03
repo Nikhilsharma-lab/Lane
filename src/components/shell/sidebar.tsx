@@ -80,30 +80,43 @@ export function Sidebar({
       projectsLoading={projectState.loading}
       projectsError={projectState.error}
       onRetryProjects={() => projectState.reload()}
-      onDeleteProject={role === "admin" || role === "member" ? async id => {
-        const stillCurrent = navigation.continuation();
-        const result = await callAction(() => deleteProject(id, { orgId }));
-        if (!result.success) throw new ShownFailure(result.error.message);
-        projectState.removeProject(id);
-        if (!stillCurrent()) return;
-        if (getView?.().project === id) navigation.selectList({ project: "none" });
-        for (const label of labels.labels) if (label.projectId === id) labels.remove(label.id);
-        labels.reload();
-      } : undefined}
+      onDeleteProject={
+        role === "admin" || role === "member"
+          ? async (id) => {
+              const stillCurrent = navigation.continuation();
+              const result = await callAction(() => deleteProject(id, { orgId }));
+              if (!result.success) throw new ShownFailure(result.error.message);
+              projectState.removeProject(id);
+              if (!stillCurrent()) return;
+              if (getView?.().project === id) navigation.selectList({ project: "none" });
+              for (const label of labels.labels) if (label.projectId === id) labels.remove(label.id);
+              labels.reload();
+            }
+          : undefined
+      }
       // #210: a Viewer creates no Projects (the server refuses too), so the sidebar offers no New Project.
-      onCreateProject={role === "viewer" ? undefined : async name => {
-        const stillCurrent = navigation.continuation();
-        // #260 (A18): a call that never got an answer shows Lane's words under the field, never "Failed to fetch".
-        const result = await callAction(() => createProject({ name }, { orgId })).catch(thrown => { throw new ShownFailure(thrownMessage(thrown, PROJECT_NOT_CREATED)); });
-        if (!result.success) throw new ShownFailure(result.error.message);
-        projectState.addProject(result.project);
-        if (stillCurrent()) navigation.selectList({ status: "all", project: result.project.id });
-        return result.project;
-      }}
+      onCreateProject={
+        role === "viewer"
+          ? undefined
+          : async (name) => {
+              const stillCurrent = navigation.continuation();
+              // #260 (A18): a call that never got an answer shows Lane's words under the field, never "Failed to fetch".
+              const result = await callAction(() => createProject({ name }, { orgId })).catch((thrown) => {
+                throw new ShownFailure(thrownMessage(thrown, PROJECT_NOT_CREATED));
+              });
+              if (!result.success) throw new ShownFailure(result.error.message);
+              projectState.addProject(result.project);
+              if (stillCurrent()) navigation.selectList({ status: "all", project: result.project.id });
+              return result.project;
+            }
+      }
       notifications={<InboxBell orgId={orgId} needsYouCount={needsYouCount} current={pathname === "/inbox"} />}
       palette={<CommandPaletteHost orgId={orgId} role={role} viewer={viewer} projects={projects} pathname={pathname} />}
       // Lane's browser auth client stays out of the first load; offline it can't load, and the menu says sign-out failed.
-      onSignOut={async () => { const { signOutToSignIn } = await import("@/components/auth/better-auth/sign-out"); await signOutToSignIn(); }}
+      onSignOut={async () => {
+        const { signOutToSignIn } = await import("@/components/auth/better-auth/sign-out");
+        await signOutToSignIn();
+      }}
       onSearch={search}
       workspaceSwitcher={workspaceSwitcher}
       savedViews={views}

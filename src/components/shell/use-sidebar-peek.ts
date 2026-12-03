@@ -72,7 +72,8 @@ export function useSidebarPeek(collapsed: boolean, disabled: boolean) {
     // Give the pointer time to cross the small trigger/panel and portalled-menu gaps.
     const timer = setTimeout(() => {
       setClosing(false);
-      const overPanel = pointer.current.panel && hoveredPanelNode.current instanceof Node && hoveredPanelNode.current.isConnected;
+      const overPanel =
+        pointer.current.panel && hoveredPanelNode.current instanceof Node && hoveredPanelNode.current.isConnected;
       if (!pointer.current.trigger && !overPanel && !focused.current) setOpen(false);
     }, motionTokens.duration.fast * 1000);
     return () => clearTimeout(timer);
@@ -84,7 +85,10 @@ export function useSidebarPeek(collapsed: boolean, disabled: boolean) {
     pointer.current.trigger = true;
     setOpen(true);
   }
-  if (!collapsed && (open || closing)) { setOpen(false); setClosing(false); }
+  if (!collapsed && (open || closing)) {
+    setOpen(false);
+    setClosing(false);
+  }
   const escape = useEffectEvent((event: KeyboardEvent) => {
     if (!open || !collapsed || disabled || event.key !== "Escape" || event.defaultPrevented) return;
     const target = event.target instanceof Element ? event.target : null;
@@ -99,19 +103,40 @@ export function useSidebarPeek(collapsed: boolean, disabled: boolean) {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
-  return { peeking: collapsed && open, peekTop: top, dismiss, show,
+  return {
+    peeking: collapsed && open,
+    peekTop: top,
+    dismiss,
+    show,
     triggerEvents: {
       onPointerEnter: enterTrigger,
-      onPointerLeave: () => { pointer.current.trigger = false; scheduleClose(); },
+      onPointerLeave: () => {
+        pointer.current.trigger = false;
+        scheduleClose();
+      },
     },
     panelEvents: {
-      onPointerOverCapture: (event: PointerEvent<HTMLElement>) => { hoveredPanelNode.current = event.target; },
-      onPointerEnter: () => { pointer.current.panel = true; cancelClose(); },
-      onPointerLeave: () => { pointer.current.panel = false; scheduleClose(); },
+      onPointerOverCapture: (event: PointerEvent<HTMLElement>) => {
+        hoveredPanelNode.current = event.target;
+      },
+      onPointerEnter: () => {
+        pointer.current.panel = true;
+        cancelClose();
+      },
+      onPointerLeave: () => {
+        pointer.current.panel = false;
+        scheduleClose();
+      },
       // React events also cross portals, so account/context menus and notifications
       // remain part of this interaction without querying unrelated document layers.
-      onFocusCapture: () => { focused.current = true; cancelClose(); },
-      onBlurCapture: () => { focused.current = false; scheduleClose(); },
+      onFocusCapture: () => {
+        focused.current = true;
+        cancelClose();
+      },
+      onBlurCapture: () => {
+        focused.current = false;
+        scheduleClose();
+      },
     },
   };
 }

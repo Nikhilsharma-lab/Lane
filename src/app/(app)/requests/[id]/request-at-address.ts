@@ -1,7 +1,7 @@
-import "server-only"
+import "server-only";
 
-import { getMember } from "@/lib/ensure-workspace"
-import { readRequestPage } from "@/lib/data/request-page"
+import { getMember } from "@/lib/ensure-workspace";
+import { readRequestPage } from "@/lib/data/request-page";
 
 /**
  * The signed-in member and the Request at this address, or null when there is none for them to open. The layout's
@@ -9,6 +9,6 @@ import { readRequestPage } from "@/lib/data/request-page"
  * costs a second round trip.
  */
 export async function requestAtAddress(params: Promise<{ id: string }>) {
-  const [{ id }, member] = await Promise.all([params, getMember()])
-  return { member, selected: member ? await readRequestPage(member, id) : null }
+  const [{ id }, member] = await Promise.all([params, getMember()]);
+  return { member, selected: member ? await readRequestPage(member, id) : null };
 }

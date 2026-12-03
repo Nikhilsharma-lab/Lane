@@ -1,9 +1,15 @@
-"use client"
+"use client";
 
-import { startTransition, useEffect, useEffectEvent, useState } from "react"
-import { useToastStack, type ToastOptions } from "@/components/arc/toast-stack/toast-stack"
-import { isOffline } from "@/lib/connection-status"
-import { CHECK_CONNECTION, OFFLINE_ANSWER_TITLE, POPUP_UNAVAILABLE_TITLE, TEXT_KEPT, TRY_AGAIN } from "@/lib/failure-messages"
+import { startTransition, useEffect, useEffectEvent, useState } from "react";
+import { useToastStack, type ToastOptions } from "@/components/arc/toast-stack/toast-stack";
+import { isOffline } from "@/lib/connection-status";
+import {
+  CHECK_CONNECTION,
+  OFFLINE_ANSWER_TITLE,
+  POPUP_UNAVAILABLE_TITLE,
+  TEXT_KEPT,
+  TRY_AGAIN,
+} from "@/lib/failure-messages";
 
 /**
  * Lane's one way to load a popup's code on demand, for the popups that have always stayed out of the page's first
@@ -15,50 +21,81 @@ import { CHECK_CONNECTION, OFFLINE_ANSWER_TITLE, POPUP_UNAVAILABLE_TITLE, TEXT_K
  */
 export type PopupCode<T> = {
   /** The code, fetched once; a failed fetch is tried again on the next call. */
-  load: () => Promise<T>
+  load: () => Promise<T>;
   /** Fetch it ahead of an open; a failure is quiet here, and the open itself says so. */
-  preload: () => void
+  preload: () => void;
   /** The code once it is here, else null. */
-  current: () => T | null
-  subscribe: (listener: () => void) => () => void
-}
+  current: () => T | null;
+  subscribe: (listener: () => void) => () => void;
+};
 
 export function popupCode<T>(importer: () => Promise<T>): PopupCode<T> {
-  let loaded: T | null = null
-  let loading: Promise<T> | null = null
-  const listeners = new Set<() => void>()
-  const load = () => loading ??= importer().then(
-    code => { loaded = code; listeners.forEach(listener => listener()); return code },
-    (reason: unknown) => { loading = null; throw reason },
-  )
+  let loaded: T | null = null;
+  let loading: Promise<T> | null = null;
+  const listeners = new Set<() => void>();
+  const load = () =>
+    (loading ??= importer().then(
+      (code) => {
+        loaded = code;
+        listeners.forEach((listener) => listener());
+        return code;
+      },
+      (reason: unknown) => {
+        loading = null;
+        throw reason;
+      },
+    ));
   return {
     load,
-    preload: () => { void load().catch(() => undefined) },
+    preload: () => {
+      void load().catch(() => undefined);
+    },
     current: () => loaded,
-    subscribe: listener => { listeners.add(listener); return () => { listeners.delete(listener) } },
-  }
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
 }
 
 /** #260's words for a popup whose code couldn't load: offline says so; otherwise Lane couldn't open it. */
-export function popupUnavailableToast({ id, retry, textKept }: { id: string; retry?: () => void; textKept?: boolean }): ToastOptions {
-  const action = retry ? { label: TRY_AGAIN, onClick: retry } : undefined
+export function popupUnavailableToast({
+  id,
+  retry,
+  textKept,
+}: {
+  id: string;
+  retry?: () => void;
+  textKept?: boolean;
+}): ToastOptions {
+  const action = retry ? { label: TRY_AGAIN, onClick: retry } : undefined;
   return isOffline()
     ? { id, type: "warning", title: OFFLINE_ANSWER_TITLE, description: textKept ? TEXT_KEPT : undefined, action }
-    : { id, type: "error", title: POPUP_UNAVAILABLE_TITLE, description: textKept ? `${CHECK_CONNECTION} ${TEXT_KEPT}` : CHECK_CONNECTION, action }
+    : {
+        id,
+        type: "error",
+        title: POPUP_UNAVAILABLE_TITLE,
+        description: textKept ? `${CHECK_CONNECTION} ${TEXT_KEPT}` : CHECK_CONNECTION,
+        action,
+      };
 }
 
 // The toast stack's `toast` while PopupNotices is mounted, so a popup can say its code couldn't load without reading
 // the stack itself, which would re-render it whenever a toast comes or goes.
-let showNotice: ((options: ToastOptions) => void) | null = null
+let showNotice: ((options: ToastOptions) => void) | null = null;
 
 /** Mounted once in the signed-in app, inside the toast stack: where a popup whose code couldn't load says so. */
 export function PopupNotices() {
-  const { toast } = useToastStack()
+  const { toast } = useToastStack();
   useEffect(() => {
-    showNotice = toast
-    return () => { if (showNotice === toast) showNotice = null }
-  }, [toast])
-  return null
+    showNotice = toast;
+    return () => {
+      if (showNotice === toast) showNotice = null;
+    };
+  }, [toast]);
+  return null;
 }
 
 /**
@@ -66,11 +103,15 @@ export function PopupNotices() {
  * `name` (a second failure updates the first in place). Try again runs `retry`, by default `setOpen(true)`;
  * `retry: null` offers none. `textKept`: the open had typed text, and it is still there.
  */
-export function couldNotOpen(name: string, setOpen: (open: boolean) => void, { retry = () => setOpen(true), textKept = false }: { retry?: (() => void) | null; textKept?: boolean } = {}) {
-  setOpen(false)
-  const notice = popupUnavailableToast({ id: `popup-unavailable:${name}`, retry: retry ?? undefined, textKept })
-  if (showNotice) showNotice(notice)
-  else console.error(`[popup] ${name}: "${notice.title}" has nowhere to show, PopupNotices isn't mounted`)
+export function couldNotOpen(
+  name: string,
+  setOpen: (open: boolean) => void,
+  { retry = () => setOpen(true), textKept = false }: { retry?: (() => void) | null; textKept?: boolean } = {},
+) {
+  setOpen(false);
+  const notice = popupUnavailableToast({ id: `popup-unavailable:${name}`, retry: retry ?? undefined, textKept });
+  if (showNotice) showNotice(notice);
+  else console.error(`[popup] ${name}: "${notice.title}" has nowhere to show, PopupNotices isn't mounted`);
 }
 
 /**
@@ -82,31 +123,45 @@ export function couldNotOpen(name: string, setOpen: (open: boolean) => void, { r
  *   re-renders the page under the press.
  * - `transition`: that early render yields to input that arrives meanwhile (a large popup rendered closed).
  */
-export function usePopupCode<T>(loader: PopupCode<T>, open: boolean, onFailed: () => void, { ahead = false, transition = false } = {}): T | null {
-  const [kept, setKept] = useState(loader.current)
+export function usePopupCode<T>(
+  loader: PopupCode<T>,
+  open: boolean,
+  onFailed: () => void,
+  { ahead = false, transition = false } = {},
+): T | null {
+  const [kept, setKept] = useState(loader.current);
   // Already here when it opens: rendered in that same render, with no extra pass.
-  const code = kept ?? (open ? loader.current() : null)
-  if (code && !kept) setKept(() => code)
+  const code = kept ?? (open ? loader.current() : null);
+  if (code && !kept) setKept(() => code);
   const failed = useEffectEvent((reason: unknown) => {
-    console.error("[popup] code didn't load:", reason)
-    onFailed()
-  })
+    console.error("[popup] code didn't load:", reason);
+    onFailed();
+  });
   useEffect(() => {
-    if (!ahead || kept) return
+    if (!ahead || kept) return;
     const arrived = () => {
-      const loaded = loader.current()
-      if (!loaded) return
-      if (transition) startTransition(() => setKept(() => loaded))
-      else setKept(() => loaded)
-    }
-    arrived()
-    return loader.subscribe(arrived)
-  }, [ahead, loader, kept, transition])
+      const loaded = loader.current();
+      if (!loaded) return;
+      if (transition) startTransition(() => setKept(() => loaded));
+      else setKept(() => loaded);
+    };
+    arrived();
+    return loader.subscribe(arrived);
+  }, [ahead, loader, kept, transition]);
   useEffect(() => {
-    if (code || !open) return
-    let live = true
-    loader.load().then(loaded => { if (live) setKept(() => loaded) }, (reason: unknown) => { if (live) failed(reason) })
-    return () => { live = false }
-  }, [loader, code, open])
-  return code
+    if (code || !open) return;
+    let live = true;
+    loader.load().then(
+      (loaded) => {
+        if (live) setKept(() => loaded);
+      },
+      (reason: unknown) => {
+        if (live) failed(reason);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [loader, code, open]);
+  return code;
 }

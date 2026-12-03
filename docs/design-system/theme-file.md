@@ -14,12 +14,12 @@ older palette decisions, while the one-file editing contract still applies.
 
 ## The files
 
-| File | What it is | Who edits it |
-| --- | --- | --- |
-| `src/styles/theme.css` | The theme. Top half: tweakcn's export. Bottom half: **Lane additions**. | Top half: re-paste only. Bottom half: Lane token edits. |
-| `src/styles/theme-bridge.css` | Plumbing only. Points the names Arc and Lane's screens already use at the theme's names. Holds no values. | Only when a new Arc component or screen needs a name the theme doesn't have yet. |
-| `src/app/globals.css` | Loads the theme, Arc's foundation (in a lower layer, so Arc's defaults can never paint over the theme) and the bridge. | Rarely. |
-| `src/lib/fonts.ts` | Loads Geist and Geist Mono so the font names in the theme work. | Only when the font changes (see below). |
+| File                          | What it is                                                                                                             | Who edits it                                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `src/styles/theme.css`        | The theme. Top half: tweakcn's export. Bottom half: **Lane additions**.                                                | Top half: re-paste only. Bottom half: Lane token edits.                          |
+| `src/styles/theme-bridge.css` | Plumbing only. Points the names Arc and Lane's screens already use at the theme's names. Holds no values.              | Only when a new Arc component or screen needs a name the theme doesn't have yet. |
+| `src/app/globals.css`         | Loads the theme, Arc's foundation (in a lower layer, so Arc's defaults can never paint over the theme) and the bridge. | Rarely.                                                                          |
+| `src/lib/fonts.ts`            | Loads Geist and Geist Mono so the font names in the theme work.                                                        | Only when the font changes (see below).                                          |
 
 ## The two halves of `theme.css`
 

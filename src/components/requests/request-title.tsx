@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import type { ReactNode } from "react"
-import { useOptionalDetailRequest } from "./detail-context"
+import type { ReactNode } from "react";
+import { useOptionalDetailRequest } from "./detail-context";
 
 /**
  * The open Request's title, `#request-title`: arrival, Mark Done and the composer move focus to it.
@@ -12,16 +12,27 @@ import { useOptionalDetailRequest } from "./detail-context"
  * and the streamed copy waits in its holder, hidden, until a frame comes. With the id in the HTML, that copy was a
  * second `#request-title` meanwhile.
  */
-export function RequestTitle({ as: Heading, className, children }: { as: "h1" | "h2"; className: string; children: ReactNode }) {
-  return <Heading ref={takeTitleId} tabIndex={-1} className={className}>{children}</Heading>
+export function RequestTitle({
+  as: Heading,
+  className,
+  children,
+}: {
+  as: "h1" | "h2";
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <Heading ref={takeTitleId} tabIndex={-1} className={className}>
+      {children}
+    </Heading>
+  );
 }
 
 function takeTitleId(heading: HTMLHeadingElement | null) {
-  heading?.setAttribute("id", "request-title")
+  heading?.setAttribute("id", "request-title");
 }
 
 /** #280: the open Request's title as the page shows it: a saved Edit Request's new title at once, through the overlay. */
 export function ShownTitle({ saved }: { saved: string }) {
-  return useOptionalDetailRequest()?.request.title ?? saved
+  return useOptionalDetailRequest()?.request.title ?? saved;
 }
-

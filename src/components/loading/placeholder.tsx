@@ -27,5 +27,9 @@ export interface PlaceholderProps {
  * no box, so the shape keeps its layout. Each page's own shape belongs to its screen.
  */
 export function Placeholder({ children, label, lines, avatar, className }: PlaceholderProps) {
-  return <PlaceholderFrame className={className}>{children ?? <Skeleton label={label} lines={lines} avatar={avatar} />}</PlaceholderFrame>;
+  return (
+    <PlaceholderFrame className={className}>
+      {children ?? <Skeleton label={label} lines={lines} avatar={avatar} />}
+    </PlaceholderFrame>
+  );
 }

@@ -11,14 +11,20 @@ import { organizations } from "./users";
 export const sameProblemMembers = pgTable(
   "same_problem_members",
   {
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
     requestId: uuid("request_id").primaryKey(),
     groupId: uuid("group_id").notNull(),
     addedBy: text("added_by").notNull(),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    foreignKey({ name: "same_problem_members_request_fk", columns: [t.orgId, t.requestId], foreignColumns: [requests.orgId, requests.id] }).onDelete("cascade"),
+    foreignKey({
+      name: "same_problem_members_request_fk",
+      columns: [t.orgId, t.requestId],
+      foreignColumns: [requests.orgId, requests.id],
+    }).onDelete("cascade"),
     index("same_problem_members_group_idx").on(t.orgId, t.groupId),
     index("same_problem_members_group_only_idx").on(t.groupId),
     check("same_problem_members_added_by_check", sql`${t.addedBy} <> ''`),
@@ -45,7 +51,11 @@ export const sameProblemEvents = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    foreignKey({ name: "same_problem_events_request_fk", columns: [t.orgId, t.requestId], foreignColumns: [requests.orgId, requests.id] }).onDelete("cascade"),
+    foreignKey({
+      name: "same_problem_events_request_fk",
+      columns: [t.orgId, t.requestId],
+      foreignColumns: [requests.orgId, requests.id],
+    }).onDelete("cascade"),
     index("same_problem_events_request_idx").on(t.orgId, t.requestId, t.createdAt),
     check("same_problem_events_kind_check", sql`${t.kind} in ('linked', 'removed')`),
     check("same_problem_events_other_number_check", sql`${t.otherRequestNumber} > 0`),

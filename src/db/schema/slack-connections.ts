@@ -9,7 +9,9 @@ import { organizations } from "./users";
 export const slackConnections = pgTable(
   "slack_connections",
   {
-    orgId: text("org_id").primaryKey().references(() => organizations.id, { onDelete: "cascade" }),
+    orgId: text("org_id")
+      .primaryKey()
+      .references(() => organizations.id, { onDelete: "cascade" }),
     teamId: text("team_id").notNull(),
     teamName: text("team_name").notNull(),
     tokenCiphertext: text("token_ciphertext").notNull(),
@@ -19,6 +21,9 @@ export const slackConnections = pgTable(
   (t) => [
     check("slack_connections_team_id_check", sql`char_length(btrim(${t.teamId})) between 1 and 64`),
     check("slack_connections_team_name_check", sql`char_length(btrim(${t.teamName})) between 1 and 200`),
-    check("slack_connections_token_sealed", sql`${t.tokenCiphertext} ~ '^v1:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+$'`),
+    check(
+      "slack_connections_token_sealed",
+      sql`${t.tokenCiphertext} ~ '^v1:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+$'`,
+    ),
   ],
 );

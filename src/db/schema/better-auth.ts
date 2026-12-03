@@ -16,10 +16,14 @@ export const session = pgTable(
     expiresAt: timestamptz("expires_at").notNull(),
     token: text("token").notNull().unique(),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
-    updatedAt: timestamptz("updated_at").notNull().$onUpdate(() => new Date()),
+    updatedAt: timestamptz("updated_at")
+      .notNull()
+      .$onUpdate(() => new Date()),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
-    userId: text("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     // Never trusted without a `member` row for it (#344).
     activeOrganizationId: text("active_organization_id"),
   },
@@ -32,7 +36,9 @@ export const account = pgTable(
     id: text("id").primaryKey(),
     accountId: text("account_id").notNull(),
     providerId: text("provider_id").notNull(),
-    userId: text("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     accessToken: text("access_token"),
     refreshToken: text("refresh_token"),
     idToken: text("id_token"),
@@ -41,7 +47,9 @@ export const account = pgTable(
     scope: text("scope"),
     password: text("password"),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
-    updatedAt: timestamptz("updated_at").notNull().$onUpdate(() => new Date()),
+    updatedAt: timestamptz("updated_at")
+      .notNull()
+      .$onUpdate(() => new Date()),
   },
   (t) => [index("account_user_id_idx").on(t.userId)],
 );
@@ -54,7 +62,10 @@ export const verification = pgTable(
     value: text("value").notNull(),
     expiresAt: timestamptz("expires_at").notNull(),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
-    updatedAt: timestamptz("updated_at").notNull().defaultNow().$onUpdate(() => new Date()),
+    updatedAt: timestamptz("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
@@ -63,8 +74,12 @@ export const member = pgTable(
   "member",
   {
     id: text("id").primaryKey(),
-    organizationId: text("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-    userId: text("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("member"),
     createdAt: timestamptz("created_at").notNull(),
   },
@@ -80,18 +95,19 @@ export const invitation = pgTable(
   "invitation",
   {
     id: text("id").primaryKey(),
-    organizationId: text("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
     email: text("email").notNull(),
     role: text("role"),
     status: text("status").notNull().default("pending"),
     expiresAt: timestamptz("expires_at").notNull(),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
-    inviterId: text("inviter_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+    inviterId: text("inviter_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
   },
-  (t) => [
-    index("invitation_organization_id_idx").on(t.organizationId),
-    index("invitation_email_idx").on(t.email),
-  ],
+  (t) => [index("invitation_organization_id_idx").on(t.organizationId), index("invitation_email_idx").on(t.email)],
 );
 
 export const rateLimit = pgTable("rate_limit", {

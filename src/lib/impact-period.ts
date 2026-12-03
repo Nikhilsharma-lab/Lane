@@ -9,12 +9,27 @@ export type ImpactPeriod =
   | { kind: "quarter"; year: number; quarter: Quarter }
   | { kind: "month"; year: number; month: Month };
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 /** A period in words: "2026", "Q3 2026" or "July 2026". */
 export function periodLabel(period: ImpactPeriod): string {
   if (period.kind === "year") return String(period.year);
-  return period.kind === "quarter" ? `Q${period.quarter} ${period.year}` : `${MONTH_NAMES[period.month - 1]} ${period.year}`;
+  return period.kind === "quarter"
+    ? `Q${period.quarter} ${period.year}`
+    : `${MONTH_NAMES[period.month - 1]} ${period.year}`;
 }
 
 /** The quarter a moment falls in (UTC): the Outcome report's period when none is chosen. */
@@ -37,7 +52,7 @@ export type Quarter = 1 | 2 | 3 | 4;
 export function quartersOf(period: ImpactPeriod): { year: number; quarter: Quarter }[] {
   if (period.kind === "month") return [];
   if (period.kind === "quarter") return [{ year: period.year, quarter: period.quarter }];
-  return ([1, 2, 3, 4] as const).map(quarter => ({ year: period.year, quarter }));
+  return ([1, 2, 3, 4] as const).map((quarter) => ({ year: period.year, quarter }));
 }
 
 /** Whether a quarter has begun by `now` (UTC): a Quarter note is written during or after its quarter, never before. */

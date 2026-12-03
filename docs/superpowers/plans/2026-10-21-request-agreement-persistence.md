@@ -18,13 +18,13 @@ Nikhil approved the three tables and Request columns below, including these beha
 
 The approved October 21 ticket supersedes these older passages. Apply these exact behavioral changes in REQUIREMENTS.md and the corresponding sequence in lane-roadmap.md during implementation; do not mark any of them shipped before verification.
 
-| Existing passage | Replacement contract for #58 |
-| --- | --- |
-| §4.4 creator submission records agreement | Submission records no approval. Each of the three distinct seats must explicitly Agree, including a creator who occupies a seat. |
-| §4.4 creator represents one discipline | The creator may occupy one seat but need not. The three seats are named responsibilities, independent of profile role labels. A lead substitutes within one seat. |
-| §4.4 same-Request material revisions and §4.5 renewed alignment | Freeze the submitted commitment. Material changes require a new linked Request and three fresh approvals. Attributable minor corrections remain alongside the original. |
-| §5 material-change table | Before release, prepare a linked replacement and explicitly confirm the original as Superseded. Preserve both histories. After release, follow-ups do not erase measurement obligations; that release behavior belongs to later tickets. |
-| Roadmap alignment scope | #58 covers agreement and recovery first; release and measured closure remain subsequent increments. Existing Open/In Progress/Done statuses survive. |
+| Existing passage                                                | Replacement contract for #58                                                                                                                                                                                                             |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| §4.4 creator submission records agreement                       | Submission records no approval. Each of the three distinct seats must explicitly Agree, including a creator who occupies a seat.                                                                                                         |
+| §4.4 creator represents one discipline                          | The creator may occupy one seat but need not. The three seats are named responsibilities, independent of profile role labels. A lead substitutes within one seat.                                                                        |
+| §4.4 same-Request material revisions and §4.5 renewed alignment | Freeze the submitted commitment. Material changes require a new linked Request and three fresh approvals. Attributable minor corrections remain alongside the original.                                                                  |
+| §5 material-change table                                        | Before release, prepare a linked replacement and explicitly confirm the original as Superseded. Preserve both histories. After release, follow-ups do not erase measurement obligations; that release behavior belongs to later tickets. |
+| Roadmap alignment scope                                         | #58 covers agreement and recovery first; release and measured closure remain subsequent increments. Existing Open/In Progress/Done statuses survive.                                                                                     |
 
 Preserve the existing rule that participant replacement cannot erase dissent. Preserve current guest visibility and comment access; guests cannot approve or advance work. Guest-created Request sponsorship remains unresolved in REQUIREMENTS.md and is not silently introduced here. Such Requests can remain visible to their creator and blocked from pickup until an approved sponsorship path exists.
 
@@ -44,14 +44,14 @@ All timestamps are `timestamptz`, server-generated. IDs for new domain rows are 
 
 One row per Request, including preparation before submission:
 
-| Column | Contract |
-| --- | --- |
-| `request_id uuid PRIMARY KEY` / `org_id text NOT NULL` | Composite FK `(org_id,request_id)` to Requests; also unique `(org_id,request_id)` for audit FK. |
-| `prepared jsonb NOT NULL` | Versioned preparation fields: scopeIncluded, scopeExcluded, audience, timing, constraints, feasibility, commitmentKind (`discovery` or `delivery`). Reuse saved context and impact; do not require duplicate essays. |
-| `snapshot jsonb NULL` | NULL until submission; thereafter immutable version-1 commitment described below. |
-| `submitted_by text NULL`, `submitted_at timestamptz NULL` | Both NULL before submission; both populated with snapshot. Submission never implies agreement. |
-| `seats jsonb NOT NULL` | Object with exactly `pm`, `designer`, `developer`; each slot NULL while preparing, otherwise the participant record below. All slots required for submission. |
-| `concerns jsonb NOT NULL DEFAULT '[]'` | Current concern records with stable UUID, author, explicit discipline seat (`pm`/`designer`/`developer`), seat generation, reason, openedAt and nullable resolution `{actorId,reason,resolvedAt}`. Decisions and resolution history also live in events. |
+| Column                                                    | Contract                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `request_id uuid PRIMARY KEY` / `org_id text NOT NULL`    | Composite FK `(org_id,request_id)` to Requests; also unique `(org_id,request_id)` for audit FK.                                                                                                                                                          |
+| `prepared jsonb NOT NULL`                                 | Versioned preparation fields: scopeIncluded, scopeExcluded, audience, timing, constraints, feasibility, commitmentKind (`discovery` or `delivery`). Reuse saved context and impact; do not require duplicate essays.                                     |
+| `snapshot jsonb NULL`                                     | NULL until submission; thereafter immutable version-1 commitment described below.                                                                                                                                                                        |
+| `submitted_by text NULL`, `submitted_at timestamptz NULL` | Both NULL before submission; both populated with snapshot. Submission never implies agreement.                                                                                                                                                           |
+| `seats jsonb NOT NULL`                                    | Object with exactly `pm`, `designer`, `developer`; each slot NULL while preparing, otherwise the participant record below. All slots required for submission.                                                                                            |
+| `concerns jsonb NOT NULL DEFAULT '[]'`                    | Current concern records with stable UUID, author, explicit discipline seat (`pm`/`designer`/`developer`), seat generation, reason, openedAt and nullable resolution `{actorId,reason,resolvedAt}`. Decisions and resolution history also live in events. |
 
 Snapshot version 1 contains title, description, confirmed framing and classification, all saved historical context, usefulLink, requestType, projectId, labelKeys, complete expectedImpact in its existing versioned representation, the seven preparation fields above, and uploaded attachment IDs belonging to the Request at submission. Store no signed URLs. Approval explicitly concerns intended scope and known feasibility, not an unseen final design. Retain original snapshot values when adding a correction.
 

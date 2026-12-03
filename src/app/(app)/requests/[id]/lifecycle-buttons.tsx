@@ -10,7 +10,7 @@ import { usePendingMutations } from "@/components/requests/pending-mutations-pro
 import { useRequestMoves } from "@/components/requests/request-moves";
 import styles from "./lifecycle-buttons.module.css";
 import { availableMove, pickupBlockedMessage, type LifecycleMove, type RequestStatus } from "@/lib/request-lifecycle";
-import type { PickupBlock } from "@/lib/guest-submission"
+import type { PickupBlock } from "@/lib/guest-submission";
 
 const NETWORK_ERRORS: Record<LifecycleMove, string> = {
   "pick-up": "Couldn’t confirm pickup. Refreshing now. Try again if this Request is still Open.",
@@ -67,8 +67,12 @@ export function LifecycleButtons({
   // through the overlay. A partial row here would let the overlay judge a
   // pending priority patch against a row without priority. Outside detail (a
   // standalone fixture) the overlay is asked directly.
-  const shownStatus = detail?.request.id === requestId ? detail.request.status
-    : overlay ? overlay.applyOne({ id: requestId, status }).status : status;
+  const shownStatus =
+    detail?.request.id === requestId
+      ? detail.request.status
+      : overlay
+        ? overlay.applyOne({ id: requestId, status }).status
+        : status;
   const move = availableMove({ status: shownStatus, pickupBlockedReason }, { isGuest });
   const shown = move ? `${move.move}:${Boolean(move.blockedReason)}` : null;
 
@@ -77,7 +81,10 @@ export function LifecycleButtons({
   useLayoutEffect(() => {
     if (!keepFocus.current) return;
     const active = document.activeElement;
-    if (active && active !== document.body && !slot.current?.contains(active)) { keepFocus.current = false; return; }
+    if (active && active !== document.body && !slot.current?.contains(active)) {
+      keepFocus.current = false;
+      return;
+    }
     const next = slot.current?.querySelector<HTMLButtonElement>("button:not(:disabled)");
     (next ?? document.getElementById("request-title"))?.focus({ preventScroll: true });
   }, [shown]);
@@ -96,19 +103,27 @@ export function LifecycleButtons({
       return moves.move({ id: requestId, name, reviewState: detail?.request.reviewState }, kind, {
         networkError: NETWORK_ERRORS[kind],
         assignee: kind === "pick-up" && detail ? detail.viewer : undefined,
-        onStart: () => { keepFocus.current = hadFocus; setStarted(true); },
+        onStart: () => {
+          keepFocus.current = hadFocus;
+          setStarted(true);
+        },
       });
     });
     keepFocus.current = false;
   }
 
   if (!move) return null;
-  if (move.blockedReason) return (
-    <div ref={slot} data-slot="request-lifecycle-actions" className={styles.blocked}>
-      <p id={reasonId} className={styles.reason}>{pickupBlockedMessage(move.blockedReason, pickupRequester)}</p>
-      <Button size="sm" disabled aria-describedby={reasonId} className={styles.greyed}>Pick up</Button>
-    </div>
-  );
+  if (move.blockedReason)
+    return (
+      <div ref={slot} data-slot="request-lifecycle-actions" className={styles.blocked}>
+        <p id={reasonId} className={styles.reason}>
+          {pickupBlockedMessage(move.blockedReason, pickupRequester)}
+        </p>
+        <Button size="sm" disabled aria-describedby={reasonId} className={styles.greyed}>
+          Pick up
+        </Button>
+      </div>
+    );
 
   return (
     <div ref={slot} data-slot="request-lifecycle-actions" className="flex items-center">
@@ -118,7 +133,9 @@ export function LifecycleButtons({
         className={styles.move}
         // The move it follows isn't confirmed yet: pressing would act on a state the server hasn't saved.
         aria-disabled={unconfirmed || undefined}
-        onClick={() => { if (!unconfirmed) void runMove(move.move); }}
+        onClick={() => {
+          if (!unconfirmed) void runMove(move.move);
+        }}
         loading={busy}
       >
         {move.label}

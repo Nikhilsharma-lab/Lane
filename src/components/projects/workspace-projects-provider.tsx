@@ -7,8 +7,13 @@ import type { ProjectOption } from "@/lib/request-constants";
 import { createWorkspaceCatalogue, useWorkspaceCatalogue } from "@/lib/workspace-catalogue";
 
 type SharedWorkspaceProjects = {
-  orgId: string; projects: ProjectOption[]; loading: boolean; error: string | null;
-  reload: () => Promise<void>; addProject: (project: ProjectOption) => void; removeProject: (id: string) => void;
+  orgId: string;
+  projects: ProjectOption[];
+  loading: boolean;
+  error: string | null;
+  reload: () => Promise<void>;
+  addProject: (project: ProjectOption) => void;
+  removeProject: (id: string) => void;
 };
 const WorkspaceProjectsContext = createContext<SharedWorkspaceProjects | null>(null);
 
@@ -18,10 +23,12 @@ export function createWorkspaceProjects(orgId: string, initialProjects: ProjectO
     initial: { entries: initialProjects, metadata: null },
     loadError: "Projects couldn’t be loaded. Try again.",
     clearErrorOnChange: true,
-    arrange: entries => entries.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
+    arrange: (entries) => entries.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
     read: async () => {
       const result = await callAction(() => listProjects({ orgId }));
-      return result.success ? { success: true, entries: result.projects, metadata: null } : { success: false, error: result.error.message };
+      return result.success
+        ? { success: true, entries: result.projects, metadata: null }
+        : { success: false, error: result.error.message };
     },
   });
 }
@@ -34,7 +41,18 @@ export function WorkspaceProjectsProvider(props: ProviderProps) {
 function WorkspaceProjectsCatalogue({ orgId, initialProjects, children }: ProviderProps) {
   // Layout seeds once. Same-workspace refresh props do not replace local state.
   const state = useWorkspaceCatalogue(() => createWorkspaceProjects(orgId, initialProjects));
-  const value = useMemo(() => ({ orgId, projects: state.entries, loading: state.loading, error: state.error, reload: state.reload, addProject: state.add, removeProject: state.remove }), [orgId, state]);
+  const value = useMemo(
+    () => ({
+      orgId,
+      projects: state.entries,
+      loading: state.loading,
+      error: state.error,
+      reload: state.reload,
+      addProject: state.add,
+      removeProject: state.remove,
+    }),
+    [orgId, state],
+  );
   return <WorkspaceProjectsContext.Provider value={value}>{children}</WorkspaceProjectsContext.Provider>;
 }
 

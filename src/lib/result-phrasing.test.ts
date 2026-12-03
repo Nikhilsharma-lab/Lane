@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { DIDNT_PASS, PASSED, changeAmountText, goalDirection, goalValueText, passFailCountText, passFailText, resultAgainstGoal, resultValueText } from "./result-phrasing";
+import {
+  DIDNT_PASS,
+  PASSED,
+  changeAmountText,
+  goalDirection,
+  goalValueText,
+  passFailCountText,
+  passFailText,
+  resultAgainstGoal,
+  resultValueText,
+} from "./result-phrasing";
 
 // #279 (decision 8, from #242 item 3): a result reads against the goal in the goal's own direction, worked out from
 // its start and end. Build 7's Impact (#282) reuses these words.
@@ -7,7 +17,12 @@ describe("a measured result against its goal", () => {
   it.each([
     // Falling goal (90 minutes from 240: lower is better).
     ["falling, past", 75, { unit: "minutes", baseline: 240, target: 90 }, "Reached 75 minutes, 15 past the goal"],
-    ["falling, short", 120, { unit: "minutes", baseline: 240, target: 90 }, "Reached 120 minutes, 30 short of the goal"],
+    [
+      "falling, short",
+      120,
+      { unit: "minutes", baseline: 240, target: 90 },
+      "Reached 120 minutes, 30 short of the goal",
+    ],
     // Rising goal (55% from 40%: higher is better). Percentages differ in points.
     ["rising, short", 47, { unit: "%", baseline: 40, target: 55 }, "Reached 47%, 8 points short of the goal"],
     ["rising, past", 58, { unit: "%", baseline: 40, target: 55 }, "Reached 58%, 3 points past the goal"],
@@ -16,7 +31,12 @@ describe("a measured result against its goal", () => {
     // Counts are bare numbers; other units name themselves on the value.
     ["count, rising, past", 130, { unit: "count", baseline: 100, target: 120 }, "Reached 130, 10 past the goal"],
     ["count, falling, short", 14, { unit: "count", baseline: 20, target: 10 }, "Reached 14, 4 short of the goal"],
-    ["seconds, falling, past", 2.5, { unit: "seconds", baseline: 6, target: 3 }, "Reached 2.5 seconds, 0.5 past the goal"],
+    [
+      "seconds, falling, past",
+      2.5,
+      { unit: "seconds", baseline: 6, target: 3 },
+      "Reached 2.5 seconds, 0.5 past the goal",
+    ],
     // A legacy free-text unit reads like any other.
     ["legacy unit", 310, { unit: "ms", baseline: 500, target: 300 }, "Reached 310 ms, 10 short of the goal"],
     // Decimals keep their own precision, never floating-point noise.

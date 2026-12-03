@@ -23,12 +23,15 @@ export function consumeFocusRequest(): boolean {
 
 /** Drops `#first-run` from the address, keeping the path and query, so a reload doesn't reopen it again. */
 export function clearHelpHash() {
-  if (window.location.hash === FIRST_RUN_HASH) window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+  if (window.location.hash === FIRST_RUN_HASH)
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
 }
 
 /** Calls `onHelp` when the page is reached through help, and each time help is used again on it. */
 export function useFirstRunHelp(onHelp: () => void) {
-  const heard = useEffectEvent(() => { if (window.location.hash === FIRST_RUN_HASH) onHelp(); });
+  const heard = useEffectEvent(() => {
+    if (window.location.hash === FIRST_RUN_HASH) onHelp();
+  });
   useEffect(() => {
     heard();
     const listener = () => heard();
@@ -44,8 +47,16 @@ export function FirstRunReopen({ orgId }: { orgId: string }) {
     clearHelpHash();
     focusRequested = true;
     void callAction(() => updateFirstRun({ change: "reopen" }, { orgId })).then(
-      answer => { if ("error" in answer) { focusRequested = false; toast({ type: "error", title: answer.error }); } },
-      () => { focusRequested = false; toast({ type: "error", title: "Couldn’t open the first-run guide", description: "Try again." }); },
+      (answer) => {
+        if ("error" in answer) {
+          focusRequested = false;
+          toast({ type: "error", title: answer.error });
+        }
+      },
+      () => {
+        focusRequested = false;
+        toast({ type: "error", title: "Couldn’t open the first-run guide", description: "Try again." });
+      },
     );
   });
   return null;

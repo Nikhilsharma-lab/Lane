@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import dynamic from "next/dynamic"
-import { Placeholder } from "@/components/loading/placeholder"
+import dynamic from "next/dynamic";
+import { Placeholder } from "@/components/loading/placeholder";
 
 /**
  * #394: every Settings page carries Profile's account and devices, so their code loads after the page instead of in its
@@ -9,7 +9,10 @@ import { Placeholder } from "@/components/loading/placeholder"
  */
 export const ProfileAccountLoader = dynamic(() => import("./profile-account").then((module) => module.ProfileAccount), {
   loading: () => <Placeholder label="Loading account…" lines={4} />,
-})
-export const SignedInDevicesLoader = dynamic(() => import("./signed-in-devices").then((module) => module.SignedInDevices), {
-  loading: () => <Placeholder label="Loading devices…" lines={2} />,
-})
+});
+export const SignedInDevicesLoader = dynamic(
+  () => import("./signed-in-devices").then((module) => module.SignedInDevices),
+  {
+    loading: () => <Placeholder label="Loading devices…" lines={2} />,
+  },
+);

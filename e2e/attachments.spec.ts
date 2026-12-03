@@ -31,11 +31,7 @@ function captureAction(request: Request): CapturedAction | null {
   }
 }
 
-async function replayAction(
-  context: BrowserContext,
-  action: CapturedAction,
-  orgId?: string
-): Promise<string> {
+async function replayAction(context: BrowserContext, action: CapturedAction, orgId?: string): Promise<string> {
   const args = structuredClone(action.args);
   if (orgId) args[1] = { orgId };
 
@@ -60,9 +56,7 @@ test("private attachments survive upload and download but reject anonymous and f
   test.setTimeout(180_000);
   // This harness provisions disposable identities and removes its fixtures.
   // Deliberately refuse production even when E2E_BASE_URL is supplied by hand.
-  expect(["localhost", "127.0.0.1", "lane-staging.vercel.app"]).toContain(
-    new URL(baseURL!).hostname
-  );
+  expect(["localhost", "127.0.0.1", "lane-staging.vercel.app"]).toContain(new URL(baseURL!).hostname);
 
   const userA = await createTestUser("attachments-a");
   const userB = await createTestUser("attachments-b");
@@ -114,10 +108,13 @@ test("private attachments survive upload and download but reject anonymous and f
 
     await pageA.goto("/intake");
     // #285 (C23): /intake's launcher is named New Request, as every other way to start one is.
-    await pageA.getByRole("region", { name: "Start a Request" }).getByRole("link", { name: "New Request", exact: true }).click();
-    await pageA.getByRole("textbox", { name: "Request title", exact: true }).fill(
-      "Customers cannot find saved drafts after returning to their workspace"
-    );
+    await pageA
+      .getByRole("region", { name: "Start a Request" })
+      .getByRole("link", { name: "New Request", exact: true })
+      .click();
+    await pageA
+      .getByRole("textbox", { name: "Request title", exact: true })
+      .fill("Customers cannot find saved drafts after returning to their workspace");
     await pageA.getByRole("textbox", { name: "Description", exact: true }).fill(contents);
     await pageA.getByRole("combobox", { name: "Metric", exact: true }).click();
     await pageA.getByRole("option", { name: "Conversion rate", exact: true }).click();
@@ -180,19 +177,14 @@ test("private attachments survive upload and download but reject anonymous and f
     // A signed URL is a temporary bearer capability; it is not expected to
     // recheck the session. The unsigned public-storage URL must still deny access.
     const signedUrl = new URL(download.url());
-    const publicUrl = new URL(
-      `/storage/v1/object/public/request-attachments/${uploadedStoragePath}`,
-      signedUrl.origin
-    );
+    const publicUrl = new URL(`/storage/v1/object/public/request-attachments/${uploadedStoragePath}`, signedUrl.origin);
     const publicResponse = await anonymous.request.get(publicUrl.href);
     expect(publicResponse.ok()).toBe(false);
     expect(await publicResponse.text()).not.toContain(contents);
   } finally {
     try {
       if (uploadedStoragePath) {
-        const { error } = await createServiceClient().storage
-          .from("request-attachments")
-          .remove([uploadedStoragePath]);
+        const { error } = await createServiceClient().storage.from("request-attachments").remove([uploadedStoragePath]);
         expect(error, "remove only this test's uploaded object").toBeNull();
       }
     } finally {

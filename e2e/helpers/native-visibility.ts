@@ -15,7 +15,11 @@ export async function signInNativeTestUser(page: Page, emailAddress: string, org
 /** Brings the dedicated browser's page to the front and waits until the browser reports it visible. */
 export async function showOnScreen(page: Page) {
   await page.bringToFront();
-  await expect.poll(() => page.evaluate(() => document.visibilityState), { message: "The dedicated browser's page should be visible once in front" }).toBe("visible");
+  await expect
+    .poll(() => page.evaluate(() => document.visibilityState), {
+      message: "The dedicated browser's page should be visible once in front",
+    })
+    .toBe("visible");
 }
 
 /** A dedicated browser with native tab visibility; Playwright's normal focus override keeps tabs visible. */
@@ -26,30 +30,53 @@ export async function withNativeVisibility<T>(run: (page: Page) => Promise<T>) {
   // Mark Done, and React's streamed content stayed as a hidden second copy beside the hydrated page (two #request-title).
   // With the display off or locked the page still says it is visible, but Chromium draws a frame only when the display
   // asks for one, so there are none either. The last two flags have it draw on its own clock, at about 60 a second.
-  const child = spawn(chromium.executablePath(), ["--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-backgrounding-occluded-windows", "--disable-gpu-vsync", "--disable-frame-rate-limit", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  const child = spawn(
+    chromium.executablePath(),
+    [
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-backgrounding-occluded-windows",
+      "--disable-gpu-vsync",
+      "--disable-frame-rate-limit",
+      "about:blank",
+    ],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
   let browser: Awaited<ReturnType<typeof chromium.connectOverCDP>> | undefined;
   try {
     const endpoint = await new Promise<string>((resolve, reject) => {
       let buffer = "";
       const timeout = setTimeout(() => reject(new Error("Dedicated native browser did not start.")), 15_000);
-      child.stderr.on("data", chunk => {
+      child.stderr.on("data", (chunk) => {
         buffer += String(chunk);
         const match = /DevTools listening on (ws:\/\/[^\s]+)/.exec(buffer);
-        if (match) { clearTimeout(timeout); resolve(match[1]); }
+        if (match) {
+          clearTimeout(timeout);
+          resolve(match[1]);
+        }
       });
-      child.once("error", error => { clearTimeout(timeout); reject(error); });
+      child.once("error", (error) => {
+        clearTimeout(timeout);
+        reject(error);
+      });
     });
     browser = await chromium.connectOverCDP(endpoint, { noDefaults: true });
     const context = browser.contexts()[0];
-    const page = context.pages()[0] ?? await context.newPage();
+    const page = context.pages()[0] ?? (await context.newPage());
     await showOnScreen(page);
     return await run(page);
   } finally {
     if (browser) {
-      try { await (await browser.newBrowserCDPSession()).send("Browser.close"); } catch { /* Browser may already be closed by the test. */ }
+      try {
+        await (await browser.newBrowserCDPSession()).send("Browser.close");
+      } catch {
+        /* Browser may already be closed by the test. */
+      }
     }
     if (child.exitCode === null) child.kill("SIGTERM");
-    if (child.exitCode === null) await new Promise<void>(resolve => child.once("exit", () => resolve()));
+    if (child.exitCode === null) await new Promise<void>((resolve) => child.once("exit", () => resolve()));
     await rm(profile, { recursive: true, force: true });
   }
 }
@@ -61,7 +88,9 @@ export async function pauseInNativeBackground(page: Page, durationMs: number) {
     const events: { state: string; trusted: boolean; time: number }[] = [];
     const target = window as typeof window & { laneUndoVisibility?: typeof events };
     target.laneUndoVisibility = events;
-    document.addEventListener("visibilitychange", event => events.push({ state: document.visibilityState, trusted: event.isTrusted, time: performance.now() }));
+    document.addEventListener("visibilitychange", (event) =>
+      events.push({ state: document.visibilityState, trusted: event.isTrusted, time: performance.now() }),
+    );
     return document.visibilityState;
   });
   expect(initialState).toBe("visible");
@@ -77,8 +106,20 @@ export async function pauseInNativeBackground(page: Page, durationMs: number) {
     expect(elapsedMs).toBeGreaterThanOrEqual(durationMs);
     await page.bringToFront();
     await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe("visible");
-    const events = await page.evaluate(() => (window as typeof window & { laneUndoVisibility?: { state: string; trusted: boolean; time: number }[] }).laneUndoVisibility);
-    expect(events).toEqual(expect.arrayContaining([expect.objectContaining({ state: "hidden", trusted: true }), expect.objectContaining({ state: "visible", trusted: true })]));
+    const events = await page.evaluate(
+      () =>
+        (window as typeof window & { laneUndoVisibility?: { state: string; trusted: boolean; time: number }[] })
+          .laneUndoVisibility,
+    );
+    expect(events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ state: "hidden", trusted: true }),
+        expect.objectContaining({ state: "visible", trusted: true }),
+      ]),
+    );
     return { technique: "native Chromium tabs; connectOverCDP noDefaults", initialState, elapsedMs, events };
-  } finally { await other.close(); await page.bringToFront(); }
+  } finally {
+    await other.close();
+    await page.bringToFront();
+  }
 }

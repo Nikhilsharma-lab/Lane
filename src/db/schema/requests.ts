@@ -24,17 +24,9 @@ export const requestTypeEnum = pgEnum("request_type", ["bug", "improvement", "ne
 
 export const requestPriorityEnum = pgEnum("request_priority", ["none", "urgent", "high", "medium", "low"]);
 
-export const classificationEnum = pgEnum("classification", [
-  "problem",
-  "solution",
-  "hybrid",
-]);
+export const classificationEnum = pgEnum("classification", ["problem", "solution", "hybrid"]);
 
-export const requestStatusEnum = pgEnum("request_status", [
-  "open",
-  "in_progress",
-  "done",
-]);
+export const requestStatusEnum = pgEnum("request_status", ["open", "in_progress", "done"]);
 
 export const requests = pgTable(
   "requests",
@@ -76,12 +68,8 @@ export const requests = pgTable(
     createdBy: text("created_by")
       .notNull()
       .references(() => profiles.id),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     /** When the work was marked Done; set and cleared by the stamp_done_at trigger (0034). Who marked it is not kept. */
     doneAt: timestamp("done_at", { withTimezone: true }),
     /** When the work was picked up; set and cleared by the stamp_picked_up_at trigger (0034). Unknown (null) for work picked up before it. */
@@ -95,19 +83,36 @@ export const requests = pgTable(
   (table) => ({
     requestNumberCheck: check("requests_request_number_check", sql`${table.requestNumber} > 0`),
     doneAtCheck: check("requests_done_at_check", sql`(${table.status} = 'done') = (${table.doneAt} IS NOT NULL)`),
-    pickedUpAtCheck: check("requests_picked_up_at_check", sql`${table.status} <> 'open' OR ${table.pickedUpAt} IS NULL`),
-    takenOnCheck: check("requests_taken_on_check", sql`(${table.takenOnBy} IS NULL) = (${table.takenOnAt} IS NULL) AND (${table.takenOnBy} IS NULL OR (${table.guestSubmission} AND ${table.takenOnBy} <> ${table.createdBy}))`),
-    guestWaitingCheck: check("requests_guest_submission_waiting_check", sql`NOT ${table.guestSubmission} OR ${table.takenOnBy} IS NOT NULL OR ${table.status} = 'open'`),
+    pickedUpAtCheck: check(
+      "requests_picked_up_at_check",
+      sql`${table.status} <> 'open' OR ${table.pickedUpAt} IS NULL`,
+    ),
+    takenOnCheck: check(
+      "requests_taken_on_check",
+      sql`(${table.takenOnBy} IS NULL) = (${table.takenOnAt} IS NULL) AND (${table.takenOnBy} IS NULL OR (${table.guestSubmission} AND ${table.takenOnBy} <> ${table.createdBy}))`,
+    ),
+    guestWaitingCheck: check(
+      "requests_guest_submission_waiting_check",
+      sql`NOT ${table.guestSubmission} OR ${table.takenOnBy} IS NOT NULL OR ${table.status} = 'open'`,
+    ),
     designReviewsCheck: check("requests_design_reviews_check", sql`jsonb_typeof(${table.designReviews}) = 'array'`),
     designReviewVersionCheck: check("requests_design_review_version_check", sql`${table.designReviewVersion} >= 0`),
     orgIdUnique: unique("requests_org_id_id_unique").on(table.orgId, table.id),
     orgRequestNumberUnique: unique("requests_org_request_number_unique").on(table.orgId, table.requestNumber),
-    projectFk: foreignKey({ name: "requests_project_workspace_fk", columns: [table.orgId, table.projectId], foreignColumns: [projects.orgId, projects.id] }),
-    followUpFk: foreignKey({ name: "requests_follow_up_workspace_fk", columns: [table.orgId, table.followUpOf], foreignColumns: [table.orgId, table.id] }),
+    projectFk: foreignKey({
+      name: "requests_project_workspace_fk",
+      columns: [table.orgId, table.projectId],
+      foreignColumns: [projects.orgId, projects.id],
+    }),
+    followUpFk: foreignKey({
+      name: "requests_follow_up_workspace_fk",
+      columns: [table.orgId, table.followUpOf],
+      foreignColumns: [table.orgId, table.id],
+    }),
     projectIdIdx: index("requests_project_id_idx").on(table.projectId),
     orgIdIdx: index("requests_org_id_idx").on(table.orgId),
     createdByIdx: index("requests_created_by_idx").on(table.createdBy),
-  })
+  }),
 );
 
 export type Request = typeof requests.$inferSelect;

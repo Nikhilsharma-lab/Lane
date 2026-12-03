@@ -2,7 +2,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listProjects } from "@/app/(app)/intake/project-actions";
-import { createWorkspaceProjects, useSharedWorkspaceProjects, WorkspaceProjectsProvider } from "./workspace-projects-provider";
+import {
+  createWorkspaceProjects,
+  useSharedWorkspaceProjects,
+  WorkspaceProjectsProvider,
+} from "./workspace-projects-provider";
 
 vi.mock("@/app/(app)/intake/project-actions", () => ({ listProjects: vi.fn() }));
 beforeEach(() => vi.mocked(listProjects).mockReset());
@@ -38,7 +42,8 @@ describe("shared workspace Projects read adapter", () => {
     const newer = Promise.withResolvers<Awaited<ReturnType<typeof listProjects>>>();
     vi.mocked(listProjects).mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
     const catalogue = createWorkspaceProjects("workspace-a", [existing]);
-    const a = catalogue.getSnapshot().reload(), b = catalogue.getSnapshot().reload();
+    const a = catalogue.getSnapshot().reload(),
+      b = catalogue.getSnapshot().reload();
     newer.resolve({ success: true, projects: [created] });
     await b;
     older.resolve({ success: true, projects: [existing] });
@@ -47,10 +52,17 @@ describe("shared workspace Projects read adapter", () => {
   });
 
   it("retains usable Projects on failure and clears the error while retrying", async () => {
-    vi.mocked(listProjects).mockResolvedValueOnce({ success: false, error: { code: "load_failed", message: "Projects unavailable" } });
+    vi.mocked(listProjects).mockResolvedValueOnce({
+      success: false,
+      error: { code: "load_failed", message: "Projects unavailable" },
+    });
     const catalogue = createWorkspaceProjects("workspace-a", [existing]);
     await catalogue.getSnapshot().reload();
-    expect(catalogue.getSnapshot()).toMatchObject({ entries: [existing], loading: false, error: "Projects unavailable" });
+    expect(catalogue.getSnapshot()).toMatchObject({
+      entries: [existing],
+      loading: false,
+      error: "Projects unavailable",
+    });
     const pending = Promise.withResolvers<Awaited<ReturnType<typeof listProjects>>>();
     vi.mocked(listProjects).mockReturnValueOnce(pending.promise);
     const retry = catalogue.getSnapshot().reload();
@@ -73,14 +85,24 @@ describe("shared workspace Projects read adapter", () => {
   });
   it("sorts Projects by name then saved ID without changing the server seed", () => {
     const catalogue = createWorkspaceProjects("workspace-a", [existing]);
-    const b = { id: "b", name: "Alpha", description: null }, a = { id: "a", name: "Alpha", description: null };
-    catalogue.getSnapshot().add(b); catalogue.getSnapshot().add(a);
+    const b = { id: "b", name: "Alpha", description: null },
+      a = { id: "a", name: "Alpha", description: null };
+    catalogue.getSnapshot().add(b);
+    catalogue.getSnapshot().add(a);
     expect(catalogue.getSnapshot().entries).toEqual([a, b, existing]);
     function Reader() {
       const projects = useSharedWorkspaceProjects();
-      return `${projects.orgId}:${projects.projects.map(project => project.name).join(",")}:${projects.loading}:${projects.error}`;
+      return `${projects.orgId}:${projects.projects.map((project) => project.name).join(",")}:${projects.loading}:${projects.error}`;
     }
-    expect(renderToStaticMarkup(createElement(WorkspaceProjectsProvider, { orgId: "workspace-a", initialProjects: [existing] }, createElement(Reader)))).toBe("workspace-a:Website:false:null");
+    expect(
+      renderToStaticMarkup(
+        createElement(
+          WorkspaceProjectsProvider,
+          { orgId: "workspace-a", initialProjects: [existing] },
+          createElement(Reader),
+        ),
+      ),
+    ).toBe("workspace-a:Website:false:null");
     expect(listProjects).not.toHaveBeenCalled();
   });
 });

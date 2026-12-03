@@ -6,7 +6,13 @@ import { requireActiveMember, guardCanChange } from "@/lib/auth-guard";
 import { loadIterations } from "@/lib/data/impact";
 import type { Iterations } from "@/lib/impact-read-model";
 import { canChangeThings } from "@/lib/role-rules";
-import { linkRequests, readSameProblemHistory, sameProblemGroupOf, unlinkRequest, type SameProblemHistoryLine } from "@/lib/same-problem";
+import {
+  linkRequests,
+  readSameProblemHistory,
+  sameProblemGroupOf,
+  unlinkRequest,
+  type SameProblemHistoryLine,
+} from "@/lib/same-problem";
 
 /**
  * #218: Same problem links on a Request page. Admins and Members add and remove them at any status, Closed included;
@@ -25,7 +31,10 @@ export type SameProblemView =
   | { shown: true; iterations: Iterations | null; history: SameProblemHistoryLine[]; canChange: boolean };
 
 /** Links two Requests as Same problem: their groups join, and two groups combine. */
-export async function linkSameProblem(data: { requestId: string; otherRequestId: string }, context: { orgId: string }): Promise<{ success: true } | { error: string; sessionExpired?: true }> {
+export async function linkSameProblem(
+  data: { requestId: string; otherRequestId: string },
+  context: { orgId: string },
+): Promise<{ success: true } | { error: string; sessionExpired?: true }> {
   const parsed = linkSchema.safeParse(data);
   if (!parsed.success) return { error: "Choose a Request to link." };
   const auth = await guardCanChange(context.orgId, GUEST_REFUSAL);
@@ -36,7 +45,10 @@ export async function linkSameProblem(data: { requestId: string; otherRequestId:
 }
 
 /** Takes one Request out of its Same problem group; the rest stay linked. */
-export async function removeSameProblemLink(data: { requestId: string }, context: { orgId: string }): Promise<{ success: true } | { error: string; sessionExpired?: true }> {
+export async function removeSameProblemLink(
+  data: { requestId: string },
+  context: { orgId: string },
+): Promise<{ success: true } | { error: string; sessionExpired?: true }> {
   const parsed = unlinkSchema.safeParse(data);
   if (!parsed.success) return { error: UNAVAILABLE };
   const auth = await guardCanChange(context.orgId, GUEST_REFUSAL);
@@ -47,7 +59,10 @@ export async function removeSameProblemLink(data: { requestId: string }, context
 }
 
 /** "Iterations of this problem" and the Request's link history, for its page. Nothing for a guest. */
-export async function readSameProblem(requestId: string, context: { orgId: string }): Promise<SameProblemView | { error: string; sessionExpired?: true }> {
+export async function readSameProblem(
+  requestId: string,
+  context: { orgId: string },
+): Promise<SameProblemView | { error: string; sessionExpired?: true }> {
   try {
     if (!z.uuid().safeParse(requestId).success) return { error: UNAVAILABLE };
     const auth = await requireActiveMember(context.orgId);
@@ -55,7 +70,10 @@ export async function readSameProblem(requestId: string, context: { orgId: strin
     if (auth.role === "guest") return { shown: false };
     const group = await sameProblemGroupOf(auth, requestId);
     if (group === undefined) return { error: UNAVAILABLE };
-    const [iterations, history] = await Promise.all([loadIterations(auth, requestId, group, { now: new Date() }), readSameProblemHistory(auth, requestId)]);
+    const [iterations, history] = await Promise.all([
+      loadIterations(auth, requestId, group, { now: new Date() }),
+      readSameProblemHistory(auth, requestId),
+    ]);
     return { shown: true, iterations, history, canChange: canChangeThings(auth.role) };
   } catch {
     return { error: "Couldn’t load the Iterations. Try again." };

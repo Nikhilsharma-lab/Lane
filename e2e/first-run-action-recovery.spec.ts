@@ -1,25 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 import { cleanupTestWorkspace, getProfileRole } from "./helpers/cleanup";
-import {
-  createTestUser,
-  deleteTestUser,
-  signInTestUser,
-} from "./helpers/test-user";
+import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";
 import { createTestWorkspace } from "./helpers/workspaces";
 import { ROLE_STEP_URL } from "../src/lib/onboarding-address";
 
 /** Onboarding's address, with or without the role step's marker. */
 const ONBOARDING = (url: URL) => url.pathname === "/onboarding";
 
-test("role onboarding preserves the selection after a failed save", async ({
-  page,
-}) => {
+test("role onboarding preserves the selection after a failed save", async ({ page }) => {
   const user = await createTestUser("role-recovery");
-  const orgId = await createTestWorkspace(
-    user.id,
-    "Lane E2E Recovery Workspace"
-  );
+  const orgId = await createTestWorkspace(user.id, "Lane E2E Recovery Workspace");
 
   try {
     await signInTestUser(page, user, orgId);
@@ -42,9 +33,7 @@ test("role onboarding preserves the selection after a failed save", async ({
     });
 
     await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await expect(
-      page.getByText(/role selection is still here/i)
-    ).toBeVisible();
+    await expect(page.getByText(/role selection is still here/i)).toBeVisible();
     await expect(developer).toBeChecked();
     expect(attempts).toBe(1);
     expect(await getProfileRole(user.id)).toBe("designer");
@@ -52,9 +41,7 @@ test("role onboarding preserves the selection after a failed save", async ({
     await page.unroute(ONBOARDING);
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page).toHaveURL("/");
-    await expect(
-      page.getByRole("heading", { name: "Requests", exact: true })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Requests", exact: true })).toBeVisible();
     expect(await getProfileRole(user.id)).toBe("developer");
   } finally {
     await cleanupTestWorkspace(user.id);

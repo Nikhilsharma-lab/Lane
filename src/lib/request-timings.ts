@@ -7,7 +7,16 @@ import { after } from "next/server";
 import { cache } from "react";
 
 import { serverTimingHeader } from "@/lib/feature-switches";
-import { READ_TIMING_ID_HEADER, TIMING_ID_HEADER, createServerTimings, isTimingId, type RenderKind, type RoutePattern, type ServerTimings, type TimingStep } from "@/lib/server-timing";
+import {
+  READ_TIMING_ID_HEADER,
+  TIMING_ID_HEADER,
+  createServerTimings,
+  isTimingId,
+  type RenderKind,
+  type RoutePattern,
+  type ServerTimings,
+  type TimingStep,
+} from "@/lib/server-timing";
 
 /**
  * #265: the server timings of the request being rendered. Pages and the app frame time their steps through
@@ -117,7 +126,12 @@ export async function timed<T>(step: TimingStep, work: () => Promise<T>): Promis
  * bail-out) reaches the page through its own `timed` steps.
  */
 export function timePage(route: RoutePattern): Promise<void> {
-  return renderTimings().then(timings => { timings?.nameRoute(route); }, () => {});
+  return renderTimings().then(
+    (timings) => {
+      timings?.nameRoute(route);
+    },
+    () => {},
+  );
 }
 
 /**

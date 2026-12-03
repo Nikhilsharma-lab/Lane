@@ -12,7 +12,11 @@ import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const session = vi.hoisted(() => ({ userId: null as string | null, orgId: null as string | null, role: null as "admin" | "member" | "guest" | "viewer" | null }));
+const session = vi.hoisted(() => ({
+  userId: null as string | null,
+  orgId: null as string | null,
+  role: null as "admin" | "member" | "guest" | "viewer" | null,
+}));
 // The session seam answers null for anyone signed out.
 vi.mock("@/lib/session", () => ({ readSession: async () => (session.userId ? { ...session } : null) }));
 
@@ -22,35 +26,111 @@ import { GET as notificationList } from "./notifications/route";
 import { GET as unread } from "./notifications/unread/route";
 import { GET as requestDetail } from "./requests/[id]/route";
 
-const ORG = "org_test_a", OTHER_ORG = "org_test_b";
-const ADMIN = "user_test_admin_a", MEMBER = "user_test_member_a", OTHER_ADMIN = "user_test_admin_b";
+const ORG = "org_test_a",
+  OTHER_ORG = "org_test_b";
+const ADMIN = "user_test_admin_a",
+  MEMBER = "user_test_member_a",
+  OTHER_ADMIN = "user_test_admin_b";
 const GUEST = "user_read_routes_guest";
 const MARK = `Read route probe ${randomUUID().slice(0, 8)}`;
-const memberRequest = randomUUID(), guestRequest = randomUUID(), foreignRequest = randomUUID(), project = randomUUID();
+const memberRequest = randomUUID(),
+  guestRequest = randomUUID(),
+  foreignRequest = randomUUID(),
+  project = randomUUID();
 const notificationIds = Array.from({ length: 8 }, () => randomUUID());
 
-const actAs = (userId: string | null, role: typeof session.role = "member", orgId: string | null = ORG) => { session.userId = userId; session.orgId = orgId; session.role = role; };
+const actAs = (userId: string | null, role: typeof session.role = "member", orgId: string | null = ORG) => {
+  session.userId = userId;
+  session.orgId = orgId;
+  session.role = role;
+};
 const get = (handler: (request: Request) => Promise<Response>, path: string, params: Record<string, string>) =>
   handler(new Request(`http://lane.test${path}?${new URLSearchParams(params)}`));
 
 beforeAll(async () => {
-  await db.insert(profiles).values({ id: GUEST, fullName: "Read Route Guest", email: "read-route-guest@test.local", role: "designer" }).onConflictDoNothing();
+  await db
+    .insert(profiles)
+    .values({ id: GUEST, fullName: "Read Route Guest", email: "read-route-guest@test.local", role: "designer" })
+    .onConflictDoNothing();
   await db.insert(requests).values([
-    { id: memberRequest, orgId: ORG, title: `${MARK} member`, description: "Seeded by read-routes.test.ts", createdBy: MEMBER, reframedProblem: `${MARK} reframed problem` },
-    { id: guestRequest, orgId: ORG, title: `${MARK} guest`, description: "Seeded by read-routes.test.ts", createdBy: GUEST },
-    { id: foreignRequest, orgId: OTHER_ORG, title: `${MARK} foreign`, description: "Seeded by read-routes.test.ts", createdBy: OTHER_ADMIN },
+    {
+      id: memberRequest,
+      orgId: ORG,
+      title: `${MARK} member`,
+      description: "Seeded by read-routes.test.ts",
+      createdBy: MEMBER,
+      reframedProblem: `${MARK} reframed problem`,
+    },
+    {
+      id: guestRequest,
+      orgId: ORG,
+      title: `${MARK} guest`,
+      description: "Seeded by read-routes.test.ts",
+      createdBy: GUEST,
+    },
+    {
+      id: foreignRequest,
+      orgId: OTHER_ORG,
+      title: `${MARK} foreign`,
+      description: "Seeded by read-routes.test.ts",
+      createdBy: OTHER_ADMIN,
+    },
   ]);
   await db.insert(projects).values({ id: project, orgId: ORG, name: `${MARK} project`, createdBy: MEMBER });
   await db.insert(notifications).values([
-    { id: notificationIds[0], userId: MEMBER, orgId: ORG, type: "request_picked_up", requestId: memberRequest, actorId: ADMIN },
+    {
+      id: notificationIds[0],
+      userId: MEMBER,
+      orgId: ORG,
+      type: "request_picked_up",
+      requestId: memberRequest,
+      actorId: ADMIN,
+    },
     { id: notificationIds[1], userId: MEMBER, orgId: ORG, type: "invite_accepted", requestId: null, actorId: ADMIN },
-    { id: notificationIds[2], userId: MEMBER, orgId: OTHER_ORG, type: "request_done", requestId: foreignRequest, actorId: OTHER_ADMIN },
+    {
+      id: notificationIds[2],
+      userId: MEMBER,
+      orgId: OTHER_ORG,
+      type: "request_done",
+      requestId: foreignRequest,
+      actorId: OTHER_ADMIN,
+    },
     { id: notificationIds[3], userId: GUEST, orgId: ORG, type: "invite_accepted", requestId: null, actorId: ADMIN },
     // #204: a read item has cleared, and a review ask is not For your information.
-    { id: notificationIds[4], userId: MEMBER, orgId: ORG, type: "request_done", requestId: memberRequest, actorId: ADMIN, readAt: new Date() },
-    { id: notificationIds[5], userId: MEMBER, orgId: ORG, type: "review_requested", requestId: memberRequest, actorId: ADMIN },
-    { id: notificationIds[6], userId: GUEST, orgId: ORG, type: "request_picked_up", requestId: guestRequest, actorId: ADMIN },
-    { id: notificationIds[7], userId: GUEST, orgId: ORG, type: "comment_added", requestId: guestRequest, actorId: ADMIN, readAt: new Date() },
+    {
+      id: notificationIds[4],
+      userId: MEMBER,
+      orgId: ORG,
+      type: "request_done",
+      requestId: memberRequest,
+      actorId: ADMIN,
+      readAt: new Date(),
+    },
+    {
+      id: notificationIds[5],
+      userId: MEMBER,
+      orgId: ORG,
+      type: "review_requested",
+      requestId: memberRequest,
+      actorId: ADMIN,
+    },
+    {
+      id: notificationIds[6],
+      userId: GUEST,
+      orgId: ORG,
+      type: "request_picked_up",
+      requestId: guestRequest,
+      actorId: ADMIN,
+    },
+    {
+      id: notificationIds[7],
+      userId: GUEST,
+      orgId: ORG,
+      type: "comment_added",
+      requestId: guestRequest,
+      actorId: ADMIN,
+      readAt: new Date(),
+    },
   ]);
 });
 beforeEach(() => actAs(MEMBER));
@@ -103,8 +183,13 @@ describe("GET /api/notifications", () => {
     const response = await get(notificationList, "/api/notifications", { org: ORG });
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    const rows = (await response.json()).forYourInformation as { id: string; requestNumber: number | null; reframedProblem: string | null; requestTitle: string | null }[];
-    const ids = rows.map(item => item.id);
+    const rows = (await response.json()).forYourInformation as {
+      id: string;
+      requestNumber: number | null;
+      reframedProblem: string | null;
+      requestTitle: string | null;
+    }[];
+    const ids = rows.map((item) => item.id);
     expect(ids).toContain(notificationIds[0]);
     expect(ids).toContain(notificationIds[1]);
     expect(ids).not.toContain(notificationIds[2]);
@@ -112,17 +197,19 @@ describe("GET /api/notifications", () => {
     expect(ids).not.toContain(notificationIds[4]);
     expect(ids).not.toContain(notificationIds[5]);
     // Plan item 2.7: the row reads "LAN-n · reframed problem", so the payload carries the saved code and the problem; an invite carries neither.
-    const requestRow = rows.find(item => item.id === notificationIds[0])!;
+    const requestRow = rows.find((item) => item.id === notificationIds[0])!;
     expect(requestRow.requestNumber).toBeGreaterThan(0);
     expect(requestRow.reframedProblem).toBe(`${MARK} reframed problem`);
     expect(requestRow.requestTitle).toBe(`${MARK} member`);
-    const inviteRow = rows.find(item => item.id === notificationIds[1])!;
+    const inviteRow = rows.find((item) => item.id === notificationIds[1])!;
     expect(inviteRow).toMatchObject({ requestNumber: null, reframedProblem: null, requestTitle: null });
   });
 
   it("hides workspace-wide events from a guest", async () => {
     actAs(GUEST, "guest");
-    const ids = (await (await get(notificationList, "/api/notifications", { org: ORG })).json()).forYourInformation.map((item: { id: string }) => item.id);
+    const ids = (await (await get(notificationList, "/api/notifications", { org: ORG })).json()).forYourInformation.map(
+      (item: { id: string }) => item.id,
+    );
     expect(ids).toEqual([notificationIds[6]]);
   });
 });
@@ -146,13 +233,18 @@ describe("GET /api/notifications/unread", () => {
     actAs(GUEST, "guest");
     // No Needs-you items for a Guest. The pickup on their own Request; not the read comment, and not the
     // workspace-wide invite guests never see.
-    expect(await (await get(unread, "/api/notifications/unread", { org: ORG })).json()).toEqual({ count: 0, unread: 1 });
+    expect(await (await get(unread, "/api/notifications/unread", { org: ORG })).json()).toEqual({
+      count: 0,
+      unread: 1,
+    });
   });
 });
 
 describe("GET /api/requests/[id]", () => {
   const detail = (id: string, params: Record<string, string> = { org: ORG }) =>
-    requestDetail(new Request(`http://lane.test/api/requests/${id}?${new URLSearchParams(params)}`), { params: Promise.resolve({ id }) });
+    requestDetail(new Request(`http://lane.test/api/requests/${id}?${new URLSearchParams(params)}`), {
+      params: Promise.resolve({ id }),
+    });
 
   it("refuses a signed-out caller with 401, no workspace with 400 and a mismatched workspace with 403", async () => {
     actAs(null, "member", null);
@@ -168,7 +260,12 @@ describe("GET /api/requests/[id]", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     const body = await response.json();
-    expect(body.request).toMatchObject({ id: memberRequest, title: `${MARK} member`, reframedProblem: `${MARK} reframed problem`, status: "open" });
+    expect(body.request).toMatchObject({
+      id: memberRequest,
+      title: `${MARK} member`,
+      reframedProblem: `${MARK} reframed problem`,
+      status: "open",
+    });
     expect(typeof body.request.createdAt).toBe("string");
     expect(body.comments).toEqual([]);
     expect(body.attachments).toEqual([]);

@@ -1,15 +1,23 @@
-"use client"
+"use client";
 
-import { memo, useEffect, useState } from "react"
-import { afterPageLoad } from "@/lib/after-page-load"
-import type { LifecycleMove } from "@/lib/request-lifecycle"
-import type { RequestSelectionActions } from "./use-request-selection"
-import styles from "./request-selection.module.css"
+import { memo, useEffect, useState } from "react";
+import { afterPageLoad } from "@/lib/after-page-load";
+import type { LifecycleMove } from "@/lib/request-lifecycle";
+import type { RequestSelectionActions } from "./use-request-selection";
+import styles from "./request-selection.module.css";
 
-export type RequestSelectionBarProps = { busy: boolean; count: number; action: LifecycleMove | null; allSelected: boolean; error: string; message: string; actions: RequestSelectionActions }
+export type RequestSelectionBarProps = {
+  busy: boolean;
+  count: number;
+  action: LifecycleMove | null;
+  allSelected: boolean;
+  error: string;
+  message: string;
+  actions: RequestSelectionActions;
+};
 
-let tray: typeof import("./request-selection-tray") | null = null
-const loadTray = () => import("./request-selection-tray").then(module => tray = module)
+let tray: typeof import("./request-selection-tray") | null = null;
+const loadTray = () => import("./request-selection-tray").then((module) => (tray = module));
 
 /**
  * Memoised on what it shows: a J or a pointer focus on a row re-renders the list, not the bar (plan item 2.4).
@@ -18,12 +26,28 @@ const loadTray = () => import("./request-selection-tray").then(module => tray = 
  * Changes are announced by the list's one region (useRequestSelection), not here.
  */
 export const RequestSelectionBar = memo(function RequestSelectionBar(props: RequestSelectionBarProps) {
-  const [code, setCode] = useState(tray)
-  const shown = props.count > 0 || Boolean(props.error)
-  useEffect(() => code ? undefined : afterPageLoad(() => { void loadTray().then(setCode, () => undefined) }), [code])
-  useEffect(() => { if (shown && !code) void loadTray().then(setCode, () => undefined) }, [shown, code])
-  return shown ? <div className={styles.dock} data-request-selection-bar="">
-    {props.error && <p className={styles.error} role="alert">{props.error}</p>}
-    {code && <code.RequestSelectionTray {...props} />}
-  </div> : null
-})
+  const [code, setCode] = useState(tray);
+  const shown = props.count > 0 || Boolean(props.error);
+  useEffect(
+    () =>
+      code
+        ? undefined
+        : afterPageLoad(() => {
+            void loadTray().then(setCode, () => undefined);
+          }),
+    [code],
+  );
+  useEffect(() => {
+    if (shown && !code) void loadTray().then(setCode, () => undefined);
+  }, [shown, code]);
+  return shown ? (
+    <div className={styles.dock} data-request-selection-bar="">
+      {props.error && (
+        <p className={styles.error} role="alert">
+          {props.error}
+        </p>
+      )}
+      {code && <code.RequestSelectionTray {...props} />}
+    </div>
+  ) : null;
+});

@@ -6,9 +6,7 @@ export const MAX_ATTACHMENT_NAME_LENGTH = 255;
 
 const MIME_BY_EXTENSION = {
   pdf: ["application/pdf"],
-  docx: [
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  ],
+  docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
   txt: ["text/plain"],
   md: ["text/markdown", "text/plain"],
   png: ["image/png"],
@@ -17,8 +15,7 @@ const MIME_BY_EXTENSION = {
   webp: ["image/webp"],
 } as const;
 
-export const ATTACHMENT_ACCEPT =
-  ".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp";
+export const ATTACHMENT_ACCEPT = ".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp";
 
 export type AttachmentMetadata = {
   fileName: string;
@@ -26,23 +23,15 @@ export type AttachmentMetadata = {
   sizeBytes: number;
 };
 
-export type AttachmentValidation =
-  | { valid: true; metadata: AttachmentMetadata }
-  | { valid: false; message: string };
+export type AttachmentValidation = { valid: true; metadata: AttachmentMetadata } | { valid: false; message: string };
 
 function extensionFor(fileName: string): keyof typeof MIME_BY_EXTENSION | null {
   const extension = fileName.split(".").pop()?.toLowerCase();
-  return extension && extension in MIME_BY_EXTENSION
-    ? (extension as keyof typeof MIME_BY_EXTENSION)
-    : null;
+  return extension && extension in MIME_BY_EXTENSION ? (extension as keyof typeof MIME_BY_EXTENSION) : null;
 }
 
-export function validateAttachmentMetadata(
-  input: AttachmentMetadata
-): AttachmentValidation {
-  const fileName = input.fileName
-    .replace(/[\u0000-\u001f\u007f]/g, "")
-    .trim();
+export function validateAttachmentMetadata(input: AttachmentMetadata): AttachmentValidation {
+  const fileName = input.fileName.replace(/[\u0000-\u001f\u007f]/g, "").trim();
   if (!fileName || fileName.length > MAX_ATTACHMENT_NAME_LENGTH) {
     return {
       valid: false,
@@ -50,11 +39,7 @@ export function validateAttachmentMetadata(
     };
   }
 
-  if (
-    !Number.isInteger(input.sizeBytes) ||
-    input.sizeBytes <= 0 ||
-    input.sizeBytes > MAX_ATTACHMENT_BYTES
-  ) {
+  if (!Number.isInteger(input.sizeBytes) || input.sizeBytes <= 0 || input.sizeBytes > MAX_ATTACHMENT_BYTES) {
     return {
       valid: false,
       message: "Each file must be no larger than 10 MB.",
@@ -65,8 +50,7 @@ export function validateAttachmentMetadata(
   if (!extension) {
     return {
       valid: false,
-      message:
-        "Choose a PDF, DOCX, text, Markdown, PNG, JPEG, or WebP file.",
+      message: "Choose a PDF, DOCX, text, Markdown, PNG, JPEG, or WebP file.",
     };
   }
 
@@ -87,7 +71,7 @@ export function validateAttachmentMetadata(
 }
 
 export function validateAttachmentSelection(
-  files: AttachmentMetadata[]
+  files: AttachmentMetadata[],
 ): { valid: true } | { valid: false; message: string } {
   if (files.length > MAX_ATTACHMENT_FILES) {
     return {

@@ -19,7 +19,8 @@ beforeAll(async () => {
   sql = postgres(url.toString(), { max: 1, onnotice: () => {} });
   await sql`insert into organizations(id,name,slug) values (${ORG},'Retired reminders','retired-reminders-schema')`;
   await sql`insert into profiles(id,full_name,email) values ('retired_schema_person','Person','person@retired-schema.test')`;
-  [{ id: requestId }] = await sql`insert into requests(org_id,title,description,created_by) values (${ORG},'Remind','Fixture','retired_schema_person') returning id`;
+  [{ id: requestId }] =
+    await sql`insert into requests(org_id,title,description,created_by) values (${ORG},'Remind','Fixture','retired_schema_person') returning id`;
 });
 afterAll(async () => {
   await sql`delete from organizations where id in (${ORG}, ${FIXTURE_ORG})`;
@@ -32,7 +33,8 @@ const write = (type: string, actor: string | null) =>
 
 describe("retiring the reminder types", () => {
   it("removes the reminders stored before it and keeps every other notification as it was", async () => {
-    const rows = await sql`select type, read_at, created_at from notifications where org_id=${FIXTURE_ORG} order by created_at`;
+    const rows =
+      await sql`select type, read_at, created_at from notifications where org_id=${FIXTURE_ORG} order by created_at`;
     expect(rows).toEqual([
       { type: "request_done", read_at: new Date("2026-10-21T09:00:00Z"), created_at: new Date("2026-10-10T15:00:00Z") },
       { type: "comment_added", read_at: null, created_at: new Date("2026-10-20T09:00:00Z") },

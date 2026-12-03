@@ -61,7 +61,10 @@ export function latestExport(workingFolder: string, environment: Environment): F
   const parent = path.join(workingFolder, environment);
   if (!existsSync(parent)) return undefined;
   const pattern = new RegExp(`^lane-${environment}-\\d{4}-\\d\\d-\\d\\dT\\d\\d-\\d\\d-\\d\\d-\\d{3}Z$`);
-  for (const name of readdirSync(parent).filter((entry) => pattern.test(entry)).sort().reverse()) {
+  for (const name of readdirSync(parent)
+    .filter((entry) => pattern.test(entry))
+    .sort()
+    .reverse()) {
     const folder = path.join(parent, name);
     try {
       const record = JSON.parse(readFileSync(path.join(folder, MANIFEST), "utf8")) as ExportRecord;
@@ -103,7 +106,11 @@ export async function readTables(sql: Sql): Promise<Record<string, TableSummary>
   for (const name of await publicTables(sql)) {
     const created = has(name, "created_at");
     const updated = has(name, "updated_at");
-    const columns = ["count(*)::bigint as rows", created && "max(created_at)::text as created", updated && "max(updated_at)::text as updated"].filter(Boolean);
+    const columns = [
+      "count(*)::bigint as rows",
+      created && "max(created_at)::text as created",
+      updated && "max(updated_at)::text as updated",
+    ].filter(Boolean);
     const [row] = await sql.unsafe(`select ${columns.join(", ")} from ${publicTable(name)}`);
     summaries[name] = {
       rows: Number(row.rows),
@@ -129,12 +136,19 @@ export function tableDifferences(exported: Manifest["tables"], now: Readonly<Rec
       continue;
     }
     if (current.rows !== then.rows) differences.push(`${table}: ${then.rows} rows in the export, ${current.rows} now`);
-    for (const [key, column] of [["newestCreatedAt", "created_at"], ["newestUpdatedAt", "updated_at"]] as const) {
-      if (key in then && then[key] !== current[key]) differences.push(`${table}: newest ${column} ${then[key] ?? "none"} in the export, ${current[key] ?? "none"} now`);
+    for (const [key, column] of [
+      ["newestCreatedAt", "created_at"],
+      ["newestUpdatedAt", "updated_at"],
+    ] as const) {
+      if (key in then && then[key] !== current[key])
+        differences.push(
+          `${table}: newest ${column} ${then[key] ?? "none"} in the export, ${current[key] ?? "none"} now`,
+        );
     }
   }
   for (const [table, current] of Object.entries(now)) {
-    if (!(table in exported) && current.rows > 0) differences.push(`${table}: not in the export, ${current.rows} rows now`);
+    if (!(table in exported) && current.rows > 0)
+      differences.push(`${table}: not in the export, ${current.rows} rows now`);
   }
   return differences;
 }
@@ -144,7 +158,11 @@ export function tableDifferences(exported: Manifest["tables"], now: Readonly<Rec
  * each file's size and type, and its checksum when `now` carries one. Lane's object paths are new IDs, never reused,
  * so the writes check compares paths only and needs no download.
  */
-export function fileDifferences(exported: readonly ExportedFile[], now: ReadonlyArray<StoredObject & { sha256?: string }>, pathsOnly = false): string[] {
+export function fileDifferences(
+  exported: readonly ExportedFile[],
+  now: ReadonlyArray<StoredObject & { sha256?: string }>,
+  pathsOnly = false,
+): string[] {
   const differences: string[] = [];
   const current = new Map(now.map((object) => [object.path, object]));
   const then = new Map(exported.map((file) => [file.path, file]));
@@ -162,6 +180,15 @@ export function fileDifferences(exported: readonly ExportedFile[], now: Readonly
     return what.length ? [`${file.path}: ${what.join(", ")}`] : [];
   });
   const list = (label: string, paths: string[]) =>
-    paths.length ? [`${label}: ${paths.slice(0, LISTED).join(", ")}${paths.length > LISTED ? ` and ${paths.length - LISTED} more` : ""}`] : [];
-  return [...differences, ...list("missing now", missing), ...list("not in the export", extra), ...changed.slice(0, LISTED)];
+    paths.length
+      ? [
+          `${label}: ${paths.slice(0, LISTED).join(", ")}${paths.length > LISTED ? ` and ${paths.length - LISTED} more` : ""}`,
+        ]
+      : [];
+  return [
+    ...differences,
+    ...list("missing now", missing),
+    ...list("not in the export", extra),
+    ...changed.slice(0, LISTED),
+  ];
 }

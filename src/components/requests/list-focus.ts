@@ -3,31 +3,36 @@
  * list's one tab stop, so every restoration targets the row, not its title link.
  */
 
-import { isShown } from "@/lib/keyboard-guards"
+import { isShown } from "@/lib/keyboard-guards";
 
-export { isShown, overlayOpen } from "@/lib/keyboard-guards"
+export { isShown, overlayOpen } from "@/lib/keyboard-guards";
 
-export const requestRowSelector = (id: string) => `[role="row"][data-request-id="${CSS.escape(id)}"]`
-const WORKSPACE = '[data-slot="requests-workspace"]'
-const TAB_STOP = '[role="row"][tabindex="0"]'
+export const requestRowSelector = (id: string) => `[role="row"][data-request-id="${CSS.escape(id)}"]`;
+const WORKSPACE = '[data-slot="requests-workspace"]';
+const TAB_STOP = '[role="row"][tabindex="0"]';
 // A214: the list toolbar's title filter (data-table-toolbar.tsx), named apart from workspace search.
-const TITLE_FILTER = "button[data-title-filter]"
+const TITLE_FILTER = "button[data-title-filter]";
 // Arc ToastStack's region: the only live section that lists additions (Undo, Show it).
-const TOAST_STACK = 'section[aria-live][aria-relevant]'
+const TOAST_STACK = "section[aria-live][aria-relevant]";
 
 /** Focus may be moved for the person only when it is nowhere they chose: the page, the list, or a toast. */
 export function mayRestoreFocus() {
-  const active = document.activeElement
-  return !active || active === document.body || active === document.documentElement || Boolean(active.closest(`${WORKSPACE}, ${TOAST_STACK}`))
+  const active = document.activeElement;
+  return (
+    !active ||
+    active === document.body ||
+    active === document.documentElement ||
+    Boolean(active.closest(`${WORKSPACE}, ${TOAST_STACK}`))
+  );
 }
 
 function focus(element: HTMLElement) {
-  element.focus({ preventScroll: true })
-  element.scrollIntoView({ block: "nearest" })
-  return document.activeElement === element
+  element.focus({ preventScroll: true });
+  element.scrollIntoView({ block: "nearest" });
+  return document.activeElement === element;
 }
 
-export type RestoredTo = "row" | "nearby" | "tab-stop" | "filter" | "none"
+export type RestoredTo = "row" | "nearby" | "tab-stop" | "filter" | "none";
 
 /**
  * Focuses the Request's row when it is shown. Otherwise the row now at
@@ -35,29 +40,32 @@ export type RestoredTo = "row" | "nearby" | "tab-stop" | "filter" | "none"
  * grid's tab stop, then the title filter. Does nothing while focus is
  * somewhere the person put it.
  */
-export function restoreRequestFocus(id: string, { index = -1, force = false }: { index?: number; force?: boolean } = {}): RestoredTo {
-  if (!force && !mayRestoreFocus()) return "none"
-  const row = document.querySelector(requestRowSelector(id))
-  if (isShown(row) && focus(row)) return "row"
-  const workspace = document.querySelector(WORKSPACE) ?? document
+export function restoreRequestFocus(
+  id: string,
+  { index = -1, force = false }: { index?: number; force?: boolean } = {},
+): RestoredTo {
+  if (!force && !mayRestoreFocus()) return "none";
+  const row = document.querySelector(requestRowSelector(id));
+  if (isShown(row) && focus(row)) return "row";
+  const workspace = document.querySelector(WORKSPACE) ?? document;
   if (index >= 0) {
-    const rows = [...workspace.querySelectorAll("[data-grid-row]")].filter(isShown)
-    const nearby = rows[Math.min(index, rows.length - 1)]
-    if (nearby && focus(nearby)) return "nearby"
+    const rows = [...workspace.querySelectorAll("[data-grid-row]")].filter(isShown);
+    const nearby = rows[Math.min(index, rows.length - 1)];
+    if (nearby && focus(nearby)) return "nearby";
   }
-  const tabStop = workspace.querySelector(TAB_STOP)
-  if (isShown(tabStop) && focus(tabStop)) return "tab-stop"
-  const filter = workspace.querySelector(TITLE_FILTER)
-  if (isShown(filter) && focus(filter)) return "filter"
-  return "none"
+  const tabStop = workspace.querySelector(TAB_STOP);
+  if (isShown(tabStop) && focus(tabStop)) return "tab-stop";
+  const filter = workspace.querySelector(TITLE_FILTER);
+  if (isShown(filter) && focus(filter)) return "filter";
+  return "none";
 }
 
 /** The index of this Request's row among the grid's shown rows, read before a move regroups it. */
 export function rowIndexOf(id: string) {
-  const row = document.querySelector(requestRowSelector(id))
-  const grid = row?.closest('[role="grid"], [role="treegrid"]')
-  if (!row || !grid) return -1
-  return [...grid.querySelectorAll("[data-grid-row]")].filter(isShown).indexOf(row as HTMLElement)
+  const row = document.querySelector(requestRowSelector(id));
+  const grid = row?.closest('[role="grid"], [role="treegrid"]');
+  if (!row || !grid) return -1;
+  return [...grid.querySelectorAll("[data-grid-row]")].filter(isShown).indexOf(row as HTMLElement);
 }
 
 /**
@@ -68,14 +76,14 @@ export function rowIndexOf(id: string) {
  * The list's "Show it" reveal and the return from Request detail both use it.
  */
 export function focusRowWhenShown(id: string, onDone: (focused: boolean) => void): () => void {
-  let frame = 0
-  let attempts = 0
+  let frame = 0;
+  let attempts = 0;
   const attempt = () => {
-    const row = document.querySelector(requestRowSelector(id))
-    if (isShown(row) && focus(row)) return onDone(true)
-    if (++attempts < 20) frame = window.requestAnimationFrame(attempt)
-    else onDone(false)
-  }
-  attempt()
-  return () => window.cancelAnimationFrame(frame)
+    const row = document.querySelector(requestRowSelector(id));
+    if (isShown(row) && focus(row)) return onDone(true);
+    if (++attempts < 20) frame = window.requestAnimationFrame(attempt);
+    else onDone(false);
+  };
+  attempt();
+  return () => window.cancelAnimationFrame(frame);
 }

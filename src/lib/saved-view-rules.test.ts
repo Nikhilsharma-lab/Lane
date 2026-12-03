@@ -1,27 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { openSavedView, parseSavedViewName, savedViewChoices, readSavedViewFilters, savedViewFilters, savedViewHref, savedViewChanged, viewInNavigation } from "./saved-view-rules";
+import {
+  openSavedView,
+  parseSavedViewName,
+  savedViewChoices,
+  readSavedViewFilters,
+  savedViewFilters,
+  savedViewHref,
+  savedViewChanged,
+  viewInNavigation,
+} from "./saved-view-rules";
 
 const WEBSITE = "11111111-1111-4111-8111-111111111111";
 
 describe("a saved view's filters", () => {
   it("keeps the list's status view and Project", () => {
-    expect(savedViewFilters({ status: "in_progress", project: WEBSITE })).toEqual({ status: "in_progress", project: WEBSITE });
+    expect(savedViewFilters({ status: "in_progress", project: WEBSITE })).toEqual({
+      status: "in_progress",
+      project: WEBSITE,
+    });
     expect(savedViewFilters({ status: "all", project: "none" })).toEqual({ status: "all", project: "none" });
   });
 
   it("keeps the list of Guest submissions waiting to be taken on", () => {
     expect(savedViewFilters({ status: "waiting", project: "all" })).toEqual({ status: "waiting", project: "all" });
-    expect(readSavedViewFilters({ status: "waiting", project: WEBSITE })).toEqual({ status: "waiting", project: WEBSITE });
+    expect(readSavedViewFilters({ status: "waiting", project: WEBSITE })).toEqual({
+      status: "waiting",
+      project: WEBSITE,
+    });
     expect(savedViewHref({ status: "waiting", project: "all" })).toBe("/?status=waiting");
   });
 
   it("reads back what was saved", () => {
-    expect(readSavedViewFilters({ status: "measuring", project: WEBSITE })).toEqual({ status: "measuring", project: WEBSITE });
+    expect(readSavedViewFilters({ status: "measuring", project: WEBSITE })).toEqual({
+      status: "measuring",
+      project: WEBSITE,
+    });
   });
 
   it("reads anything it doesn't know as every Request, so an old or damaged view never narrows silently to nothing", () => {
     expect(readSavedViewFilters({})).toEqual({ status: "all", project: "all" });
-    expect(readSavedViewFilters({ status: "shipped", project: "not-a-project", later: "kept for later" })).toEqual({ status: "all", project: "all" });
+    expect(readSavedViewFilters({ status: "shipped", project: "not-a-project", later: "kept for later" })).toEqual({
+      status: "all",
+      project: "all",
+    });
     expect(readSavedViewFilters(null)).toEqual({ status: "all", project: "all" });
   });
 
@@ -44,35 +65,69 @@ describe("a saved view's filters", () => {
 
 describe("a saved view's title filter (A214)", () => {
   it("is kept with the status view and Project, trimmed, and left out when empty", () => {
-    expect(savedViewFilters({ status: "open", project: WEBSITE, title: "  checkout " })).toEqual({ status: "open", project: WEBSITE, title: "checkout" });
+    expect(savedViewFilters({ status: "open", project: WEBSITE, title: "  checkout " })).toEqual({
+      status: "open",
+      project: WEBSITE,
+      title: "checkout",
+    });
     expect(savedViewFilters({ status: "open", project: "all", title: "" })).toEqual({ status: "open", project: "all" });
-    expect(savedViewFilters({ status: "open", project: "all", title: "   " })).toEqual({ status: "open", project: "all" });
+    expect(savedViewFilters({ status: "open", project: "all", title: "   " })).toEqual({
+      status: "open",
+      project: "all",
+    });
   });
 
   it("is limited to the longest Request title when saving", () => {
-    expect(savedViewFilters({ status: "all", project: "all", title: "a".repeat(200) })).toEqual({ status: "all", project: "all", title: "a".repeat(200) });
+    expect(savedViewFilters({ status: "all", project: "all", title: "a".repeat(200) })).toEqual({
+      status: "all",
+      project: "all",
+      title: "a".repeat(200),
+    });
     expect(savedViewFilters({ status: "all", project: "all", title: "a".repeat(201) })).toBeNull();
     expect(savedViewFilters({ status: "all", project: "all", title: 42 })).toBeNull();
   });
 
   it("reads back what was saved, and an older view without one opens as it did", () => {
-    expect(readSavedViewFilters({ status: "open", project: "all", title: "checkout" })).toEqual({ status: "open", project: "all", title: "checkout" });
+    expect(readSavedViewFilters({ status: "open", project: "all", title: "checkout" })).toEqual({
+      status: "open",
+      project: "all",
+      title: "checkout",
+    });
     expect(readSavedViewFilters({ status: "open", project: WEBSITE })).toEqual({ status: "open", project: WEBSITE });
   });
 
   it("drops a damaged title but keeps the rest of the view", () => {
-    expect(readSavedViewFilters({ status: "open", project: "all", title: ["checkout"] })).toEqual({ status: "open", project: "all" });
+    expect(readSavedViewFilters({ status: "open", project: "all", title: ["checkout"] })).toEqual({
+      status: "open",
+      project: "all",
+    });
   });
 
   it("opens the list with it", () => {
-    expect(savedViewHref({ status: "open", project: "all", title: "checkout button" })).toBe("/?status=open&title=checkout+button");
+    expect(savedViewHref({ status: "open", project: "all", title: "checkout button" })).toBe(
+      "/?status=open&title=checkout+button",
+    );
   });
 
   it("counts as a change when the list's title differs, and an empty title equals none", () => {
-    expect(savedViewChanged({ status: "open", project: "all", title: "checkout" }, { status: "open", project: "all", title: "checkout" })).toBe(false);
-    expect(savedViewChanged({ status: "open", project: "all", title: "checkout" }, { status: "open", project: "all", title: "check" })).toBe(true);
-    expect(savedViewChanged({ status: "open", project: "all" }, { status: "open", project: "all", title: "" })).toBe(false);
-    expect(savedViewChanged({ status: "open", project: "all" }, { status: "open", project: "all", title: "x" })).toBe(true);
+    expect(
+      savedViewChanged(
+        { status: "open", project: "all", title: "checkout" },
+        { status: "open", project: "all", title: "checkout" },
+      ),
+    ).toBe(false);
+    expect(
+      savedViewChanged(
+        { status: "open", project: "all", title: "checkout" },
+        { status: "open", project: "all", title: "check" },
+      ),
+    ).toBe(true);
+    expect(savedViewChanged({ status: "open", project: "all" }, { status: "open", project: "all", title: "" })).toBe(
+      false,
+    );
+    expect(savedViewChanged({ status: "open", project: "all" }, { status: "open", project: "all", title: "x" })).toBe(
+      true,
+    );
   });
 });
 
@@ -101,7 +156,12 @@ describe("what the list offers for saved views", () => {
   });
 
   it("offers to save changed filters into the open view first", () => {
-    expect(savedViewChoices(open, { status: "closed", project: "all" })).toEqual(["update", "save_as_new", "rename", "delete"]);
+    expect(savedViewChoices(open, { status: "closed", project: "all" })).toEqual([
+      "update",
+      "save_as_new",
+      "rename",
+      "delete",
+    ]);
   });
 });
 

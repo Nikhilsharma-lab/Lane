@@ -3,51 +3,55 @@
  * services. A switch is on only when its value is "1"; every one is off by default. No other code reads these
  * names from `process.env`.
  */
-type Env = Record<string, string | undefined>
+type Env = Record<string, string | undefined>;
 
 export type EmailDelivery =
   | { on: true; apiKey: string; from: string }
-  | { on: false; reason: "switched_off" | "missing_credentials" }
+  | { on: false; reason: "switched_off" | "missing_credentials" };
 
 /**
  * #206 `LANE_EMAIL_DELIVERY` + `RESEND_API_KEY`, `LANE_EMAIL_FROM`. Off (or on without both credentials) means
  * the recording stand-in: nothing is sent and the delivery log records "would send".
  */
 export function emailDelivery(env: Env = process.env): EmailDelivery {
-  if (env.LANE_EMAIL_DELIVERY !== "1") return { on: false, reason: "switched_off" }
-  const apiKey = env.RESEND_API_KEY?.trim()
-  const from = env.LANE_EMAIL_FROM?.trim()
-  if (!apiKey || !from) return { on: false, reason: "missing_credentials" }
-  return { on: true, apiKey, from }
+  if (env.LANE_EMAIL_DELIVERY !== "1") return { on: false, reason: "switched_off" };
+  const apiKey = env.RESEND_API_KEY?.trim();
+  const from = env.LANE_EMAIL_FROM?.trim();
+  if (!apiKey || !from) return { on: false, reason: "missing_credentials" };
+  return { on: true, apiKey, from };
 }
 
-export type AuthEmailConfig = { configured: true; apiKey: string; from: string } | { configured: false }
+export type AuthEmailConfig = { configured: true; apiKey: string; from: string } | { configured: false };
 
 /**
  * #358 auth email: `RESEND_API_KEY` (the one Resend account, shared with Inbox email) + `LANE_AUTH_EMAIL_FROM`.
  * Configured only when both are set. There is no on/off switch: once Better Auth is live, codes must always send.
  */
 export function authEmail(env: Env = process.env): AuthEmailConfig {
-  const apiKey = env.RESEND_API_KEY?.trim()
-  const from = env.LANE_AUTH_EMAIL_FROM?.trim()
-  return apiKey && from ? { configured: true, apiKey, from } : { configured: false }
+  const apiKey = env.RESEND_API_KEY?.trim();
+  const from = env.LANE_AUTH_EMAIL_FROM?.trim();
+  return apiKey && from ? { configured: true, apiKey, from } : { configured: false };
 }
 
 /** #206 `CRON_SECRET`: while unset, the daily Inbox job refuses every call. */
 export function cronSecret(env: Env = process.env): string | null {
-  return env.CRON_SECRET?.trim() || null
+  return env.CRON_SECRET?.trim() || null;
 }
 
 export type SlackDelivery =
   | { on: true; clientId: string; clientSecret: string; tokenKey: Buffer }
-  | { on: false; reason: "switched_off" | "missing_credentials" }
+  | { on: false; reason: "switched_off" | "missing_credentials" };
 
 /** A 32-byte key written as 64 hex characters or as base64; anything else is no key. */
 function tokenKeyOf(text: string | undefined): Buffer | null {
-  const value = text?.trim()
-  if (!value) return null
-  const key = /^[0-9a-f]{64}$/i.test(value) ? Buffer.from(value, "hex") : /^[A-Za-z0-9+/_-]+={0,2}$/.test(value) ? Buffer.from(value, "base64") : null
-  return key?.length === 32 ? key : null
+  const value = text?.trim();
+  if (!value) return null;
+  const key = /^[0-9a-f]{64}$/i.test(value)
+    ? Buffer.from(value, "hex")
+    : /^[A-Za-z0-9+/_-]+={0,2}$/.test(value)
+      ? Buffer.from(value, "base64")
+      : null;
+  return key?.length === 32 ? key : null;
 }
 
 /**
@@ -56,17 +60,17 @@ function tokenKeyOf(text: string | undefined): Buffer | null {
  * Slack DM gets Email. Lane receives no requests from Slack (no events, no buttons), so it needs no signing secret.
  */
 export function slackDelivery(env: Env = process.env): SlackDelivery {
-  if (env.LANE_SLACK_DELIVERY !== "1") return { on: false, reason: "switched_off" }
-  const clientId = env.SLACK_CLIENT_ID?.trim()
-  const clientSecret = env.SLACK_CLIENT_SECRET?.trim()
-  const tokenKey = tokenKeyOf(env.LANE_SLACK_TOKEN_KEY)
-  if (!clientId || !clientSecret || !tokenKey) return { on: false, reason: "missing_credentials" }
-  return { on: true, clientId, clientSecret, tokenKey }
+  if (env.LANE_SLACK_DELIVERY !== "1") return { on: false, reason: "switched_off" };
+  const clientId = env.SLACK_CLIENT_ID?.trim();
+  const clientSecret = env.SLACK_CLIENT_SECRET?.trim();
+  const tokenKey = tokenKeyOf(env.LANE_SLACK_TOKEN_KEY);
+  if (!clientId || !clientSecret || !tokenKey) return { on: false, reason: "missing_credentials" };
+  return { on: true, clientId, clientSecret, tokenKey };
 }
 
 /** Where delivered links point: the app's own origin, without a trailing slash. */
 export function appOrigin(env: Env = process.env): string {
-  return (env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "")
+  return (env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
 }
 
 /**
@@ -75,15 +79,28 @@ export function appOrigin(env: Env = process.env): string {
  * without a paid plan (or whose plan lapsed) can't create a new Request or take on a Guest submission.
  */
 export function billingEnforced(env: Env = process.env): boolean {
-  return env.LANE_BILLING_ENFORCED === "1"
+  return env.LANE_BILLING_ENFORCED === "1";
 }
 
 export type StripeBilling =
-  | { on: true; secretKey: string; webhookSecret: string; priceYearly: string; priceMonthly: string; foundingCoupon: string }
-  | { on: false; reason: "missing_credentials" }
+  | {
+      on: true;
+      secretKey: string;
+      webhookSecret: string;
+      priceYearly: string;
+      priceMonthly: string;
+      foundingCoupon: string;
+    }
+  | { on: false; reason: "missing_credentials" };
 
 /** The Stripe names #214 pays through. Every one is needed; with any missing there is no payment provider. */
-export const STRIPE_NAMES = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_YEARLY", "STRIPE_PRICE_MONTHLY", "STRIPE_FOUNDING_COUPON"] as const
+export const STRIPE_NAMES = [
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_PRICE_YEARLY",
+  "STRIPE_PRICE_MONTHLY",
+  "STRIPE_FOUNDING_COUPON",
+] as const;
 
 /**
  * #214 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_YEARLY`, `STRIPE_PRICE_MONTHLY`, `STRIPE_FOUNDING_COUPON`.
@@ -91,9 +108,12 @@ export const STRIPE_NAMES = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRI
  * webhook refuses every call. Checkout is also offered only while billing is enforced (`billingEnforced`).
  */
 export function stripeBilling(env: Env = process.env): StripeBilling {
-  const [secretKey, webhookSecret, priceYearly, priceMonthly, foundingCoupon] = STRIPE_NAMES.map((name) => env[name]?.trim())
-  if (!secretKey || !webhookSecret || !priceYearly || !priceMonthly || !foundingCoupon) return { on: false, reason: "missing_credentials" }
-  return { on: true, secretKey, webhookSecret, priceYearly, priceMonthly, foundingCoupon }
+  const [secretKey, webhookSecret, priceYearly, priceMonthly, foundingCoupon] = STRIPE_NAMES.map((name) =>
+    env[name]?.trim(),
+  );
+  if (!secretKey || !webhookSecret || !priceYearly || !priceMonthly || !foundingCoupon)
+    return { on: false, reason: "missing_credentials" };
+  return { on: true, secretKey, webhookSecret, priceYearly, priceMonthly, foundingCoupon };
 }
 
 /**
@@ -103,15 +123,27 @@ export function stripeBilling(env: Env = process.env): StripeBilling {
  * production while Lane's speed is being measured.
  */
 export function serverTimingHeader(env: Env = process.env): boolean {
-  return env.LANE_SERVER_TIMING_HEADER === "1"
+  return env.LANE_SERVER_TIMING_HEADER === "1";
 }
 
 export type BetterAuthServer =
-  | { on: true; secret: string; baseURL: string | undefined; google: { clientId: string; clientSecret: string } | null; turnstileSecretKey: string | undefined }
-  | { on: false }
+  | {
+      on: true;
+      secret: string;
+      baseURL: string | undefined;
+      google: { clientId: string; clientSecret: string } | null;
+      turnstileSecretKey: string | undefined;
+    }
+  | { on: false };
 
 /** The names #369's Better Auth server reads. Only the secret switches it on; src/lib/env.ts requires them all (#398). */
-export const BETTER_AUTH_NAMES = ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "TURNSTILE_SECRET_KEY"] as const
+export const BETTER_AUTH_NAMES = [
+  "BETTER_AUTH_SECRET",
+  "BETTER_AUTH_URL",
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+  "TURNSTILE_SECRET_KEY",
+] as const;
 
 /**
  * #369 `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`.
@@ -120,16 +152,16 @@ export const BETTER_AUTH_NAMES = ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "GOOG
  * secret every Turnstile-guarded call is refused.
  */
 export function betterAuthServer(env: Env = process.env): BetterAuthServer {
-  const read = (name: (typeof BETTER_AUTH_NAMES)[number]) => env[name]?.trim() || undefined
-  const secret = read("BETTER_AUTH_SECRET")
-  if (!secret) return { on: false }
-  const clientId = read("GOOGLE_CLIENT_ID")
-  const clientSecret = read("GOOGLE_CLIENT_SECRET")
+  const read = (name: (typeof BETTER_AUTH_NAMES)[number]) => env[name]?.trim() || undefined;
+  const secret = read("BETTER_AUTH_SECRET");
+  if (!secret) return { on: false };
+  const clientId = read("GOOGLE_CLIENT_ID");
+  const clientSecret = read("GOOGLE_CLIENT_SECRET");
   return {
     on: true,
     secret,
     baseURL: read("BETTER_AUTH_URL"),
     google: clientId && clientSecret ? { clientId, clientSecret } : null,
     turnstileSecretKey: read("TURNSTILE_SECRET_KEY"),
-  }
+  };
 }

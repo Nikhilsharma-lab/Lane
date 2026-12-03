@@ -14,8 +14,11 @@ export const PAID_SEATS_ONLY = "Only Admins and Members can be Reviewers.";
  * on a paid seat; anything else is a malformed pick.
  */
 export function reviewerPickRefusal(nominees: unknown) {
-  const notAMember = Array.isArray(nominees) && nominees.some((nominee) =>
-    typeof nominee !== "object" || nominee === null || (nominee as { kind?: unknown }).kind !== "member");
+  const notAMember =
+    Array.isArray(nominees) &&
+    nominees.some(
+      (nominee) => typeof nominee !== "object" || nominee === null || (nominee as { kind?: unknown }).kind !== "member",
+    );
   return notAMember ? PAID_SEATS_ONLY : "Choose people to review.";
 }
 /** A hidden ceiling against runaway lists; the screen says nothing unless someone reaches it. */
@@ -70,14 +73,10 @@ export function reviewStateOf(
   const unanswered = counted.filter(({ decision }) => decision === null).length;
   return concerns.length || unanswered ? { concerns, unanswered } : null;
 }
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 /** The list's marker on an Open Request: "2 concerns", or null when none is open or work has started. */
-export function concernMarker(request: {
-  status: "open" | "in_progress" | "done";
-  reviewState?: ReviewState | null;
-}) {
-  const count = request.status === "open" ? request.reviewState?.concerns.length ?? 0 : 0;
+export function concernMarker(request: { status: "open" | "in_progress" | "done"; reviewState?: ReviewState | null }) {
+  const count = request.status === "open" ? (request.reviewState?.concerns.length ?? 0) : 0;
   return count ? plural(count, "concern", "concerns") : null;
 }
 export type PickupConfirmation = {
@@ -106,7 +105,9 @@ export function pickupConfirmation(
     const summary = [
       concerns.length ? `${plural(concerns.length, "concern", "concerns")} open` : null,
       unanswered ? `${plural(unanswered, "review", "reviews")} unanswered` : null,
-    ].filter(Boolean).join(", ");
+    ]
+      .filter(Boolean)
+      .join(", ");
     return [{ name, summary, concerns }];
   });
   return requests.length ? { title: "Pick up anyway?", requests } : null;

@@ -12,7 +12,11 @@ const OTHER = "org_quarter_note_actions_other";
 const ADMIN = "quarter_note_admin";
 const SECOND_ADMIN = "quarter_note_admin_two";
 const MEMBER = "quarter_note_member";
-const session = vi.hoisted(() => ({ userId: "quarter_note_admin" as string | null, orgId: "org_quarter_note_actions", role: "admin" as WorkspacePermission }));
+const session = vi.hoisted(() => ({
+  userId: "quarter_note_admin" as string | null,
+  orgId: "org_quarter_note_actions",
+  role: "admin" as WorkspacePermission,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => (session.userId ? { ...session } : null) }));
 
@@ -35,18 +39,45 @@ afterAll(async () => {
   await connection.end();
 });
 
-const at = (iso: string) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(iso)); };
+const at = (iso: string) => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(iso));
+};
 const actions = () => import("./quarter-note-actions");
 const as = (userId: string | null, role: WorkspacePermission) => Object.assign(session, { userId, role });
-const stored = () => connection`select year, quarter, body, edited_by, edited_at from quarter_notes where org_id = ${ORG} order by year, quarter`;
+const stored = () =>
+  connection`select year, quarter, body, edited_by, edited_at from quarter_notes where org_id = ${ORG} order by year, quarter`;
 
 describe("Quarter note", () => {
   it("an Admin writes a quarter's note, with themselves as the last editor and now as the edit time", async () => {
     at("2026-08-15T10:00:00.000Z");
     const { saveQuarterNote } = await actions();
-    const saved = await saveQuarterNote({ year: 2026, quarter: 3, text: "  We rebuilt checkout.\nNotes: https://example.test/q3  ", expectedEditedAt: null }, { orgId: ORG });
-    expect(saved).toEqual({ success: true, note: { text: "We rebuilt checkout.\nNotes: https://example.test/q3", editorName: "Ada Admin", editedAt: "2026-08-15T10:00:00.000Z" } });
-    expect(await stored()).toEqual([{ year: 2026, quarter: 3, body: "We rebuilt checkout.\nNotes: https://example.test/q3", edited_by: ADMIN, edited_at: new Date("2026-08-15T10:00:00.000Z") }]);
+    const saved = await saveQuarterNote(
+      {
+        year: 2026,
+        quarter: 3,
+        text: "  We rebuilt checkout.\nNotes: https://example.test/q3  ",
+        expectedEditedAt: null,
+      },
+      { orgId: ORG },
+    );
+    expect(saved).toEqual({
+      success: true,
+      note: {
+        text: "We rebuilt checkout.\nNotes: https://example.test/q3",
+        editorName: "Ada Admin",
+        editedAt: "2026-08-15T10:00:00.000Z",
+      },
+    });
+    expect(await stored()).toEqual([
+      {
+        year: 2026,
+        quarter: 3,
+        body: "We rebuilt checkout.\nNotes: https://example.test/q3",
+        edited_by: ADMIN,
+        edited_at: new Date("2026-08-15T10:00:00.000Z"),
+      },
+    ]);
   });
 
   it("is edited at any time after its quarter by any Admin, moving the last editor and edit time", async () => {
@@ -55,15 +86,24 @@ describe("Quarter note", () => {
     await saveQuarterNote({ year: 2026, quarter: 3, text: "First", expectedEditedAt: null }, { orgId: ORG });
     at("2027-02-01T09:00:00.000Z");
     as(SECOND_ADMIN, "admin");
-    expect(await saveQuarterNote({ year: 2026, quarter: 3, text: "Second", expectedEditedAt: "2026-08-15T10:00:00.000Z" }, { orgId: ORG }))
-      .toEqual({ success: true, note: { text: "Second", editorName: "Bo Admin", editedAt: "2027-02-01T09:00:00.000Z" } });
+    expect(
+      await saveQuarterNote(
+        { year: 2026, quarter: 3, text: "Second", expectedEditedAt: "2026-08-15T10:00:00.000Z" },
+        { orgId: ORG },
+      ),
+    ).toEqual({
+      success: true,
+      note: { text: "Second", editorName: "Bo Admin", editedAt: "2027-02-01T09:00:00.000Z" },
+    });
     expect(await stored()).toMatchObject([{ body: "Second", edited_by: SECOND_ADMIN }]);
   });
 
   it("refuses a quarter that hasn't begun", async () => {
     at("2026-09-30T23:59:59.000Z");
     const { saveQuarterNote } = await actions();
-    expect(await saveQuarterNote({ year: 2026, quarter: 4, text: "Too early", expectedEditedAt: null }, { orgId: ORG })).toEqual({ error: "A Quarter note can be written once its quarter begins." });
+    expect(
+      await saveQuarterNote({ year: 2026, quarter: 4, text: "Too early", expectedEditedAt: null }, { orgId: ORG }),
+    ).toEqual({ error: "A Quarter note can be written once its quarter begins." });
     expect(await stored()).toEqual([]);
   });
 
@@ -73,8 +113,15 @@ describe("Quarter note", () => {
     await saveQuarterNote({ year: 2026, quarter: 3, text: "Ada's words", expectedEditedAt: null }, { orgId: ORG });
     as(SECOND_ADMIN, "admin");
     const stale = { error: "Someone else changed this Quarter note. Reload to see it before editing." };
-    expect(await saveQuarterNote({ year: 2026, quarter: 3, text: "Bo's words", expectedEditedAt: null }, { orgId: ORG })).toEqual(stale);
-    expect(await saveQuarterNote({ year: 2026, quarter: 3, text: "Bo's words", expectedEditedAt: "2026-08-01T00:00:00.000Z" }, { orgId: ORG })).toEqual(stale);
+    expect(
+      await saveQuarterNote({ year: 2026, quarter: 3, text: "Bo's words", expectedEditedAt: null }, { orgId: ORG }),
+    ).toEqual(stale);
+    expect(
+      await saveQuarterNote(
+        { year: 2026, quarter: 3, text: "Bo's words", expectedEditedAt: "2026-08-01T00:00:00.000Z" },
+        { orgId: ORG },
+      ),
+    ).toEqual(stale);
     expect(await stored()).toMatchObject([{ body: "Ada's words", edited_by: ADMIN }]);
   });
 
@@ -82,14 +129,23 @@ describe("Quarter note", () => {
     at("2026-08-15T10:00:00.000Z");
     const { saveQuarterNote } = await actions();
     await saveQuarterNote({ year: 2026, quarter: 3, text: "Draft", expectedEditedAt: null }, { orgId: ORG });
-    expect(await saveQuarterNote({ year: 2026, quarter: 3, text: "   ", expectedEditedAt: "2026-08-15T10:00:00.000Z" }, { orgId: ORG })).toEqual({ success: true, note: null });
+    expect(
+      await saveQuarterNote(
+        { year: 2026, quarter: 3, text: "   ", expectedEditedAt: "2026-08-15T10:00:00.000Z" },
+        { orgId: ORG },
+      ),
+    ).toEqual({ success: true, note: null });
     expect(await stored()).toEqual([]);
   });
 
   it("refuses too long a note and a quarter that doesn't exist", async () => {
     at("2026-08-15T10:00:00.000Z");
     const { saveQuarterNote } = await actions();
-    for (const bad of [{ year: 2026, quarter: 3, text: "x".repeat(4001), expectedEditedAt: null }, { year: 2026, quarter: 5, text: "Note", expectedEditedAt: null }, { year: 2026, quarter: 3, text: "Note" }])
+    for (const bad of [
+      { year: 2026, quarter: 3, text: "x".repeat(4001), expectedEditedAt: null },
+      { year: 2026, quarter: 5, text: "Note", expectedEditedAt: null },
+      { year: 2026, quarter: 3, text: "Note" },
+    ])
       expect(await saveQuarterNote(bad as never, { orgId: ORG })).toHaveProperty("error");
     expect(await stored()).toEqual([]);
   });
@@ -102,7 +158,9 @@ describe("Quarter note", () => {
     for (const role of ["member", "guest", "viewer"] as const) {
       as(MEMBER, role);
       // #210: a Viewer is told they are read-only, whatever the change.
-      expect(await saveQuarterNote(note, { orgId: ORG })).toEqual(role === "viewer" ? { error: VIEWER_REFUSAL } : refused);
+      expect(await saveQuarterNote(note, { orgId: ORG })).toEqual(
+        role === "viewer" ? { error: VIEWER_REFUSAL } : refused,
+      );
     }
     as(ADMIN, "admin");
     expect(await saveQuarterNote(note, { orgId: OTHER })).toEqual(refused);

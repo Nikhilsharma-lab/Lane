@@ -11,28 +11,77 @@ const ORG = "org_prediction_metrics";
 const OTHER = "org_prediction_metrics_other";
 const OWNER = "user_prediction_owner";
 const ADMIN = "user_prediction_admin";
-const session = vi.hoisted(() => ({ userId: "user_prediction_owner", orgId: "org_prediction_metrics", role: "member" as WorkspacePermission }));
+const session = vi.hoisted(() => ({
+  userId: "user_prediction_owner",
+  orgId: "org_prediction_metrics",
+  role: "member" as WorkspacePermission,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 vi.mock("@/lib/rate-limit", () => ({ checkAiRateLimit: async () => ({ allowed: true }) }));
-vi.mock("@/lib/ai/triage", () => ({ triageRequest: async () => ({ ok: true, triage: { classification: "problem", reframedProblem: null, extractedSolution: null } }) }));
+vi.mock("@/lib/ai/triage", () => ({
+  triageRequest: async () => ({
+    ok: true,
+    triage: { classification: "problem", reframedProblem: null, extractedSolution: null },
+  }),
+}));
 
 let sql: ReturnType<typeof postgres>;
 let signups: string, errors: string, retired: string, foreign: string;
 const triage = { classification: "problem" as const, reframedProblem: null, extractedSolution: null };
 
-const metric = (id: string, name: string, unit: string) => ({ key: "definition" as const, definitionId: id, name, unit });
+const metric = (id: string, name: string, unit: string) => ({
+  key: "definition" as const,
+  definitionId: id,
+  name,
+  unit,
+});
 function plan(over: Record<string, unknown> = {}) {
   return {
-    kind: "measurement" as const, version: 5 as const,
-    primary: { ...metric(signups, "Signups", "count"), current: 120, target: 150, noBaseline: false, check: "" as const },
-    measurement: { audience: "all" as const, platform: "all" as const, windowDays: 30 as const, exactDates: false, startDate: "", endDate: "" },
-    guardrails: [{ ...metric(errors, "User error rate (app)", "percent"), current: 2, noBaseline: false as const, operator: "at_most" as const, limit: 3 }],
+    kind: "measurement" as const,
+    version: 5 as const,
+    primary: {
+      ...metric(signups, "Signups", "count"),
+      current: 120,
+      target: 150,
+      noBaseline: false,
+      check: "" as const,
+    },
+    measurement: {
+      audience: "all" as const,
+      platform: "all" as const,
+      windowDays: 30 as const,
+      exactDates: false,
+      startDate: "",
+      endDate: "",
+    },
+    guardrails: [
+      {
+        ...metric(errors, "User error rate (app)", "percent"),
+        current: 2,
+        noBaseline: false as const,
+        operator: "at_most" as const,
+        limit: 3,
+      },
+    ],
     ...over,
   };
 }
-const draft = (expectedImpact: unknown) => ({ title: "Signups drop at the plan step", description: "People leave signup when they reach the plan step.", affectedPeople: "", desiredChange: "", observedEvidence: "", uncertainty: "", usefulLink: "", expectedImpact });
-const as = (userId: string, role: WorkspacePermission = "member") => { session.userId = userId; session.orgId = ORG; session.role = role; };
+const draft = (expectedImpact: unknown) => ({
+  title: "Signups drop at the plan step",
+  description: "People leave signup when they reach the plan step.",
+  affectedPeople: "",
+  desiredChange: "",
+  observedEvidence: "",
+  uncertainty: "",
+  usefulLink: "",
+  expectedImpact,
+});
+const as = (userId: string, role: WorkspacePermission = "member") => {
+  session.userId = userId;
+  session.orgId = ORG;
+  session.role = role;
+};
 
 async function create(expectedImpact: unknown) {
   const { saveRequest } = await import("./actions");
@@ -40,15 +89,40 @@ async function create(expectedImpact: unknown) {
   const requestId = JSON.parse(Buffer.from(token.split(".")[0], "base64url").toString()).requestId as string;
   return { result: await saveRequest({ token, editedProblemText: null }, { orgId: ORG }), requestId };
 }
-const savedImpact = async (id: string) => (await sql`select expected_impact from requests where id=${id}`)[0]?.expected_impact;
+const savedImpact = async (id: string) =>
+  (await sql`select expected_impact from requests where id=${id}`)[0]?.expected_impact;
 async function addDefinition(name: string, unit: string, org = ORG) {
-  return (await sql`insert into metric_definitions (org_id,name,unit,created_by,link,how_counted) values (${org},${name},${unit},${OWNER},${"https://analytics.example.test/" + encodeURIComponent(name)},${"How " + name + " is counted."}) returning id`)[0].id as string;
+  return (
+    await sql`insert into metric_definitions (org_id,name,unit,created_by,link,how_counted) values (${org},${name},${unit},${OWNER},${"https://analytics.example.test/" + encodeURIComponent(name)},${"How " + name + " is counted."}) returning id`
+  )[0].id as string;
 }
 async function edit(requestId: string, expectedImpact: unknown) {
-  const [stored] = await sql`select title, description, affected_people, desired_change, observed_evidence, uncertainty, useful_link, project_id, request_type, priority, label_keys, reframed_problem, extracted_solution, expected_impact, no_measurable_impact_reason, measurement_draft from requests where id=${requestId}`;
-  const current = { title: stored.title, description: stored.description, affectedPeople: stored.affected_people ?? "", desiredChange: stored.desired_change ?? "", observedEvidence: stored.observed_evidence ?? "", uncertainty: stored.uncertainty ?? "", usefulLink: stored.useful_link ?? "", projectId: stored.project_id, requestType: stored.request_type, priority: stored.priority, labelKeys: stored.label_keys, reframedProblem: stored.reframed_problem, extractedSolution: stored.extracted_solution, expectedImpact: stored.expected_impact, noMeasurableImpactReason: stored.no_measurable_impact_reason, measurementDraft: stored.measurement_draft };
+  const [stored] =
+    await sql`select title, description, affected_people, desired_change, observed_evidence, uncertainty, useful_link, project_id, request_type, priority, label_keys, reframed_problem, extracted_solution, expected_impact, no_measurable_impact_reason, measurement_draft from requests where id=${requestId}`;
+  const current = {
+    title: stored.title,
+    description: stored.description,
+    affectedPeople: stored.affected_people ?? "",
+    desiredChange: stored.desired_change ?? "",
+    observedEvidence: stored.observed_evidence ?? "",
+    uncertainty: stored.uncertainty ?? "",
+    usefulLink: stored.useful_link ?? "",
+    projectId: stored.project_id,
+    requestType: stored.request_type,
+    priority: stored.priority,
+    labelKeys: stored.label_keys,
+    reframedProblem: stored.reframed_problem,
+    extractedSolution: stored.extracted_solution,
+    expectedImpact: stored.expected_impact,
+    noMeasurableImpactReason: stored.no_measurable_impact_reason,
+    measurementDraft: stored.measurement_draft,
+  };
   const { saveRequestEdits } = await import("../requests/[id]/edit-actions");
-  return saveRequestEdits(requestId, { snapshot: requestEditSnapshot(current as never), changes: { ...current, expectedImpact } }, { orgId: ORG });
+  return saveRequestEdits(
+    requestId,
+    { snapshot: requestEditSnapshot(current as never), changes: { ...current, expectedImpact } },
+    { orgId: ORG },
+  );
 }
 
 beforeAll(async () => {
@@ -78,15 +152,20 @@ describe("the picker's library", () => {
     const { listPredictionMetrics } = await import("./metric-actions");
     const result = await listPredictionMetrics({ impact: null }, { orgId: ORG });
     if (!("metrics" in result)) throw new Error(result.error);
-    const offered = result.metrics.map(choice => choice.id);
+    const offered = result.metrics.map((choice) => choice.id);
     expect(offered).toContain(signups);
     expect(offered).not.toContain(retired);
     expect(offered).not.toContain(foreign);
-    expect(result.metrics.find(choice => choice.id === signups)).toEqual({
-      id: signups, name: "Signups", unit: "count", link: "https://analytics.example.test/Signups", howCounted: "How Signups is counted.", archived: false,
+    expect(result.metrics.find((choice) => choice.id === signups)).toEqual({
+      id: signups,
+      name: "Signups",
+      unit: "count",
+      link: "https://analytics.example.test/Signups",
+      howCounted: "How Signups is counted.",
+      archived: false,
     });
     // The starter metrics are part of every library.
-    expect(result.metrics.map(choice => choice.name)).toContain("Conversion rate");
+    expect(result.metrics.map((choice) => choice.name)).toContain("Conversion rate");
   });
 
   it("keeps an archived definition the Request already uses, marked archived, and resolves older plans by position", async () => {
@@ -94,9 +173,14 @@ describe("the picker's library", () => {
     const saved = plan({ guardrails: [{ ...plan().guardrails[0], ...metric(retired, "Retired metric", "count") }] });
     const result = await listPredictionMetrics({ impact: saved }, { orgId: ORG });
     if (!("metrics" in result)) throw new Error(result.error);
-    expect(result.metrics.find(choice => choice.id === retired)).toMatchObject({ archived: true });
-    expect(result.saved.map(choice => choice?.id)).toEqual([signups, retired]);
-    const v4 = { ...plan(), version: 4, primary: { key: "conversion", name: "", unit: "percent", current: 1, target: 2, noBaseline: false, check: "" }, guardrails: [] };
+    expect(result.metrics.find((choice) => choice.id === retired)).toMatchObject({ archived: true });
+    expect(result.saved.map((choice) => choice?.id)).toEqual([signups, retired]);
+    const v4 = {
+      ...plan(),
+      version: 4,
+      primary: { key: "conversion", name: "", unit: "percent", current: 1, target: 2, noBaseline: false, check: "" },
+      guardrails: [],
+    };
     const older = await listPredictionMetrics({ impact: v4 }, { orgId: ORG });
     if (!("metrics" in older)) throw new Error(older.error);
     expect(older.saved[0]).toMatchObject({ name: "Conversion rate", unit: "percent", archived: false });
@@ -127,8 +211,13 @@ describe("saving a prediction", () => {
   });
 
   it("refuses an archived definition for a new pick", async () => {
-    const { result } = await create(plan({ guardrails: [{ ...plan().guardrails[0], ...metric(retired, "Retired metric", "count") }] }));
-    expect(result).toMatchObject({ success: false, error: { field: "expectedImpact", message: expect.stringContaining("Retired metric") } });
+    const { result } = await create(
+      plan({ guardrails: [{ ...plan().guardrails[0], ...metric(retired, "Retired metric", "count") }] }),
+    );
+    expect(result).toMatchObject({
+      success: false,
+      error: { field: "expectedImpact", message: expect.stringContaining("Retired metric") },
+    });
   });
 
   it("refuses a definition picked in another unit", async () => {
@@ -137,14 +226,21 @@ describe("saving a prediction", () => {
   });
 
   it("refuses a typed metric", async () => {
-    const typed = { ...plan(), version: 4, primary: { key: "custom", name: "Signups", unit: "count", current: 1, target: 2, noBaseline: false, check: "" }, guardrails: [] };
+    const typed = {
+      ...plan(),
+      version: 4,
+      primary: { key: "custom", name: "Signups", unit: "count", current: 1, target: 2, noBaseline: false, check: "" },
+      guardrails: [],
+    };
     const { result } = await create(typed);
     expect(result).toMatchObject({ success: false });
   });
 
   it("checks the definitions in the review step before any review is spent", async () => {
     const { runTriage } = await import("./actions");
-    const refused = await runTriage(draft(plan({ primary: { ...plan().primary, definitionId: foreign } })) as never, { orgId: ORG });
+    const refused = await runTriage(draft(plan({ primary: { ...plan().primary, definitionId: foreign } })) as never, {
+      orgId: ORG,
+    });
     expect(refused).toMatchObject({ success: false, error: { code: "validation", field: "expectedImpact" } });
     expect(await runTriage(draft(plan()) as never, { orgId: ORG })).toMatchObject({ success: true });
   });
@@ -153,20 +249,30 @@ describe("saving a prediction", () => {
 describe("editing a prediction", () => {
   it("keeps an archived definition already saved on the Request when other fields change", async () => {
     const kept = await addDefinition("Soon archived", "count");
-    const saved = plan({ guardrails: [{ ...plan().guardrails[0], ...metric(kept, "Soon archived", "count"), limit: 5 }] });
+    const saved = plan({
+      guardrails: [{ ...plan().guardrails[0], ...metric(kept, "Soon archived", "count"), limit: 5 }],
+    });
     const { requestId } = await create(saved);
     await sql`update metric_definitions set archived_at=now() where id=${kept}`;
     const changed = { ...saved, primary: { ...saved.primary, target: 170 } };
     expect(await edit(requestId, changed)).toEqual({ success: true });
     expect(await savedImpact(requestId)).toEqual(changed);
     // ...but it can't be newly picked into another slot of that Request.
-    const another = { ...changed, guardrails: [...changed.guardrails, { ...plan().guardrails[0], ...metric(retired, "Retired metric", "count"), limit: 1 }] };
+    const another = {
+      ...changed,
+      guardrails: [
+        ...changed.guardrails,
+        { ...plan().guardrails[0], ...metric(retired, "Retired metric", "count"), limit: 1 },
+      ],
+    };
     expect(await edit(requestId, another)).toHaveProperty("error");
   });
 
   it("refuses a definition from another workspace", async () => {
     const { requestId } = await create(plan());
-    expect(await edit(requestId, plan({ primary: { ...plan().primary, definitionId: foreign } }))).toHaveProperty("error");
+    expect(await edit(requestId, plan({ primary: { ...plan().primary, definitionId: foreign } }))).toHaveProperty(
+      "error",
+    );
     expect(await savedImpact(requestId)).toEqual(plan());
   });
 
@@ -176,10 +282,16 @@ describe("editing a prediction", () => {
     const { requestId } = await create(saved);
     as(ADMIN, "admin");
     const { editMetricDefinition } = await import("../settings/metrics/actions");
-    expect(await editMetricDefinition({ id: renamed, name: "Trials started", unit: "count", link: "", howCounted: "How Trial starts is counted." }, { orgId: ORG })).toEqual({ ok: true });
+    expect(
+      await editMetricDefinition(
+        { id: renamed, name: "Trials started", unit: "count", link: "", howCounted: "How Trial starts is counted." },
+        { orgId: ORG },
+      ),
+    ).toEqual({ ok: true });
     // History: the saved plan (and its Expected impact revision) still says "Trial starts".
     expect((await savedImpact(requestId)).primary.name).toBe("Trial starts");
-    const [revision] = await sql`select expected_impact from request_expected_impact_revisions where request_id=${requestId} order by revision desc limit 1`;
+    const [revision] =
+      await sql`select expected_impact from request_expected_impact_revisions where request_id=${requestId} order by revision desc limit 1`;
     expect(revision.expected_impact.primary.name).toBe("Trial starts");
     // The Request page: the definition's current name.
     as(OWNER);
@@ -193,20 +305,51 @@ describe("a definition's unit", () => {
   it("can change while no Request uses it, and is locked once one does", async () => {
     const { editMetricDefinition } = await import("../settings/metrics/actions");
     const unused = await addDefinition("Unused yet", "count");
-    expect(await editMetricDefinition({ id: unused, name: "Unused yet", unit: "percent", link: "", howCounted: "How Unused yet is counted." }, { orgId: ORG })).toEqual({ ok: true });
+    expect(
+      await editMetricDefinition(
+        { id: unused, name: "Unused yet", unit: "percent", link: "", howCounted: "How Unused yet is counted." },
+        { orgId: ORG },
+      ),
+    ).toEqual({ ok: true });
     const used = await addDefinition("Used now", "count");
     await create(plan({ guardrails: [{ ...plan().guardrails[0], ...metric(used, "Used now", "count"), limit: 5 }] }));
-    expect(await editMetricDefinition({ id: used, name: "Used now", unit: "percent", link: "", howCounted: "How Used now is counted." }, { orgId: ORG }))
-      .toMatchObject({ error: expect.stringContaining("unit"), fields: { unit: expect.any(String) } });
+    expect(
+      await editMetricDefinition(
+        { id: used, name: "Used now", unit: "percent", link: "", howCounted: "How Used now is counted." },
+        { orgId: ORG },
+      ),
+    ).toMatchObject({ error: expect.stringContaining("unit"), fields: { unit: expect.any(String) } });
     // Other fields stay editable (the saved definition is read-only, #318).
-    expect(await editMetricDefinition({ id: used, name: "Used now", unit: "count", link: "https://analytics.example.test/used-now-v2", howCounted: "How Used now is counted." }, { orgId: ORG })).toEqual({ ok: true });
+    expect(
+      await editMetricDefinition(
+        {
+          id: used,
+          name: "Used now",
+          unit: "count",
+          link: "https://analytics.example.test/used-now-v2",
+          howCounted: "How Used now is counted.",
+        },
+        { orgId: ORG },
+      ),
+    ).toEqual({ ok: true });
   });
 
   it("is locked when older Requests use it through the built-in metric", async () => {
-    const { result } = await create({ ...plan(), version: 4, primary: { key: "events", name: "", unit: "count", current: 1, target: 2, noBaseline: false, check: "" }, guardrails: [] });
+    const { result } = await create({
+      ...plan(),
+      version: 4,
+      primary: { key: "events", name: "", unit: "count", current: 1, target: 2, noBaseline: false, check: "" },
+      guardrails: [],
+    });
     expect(result).toMatchObject({ success: true });
-    const [starter] = await sql`select id, name, how_counted from metric_definitions where org_id=${ORG} and starter_key='events'`;
+    const [starter] =
+      await sql`select id, name, how_counted from metric_definitions where org_id=${ORG} and starter_key='events'`;
     const { editMetricDefinition } = await import("../settings/metrics/actions");
-    expect(await editMetricDefinition({ id: starter.id, name: starter.name, unit: "percent", link: "", howCounted: starter.how_counted ?? "" }, { orgId: ORG })).toHaveProperty("fields.unit");
+    expect(
+      await editMetricDefinition(
+        { id: starter.id, name: starter.name, unit: "percent", link: "", howCounted: starter.how_counted ?? "" },
+        { orgId: ORG },
+      ),
+    ).toHaveProperty("fields.unit");
   });
 });

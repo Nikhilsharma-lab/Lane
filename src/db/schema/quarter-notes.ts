@@ -9,7 +9,9 @@ import { organizations } from "./users";
 export const quarterNotes = pgTable(
   "quarter_notes",
   {
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
     year: integer("year").notNull(),
     quarter: smallint("quarter").notNull(),
     body: text("body").notNull(),

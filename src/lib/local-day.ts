@@ -5,10 +5,10 @@
 
 /** `date`'s calendar day in the viewer's time zone. */
 export const localDay = (date: Date = new Date()): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 /** A "YYYY-MM-DD" day as local midnight. */
 export function localDate(day: string): Date {
-  const [year, month, date] = day.split("-").map(Number)
-  return new Date(year, month - 1, date)
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year, month - 1, date);
 }

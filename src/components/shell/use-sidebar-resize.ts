@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { useReducedMotion } from "motion/react";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { layoutWidthFor, NAVIGATION_WIDTH, planToggle, slideFor, type SidebarMotion } from "./sidebar-motion";
@@ -25,7 +33,14 @@ export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = 
   const [width, setWidth] = useState(initialWidth);
   const [resizing, setResizing] = useState(false);
   const [lastExpanded, setLastExpanded] = useState(initialWidth);
-  const drag = useRef<{ id: number; x: number; width: number; target: number; remembered: number; handle: HTMLElement } | null>(null);
+  const drag = useRef<{
+    id: number;
+    x: number;
+    width: number;
+    target: number;
+    remembered: number;
+    handle: HTMLElement;
+  } | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
   const [motion, setMotionState] = useState<SidebarMotion>(null);
@@ -47,9 +62,16 @@ export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = 
     // A collapse lands on the collapsed panel, off-screen at the same spot; its peek transitions must not replay there.
     if (motionRef.current === "collapsing" && panel) {
       panel.style.transition = "none";
-      requestAnimationFrame(() => requestAnimationFrame(() => { panel.style.transition = ""; }));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          panel.style.transition = "";
+        }),
+      );
     }
-    if (!motionRef.current) { animation.cancel(); return; }
+    if (!motionRef.current) {
+      animation.cancel();
+      return;
+    }
     ended.current = animation;
     setMotion(null);
   }
@@ -57,8 +79,10 @@ export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = 
   function settle() {
     const running = slide.current;
     slide.current = null;
-    if (running) { running.finish(); land(running); }
-    else if (motionRef.current) setMotion(null);
+    if (running) {
+      running.finish();
+      land(running);
+    } else if (motionRef.current) setMotion(null);
   }
   useLayoutEffect(() => {
     if (motion !== null || !ended.current) return;
@@ -82,11 +106,14 @@ export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = 
       slide.current = animation;
       setMotion(plan.motion);
       // A reversed slide keeps this promise, so it settles wherever the slide finally ends.
-      animation.finished.then(() => {
-        if (slide.current !== animation) return;
-        slide.current = null;
-        land(animation);
-      }, () => {});
+      animation.finished.then(
+        () => {
+          if (slide.current !== animation) return;
+          slide.current = null;
+          land(animation);
+        },
+        () => {},
+      );
     } else settle();
     resize(next);
   }
@@ -103,17 +130,26 @@ export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = 
   }
   function expand(fromPeek = false) {
     if (disabled || phone) return;
-    if (autoCollapsed) { onAutoExpand?.(); return; }
+    if (autoCollapsed) {
+      onAutoExpand?.();
+      return;
+    }
     toggleWidth(lastExpanded, fromPeek);
     focusVisible("[data-account]");
   }
   function focusVisible(selector: string) {
-    requestAnimationFrame(() => [...(shellRef.current?.querySelectorAll<HTMLButtonElement>(selector) ?? [])]
-      .find(button => button.getClientRects().length > 0 && !button.closest('[hidden],[inert]'))?.focus({ preventScroll: true }));
+    requestAnimationFrame(() =>
+      [...(shellRef.current?.querySelectorAll<HTMLButtonElement>(selector) ?? [])]
+        .find((button) => button.getClientRects().length > 0 && !button.closest("[hidden],[inert]"))
+        ?.focus({ preventScroll: true }),
+    );
   }
   function toggle() {
     if (disabled || phone) return;
-    if (collapsed) { expand(); return; }
+    if (collapsed) {
+      expand();
+      return;
+    }
     toggleWidth(0);
     focusVisible("[data-sidebar-expand]");
   }
@@ -121,7 +157,10 @@ export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = 
     const current = drag.current;
     if (!current) return;
     drag.current = null;
-    if (cancel) { setLastExpanded(current.remembered); setWidth(current.target); }
+    if (cancel) {
+      setLastExpanded(current.remembered);
+      setWidth(current.target);
+    }
     if (current.handle.hasPointerCapture(current.id)) current.handle.releasePointerCapture(current.id);
     setResizing(false);
   }
@@ -132,8 +171,17 @@ export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = 
     // Grabbing the edge mid-slide finishes the slide first, so the drag starts from the width it was heading to.
     const sliding = motionRef.current !== null;
     settle();
-    const visibleWidth = sliding ? width : shellRef.current?.querySelector("#lane-sidebar")?.getBoundingClientRect().width ?? width;
-    drag.current = { id: event.pointerId, x: event.clientX, width: visibleWidth, target: width, remembered: lastExpanded, handle: event.currentTarget };
+    const visibleWidth = sliding
+      ? width
+      : (shellRef.current?.querySelector("#lane-sidebar")?.getBoundingClientRect().width ?? width);
+    drag.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      width: visibleWidth,
+      target: width,
+      remembered: lastExpanded,
+      handle: event.currentTarget,
+    };
     // Browser capture keeps the drag alive when the edge moves under the pointer.
     if (event.isTrusted) event.currentTarget.setPointerCapture(event.pointerId);
     setResizing(true);
@@ -141,7 +189,10 @@ export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
     if (!current || current.id !== event.pointerId) return;
-    if (autoCollapsed) { finish(true); return; }
+    if (autoCollapsed) {
+      finish(true);
+      return;
+    }
     resize(current.width + event.clientX - current.x);
   }
   function onPointerEnd(event: PointerEvent<HTMLDivElement>, cancel: boolean) {
@@ -149,42 +200,119 @@ export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = 
   }
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (disabled || phone || autoCollapsed) return;
-    if (event.key === "Escape" && drag.current) { event.preventDefault(); finish(true); return; }
+    if (event.key === "Escape" && drag.current) {
+      event.preventDefault();
+      finish(true);
+      return;
+    }
     const step = event.shiftKey ? 32 : 16;
-    const next = event.key === "Home" ? 0 : event.key === "End" ? MAX_WIDTH : event.key === "ArrowLeft" ? width <= MIN_WIDTH ? 0 : Math.max(MIN_WIDTH, width - step) : event.key === "ArrowRight" ? collapsed ? MIN_WIDTH : width + step : null;
-    if (next !== null) { event.preventDefault(); jump(next); }
-    else if (event.key === "Enter") { event.preventDefault(); toggle(); }
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? MAX_WIDTH
+          : event.key === "ArrowLeft"
+            ? width <= MIN_WIDTH
+              ? 0
+              : Math.max(MIN_WIDTH, width - step)
+            : event.key === "ArrowRight"
+              ? collapsed
+                ? MIN_WIDTH
+                : width + step
+              : null;
+    if (next !== null) {
+      event.preventDefault();
+      jump(next);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      toggle();
+    }
   }
   const shortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
-    if (event.key === "Escape" && drag.current) { event.preventDefault(); finish(true); return; }
+    if (event.key === "Escape" && drag.current) {
+      event.preventDefault();
+      finish(true);
+      return;
+    }
     const target = event.target instanceof HTMLElement ? event.target : null;
-    if (event.key !== "[" || disabled || phone || event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey || target?.isContentEditable || target?.closest('input,textarea,select,[role="textbox"],[role="menu"],[role="dialog"]')) return;
+    if (
+      event.key !== "[" ||
+      disabled ||
+      phone ||
+      event.defaultPrevented ||
+      event.repeat ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      target?.isContentEditable ||
+      target?.closest('input,textarea,select,[role="textbox"],[role="menu"],[role="dialog"]')
+    )
+      return;
     const box = shellRef.current?.getBoundingClientRect();
     if (!box?.width || box.bottom < 0 || box.top > window.innerHeight) return;
-    event.preventDefault(); toggle();
+    event.preventDefault();
+    toggle();
   });
   useEffect(() => {
     const listener = (event: globalThis.KeyboardEvent) => shortcut(event);
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   }, []);
-  const cancelDrag = useEffectEvent(() => { finish(true); settle(); });
-  useEffect(() => { if (phone || disabled || autoCollapsed) cancelDrag(); }, [phone, disabled, autoCollapsed]);
-  useEffect(() => () => { slide.current?.cancel(); }, []);
+  const cancelDrag = useEffectEvent(() => {
+    finish(true);
+    settle();
+  });
   useEffect(() => {
-    if (autoCollapsed && (shellRef.current?.querySelector("#lane-sidebar")?.contains(document.activeElement) || document.activeElement === handleRef.current)) {
+    if (phone || disabled || autoCollapsed) cancelDrag();
+  }, [phone, disabled, autoCollapsed]);
+  useEffect(
+    () => () => {
+      slide.current?.cancel();
+    },
+    [],
+  );
+  useEffect(() => {
+    if (
+      autoCollapsed &&
+      (shellRef.current?.querySelector("#lane-sidebar")?.contains(document.activeElement) ||
+        document.activeElement === handleRef.current)
+    ) {
       focusVisible("[data-sidebar-expand]");
     }
   }, [autoCollapsed]);
 
-  return { shellRef, layoutWidth, motion, collapsed, autoCollapsed, resizing, phone, expand, peekWidth: lastExpanded,
+  return {
+    shellRef,
+    layoutWidth,
+    motion,
+    collapsed,
+    autoCollapsed,
+    resizing,
+    phone,
+    expand,
+    peekWidth: lastExpanded,
     separator: {
-      ref: handleRef, role: "separator" as const, tabIndex: disabled || autoCollapsed ? -1 : 0,
-      "aria-label": "Resize sidebar", "aria-orientation": "vertical" as const,
-      "aria-controls": "lane-sidebar", "aria-valuemin": 0, "aria-valuemax": MAX_WIDTH, "aria-valuenow": effectiveWidth,
-      "aria-valuetext": autoCollapsed ? "Sidebar collapsed automatically" : collapsed ? "Sidebar collapsed" : `${width} pixels`, "aria-disabled": disabled || autoCollapsed || undefined,
-      onPointerDown, onPointerMove, onPointerUp: (event: PointerEvent<HTMLDivElement>) => onPointerEnd(event, false), onPointerCancel: (event: PointerEvent<HTMLDivElement>) => onPointerEnd(event, true),
-      onLostPointerCapture: (event: PointerEvent<HTMLDivElement>) => onPointerEnd(event, true), onKeyDown,
+      ref: handleRef,
+      role: "separator" as const,
+      tabIndex: disabled || autoCollapsed ? -1 : 0,
+      "aria-label": "Resize sidebar",
+      "aria-orientation": "vertical" as const,
+      "aria-controls": "lane-sidebar",
+      "aria-valuemin": 0,
+      "aria-valuemax": MAX_WIDTH,
+      "aria-valuenow": effectiveWidth,
+      "aria-valuetext": autoCollapsed
+        ? "Sidebar collapsed automatically"
+        : collapsed
+          ? "Sidebar collapsed"
+          : `${width} pixels`,
+      "aria-disabled": disabled || autoCollapsed || undefined,
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: (event: PointerEvent<HTMLDivElement>) => onPointerEnd(event, false),
+      onPointerCancel: (event: PointerEvent<HTMLDivElement>) => onPointerEnd(event, true),
+      onLostPointerCapture: (event: PointerEvent<HTMLDivElement>) => onPointerEnd(event, true),
+      onKeyDown,
     },
   };
 }

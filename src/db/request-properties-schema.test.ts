@@ -27,27 +27,39 @@ afterAll(async () => {
 
 describe("Project database boundaries", () => {
   it("rejects case-insensitive duplicate names inside one workspace", async () => {
-    await expect(connection`insert into projects (org_id,name,created_by) values (${ORG_A},'website',${USER})`).rejects.toMatchObject({ code: "23505" });
+    await expect(
+      connection`insert into projects (org_id,name,created_by) values (${ORG_A},'website',${USER})`,
+    ).rejects.toMatchObject({ code: "23505" });
   });
   it("allows the same project name in separate workspaces", async () => {
     const rows = await connection`select org_id from projects where id in (${PROJECT_A},${PROJECT_B}) order by org_id`;
     expect(rows.map((row) => row.org_id)).toEqual([ORG_A, ORG_B]);
   });
   it("rejects untrimmed names and descriptions beyond the supported limit", async () => {
-    await expect(connection`insert into projects (org_id,name,created_by) values (${ORG_A},' Extra ',${USER})`).rejects.toMatchObject({ code: "23514" });
-    await expect(connection`insert into projects (org_id,name,description,created_by) values (${ORG_A},'Extra',${"x".repeat(301)},${USER})`).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`insert into projects (org_id,name,created_by) values (${ORG_A},' Extra ',${USER})`,
+    ).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`insert into projects (org_id,name,description,created_by) values (${ORG_A},'Extra',${"x".repeat(301)},${USER})`,
+    ).rejects.toMatchObject({ code: "23514" });
   });
   it("prevents a request referencing a project from another workspace", async () => {
-    await expect(connection`insert into requests (org_id,title,description,created_by,project_id) values (${ORG_A},'Request','Description',${USER},${PROJECT_B})`).rejects.toMatchObject({ code: "23503" });
+    await expect(
+      connection`insert into requests (org_id,title,description,created_by,project_id) values (${ORG_A},'Request','Description',${USER},${PROJECT_B})`,
+    ).rejects.toMatchObject({ code: "23503" });
   });
   it("preserves nullable properties for requests without a selection", async () => {
-    const [row] = await connection`insert into requests (org_id,title,description,created_by) values (${ORG_A},'Request','Description',${USER}) returning project_id,request_type`;
+    const [row] =
+      await connection`insert into requests (org_id,title,description,created_by) values (${ORG_A},'Request','Description',${USER}) returning project_id,request_type`;
     expect(row).toEqual({ project_id: null, request_type: null });
   });
   it("persists valid metadata and rejects arbitrary request types", async () => {
-    const [row] = await connection`insert into requests (org_id,title,description,created_by,project_id,request_type) values (${ORG_A},'Request','Description',${USER},${PROJECT_A},'improvement') returning project_id,request_type`;
+    const [row] =
+      await connection`insert into requests (org_id,title,description,created_by,project_id,request_type) values (${ORG_A},'Request','Description',${USER},${PROJECT_A},'improvement') returning project_id,request_type`;
     expect(row).toEqual({ project_id: PROJECT_A, request_type: "improvement" });
-    await expect(connection`insert into requests (org_id,title,description,created_by,request_type) values (${ORG_A},'Request','Description',${USER},'urgent')`).rejects.toMatchObject({ code: "22P02" });
+    await expect(
+      connection`insert into requests (org_id,title,description,created_by,request_type) values (${ORG_A},'Request','Description',${USER},'urgent')`,
+    ).rejects.toMatchObject({ code: "22P02" });
   });
   it.each(["anon", "authenticated"])("keeps Projects hidden from %s after an accidental grant", async (role) => {
     const rollback = new Error("Rollback temporary Data API grant");

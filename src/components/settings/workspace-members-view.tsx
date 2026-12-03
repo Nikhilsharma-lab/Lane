@@ -18,8 +18,12 @@ import { emailAddressProblem } from "@/lib/email-address-rules";
 import { thrownMessage, TRY_AGAIN } from "@/lib/failure-messages";
 import type { WorkspacePermission } from "@/lib/auth-guard";
 import {
-  addsPaidSeat, INVITE_SEAT_NOTE, ROLE_DESCRIPTIONS,
-  type PaidSeatChange, type PendingInvitation, type WorkspaceMember,
+  addsPaidSeat,
+  INVITE_SEAT_NOTE,
+  ROLE_DESCRIPTIONS,
+  type PaidSeatChange,
+  type PendingInvitation,
+  type WorkspaceMember,
 } from "@/lib/member-role-rules";
 import { isWorkspacePermission, ROLE_NAMES, WORKSPACE_ROLES } from "@/lib/role-rules";
 import { followPeopleList, PEOPLE_LIST } from "./people-list";
@@ -60,14 +64,19 @@ export type WorkspaceMembersViewProps = {
 
 const FAILED = "Couldn’t reach Lane. Try again.";
 const OWN_ROLE = "Your own role can’t be changed here. Ask another Admin to change it.";
-const roleName = (role: WorkspacePermission | null) => role ? ROLE_NAMES[role] : "Another role";
+const roleName = (role: WorkspacePermission | null) => (role ? ROLE_NAMES[role] : "Another role");
 /** The roles an Admin can give (#393: all four, in every workspace), as the role picker and the invite's Role choice list them. */
-const ROLE_OPTIONS = WORKSPACE_ROLES.map(role => ({ value: role, label: ROLE_NAMES[role], description: ROLE_DESCRIPTIONS[role] }));
+const ROLE_OPTIONS = WORKSPACE_ROLES.map((role) => ({
+  value: role,
+  label: ROLE_NAMES[role],
+  description: ROLE_DESCRIPTIONS[role],
+}));
 const withArticle = (role: WorkspacePermission) => `${role === "admin" ? "an" : "a"} ${ROLE_NAMES[role]}`;
 /** The accepted prototype's rule (#346): a person's first name is their name up to its first space. */
 const firstName = (name: string) => name.trim().split(" ")[0];
 /** The accepted prototype's matching (#325): a person's shown name or address contains what was typed. */
-const matches = (person: WorkspaceMember, needle: string) => !needle || `${person.name} ${person.email}`.toLowerCase().includes(needle);
+const matches = (person: WorkspaceMember, needle: string) =>
+  !needle || `${person.name} ${person.email}`.toLowerCase().includes(needle);
 
 /** Runs one change, so every answer is `{ success }` or `{ error }`. */
 async function attempt(run: () => Promise<Answer>): Promise<Answer> {
@@ -93,7 +102,19 @@ async function attempt(run: () => Promise<Answer>): Promise<Answer> {
  * first asks the Admin to confirm "This adds a paid seat". Cancelling changes nothing; focus goes back to the
  * control that asked.
  */
-export function WorkspaceMembersView({ people, invitations, selfId, canManage, state, confirmPaidSeats = false, onInvite, onChangeRole, onRevoke, onRetry, remove }: WorkspaceMembersViewProps) {
+export function WorkspaceMembersView({
+  people,
+  invitations,
+  selfId,
+  canManage,
+  state,
+  confirmPaidSeats = false,
+  onInvite,
+  onChangeRole,
+  onRevoke,
+  onRetry,
+  remove,
+}: WorkspaceMembersViewProps) {
   const [query, setQuery] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -114,8 +135,16 @@ export function WorkspaceMembersView({ people, invitations, selfId, canManage, s
   useEffect(followPeopleList, []);
 
   /** Runs `add` now, or once the Admin confirms the paid seat it adds. `returnTo` is the control focus goes back to. */
-  function withSeat(from: WorkspacePermission | null, change: PaidSeatChange, returnTo: string, add: (confirmed: boolean) => void) {
-    if (!confirmPaidSeats || !addsPaidSeat(from, change.role)) { add(false); return; }
+  function withSeat(
+    from: WorkspacePermission | null,
+    change: PaidSeatChange,
+    returnTo: string,
+    add: (confirmed: boolean) => void,
+  ) {
+    if (!confirmPaidSeats || !addsPaidSeat(from, change.role)) {
+      add(false);
+      return;
+    }
     setSeat({ change, add: () => add(true), returnTo });
     setSeatOpen(true);
   }
@@ -133,7 +162,14 @@ export function WorkspaceMembersView({ people, invitations, selfId, canManage, s
     quiet();
     const answer = await attempt(change);
     setBusy(null);
-    if (answer.error) setRowError({ id: key, message: answer.error, retry: () => { void runOnRow(key, change, success); } });
+    if (answer.error)
+      setRowError({
+        id: key,
+        message: answer.error,
+        retry: () => {
+          void runOnRow(key, change, success);
+        },
+      });
     else setStatus(success);
   }
 
@@ -160,130 +196,421 @@ export function WorkspaceMembersView({ people, invitations, selfId, canManage, s
     if (busy) return;
     setInviteError(null);
     const problem = emailAddressProblem(email);
-    if (problem) { setFieldError(problem); emailRef.current?.focus(); return; }
+    if (problem) {
+      setFieldError(problem);
+      emailRef.current?.focus();
+      return;
+    }
     const address = email.trim().toLowerCase();
     const role = inviteRole;
-    withSeat(null, { kind: "invite", email: address, role }, "invite", confirmed => { void send(address, role, confirmed); });
-  }
-
-  function changeRole(person: WorkspaceMember, next: WorkspacePermission) {
-    withSeat(person.role, { kind: "role", name: person.name, role: next }, person.userId, confirmed => {
-      void runOnRow(person.userId, () => onChangeRole(person.userId, next, confirmed || undefined), `${person.name} is now ${withArticle(next)}.`);
+    withSeat(null, { kind: "invite", email: address, role }, "invite", (confirmed) => {
+      void send(address, role, confirmed);
     });
   }
 
-  const failure = (id: string) => rowError?.id === id && <SettingsRowFailure title={rowError.message} onRetry={rowError.retry} />;
+  function changeRole(person: WorkspaceMember, next: WorkspacePermission) {
+    withSeat(person.role, { kind: "role", name: person.name, role: next }, person.userId, (confirmed) => {
+      void runOnRow(
+        person.userId,
+        () => onChangeRole(person.userId, next, confirmed || undefined),
+        `${person.name} is now ${withArticle(next)}.`,
+      );
+    });
+  }
+
+  const failure = (id: string) =>
+    rowError?.id === id && <SettingsRowFailure title={rowError.message} onRetry={rowError.retry} />;
   const needle = query.trim().toLowerCase();
-  const shown = people.filter(person => matches(person, needle));
+  const shown = people.filter((person) => matches(person, needle));
   // The count sits beside the group's name, outside what names the group.
-  const count = (n: number) => <>{" "}<span className={members.groupCount} aria-hidden="true">{n}</span></>;
+  const count = (n: number) => (
+    <>
+      {" "}
+      <span className={members.groupCount} aria-hidden="true">
+        {n}
+      </span>
+    </>
+  );
   // Nikhil (2026-11-23): a removal says so in the status line, as a role change does, until another change starts.
-  const removed = removing.done && removing.target ? `${removing.target.name} was removed from ${remove.workspaceName}.` : "";
+  const removed =
+    removing.done && removing.target ? `${removing.target.name} was removed from ${remove.workspaceName}.` : "";
 
-  return <>
-    <div className={members.membersBar}>
-      <SearchField ref={searchRef} label="Search people" hideLabel placeholder="Search name or email" value={query} onValueChange={setQuery} autoComplete="off" spellCheck={false} />
-      {canManage && <Button type="button" disabled={state !== "ready"} onClick={() => { setInviteError(null); setInviteOpen(true); }}>Invite people</Button>}
-    </div>
+  return (
+    <>
+      <div className={members.membersBar}>
+        <SearchField
+          ref={searchRef}
+          label="Search people"
+          hideLabel
+          placeholder="Search name or email"
+          value={query}
+          onValueChange={setQuery}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        {canManage && (
+          <Button
+            type="button"
+            disabled={state !== "ready"}
+            onClick={() => {
+              setInviteError(null);
+              setInviteOpen(true);
+            }}
+          >
+            Invite people
+          </Button>
+        )}
+      </div>
 
-    <SettingsGroup id={PEOPLE_LIST} tabIndex={-1} label={<><span id="people-heading">People</span>{state === "ready" && count(shown.length)}</>} aria-labelledby="people-heading"
-      description={canManage ? "Everyone in this workspace. Change someone’s role to change what they can do." : "Everyone in this workspace and their role. Only Admins invite people or change roles."}>
-      {state === "error" && <SettingsBlock><Alert role="alert" tone="danger" title="People couldn’t be loaded" /><Button variant="secondary" size="sm" onClick={onRetry}>{TRY_AGAIN}</Button></SettingsBlock>}
-      {state === "ready" && (shown.length ? <SettingsRowList label="People in this workspace">
-        {shown.map(person => {
-          const self = person.userId === selfId;
-          const label = `Role for ${person.name}`;
-          // An Admin's own role shows greyed, and its row says why (#325: no one changes their own role).
-          const ownNote = canManage && self ? `own-role-${person.userId}` : undefined;
-          const role = canManage && person.role
-            ? <Select label={label} value={person.role} options={ROLE_OPTIONS} disabled={self || busy === person.userId} onContentKeyDown={event => event.stopPropagation()}
-                onValueChange={next => { if (next !== person.role && isWorkspacePermission(next)) changeRole(person, next); }}
-                trigger={<Button type="button" variant="secondary" size="sm" disabled={self} loading={busy === person.userId} aria-label={`${label}: ${roleName(person.role)}`}
-                  aria-describedby={ownNote} data-seat-return={person.userId}>{roleName(person.role)}</Button>} />
-            : <Badge>{roleName(person.role)}</Badge>;
-          return <SettingsRow as="li" key={person.userId} leading={<Avatar name={person.name} size="sm" />}
-            label={<>{person.name}{self && <span className={members.you}> (you)</span>}</>} hint={person.email}
-            control={canManage && !self
-              ? <>{role}<Button type="button" variant="ghost" size="sm" aria-label={`Remove ${person.name}`} onClick={() => removal.ask(person)}>Remove</Button></>
-              : role}>
-            {ownNote && <p id={ownNote} className={styles.note}>{OWN_ROLE}</p>}
-            {failure(person.userId)}
-          </SettingsRow>;
-        })}
-      </SettingsRowList> : <SettingsBlock>
-        <p>{needle ? `No one matches “${query.trim()}”.` : "No one is in this workspace yet."}</p>
-        {needle && <Button variant="secondary" size="sm" onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Show everyone</Button>}
-      </SettingsBlock>)}
-    </SettingsGroup>
+      <SettingsGroup
+        id={PEOPLE_LIST}
+        tabIndex={-1}
+        label={
+          <>
+            <span id="people-heading">People</span>
+            {state === "ready" && count(shown.length)}
+          </>
+        }
+        aria-labelledby="people-heading"
+        description={
+          canManage
+            ? "Everyone in this workspace. Change someone’s role to change what they can do."
+            : "Everyone in this workspace and their role. Only Admins invite people or change roles."
+        }
+      >
+        {state === "error" && (
+          <SettingsBlock>
+            <Alert role="alert" tone="danger" title="People couldn’t be loaded" />
+            <Button variant="secondary" size="sm" onClick={onRetry}>
+              {TRY_AGAIN}
+            </Button>
+          </SettingsBlock>
+        )}
+        {state === "ready" &&
+          (shown.length ? (
+            <SettingsRowList label="People in this workspace">
+              {shown.map((person) => {
+                const self = person.userId === selfId;
+                const label = `Role for ${person.name}`;
+                // An Admin's own role shows greyed, and its row says why (#325: no one changes their own role).
+                const ownNote = canManage && self ? `own-role-${person.userId}` : undefined;
+                const role =
+                  canManage && person.role ? (
+                    <Select
+                      label={label}
+                      value={person.role}
+                      options={ROLE_OPTIONS}
+                      disabled={self || busy === person.userId}
+                      onContentKeyDown={(event) => event.stopPropagation()}
+                      onValueChange={(next) => {
+                        if (next !== person.role && isWorkspacePermission(next)) changeRole(person, next);
+                      }}
+                      trigger={
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={self}
+                          loading={busy === person.userId}
+                          aria-label={`${label}: ${roleName(person.role)}`}
+                          aria-describedby={ownNote}
+                          data-seat-return={person.userId}
+                        >
+                          {roleName(person.role)}
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <Badge>{roleName(person.role)}</Badge>
+                  );
+                return (
+                  <SettingsRow
+                    as="li"
+                    key={person.userId}
+                    leading={<Avatar name={person.name} size="sm" />}
+                    label={
+                      <>
+                        {person.name}
+                        {self && <span className={members.you}> (you)</span>}
+                      </>
+                    }
+                    hint={person.email}
+                    control={
+                      canManage && !self ? (
+                        <>
+                          {role}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Remove ${person.name}`}
+                            onClick={() => removal.ask(person)}
+                          >
+                            Remove
+                          </Button>
+                        </>
+                      ) : (
+                        role
+                      )
+                    }
+                  >
+                    {ownNote && (
+                      <p id={ownNote} className={styles.note}>
+                        {OWN_ROLE}
+                      </p>
+                    )}
+                    {failure(person.userId)}
+                  </SettingsRow>
+                );
+              })}
+            </SettingsRowList>
+          ) : (
+            <SettingsBlock>
+              <p>{needle ? `No one matches “${query.trim()}”.` : "No one is in this workspace yet."}</p>
+              {needle && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setQuery("");
+                    searchRef.current?.focus();
+                  }}
+                >
+                  Show everyone
+                </Button>
+              )}
+            </SettingsBlock>
+          ))}
+      </SettingsGroup>
 
-    {/* While the lists can't be loaded, People says so and offers Try again; there are no invitations to show. */}
-    {canManage && state !== "error" && <SettingsGroup label={<><span id="invitations-heading">Pending invitations</span>{state === "ready" && count(invitations.length)}</>} aria-labelledby="invitations-heading">
-      {state === "ready" && (invitations.length
-        ? <SettingsRowList label="Pending invitations">
-            {invitations.map(invitation => <SettingsRow as="li" key={invitation.id} leading={<Avatar name={invitation.email} size="sm" />} label={invitation.email}
-              hint={`Invited as ${invitation.role ? withArticle(invitation.role) : "another role"}`}
-              control={<Button variant="ghost" size="sm" loading={busy === invitation.id} disabled={!!busy && busy !== invitation.id} aria-label={`Revoke the invitation for ${invitation.email}`}
-                onClick={() => { void runOnRow(invitation.id, () => onRevoke(invitation.id), `The invitation for ${invitation.email} was revoked.`); }}>Revoke</Button>}>
-              {failure(invitation.id)}
-            </SettingsRow>)}
-          </SettingsRowList>
-        : <SettingsBlock><p>No invitations are waiting.</p></SettingsBlock>)}
-    </SettingsGroup>}
+      {/* While the lists can't be loaded, People says so and offers Try again; there are no invitations to show. */}
+      {canManage && state !== "error" && (
+        <SettingsGroup
+          label={
+            <>
+              <span id="invitations-heading">Pending invitations</span>
+              {state === "ready" && count(invitations.length)}
+            </>
+          }
+          aria-labelledby="invitations-heading"
+        >
+          {state === "ready" &&
+            (invitations.length ? (
+              <SettingsRowList label="Pending invitations">
+                {invitations.map((invitation) => (
+                  <SettingsRow
+                    as="li"
+                    key={invitation.id}
+                    leading={<Avatar name={invitation.email} size="sm" />}
+                    label={invitation.email}
+                    hint={`Invited as ${invitation.role ? withArticle(invitation.role) : "another role"}`}
+                    control={
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={busy === invitation.id}
+                        disabled={!!busy && busy !== invitation.id}
+                        aria-label={`Revoke the invitation for ${invitation.email}`}
+                        onClick={() => {
+                          void runOnRow(
+                            invitation.id,
+                            () => onRevoke(invitation.id),
+                            `The invitation for ${invitation.email} was revoked.`,
+                          );
+                        }}
+                      >
+                        Revoke
+                      </Button>
+                    }
+                  >
+                    {failure(invitation.id)}
+                  </SettingsRow>
+                ))}
+              </SettingsRowList>
+            ) : (
+              <SettingsBlock>
+                <p>No invitations are waiting.</p>
+              </SettingsBlock>
+            ))}
+        </SettingsGroup>
+      )}
 
-    <p role="status" className={members.membersStatus}>{status || removed}</p>
-    <RoleGuide />
+      <p role="status" className={members.membersStatus}>
+        {status || removed}
+      </p>
+      <RoleGuide />
 
-    {canManage && <Dialog open={inviteOpen} dismissible={busy !== "invite"} onOpenChange={setInviteOpen}>
-      <DialogContent className={members.inviteDialog} title="Invite people" description="Lane emails them an invitation to this workspace.">
-        <InvitePeopleForm email={email} role={inviteRole} confirmPaidSeats={confirmPaidSeats} busy={busy === "invite"} fieldError={fieldError} error={inviteError} emailRef={emailRef}
-          onEmail={value => { setEmail(value); setFieldError(null); }} onRole={setInviteRole} onSubmit={invite} />
-      </DialogContent>
-    </Dialog>}
+      {canManage && (
+        <Dialog open={inviteOpen} dismissible={busy !== "invite"} onOpenChange={setInviteOpen}>
+          <DialogContent
+            className={members.inviteDialog}
+            title="Invite people"
+            description="Lane emails them an invitation to this workspace."
+          >
+            <InvitePeopleForm
+              email={email}
+              role={inviteRole}
+              confirmPaidSeats={confirmPaidSeats}
+              busy={busy === "invite"}
+              fieldError={fieldError}
+              error={inviteError}
+              emailRef={emailRef}
+              onEmail={(value) => {
+                setEmail(value);
+                setFieldError(null);
+              }}
+              onRole={setInviteRole}
+              onSubmit={invite}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
 
-    {seat && seatDialog && <seatDialog.PaidSeatDialog change={seat.change} open={seatOpen} onOpenChange={setSeatOpen} returnTo={seat.returnTo}
-      onConfirm={() => { setSeatOpen(false); seat.add(); }} />}
+      {seat && seatDialog && (
+        <seatDialog.PaidSeatDialog
+          change={seat.change}
+          open={seatOpen}
+          onOpenChange={setSeatOpen}
+          returnTo={seat.returnTo}
+          onConfirm={() => {
+            setSeatOpen(false);
+            seat.add();
+          }}
+        />
+      )}
 
-    {/* #381: the person stays named while the confirmation leaves; once they're gone from the list, focus goes to search. */}
-    {removing.target && <RemovePersonConfirmation person={removing.target} workspaceName={remove.workspaceName} open={removing.open} busy={removing.busy}
-      error={removing.error} returnFocus={() => searchRef.current} onOpenChange={open => { if (!open) removal.dismiss(); }}
-      onConfirm={person => { setStatus(""); void removal.confirm(() => remove.onRemove(person.userId)); }} />}
-  </>;
+      {/* #381: the person stays named while the confirmation leaves; once they're gone from the list, focus goes to search. */}
+      {removing.target && (
+        <RemovePersonConfirmation
+          person={removing.target}
+          workspaceName={remove.workspaceName}
+          open={removing.open}
+          busy={removing.busy}
+          error={removing.error}
+          returnFocus={() => searchRef.current}
+          onOpenChange={(open) => {
+            if (!open) removal.dismiss();
+          }}
+          onConfirm={(person) => {
+            setStatus("");
+            void removal.confirm(() => remove.onRemove(person.userId));
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 /** #381 (#346): "Remove <name>?", in the accepted prototype's words, with a red Remove <first name>. */
-function RemovePersonConfirmation({ person, workspaceName, open, busy, error, returnFocus, onOpenChange, onConfirm }: {
-  person: WorkspaceMember; workspaceName: string; open: boolean; busy: boolean; error: string | null;
-  returnFocus: () => HTMLElement | null; onOpenChange: (open: boolean) => void; onConfirm: (person: WorkspaceMember) => void;
+function RemovePersonConfirmation({
+  person,
+  workspaceName,
+  open,
+  busy,
+  error,
+  returnFocus,
+  onOpenChange,
+  onConfirm,
+}: {
+  person: WorkspaceMember;
+  workspaceName: string;
+  open: boolean;
+  busy: boolean;
+  error: string | null;
+  returnFocus: () => HTMLElement | null;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: (person: WorkspaceMember) => void;
 }) {
-  return <PermanentActionConfirmation open={open} onOpenChange={onOpenChange} busy={busy} returnFocus={returnFocus}
-    title={`Remove ${person.name}?`} description={`${person.name} loses access to ${workspaceName} straight away. Their Requests, comments and history stay.`}
-    confirmLabel={`Remove ${firstName(person.name)}`} onConfirm={() => onConfirm(person)}>
-    {error && <Alert role="alert" tone="danger" title={error} />}
-  </PermanentActionConfirmation>;
+  return (
+    <PermanentActionConfirmation
+      open={open}
+      onOpenChange={onOpenChange}
+      busy={busy}
+      returnFocus={returnFocus}
+      title={`Remove ${person.name}?`}
+      description={`${person.name} loses access to ${workspaceName} straight away. Their Requests, comments and history stay.`}
+      confirmLabel={`Remove ${firstName(person.name)}`}
+      onConfirm={() => onConfirm(person)}
+    >
+      {error && <Alert role="alert" tone="danger" title={error} />}
+    </PermanentActionConfirmation>
+  );
 }
 
 /**
  * #288 (D26, D27, D28): the one-person invite inside Invite people. The address takes the full width and shows its
  * problem on the field.
  */
-export function InvitePeopleForm({ email, role, confirmPaidSeats, busy, fieldError, error, emailRef, onEmail, onRole, onSubmit }: {
-  email: string; role: WorkspacePermission; confirmPaidSeats: boolean; busy: boolean;
-  fieldError: string | null; error: string | null; emailRef?: Ref<HTMLInputElement>;
-  onEmail: (value: string) => void; onRole: (role: WorkspacePermission) => void; onSubmit: (event: FormEvent) => void;
+export function InvitePeopleForm({
+  email,
+  role,
+  confirmPaidSeats,
+  busy,
+  fieldError,
+  error,
+  emailRef,
+  onEmail,
+  onRole,
+  onSubmit,
+}: {
+  email: string;
+  role: WorkspacePermission;
+  confirmPaidSeats: boolean;
+  busy: boolean;
+  fieldError: string | null;
+  error: string | null;
+  emailRef?: Ref<HTMLInputElement>;
+  onEmail: (value: string) => void;
+  onRole: (role: WorkspacePermission) => void;
+  onSubmit: (event: FormEvent) => void;
 }) {
-  return <form className={members.inviteForm} onSubmit={onSubmit} noValidate aria-label="Invite people" aria-busy={busy || undefined}>
-    <Input ref={emailRef} label="Email address" type="email" name="email" autoComplete="off" spellCheck={false} value={email} readOnly={busy} error={fieldError ?? undefined}
-      onChange={event => onEmail(event.target.value)} />
-    <RadioGroup label="Role" name="invite-role" value={role} onValueChange={value => { if (isWorkspacePermission(value)) onRole(value); }}
-      options={ROLE_OPTIONS} />
-    <div className={members.inviteNotes}>
-      <p>{INVITE_SEAT_NOTE}{confirmPaidSeats ? " You’ll confirm each paid seat before it’s added." : ""}</p>
-      <p>PM, Designer and Developer are profile labels. They don’t change what anyone can do.</p>
-    </div>
-    {error && <Alert role="alert" tone="danger" title={error} />}
-    <div className={members.inviteActions}>
-      <DialogClose asChild><Button type="button" variant="secondary" disabled={busy}>Cancel</Button></DialogClose>
-      <Button type="submit" loading={busy} data-seat-return="invite">Send invitation</Button>
-    </div>
-  </form>;
+  return (
+    <form
+      className={members.inviteForm}
+      onSubmit={onSubmit}
+      noValidate
+      aria-label="Invite people"
+      aria-busy={busy || undefined}
+    >
+      <Input
+        ref={emailRef}
+        label="Email address"
+        type="email"
+        name="email"
+        autoComplete="off"
+        spellCheck={false}
+        value={email}
+        readOnly={busy}
+        error={fieldError ?? undefined}
+        onChange={(event) => onEmail(event.target.value)}
+      />
+      <RadioGroup
+        label="Role"
+        name="invite-role"
+        value={role}
+        onValueChange={(value) => {
+          if (isWorkspacePermission(value)) onRole(value);
+        }}
+        options={ROLE_OPTIONS}
+      />
+      <div className={members.inviteNotes}>
+        <p>
+          {INVITE_SEAT_NOTE}
+          {confirmPaidSeats ? " You’ll confirm each paid seat before it’s added." : ""}
+        </p>
+        <p>PM, Designer and Developer are profile labels. They don’t change what anyone can do.</p>
+      </div>
+      {error && <Alert role="alert" tone="danger" title={error} />}
+      <div className={members.inviteActions}>
+        <DialogClose asChild>
+          <Button type="button" variant="secondary" disabled={busy}>
+            Cancel
+          </Button>
+        </DialogClose>
+        <Button type="submit" loading={busy} data-seat-return="invite">
+          Send invitation
+        </Button>
+      </div>
+    </form>
+  );
 }

@@ -8,9 +8,19 @@ import { journey, journeyPopup, journeyStep, pickEarliestReleaseDay } from "./jo
 // `request-closing.spec.ts` does. A closed Request can never be deleted, so its rows stay in the test database.
 
 const CONVERSION = {
-  kind: "measurement", version: 4,
+  kind: "measurement",
+  version: 4,
   primary: { key: "conversion", name: "", unit: "percent", current: 62, target: 80, noBaseline: false, check: "" },
-  measurement: { audience: "all", audienceName: "", platform: "all", platformName: "", windowDays: 14, exactDates: false, startDate: "", endDate: "" },
+  measurement: {
+    audience: "all",
+    audienceName: "",
+    platform: "all",
+    platformName: "",
+    windowDays: 14,
+    exactDates: false,
+    startDate: "",
+    endDate: "",
+  },
   guardrails: [],
 };
 

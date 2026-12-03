@@ -1,12 +1,4 @@
-import {
-  pgTable,
-  pgEnum,
-  text,
-  uuid,
-  timestamp,
-  index,
-  check,
-} from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, text, uuid, timestamp, index, check } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { profiles } from "./users";
 import { organizations } from "./users";
@@ -51,18 +43,16 @@ export const notifications = pgTable(
     /** A reviewer's question, or the reason for a concern. */
     detail: text("detail"),
     readAt: timestamp("read_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
     userIdIdx: index("notifications_user_id_idx").on(table.userId),
-    userUnreadIdx: index("notifications_user_unread_idx").on(
-      table.userId,
-      table.readAt
+    userUnreadIdx: index("notifications_user_unread_idx").on(table.userId, table.readAt),
+    retiredReminderCheck: check(
+      "notifications_retired_reminder_check",
+      sql`${table.type} NOT IN ('release_reminder','result_due_soon','result_due','result_overdue')`,
     ),
-    retiredReminderCheck: check("notifications_retired_reminder_check", sql`${table.type} NOT IN ('release_reminder','result_due_soon','result_due','result_overdue')`),
-  })
+  }),
 );
 
 export type Notification = typeof notifications.$inferSelect;

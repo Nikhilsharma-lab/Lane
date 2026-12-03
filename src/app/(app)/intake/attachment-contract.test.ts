@@ -6,12 +6,8 @@ function source(path: string) {
   return readFileSync(join(process.cwd(), path), "utf8");
 }
 
-const ACTIONS = source(
-  "src/app/(app)/intake/attachment-actions.ts"
-);
-const DOWNLOADS = source(
-  "src/app/(app)/requests/[id]/actions.ts"
-);
+const ACTIONS = source("src/app/(app)/intake/attachment-actions.ts");
+const DOWNLOADS = source("src/app/(app)/requests/[id]/actions.ts");
 const FORM = source("src/app/(app)/intake/intake-form.tsx");
 const STORAGE = source("src/lib/attachment-storage.ts");
 const REVIEW_DETAILS = source("src/components/requests/request-review-supporting-details.tsx");
@@ -33,9 +29,7 @@ describe("Private Request attachment contract", () => {
   });
 
   it("uses generated paths and verifies the object before finalizing", () => {
-    expect(ACTIONS).toContain(
-      "`${auth.orgId}/${parsed.data.requestId}/${attachmentId}`"
-    );
+    expect(ACTIONS).toContain("`${auth.orgId}/${parsed.data.requestId}/${attachmentId}`");
     // Storage calls live in attachment-storage.ts.
     expect(ACTIONS).toContain("await signUpload(storagePath)");
     expect(STORAGE).toContain(".createSignedUploadUrl(path, { upsert: false })");

@@ -34,24 +34,41 @@ async function lockWorkspaceLinks(tx: Tx, orgId: string) {
 }
 
 /** Links two Requests as Same problem: their groups join (both grouped: the groups combine). Recorded on both. */
-export async function linkRequests(auth: MemberAuth, requestId: string, otherRequestId: string): Promise<{ success: true } | SameProblemRefusal> {
+export async function linkRequests(
+  auth: MemberAuth,
+  requestId: string,
+  otherRequestId: string,
+): Promise<{ success: true } | SameProblemRefusal> {
   if (requestId === otherRequestId) return { error: SAME_PROBLEM_COPY.self };
   return db.transaction(async (tx) => {
     await lockWorkspaceLinks(tx, auth.orgId);
-    const found = await tx.select({ id: requests.id, requestNumber: requests.requestNumber }).from(requests)
+    const found = await tx
+      .select({ id: requests.id, requestNumber: requests.requestNumber })
+      .from(requests)
       .where(and(inArray(requests.id, [requestId, otherRequestId]), seeable(auth)));
-    const self = found.find(row => row.id === requestId), other = found.find(row => row.id === otherRequestId);
+    const self = found.find((row) => row.id === requestId),
+      other = found.find((row) => row.id === otherRequestId);
     if (!self || !other) return { error: SAME_PROBLEM_COPY.unavailable };
 
-    const memberships = await tx.select({ requestId: sameProblemMembers.requestId, groupId: sameProblemMembers.groupId }).from(sameProblemMembers)
-      .where(and(eq(sameProblemMembers.orgId, auth.orgId), inArray(sameProblemMembers.requestId, [requestId, otherRequestId])));
-    const groupOf = (id: string) => memberships.find(row => row.requestId === id)?.groupId ?? null;
+    const memberships = await tx
+      .select({ requestId: sameProblemMembers.requestId, groupId: sameProblemMembers.groupId })
+      .from(sameProblemMembers)
+      .where(
+        and(
+          eq(sameProblemMembers.orgId, auth.orgId),
+          inArray(sameProblemMembers.requestId, [requestId, otherRequestId]),
+        ),
+      );
+    const groupOf = (id: string) => memberships.find((row) => row.requestId === id)?.groupId ?? null;
     const [mine, theirs] = [groupOf(requestId), groupOf(otherRequestId)];
     if (mine && mine === theirs) return { error: SAME_PROBLEM_COPY.already };
 
     const join = (id: string, groupId: string) => ({ orgId: auth.orgId, requestId: id, groupId, addedBy: auth.userId });
     if (mine && theirs) {
-      await tx.update(sameProblemMembers).set({ groupId: mine }).where(and(eq(sameProblemMembers.orgId, auth.orgId), eq(sameProblemMembers.groupId, theirs)));
+      await tx
+        .update(sameProblemMembers)
+        .set({ groupId: mine })
+        .where(and(eq(sameProblemMembers.orgId, auth.orgId), eq(sameProblemMembers.groupId, theirs)));
     } else if (mine || theirs) {
       await tx.insert(sameProblemMembers).values(mine ? join(otherRequestId, mine) : join(requestId, theirs!));
     } else {
@@ -59,8 +76,22 @@ export async function linkRequests(auth: MemberAuth, requestId: string, otherReq
       await tx.insert(sameProblemMembers).values([join(requestId, groupId), join(otherRequestId, groupId)]);
     }
     await tx.insert(sameProblemEvents).values([
-      { orgId: auth.orgId, requestId, kind: "linked", otherRequestId, otherRequestNumber: other.requestNumber, actorId: auth.userId },
-      { orgId: auth.orgId, requestId: otherRequestId, kind: "linked", otherRequestId: requestId, otherRequestNumber: self.requestNumber, actorId: auth.userId },
+      {
+        orgId: auth.orgId,
+        requestId,
+        kind: "linked",
+        otherRequestId,
+        otherRequestNumber: other.requestNumber,
+        actorId: auth.userId,
+      },
+      {
+        orgId: auth.orgId,
+        requestId: otherRequestId,
+        kind: "linked",
+        otherRequestId: requestId,
+        otherRequestNumber: self.requestNumber,
+        actorId: auth.userId,
+      },
     ]);
     return { success: true as const };
   });
@@ -70,19 +101,55 @@ export async function linkRequests(auth: MemberAuth, requestId: string, otherReq
  * Takes one Request out of its group; the rest stay linked. A group left with one Request ends (by trigger), and that
  * Request's history says so, naming the Request taken out.
  */
-export async function unlinkRequest(auth: MemberAuth, requestId: string): Promise<{ success: true } | SameProblemRefusal> {
+export async function unlinkRequest(
+  auth: MemberAuth,
+  requestId: string,
+): Promise<{ success: true } | SameProblemRefusal> {
   return db.transaction(async (tx) => {
     await lockWorkspaceLinks(tx, auth.orgId);
-    const [self] = await tx.select({ requestNumber: requests.requestNumber, groupId: sameProblemMembers.groupId }).from(requests)
-      .innerJoin(sameProblemMembers, and(eq(sameProblemMembers.requestId, requests.id), eq(sameProblemMembers.orgId, auth.orgId)))
+    const [self] = await tx
+      .select({ requestNumber: requests.requestNumber, groupId: sameProblemMembers.groupId })
+      .from(requests)
+      .innerJoin(
+        sameProblemMembers,
+        and(eq(sameProblemMembers.requestId, requests.id), eq(sameProblemMembers.orgId, auth.orgId)),
+      )
       .where(and(eq(requests.id, requestId), seeable(auth)));
     if (!self) return { error: SAME_PROBLEM_COPY.notLinked };
-    const rest = await tx.select({ requestId: sameProblemMembers.requestId }).from(sameProblemMembers)
-      .where(and(eq(sameProblemMembers.orgId, auth.orgId), eq(sameProblemMembers.groupId, self.groupId), ne(sameProblemMembers.requestId, requestId)));
-    await tx.delete(sameProblemMembers).where(and(eq(sameProblemMembers.orgId, auth.orgId), eq(sameProblemMembers.requestId, requestId)));
+    const rest = await tx
+      .select({ requestId: sameProblemMembers.requestId })
+      .from(sameProblemMembers)
+      .where(
+        and(
+          eq(sameProblemMembers.orgId, auth.orgId),
+          eq(sameProblemMembers.groupId, self.groupId),
+          ne(sameProblemMembers.requestId, requestId),
+        ),
+      );
+    await tx
+      .delete(sameProblemMembers)
+      .where(and(eq(sameProblemMembers.orgId, auth.orgId), eq(sameProblemMembers.requestId, requestId)));
     await tx.insert(sameProblemEvents).values([
-      { orgId: auth.orgId, requestId, kind: "removed", otherRequestId: null, otherRequestNumber: null, actorId: auth.userId },
-      ...rest.length === 1 ? [{ orgId: auth.orgId, requestId: rest[0].requestId, kind: "removed" as const, otherRequestId: requestId, otherRequestNumber: self.requestNumber, actorId: auth.userId }] : [],
+      {
+        orgId: auth.orgId,
+        requestId,
+        kind: "removed",
+        otherRequestId: null,
+        otherRequestNumber: null,
+        actorId: auth.userId,
+      },
+      ...(rest.length === 1
+        ? [
+            {
+              orgId: auth.orgId,
+              requestId: rest[0].requestId,
+              kind: "removed" as const,
+              otherRequestId: requestId,
+              otherRequestNumber: self.requestNumber,
+              actorId: auth.userId,
+            },
+          ]
+        : []),
     ]);
     return { success: true as const };
   });
@@ -90,26 +157,40 @@ export async function unlinkRequest(auth: MemberAuth, requestId: string): Promis
 
 /** The group a visible Request is in, or null; undefined when the viewer can't see the Request at all. */
 export async function sameProblemGroupOf(auth: MemberAuth, requestId: string): Promise<string | null | undefined> {
-  const [row] = await db.select({ groupId: sameProblemMembers.groupId }).from(requests)
-    .leftJoin(sameProblemMembers, and(eq(sameProblemMembers.requestId, requests.id), eq(sameProblemMembers.orgId, auth.orgId)))
+  const [row] = await db
+    .select({ groupId: sameProblemMembers.groupId })
+    .from(requests)
+    .leftJoin(
+      sameProblemMembers,
+      and(eq(sameProblemMembers.requestId, requests.id), eq(sameProblemMembers.orgId, auth.orgId)),
+    )
     .where(and(eq(requests.id, requestId), seeable(auth)));
   return row ? row.groupId : undefined;
 }
 
 /** A Request's link history, oldest first, each line with the name of who did it. */
 export async function readSameProblemHistory(auth: MemberAuth, requestId: string): Promise<SameProblemHistoryLine[]> {
-  const rows = await db.select({
-    id: sameProblemEvents.id, kind: sameProblemEvents.kind, actorName: profiles.fullName, at: sameProblemEvents.createdAt,
-    otherRequestId: sameProblemEvents.otherRequestId, otherRequestNumber: sameProblemEvents.otherRequestNumber,
-  }).from(sameProblemEvents)
+  const rows = await db
+    .select({
+      id: sameProblemEvents.id,
+      kind: sameProblemEvents.kind,
+      actorName: profiles.fullName,
+      at: sameProblemEvents.createdAt,
+      otherRequestId: sameProblemEvents.otherRequestId,
+      otherRequestNumber: sameProblemEvents.otherRequestNumber,
+    })
+    .from(sameProblemEvents)
     .leftJoin(profiles, eq(profiles.id, sameProblemEvents.actorId))
     .where(and(eq(sameProblemEvents.orgId, auth.orgId), eq(sameProblemEvents.requestId, requestId)))
     .orderBy(asc(sameProblemEvents.createdAt), asc(sameProblemEvents.kind));
-  return rows.map(row => ({
+  return rows.map((row) => ({
     id: row.id,
     kind: row.kind,
     actorName: row.actorName || FORMER_MEMBER,
     at: row.at.toISOString(),
-    other: row.otherRequestId && row.otherRequestNumber ? { requestId: row.otherRequestId, requestNumber: row.otherRequestNumber } : null,
+    other:
+      row.otherRequestId && row.otherRequestNumber
+        ? { requestId: row.otherRequestId, requestNumber: row.otherRequestNumber }
+        : null,
   }));
 }

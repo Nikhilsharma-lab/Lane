@@ -10,14 +10,7 @@ import { addMembers } from "@/test/member-fixtures";
  * Does NOT touch any row another test file uses.
  */
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import {
-  db,
-  workspaces,
-  profiles,
-  requests,
-  notifications,
-  comments,
-} from "@/db";
+import { db, workspaces, profiles, requests, notifications, comments } from "@/db";
 import { eq, and } from "drizzle-orm";
 import type { Session } from "@/lib/session";
 
@@ -66,29 +59,53 @@ beforeAll(async () => {
     .insert(requests)
     .values([
       { id: REQ_PICKUP, orgId: WS_ID, title: "Pickup test", description: "d", status: "open", createdBy: REQUESTER_ID },
-      { id: REQ_DONE, orgId: WS_ID, title: "Done test", description: "d", status: "in_progress", assignedTo: PICKER_ID, createdBy: REQUESTER_ID },
-      { id: REQ_COMMENT, orgId: WS_ID, title: "Comment test", description: "d", status: "in_progress", assignedTo: PICKER_ID, createdBy: REQUESTER_ID },
+      {
+        id: REQ_DONE,
+        orgId: WS_ID,
+        title: "Done test",
+        description: "d",
+        status: "in_progress",
+        assignedTo: PICKER_ID,
+        createdBy: REQUESTER_ID,
+      },
+      {
+        id: REQ_COMMENT,
+        orgId: WS_ID,
+        title: "Comment test",
+        description: "d",
+        status: "in_progress",
+        assignedTo: PICKER_ID,
+        createdBy: REQUESTER_ID,
+      },
       { id: REQ_SELF, orgId: WS_ID, title: "Self-notify test", description: "d", status: "open", createdBy: PICKER_ID },
-      { id: REQ_BOTH, orgId: WS_ID, title: "Both-notify test", description: "d", status: "in_progress", assignedTo: PICKER_ID, createdBy: REQUESTER_ID },
-      { id: REQ_GUEST, orgId: WS_ID, title: "Guest comment test", description: "d", status: "in_progress", assignedTo: PICKER_ID, createdBy: GUEST_ID },
+      {
+        id: REQ_BOTH,
+        orgId: WS_ID,
+        title: "Both-notify test",
+        description: "d",
+        status: "in_progress",
+        assignedTo: PICKER_ID,
+        createdBy: REQUESTER_ID,
+      },
+      {
+        id: REQ_GUEST,
+        orgId: WS_ID,
+        title: "Guest comment test",
+        description: "d",
+        status: "in_progress",
+        assignedTo: PICKER_ID,
+        createdBy: GUEST_ID,
+      },
     ])
     .onConflictDoNothing();
 });
 
 afterAll(async () => {
   await db.delete(notifications).where(eq(notifications.orgId, WS_ID));
-  await db.delete(comments).where(
-    eq(comments.requestId, REQ_COMMENT)
-  );
-  await db.delete(comments).where(
-    eq(comments.requestId, REQ_SELF)
-  );
-  await db.delete(comments).where(
-    eq(comments.requestId, REQ_BOTH)
-  );
-  await db.delete(comments).where(
-    eq(comments.requestId, REQ_GUEST)
-  );
+  await db.delete(comments).where(eq(comments.requestId, REQ_COMMENT));
+  await db.delete(comments).where(eq(comments.requestId, REQ_SELF));
+  await db.delete(comments).where(eq(comments.requestId, REQ_BOTH));
+  await db.delete(comments).where(eq(comments.requestId, REQ_GUEST));
   await db.delete(requests).where(eq(requests.orgId, WS_ID));
   await db.delete(profiles).where(eq(profiles.id, REQUESTER_ID));
   await db.delete(profiles).where(eq(profiles.id, PICKER_ID));
@@ -102,14 +119,9 @@ async function getNotifications(requestId: string | null) {
     return db
       .select()
       .from(notifications)
-      .where(
-        and(eq(notifications.orgId, WS_ID), eq(notifications.requestId, requestId))
-      );
+      .where(and(eq(notifications.orgId, WS_ID), eq(notifications.requestId, requestId)));
   }
-  return db
-    .select()
-    .from(notifications)
-    .where(eq(notifications.orgId, WS_ID));
+  return db.select().from(notifications).where(eq(notifications.orgId, WS_ID));
 }
 
 describe("pickUpRequest → notification", () => {
@@ -223,9 +235,7 @@ describe("addComment → notification", () => {
     expect(result).toHaveProperty("success", true);
 
     const rows = await getNotifications(REQ_SELF);
-    const commentRows = rows.filter(
-      (r) => r.type === "comment_added" && r.actorId === REQUESTER_ID
-    );
+    const commentRows = rows.filter((r) => r.type === "comment_added" && r.actorId === REQUESTER_ID);
     // Plan item 2.5: the one-statement insert writes one notification, not one per role.
     expect(commentRows).toHaveLength(1);
     expect(commentRows[0].userId).toBe(PICKER_ID);

@@ -1,5 +1,15 @@
 /* #216 Settings → Billing: the seats and invoices card. All visual values come from the theme file
    (src/styles/theme.css). */
-.heading { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); }
-.amount { font-variant-numeric: tabular-nums; }
-.link { color: var(--link-ink); border-radius: var(--corner-sm); white-space: nowrap; }
+.heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.amount {
+  font-variant-numeric: tabular-nums;
+}
+.link {
+  color: var(--link-ink);
+  border-radius: var(--corner-sm);
+  white-space: nowrap;
+}

@@ -33,7 +33,9 @@ describe("saved views", () => {
     await save(ORG, PERSON, "Open work");
     await save(ORG, TEAMMATE, "Open work");
     await save(OTHER, PERSON, "Open work", { status: "closed", project: "none" });
-    expect(await sql`select org_id, owner_id, name, filters from saved_views where org_id in (${ORG}, ${OTHER}) order by org_id, owner_id`).toEqual([
+    expect(
+      await sql`select org_id, owner_id, name, filters from saved_views where org_id in (${ORG}, ${OTHER}) order by org_id, owner_id`,
+    ).toEqual([
       { org_id: ORG, owner_id: PERSON, name: "Open work", filters: { status: "open", project: "all" } },
       { org_id: ORG, owner_id: TEAMMATE, name: "Open work", filters: { status: "open", project: "all" } },
       { org_id: OTHER, owner_id: PERSON, name: "Open work", filters: { status: "closed", project: "none" } },
@@ -57,7 +59,8 @@ describe("saved views", () => {
   });
 
   it("records when a view was last changed", async () => {
-    const [{ id }] = await sql`insert into saved_views(org_id, owner_id, name, updated_at) values (${ORG}, ${PERSON}, 'Measuring', '2026-01-01T00:00:00Z') returning id`;
+    const [{ id }] =
+      await sql`insert into saved_views(org_id, owner_id, name, updated_at) values (${ORG}, ${PERSON}, 'Measuring', '2026-01-01T00:00:00Z') returning id`;
     await sql`update saved_views set name = 'Measuring now' where id = ${id}`;
     const [after] = await sql`select updated_at from saved_views where id = ${id}`;
     expect(after.updated_at.getTime()).toBeGreaterThan(new Date("2026-01-01T00:00:00Z").getTime());
@@ -73,7 +76,11 @@ describe("saved views", () => {
   });
 
   it("is closed to every database role but the app's", async () => {
-    expect(await sql`select relrowsecurity from pg_class where relname='saved_views'`).toEqual([{ relrowsecurity: true }]);
-    expect(await sql`select grantee from information_schema.role_table_grants where table_name='saved_views' and grantee in ('PUBLIC','anon','authenticated')`).toEqual([]);
+    expect(await sql`select relrowsecurity from pg_class where relname='saved_views'`).toEqual([
+      { relrowsecurity: true },
+    ]);
+    expect(
+      await sql`select grantee from information_schema.role_table_grants where table_name='saved_views' and grantee in ('PUBLIC','anon','authenticated')`,
+    ).toEqual([]);
   });
 });

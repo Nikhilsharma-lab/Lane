@@ -32,14 +32,14 @@ approval by merging. The generated baseline retains the 2,048-byte tolerance.
 Node 24.22.0 and Next 16.3.8, production source `fbe0185`, compared with the original
 #167 baseline:
 
-| Route | Original gzip bytes | Current gzip bytes | Cumulative growth | Above 2,048 |
-| --- | ---: | ---: | ---: | ---: |
-| `/` | 510975 | 513026 | 2051 | 3 |
-| `/impact` | 466067 | 468187 | 2120 | 72 |
-| `/intake` | 448011 | 450131 | 2120 | 72 |
-| `/settings/members` | 478292 | 480412 | 2120 | 72 |
-| `/settings/profile` | 478292 | 480412 | 2120 | 72 |
-| `/requests/[id]` | 508554 | 510531 | 1977 | 0 |
+| Route               | Original gzip bytes | Current gzip bytes | Cumulative growth | Above 2,048 |
+| ------------------- | ------------------: | -----------------: | ----------------: | ----------: |
+| `/`                 |              510975 |             513026 |              2051 |           3 |
+| `/impact`           |              466067 |             468187 |              2120 |          72 |
+| `/intake`           |              448011 |             450131 |              2120 |          72 |
+| `/settings/members` |              478292 |             480412 |              2120 |          72 |
+| `/settings/profile` |              478292 |             480412 |              2120 |          72 |
+| `/requests/[id]`    |              508554 |             510531 |              1977 |           0 |
 
 The proposal retains readable shared reconciliation and the required lifetime,
 acknowledgement and stale-callback protections. Atomic completion reduced the

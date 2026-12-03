@@ -6,7 +6,14 @@ import { db, savedViews } from "@/db";
 import { guardActiveMember, type MemberAuth } from "@/lib/auth-guard";
 import { canUseProject } from "@/lib/project-access";
 import { isUuid } from "@/lib/uuid";
-import { parseSavedViewName, readSavedViewFilters, savedViewFilters, savedViewNameTaken, type SavedView, type SavedViewFilters } from "@/lib/saved-view-rules";
+import {
+  parseSavedViewName,
+  readSavedViewFilters,
+  savedViewFilters,
+  savedViewNameTaken,
+  type SavedView,
+  type SavedViewFilters,
+} from "@/lib/saved-view-rules";
 
 /**
  * #219: a person's own saved views of the Requests list. Saving one is personal state, like the profile label and
@@ -20,15 +27,26 @@ const GONE = "That view isn’t saved any more.";
 const BAD_FILTERS = "Those filters can’t be saved. Reload the page and try again.";
 const PROJECT_UNAVAILABLE = "That Project isn’t available. Choose another and try again.";
 const selection = { id: savedViews.id, name: savedViews.name, filters: savedViews.filters };
-const shaped = (row: { id: string; name: string; filters: unknown }): SavedView => ({ id: row.id, name: row.name, filters: readSavedViewFilters(row.filters) });
-const isDuplicate = (error: unknown) => (error as { code?: string; cause?: { code?: string } })?.code === "23505" || (error as { cause?: { code?: string } })?.cause?.code === "23505";
-const owned = (auth: MemberAuth, id: string) => and(eq(savedViews.id, id), eq(savedViews.orgId, auth.orgId), eq(savedViews.ownerId, auth.userId));
+const shaped = (row: { id: string; name: string; filters: unknown }): SavedView => ({
+  id: row.id,
+  name: row.name,
+  filters: readSavedViewFilters(row.filters),
+});
+const isDuplicate = (error: unknown) =>
+  (error as { code?: string; cause?: { code?: string } })?.code === "23505" ||
+  (error as { cause?: { code?: string } })?.cause?.code === "23505";
+const owned = (auth: MemberAuth, id: string) =>
+  and(eq(savedViews.id, id), eq(savedViews.orgId, auth.orgId), eq(savedViews.ownerId, auth.userId));
 
 /** Filters the list has, naming only a Project this person may see. */
-async function allowedFilters(auth: MemberAuth, input: unknown): Promise<SavedViewFilters | { error: string; sessionExpired?: true }> {
+async function allowedFilters(
+  auth: MemberAuth,
+  input: unknown,
+): Promise<SavedViewFilters | { error: string; sessionExpired?: true }> {
   const filters = savedViewFilters((input ?? {}) as { status?: unknown; project?: unknown; title?: unknown });
   if (!filters) return { error: BAD_FILTERS };
-  if (filters.project !== "all" && filters.project !== "none" && !(await canUseProject(filters.project, auth))) return { error: PROJECT_UNAVAILABLE };
+  if (filters.project !== "all" && filters.project !== "none" && !(await canUseProject(filters.project, auth)))
+    return { error: PROJECT_UNAVAILABLE };
   return filters;
 }
 
@@ -37,7 +55,10 @@ function changed() {
   revalidatePath("/", "layout");
 }
 
-export async function saveView(data: { name: string; filters: SavedViewFilters }, context: { orgId: string }): Promise<SavedViewResult> {
+export async function saveView(
+  data: { name: string; filters: SavedViewFilters },
+  context: { orgId: string },
+): Promise<SavedViewResult> {
   const name = parseSavedViewName(data?.name);
   if ("error" in name) return name;
   const auth = await guardActiveMember(context.orgId, "You can’t save views in this workspace.");
@@ -45,7 +66,10 @@ export async function saveView(data: { name: string; filters: SavedViewFilters }
   const filters = await allowedFilters(auth, data?.filters);
   if ("error" in filters) return filters;
   try {
-    const [row] = await db.insert(savedViews).values({ orgId: auth.orgId, ownerId: auth.userId, name: name.name, filters }).returning(selection);
+    const [row] = await db
+      .insert(savedViews)
+      .values({ orgId: auth.orgId, ownerId: auth.userId, name: name.name, filters })
+      .returning(selection);
     changed();
     return { ok: true, view: shaped(row) };
   } catch (error) {
@@ -54,7 +78,10 @@ export async function saveView(data: { name: string; filters: SavedViewFilters }
   }
 }
 
-export async function renameSavedView(data: { id: string; name: string }, context: { orgId: string }): Promise<SavedViewResult> {
+export async function renameSavedView(
+  data: { id: string; name: string },
+  context: { orgId: string },
+): Promise<SavedViewResult> {
   const name = parseSavedViewName(data?.name);
   if ("error" in name) return name;
   const auth = await guardActiveMember(context.orgId, "You can’t change views in this workspace.");
@@ -72,7 +99,10 @@ export async function renameSavedView(data: { id: string; name: string }, contex
 }
 
 /** Saves the list's current filters into a view the person already has. */
-export async function updateSavedView(data: { id: string; filters: SavedViewFilters }, context: { orgId: string }): Promise<SavedViewResult> {
+export async function updateSavedView(
+  data: { id: string; filters: SavedViewFilters },
+  context: { orgId: string },
+): Promise<SavedViewResult> {
   const auth = await guardActiveMember(context.orgId, "You can’t change views in this workspace.");
   if ("error" in auth) return auth;
   if (!isUuid(data?.id)) return { error: GONE };
@@ -84,7 +114,10 @@ export async function updateSavedView(data: { id: string; filters: SavedViewFilt
   return { ok: true, view: shaped(row) };
 }
 
-export async function deleteSavedView(data: { id: string }, context: { orgId: string }): Promise<{ ok: true } | { error: string; sessionExpired?: true }> {
+export async function deleteSavedView(
+  data: { id: string },
+  context: { orgId: string },
+): Promise<{ ok: true } | { error: string; sessionExpired?: true }> {
   const auth = await guardActiveMember(context.orgId, "You can’t change views in this workspace.");
   if ("error" in auth) return auth;
   if (!isUuid(data?.id)) return { error: GONE };

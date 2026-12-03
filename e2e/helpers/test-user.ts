@@ -5,8 +5,16 @@ import { testAuth, testSessionCookies } from "./better-auth";
 import { withE2EDatabase } from "./database";
 import { deleteEmailCodes } from "./email-codes";
 import {
-  assertOwnedUser, assertReservedEmail, forgetOrganization, forgetUser, ownedUserIdByEmail, ownedUserScope, recordCreatedUser,
-  registerBrowserTestOrganization, registerBrowserTestUser, testEmail,
+  assertOwnedUser,
+  assertReservedEmail,
+  forgetOrganization,
+  forgetUser,
+  ownedUserIdByEmail,
+  ownedUserScope,
+  recordCreatedUser,
+  registerBrowserTestOrganization,
+  registerBrowserTestUser,
+  testEmail,
 } from "./fixtures";
 import { assertE2ETarget } from "./safety";
 
@@ -17,16 +25,18 @@ export type TestUser = {
 };
 
 /** A new person in no workspace, with a confirmed address and a password the real sign-in form takes. */
-export async function createTestUser(
-  label: string,
-  password = "LaneE2ETest1234!"
-): Promise<TestUser> {
+export async function createTestUser(label: string, password = "LaneE2ETest1234!"): Promise<TestUser> {
   assertE2ETarget();
   const email = testEmail(label);
   const context = await testAuth();
   const { id } = await context.test.saveUser(context.test.createUser({ email, name: "Lane E2E" }));
   recordCreatedUser(id, email);
-  await context.internalAdapter.linkAccount({ userId: id, accountId: id, providerId: "credential", password: await context.password.hash(password) });
+  await context.internalAdapter.linkAccount({
+    userId: id,
+    accountId: id,
+    providerId: "credential",
+    password: await context.password.hash(password),
+  });
   return { id, email, password };
 }
 
@@ -37,22 +47,29 @@ export async function createTestUser(
  */
 export async function deleteTestUser(id: string): Promise<void> {
   const { user, orgIds } = await ownedUserScope(id);
-  const kept = user !== null && await withE2EDatabase(async (sql) => {
-    const refused = await sql.begin(async (tx) => {
-      for (const orgId of orgIds) await tx`delete from organizations where id = ${orgId} and owner_id = ${id}`;
-      await tx`delete from profiles where id = ${id}`;
-    }).then(() => false, (error) => {
-      if (!keptByHistory(error)) throw error;
-      return true;
-    });
-    if (refused) {
-      console.warn("[e2e] Kept a person and their workspaces: their history can't be deleted.");
-      await sql`delete from session where user_id = ${id}`;
-      await sql`delete from account where user_id = ${id}`;
-    }
-    await deleteEmailCodes(sql, user.email);
-    return refused;
-  });
+  const kept =
+    user !== null &&
+    (await withE2EDatabase(async (sql) => {
+      const refused = await sql
+        .begin(async (tx) => {
+          for (const orgId of orgIds) await tx`delete from organizations where id = ${orgId} and owner_id = ${id}`;
+          await tx`delete from profiles where id = ${id}`;
+        })
+        .then(
+          () => false,
+          (error) => {
+            if (!keptByHistory(error)) throw error;
+            return true;
+          },
+        );
+      if (refused) {
+        console.warn("[e2e] Kept a person and their workspaces: their history can't be deleted.");
+        await sql`delete from session where user_id = ${id}`;
+        await sql`delete from account where user_id = ${id}`;
+      }
+      await deleteEmailCodes(sql, user.email);
+      return refused;
+    }));
   // A kept workspace stays this run's, so its other people can still be deleted.
   if (!kept) for (const orgId of orgIds) forgetOrganization(orgId);
   forgetUser(id);
@@ -66,7 +83,12 @@ export async function deleteSignedUpUser(email: string): Promise<void> {
   assertReservedEmail(email);
   const [person, workspaces] = await withE2EDatabase(async (sql) => {
     const [row] = await sql<{ id: string }[]>`select id from profiles where email = ${email}`;
-    return [row, row ? await sql<{ id: string; name: string }[]>`select id, name from organizations where owner_id = ${row.id}` : []] as const;
+    return [
+      row,
+      row
+        ? await sql<{ id: string; name: string }[]>`select id, name from organizations where owner_id = ${row.id}`
+        : [],
+    ] as const;
   });
   if (!person) return;
   await registerBrowserTestUser(person.id, email);
@@ -87,7 +109,7 @@ function keptByHistory({ code, message }: { code?: string; message?: string }) {
 export async function signInTestUser(
   page: Page,
   user: Pick<TestUser, "email">,
-  organizationId?: string
+  organizationId?: string,
 ): Promise<void> {
   const userId = await ownedUserIdByEmail(user.email);
   await page.context().addCookies(await testSessionCookies(userId, organizationId));
@@ -110,6 +132,9 @@ export async function readTestSession(page: Page): Promise<{ userId: string; org
     headers: { "x-vercel-forwarded-for": `198.18.${randomInt(256)}.${randomInt(256)}` },
   });
   if (!response.ok()) throw new Error(`[e2e] The app's get-session answered ${response.status()}.`);
-  const answer = (await response.json()) as { user: { id: string }; session: { activeOrganizationId?: string | null } } | null;
+  const answer = (await response.json()) as {
+    user: { id: string };
+    session: { activeOrganizationId?: string | null };
+  } | null;
   return answer && { userId: answer.user.id, orgId: answer.session.activeOrganizationId ?? null };
 }

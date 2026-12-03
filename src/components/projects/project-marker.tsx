@@ -6,5 +6,12 @@ import styles from "./project-dot.module.css";
 export function ProjectMarker({ projectId }: { projectId: string | null | undefined }) {
   const empty = !projectId || projectId === "none";
   if (empty) return <Folder className={styles.empty} data-hollow aria-hidden="true" />;
-  return <span className={styles.dot} data-tone={empty ? "slate" : projectToneForId(projectId)} data-hollow={empty || undefined} aria-hidden="true" />;
+  return (
+    <span
+      className={styles.dot}
+      data-tone={empty ? "slate" : projectToneForId(projectId)}
+      data-hollow={empty || undefined}
+      aria-hidden="true"
+    />
+  );
 }

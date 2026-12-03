@@ -15,24 +15,30 @@ const row = (page: Page, id: string) => page.locator(`[data-request-grid] [role=
 const group = (page: Page, label: string) => page.getByRole("rowgroup", { name: `${label} Requests`, exact: true });
 
 /** Page data: an RSC read (a refresh or a prefetch) or a server action call, from this app. */
-const isPageData = (request: Request, origin: string) => request.url().startsWith(origin)
-  && (/[?&]_rsc=/.test(request.url()) || request.headers()["rsc"] === "1" || "next-action" in request.headers());
+const isPageData = (request: Request, origin: string) =>
+  request.url().startsWith(origin) &&
+  (/[?&]_rsc=/.test(request.url()) || request.headers()["rsc"] === "1" || "next-action" in request.headers());
 
 /** Every page-data request the page sends from now on. */
 function watchPageData(page: Page) {
   const origin = new URL(page.url()).origin;
   const seen: { url: string; method: string; prefetch: boolean; action: boolean }[] = [];
-  page.on("request", request => {
+  page.on("request", (request) => {
     if (!isPageData(request, origin)) return;
     const headers = request.headers();
-    seen.push({ url: request.url(), method: request.method(), prefetch: headers["next-router-prefetch"] === "1", action: "next-action" in headers });
+    seen.push({
+      url: request.url(),
+      method: request.method(),
+      prefetch: headers["next-router-prefetch"] === "1",
+      action: "next-action" in headers,
+    });
   });
   return seen;
 }
 
 /** The tab is hidden, then shown again: the document's own visibility, as a tab switch changes it. */
 async function setVisibility(page: Page, state: "hidden" | "visible") {
-  await page.evaluate(next => {
+  await page.evaluate((next) => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => next });
     Object.defineProperty(document, "hidden", { configurable: true, get: () => next === "hidden" });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -49,7 +55,9 @@ async function openList(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
 }
 
-test("the list reads fresh rows only on a return to a hidden tab, with one request and no prefetches", async ({ page }) => {
+test("the list reads fresh rows only on a return to a hidden tab, with one request and no prefetches", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   let owner: TestUser | undefined;
@@ -59,13 +67,26 @@ test("the list reads fresh rows only on a return to a hidden tab, with one reque
     const ids = Array.from({ length: 8 }, () => randomUUID());
     const sql = e2eDatabase();
     try {
-      await sql`INSERT INTO requests ${sql(ids.map((id, index) => ({ id, org_id: orgId, title: `Returning row ${index + 1}`, description: "Seeded by list-return-to-tab.spec.ts",
-        status: "open", created_by: owner!.id, created_at: new Date(Date.now() - index * 60_000) })))}`;
-    } finally { await sql.end(); }
+      await sql`INSERT INTO requests ${sql(
+        ids.map((id, index) => ({
+          id,
+          org_id: orgId,
+          title: `Returning row ${index + 1}`,
+          description: "Seeded by list-return-to-tab.spec.ts",
+          status: "open",
+          created_by: owner!.id,
+          created_at: new Date(Date.now() - index * 60_000),
+        })),
+      )}`;
+    } finally {
+      await sql.end();
+    }
 
     await openList(page);
     await expect(group(page, "Open").locator("[data-request-id]")).toHaveCount(ids.length);
-    await page.evaluate(() => { (window as unknown as { __laneStayed: boolean }).__laneStayed = true; });
+    await page.evaluate(() => {
+      (window as unknown as { __laneStayed: boolean }).__laneStayed = true;
+    });
     const entries = await page.evaluate(() => history.length);
     const requests = watchPageData(page);
 
@@ -80,7 +101,11 @@ test("the list reads fresh rows only on a return to a hidden tab, with one reque
 
     await test.step("coming back to a hidden tab sends one request and restarts no prefetch", async () => {
       const db = e2eDatabase();
-      try { await db`UPDATE requests SET title = 'Renamed while the tab was hidden' WHERE id = ${ids[2]}`; } finally { await db.end(); }
+      try {
+        await db`UPDATE requests SET title = 'Renamed while the tab was hidden' WHERE id = ${ids[2]}`;
+      } finally {
+        await db.end();
+      }
       await setVisibility(page, "hidden");
       await page.waitForTimeout(700);
       expect(requests, "Hiding the tab reads nothing").toEqual([]);
@@ -100,22 +125,27 @@ test("the list reads fresh rows only on a return to a hidden tab, with one reque
     await test.step("a change still waiting for its answer stays shown, and the return reads nothing until it lands", async () => {
       const target = ids[0];
       let release!: () => void;
-      const held = new Promise<void>(resolve => { release = resolve; });
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
       let holding = true;
       // Holds the first server action (the Pick up) until the tab has come back.
-      await page.route(() => true, async route => {
-        if (!holding || !("next-action" in route.request().headers())) return route.fallback();
-        holding = false;
-        await held;
-        await route.fallback();
-      });
+      await page.route(
+        () => true,
+        async (route) => {
+          if (!holding || !("next-action" in route.request().headers())) return route.fallback();
+          holding = false;
+          await held;
+          await route.fallback();
+        },
+      );
       requests.length = 0;
       await row(page, target).click({ button: "right" });
       await page.getByRole("menuitem", { name: "Pick up" }).click();
       await expect(group(page, "In progress").locator(`[data-request-id="${target}"]`)).toBeVisible();
-      await expect.poll(() => requests.filter(request => request.action).length).toBe(1);
+      await expect.poll(() => requests.filter((request) => request.action).length).toBe(1);
       // The pointer resting on a row reads that Request's page ahead (Build 1); only the list's own reads count here.
-      const listReads = () => requests.filter(request => request.action || new URL(request.url).pathname === "/");
+      const listReads = () => requests.filter((request) => request.action || new URL(request.url).pathname === "/");
       await setVisibility(page, "hidden");
       await setVisibility(page, "visible");
       await page.waitForTimeout(1_500);
@@ -128,6 +158,9 @@ test("the list reads fresh rows only on a return to a hidden tab, with one reque
       expect(await page.evaluate(() => (window as unknown as { __laneStayed?: boolean }).__laneStayed)).toBe(true);
     });
   } finally {
-    if (owner) { await cleanupTestWorkspace(owner.id); await deleteTestUser(owner.id); }
+    if (owner) {
+      await cleanupTestWorkspace(owner.id);
+      await deleteTestUser(owner.id);
+    }
   }
 });

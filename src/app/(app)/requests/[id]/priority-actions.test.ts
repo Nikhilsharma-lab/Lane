@@ -8,21 +8,32 @@ const session = vi.hoisted((): Session => ({ userId: "", orgId: "", role: "membe
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 
-const ORG = "org_priority_actions_a", FOREIGN_ORG = "org_priority_actions_b";
-const MEMBER = "user_priority_member", GUEST = "user_priority_guest", FOREIGN = "user_priority_foreign";
+const ORG = "org_priority_actions_a",
+  FOREIGN_ORG = "org_priority_actions_b";
+const MEMBER = "user_priority_member",
+  GUEST = "user_priority_guest",
+  FOREIGN = "user_priority_foreign";
 let connection: ReturnType<typeof postgres>;
 let requestId: string;
 
 const api = () => import("./actions");
-const actAs = (userId: string, role: Session["role"] = "member", orgId = ORG) => { session.userId = userId; session.orgId = orgId; session.role = role; };
-const saved = async () => (await connection`select priority::text as priority, status::text as status, assigned_to from requests where id = ${requestId}`)[0];
+const actAs = (userId: string, role: Session["role"] = "member", orgId = ORG) => {
+  session.userId = userId;
+  session.orgId = orgId;
+  session.role = role;
+};
+const saved = async () =>
+  (
+    await connection`select priority::text as priority, status::text as status, assigned_to from requests where id = ${requestId}`
+  )[0];
 
 beforeAll(async () => {
   const databaseUrl = process.env.DATABASE_URL!;
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(databaseUrl, { max: 2, prepare: false });
   await connection`insert into organizations (id,name,slug) values (${ORG},'Priority actions','priority-actions-a'),(${FOREIGN_ORG},'Other workspace','priority-actions-b')`;
-  for (const id of [MEMBER, GUEST, FOREIGN]) await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
+  for (const id of [MEMBER, GUEST, FOREIGN])
+    await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
 });
 beforeEach(async () => {
   actAs(MEMBER);
@@ -47,7 +58,9 @@ describe("setRequestPriority", () => {
 
   it("rejects values outside the fixed set", async () => {
     const { setRequestPriority } = await api();
-    expect(await setRequestPriority(requestId, "critical", { orgId: ORG })).toEqual({ error: "Choose a valid priority" });
+    expect(await setRequestPriority(requestId, "critical", { orgId: ORG })).toEqual({
+      error: "Choose a valid priority",
+    });
     expect(await setRequestPriority(requestId, null, { orgId: ORG })).toHaveProperty("error");
     expect((await saved()).priority).toBe("none");
   });
@@ -60,8 +73,12 @@ describe("setRequestPriority", () => {
     actAs(GUEST, "guest");
     expect(await setRequestPriority(requestId, "urgent", { orgId: ORG })).toEqual({ error: "Request not found" });
     actAs(FOREIGN, "member", FOREIGN_ORG);
-    expect(await setRequestPriority(requestId, "urgent", { orgId: FOREIGN_ORG })).toEqual({ error: "Request not found" });
-    expect(await setRequestPriority(requestId, "urgent", { orgId: ORG })).toEqual({ error: "You can’t change Requests in this workspace." });
+    expect(await setRequestPriority(requestId, "urgent", { orgId: FOREIGN_ORG })).toEqual({
+      error: "Request not found",
+    });
+    expect(await setRequestPriority(requestId, "urgent", { orgId: ORG })).toEqual({
+      error: "You can’t change Requests in this workspace.",
+    });
     expect((await saved()).priority).toBe("none");
   });
 
@@ -71,10 +88,12 @@ describe("setRequestPriority", () => {
   });
 });
 
-it("only creator or admin can change an Open Request priority",async()=>{
- const {setRequestPriority}=await api();
- actAs(FOREIGN);expect(await setRequestPriority(requestId,"high",{orgId:ORG})).toHaveProperty("error");
- actAs(FOREIGN,"admin");expect(await setRequestPriority(requestId,"high",{orgId:ORG})).toMatchObject({success:true});
- await connection`update requests set status='in_progress' where id=${requestId}`;
- expect(await setRequestPriority(requestId,"low",{orgId:ORG})).toHaveProperty("error");
+it("only creator or admin can change an Open Request priority", async () => {
+  const { setRequestPriority } = await api();
+  actAs(FOREIGN);
+  expect(await setRequestPriority(requestId, "high", { orgId: ORG })).toHaveProperty("error");
+  actAs(FOREIGN, "admin");
+  expect(await setRequestPriority(requestId, "high", { orgId: ORG })).toMatchObject({ success: true });
+  await connection`update requests set status='in_progress' where id=${requestId}`;
+  expect(await setRequestPriority(requestId, "low", { orgId: ORG })).toHaveProperty("error");
 });

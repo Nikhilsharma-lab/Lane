@@ -29,7 +29,8 @@ export const PROJECT_NAME_MAX = 80;
 // Zod's RFC 9562 UUID pattern, the one projectIdSchema applies. Client code
 // that only reads a ?project= value uses projectIdOrNull so it does not pull
 // Zod into the bundle; server input still goes through projectIdSchema.
-const PROJECT_ID_PATTERN = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
+const PROJECT_ID_PATTERN =
+  /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
 
 /** The Project id projectIdSchema would accept, or null where it would fail or default. */
 export function projectIdOrNull(value: unknown): string | null {

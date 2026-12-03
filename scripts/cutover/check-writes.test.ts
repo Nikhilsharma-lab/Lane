@@ -3,7 +3,20 @@
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { localServerUrl, MADE_UP_PASSPHRASE, makeGnupg, makeScratch, makeWorkingFolder, putFile, runKit, snapshotFolder, stepLog, tableDigests, type Gnupg, type Scratch } from "./test-kit";
+import {
+  localServerUrl,
+  MADE_UP_PASSPHRASE,
+  makeGnupg,
+  makeScratch,
+  makeWorkingFolder,
+  putFile,
+  runKit,
+  snapshotFolder,
+  stepLog,
+  tableDigests,
+  type Gnupg,
+  type Scratch,
+} from "./test-kit";
 
 let scratch: Scratch;
 let gnupg: Gnupg;
@@ -15,8 +28,18 @@ beforeAll(async () => {
   dir = makeWorkingFolder();
   putFile(scratch.folder, "org_a/request_1/brief.pdf", "%PDF made-up 412", "application/pdf");
   // As the runbook goes: export, rehearse, then 0055 on the target, which adds empty tables the export doesn't have.
-  expect((await runKit(["export", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url], env: gnupg.env })).code).toBe(0);
-  expect((await runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env: gnupg.env })).code).toBe(0);
+  expect(
+    (
+      await runKit(["export", "rehearsal", "--folder", scratch.folder], {
+        dir,
+        clipboard: [scratch.url],
+        env: gnupg.env,
+      })
+    ).code,
+  ).toBe(0);
+  expect((await runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env: gnupg.env })).code).toBe(
+    0,
+  );
   expect((await runKit(["apply", "rehearsal"], { dir, clipboard: [scratch.url] })).code).toBe(0);
 }, 120_000);
 afterAll(async () => {
@@ -25,8 +48,10 @@ afterAll(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const checkWrites = () => runKit(["check-writes", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] });
-const REDO = /Check writes: stop\. Something was written after the export\. Export rehearsal again and rehearse it before going on\./;
+const checkWrites = () =>
+  runKit(["check-writes", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] });
+const REDO =
+  /Check writes: stop\. Something was written after the export\. Export rehearsal again and rehearse it before going on\./;
 
 describe("check-writes", () => {
   it("passes on a target unchanged since the export, again on a rerun, and writes nothing", async () => {
@@ -68,7 +93,9 @@ describe("check-writes", () => {
       expect(run.stdout).not.toMatch(/Check writes: ok/);
       expect(run.stderr).toMatch(/FAILED: .*made_up_unreadable_412/);
     } finally {
-      await scratch.sql.unsafe(`drop table public.made_up_unreadable_412; drop owned by ${reader}; drop role ${reader}`);
+      await scratch.sql.unsafe(
+        `drop table public.made_up_unreadable_412; drop owned by ${reader}; drop role ${reader}`,
+      );
     }
   }, 60_000);
 
@@ -98,17 +125,25 @@ describe("check-writes", () => {
       },
       reported: /STOP: organizations: newest updated_at \S+ \S+ in the export, \S+ \S+ now/,
     },
-  ])("stops on $write, saying to export and rehearse again", async ({ make, reported }) => {
-    const undo = await make();
-    try {
-      const run = await checkWrites();
+  ])(
+    "stops on $write, saying to export and rehearse again",
+    async ({ make, reported }) => {
+      const undo = await make();
+      try {
+        const run = await checkWrites();
 
-      expect(run.code).toBe(1);
-      expect(run.stdout).toMatch(reported);
-      expect(run.stdout).toMatch(REDO);
-      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "check-writes", result: "stop", counts: { differences: expect.any(Number) } });
-    } finally {
-      await undo();
-    }
-  }, 60_000);
+        expect(run.code).toBe(1);
+        expect(run.stdout).toMatch(reported);
+        expect(run.stdout).toMatch(REDO);
+        expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+          step: "check-writes",
+          result: "stop",
+          counts: { differences: expect.any(Number) },
+        });
+      } finally {
+        await undo();
+      }
+    },
+    60_000,
+  );
 });

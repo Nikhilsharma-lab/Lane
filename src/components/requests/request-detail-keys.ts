@@ -7,18 +7,18 @@
  * request-workspace-keyboard.tsx, which closes a form before leaving.
  */
 
-import { plain, type KeyLike } from "./request-grid-keys"
+import { plain, type KeyLike } from "./request-grid-keys";
 
-export { isTypingTarget } from "@/lib/keyboard-guards"
+export { isTypingTarget } from "@/lib/keyboard-guards";
 
-export type DetailCommand = "next" | "previous"
+export type DetailCommand = "next" | "previous";
 
 /** The command a key gives on Request detail, or null. A held key gives nothing: one press, one Request. */
 export function detailCommand(event: KeyLike, typing = false, onNavButtons = false): DetailCommand | null {
-  if (!plain(event, typing) || event.repeat) return null
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-  if (event.shiftKey && key.length > 1) return null
-  if (key === "j" || (onNavButtons && key === "ArrowDown")) return "next"
-  if (key === "k" || (onNavButtons && key === "ArrowUp")) return "previous"
-  return null
+  if (!plain(event, typing) || event.repeat) return null;
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if (event.shiftKey && key.length > 1) return null;
+  if (key === "j" || (onNavButtons && key === "ArrowDown")) return "next";
+  if (key === "k" || (onNavButtons && key === "ArrowUp")) return "previous";
+  return null;
 }

@@ -19,18 +19,45 @@ async function openReviewedDraft(page: Page, user: TestUser, orgId: string, titl
   const source = {
     title,
     description: "Please add a save-card button to checkout so customers stop retyping their details.",
-    affectedPeople: "", desiredChange: "", observedEvidence: "", uncertainty: "", usefulLink: "",
-    projectId: null, requestType: null,
+    affectedPeople: "",
+    desiredChange: "",
+    observedEvidence: "",
+    uncertainty: "",
+    usefulLink: "",
+    projectId: null,
+    requestType: null,
     expectedImpact: {
-      kind: "measurement" as const, version: 2 as const,
-      primary: { key: "conversion" as const, name: "", unit: "percent" as const, current: 62, target: 80, noBaseline: false, check: "" as const },
-      measurement: { audience: "all" as const, platform: "web" as const, windowDays: 30 as const, exactDates: false, startDate: "", endDate: "" },
+      kind: "measurement" as const,
+      version: 2 as const,
+      primary: {
+        key: "conversion" as const,
+        name: "",
+        unit: "percent" as const,
+        current: 62,
+        target: 80,
+        noBaseline: false,
+        check: "" as const,
+      },
+      measurement: {
+        audience: "all" as const,
+        platform: "web" as const,
+        windowDays: 30 as const,
+        exactDates: false,
+        startDate: "",
+        endDate: "",
+      },
       guardrails: [],
     },
   };
-  const triage = { classification: "hybrid" as const, reframedProblem: editedProblem, extractedSolution: "A save-card button at checkout." };
+  const triage = {
+    classification: "hybrid" as const,
+    reframedProblem: editedProblem,
+    extractedSolution: "A save-card button at checkout.",
+  };
   const draft: IntakeDraft = {
-    version: 2, savedAt: Date.now(), source,
+    version: 2,
+    savedAt: Date.now(),
+    source,
     review: { triage, token: createTriageToken(source, triage, { orgId, userId: user.id }), editedProblem },
   };
   // Nothing this tab kept earlier (the title typed above) may open the composer on /intake first.
@@ -39,18 +66,26 @@ async function openReviewedDraft(page: Page, user: TestUser, orgId: string, titl
   // The form saves the (empty) draft it starts with once it loads; the reviewed one goes in after that.
   await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 60_000 });
   await page.evaluate(({ key, value }) => sessionStorage.setItem(key, JSON.stringify(value)), {
-    key: intakeDraftStorageKey(intakeDraftScope(user.id, orgId)), value: draft,
+    key: intakeDraftStorageKey(intakeDraftScope(user.id, orgId)),
+    value: draft,
   });
   await page.reload();
   expect(await readTestSession(page)).toEqual({ userId: user.id, orgId });
 }
 
-test("the New Request composer: the Open group's +, an overflowing paste, × asking first, the calendar, and Create offline (#285)", async ({ page, context }) => {
+test("the New Request composer: the Open group's +, an overflowing paste, × asking first, the calendar, and Create offline (#285)", async ({
+  page,
+  context,
+}) => {
   test.setTimeout(480_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const user = await createTestUser("composer-polish");
   try {
-    const orgId = await provisionAndSignIn(page, user, { name: "Composer Polisher", workspaceName: "Lane E2E Composer polish", role: "pm" });
+    const orgId = await provisionAndSignIn(page, user, {
+      name: "Composer Polisher",
+      workspaceName: "Lane E2E Composer polish",
+      role: "pm",
+    });
     await seedTestRequest(user.id, "An Open Request so the Open group shows");
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const composer = page.getByRole("dialog", { name: "New Request", exact: true });
@@ -74,14 +109,16 @@ test("the New Request composer: the Open group's +, an overflowing paste, × ask
     });
 
     await test.step("C3: a paste that doesn't fit keeps what fits and says how much was left out", async () => {
-      await page.evaluate(text => navigator.clipboard.writeText(text), "Checkout ".repeat(25));
+      await page.evaluate((text) => navigator.clipboard.writeText(text), "Checkout ".repeat(25));
       await page.keyboard.press("ControlOrMeta+V");
       await expect(title).toHaveValue("Checkout ".repeat(25).slice(0, 200));
       // The title's own line says so, and it is announced.
       const titleLine = composer.locator("#intake-title-description");
       await expect(titleLine).toBeVisible();
       await expect(titleLine).toContainText("25 characters didn’t fit and were left out.");
-      await expect(composer.getByRole("status").filter({ hasText: "25 characters didn’t fit and were left out." })).toHaveCount(1);
+      await expect(
+        composer.getByRole("status").filter({ hasText: "25 characters didn’t fit and were left out." }),
+      ).toHaveCount(1);
       // Back under the limit, the field says how much room is left instead.
       await page.keyboard.press("Backspace");
       await expect(titleLine).toContainText("1 character left");
@@ -100,8 +137,14 @@ test("the New Request composer: the Open group's +, an overflowing paste, × ask
     await test.step("C13 and C2: the window menu opens on its choice; the calendar opens on this month and refuses past days", async () => {
       const today = await page.evaluate(() => {
         const now = new Date();
-        const key = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-        return { key: key(now), yesterday: key(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)), month: new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(now), first: now.getDate() === 1 };
+        const key = (date: Date) =>
+          `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        return {
+          key: key(now),
+          yesterday: key(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)),
+          month: new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(now),
+          first: now.getDate() === 1,
+        };
       });
       await composer.getByRole("button", { name: "Measurement window", exact: true }).click();
       const menu = page.getByRole("menu", { name: "Measurement window" });
@@ -117,7 +160,13 @@ test("the New Request composer: the Open group's +, an overflowing paste, × ask
     });
 
     await test.step("C1: offline, the composer says so at the top, Create answers in view, and nothing typed changes", async () => {
-      await openReviewedDraft(page, user, orgId, "Offline filing keeps every word", "Customers retype their card details after a checkout error.");
+      await openReviewedDraft(
+        page,
+        user,
+        orgId,
+        "Offline filing keeps every word",
+        "Customers retype their card details after a checkout error.",
+      );
       const create = composer.getByRole("button", { name: "Create Request", exact: true });
       await expect(create).toBeVisible({ timeout: 45_000 });
       const problem = composer.getByRole("textbox", { name: "Problem to solve" });

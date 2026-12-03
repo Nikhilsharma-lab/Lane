@@ -29,7 +29,12 @@ export async function GET(request: Request) {
   const code = query.get("code");
   if (!code) return back(request, "failed");
 
-  const install = await exchangeSlackCode({ clientId: slack.clientId, clientSecret: slack.clientSecret, code, redirectUri: `${appOrigin()}/api/slack/callback` });
+  const install = await exchangeSlackCode({
+    clientId: slack.clientId,
+    clientSecret: slack.clientSecret,
+    code,
+    redirectUri: `${appOrigin()}/api/slack/callback`,
+  });
   if (!install.ok) {
     console.error(`[slack] connecting a workspace failed: ${install.reason}`);
     return back(request, "failed");

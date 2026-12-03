@@ -51,9 +51,10 @@ export function freeRequestsUsedReason(free: FreeRequests): string {
   const elsewhere = free.usedElsewhere;
   if (!elsewhere) return `This workspace has used its ${FREE_REQUESTS} Free Requests.`;
   const company = elsewhere.kind === "company_domain";
-  if (free.used > 0) return company
-    ? `This workspace and another from ${elsewhere.domain} have used the ${FREE_REQUESTS} Free Requests for ${elsewhere.domain}.`
-    : `This workspace and another created by the same person have used their ${FREE_REQUESTS} Free Requests.`;
+  if (free.used > 0)
+    return company
+      ? `This workspace and another from ${elsewhere.domain} have used the ${FREE_REQUESTS} Free Requests for ${elsewhere.domain}.`
+      : `This workspace and another created by the same person have used their ${FREE_REQUESTS} Free Requests.`;
   return company
     ? `The Free Requests for ${elsewhere.domain} were already used by another workspace.`
     : "The person who created this workspace already used their Free Requests in another workspace.";
@@ -63,7 +64,10 @@ export function freeRequestsUsedReason(free: FreeRequests): string {
 export function freeRequestsSharedNote(free: FreeRequests): string | null {
   const elsewhere = free.usedElsewhere;
   if (!elsewhere || free.left === 0) return null;
-  const whose = elsewhere.kind === "company_domain" ? `another workspace from ${elsewhere.domain}` : "another workspace created by the same person";
+  const whose =
+    elsewhere.kind === "company_domain"
+      ? `another workspace from ${elsewhere.domain}`
+      : "another workspace created by the same person";
   return `${free.left} of ${FREE_REQUESTS} Free Requests left. They are shared with ${whose}, which used ${elsewhere.used}.`;
 }
 
@@ -88,7 +92,11 @@ export function afterFreeRequestsLine({ enforced }: { enforced: boolean }): stri
 }
 
 /** `creationBlock` for a workspace's plan state and Free Requests, as Settings → Billing reads them. */
-export function freeRequestsBlock(planState: PlanState, free: FreeRequests, { enforced }: { enforced: boolean }): string | null {
+export function freeRequestsBlock(
+  planState: PlanState,
+  free: FreeRequests,
+  { enforced }: { enforced: boolean },
+): string | null {
   if (!enforced || planState === "paying") return null;
   if (planState === "lapsed") return `This workspace’s plan has lapsed. ${ADMIN_NEEDS_TO_PAY}`;
   return free.left > 0 ? null : `${freeRequestsUsedReason(free)} ${ADMIN_NEEDS_TO_PAY}`;
@@ -96,11 +104,42 @@ export function freeRequestsBlock(planState: PlanState, free: FreeRequests, { en
 
 /** Common free email providers: an address there is one person, not a company. */
 const PERSONAL_EMAIL_DOMAINS = new Set([
-  "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.co.uk", "live.com", "msn.com",
-  "yahoo.com", "yahoo.co.uk", "ymail.com", "rocketmail.com", "icloud.com", "me.com", "mac.com", "aol.com",
-  "proton.me", "protonmail.com", "pm.me", "gmx.com", "gmx.de", "gmx.net", "web.de", "mail.com", "zoho.com",
-  "yandex.com", "yandex.ru", "mail.ru", "hey.com", "fastmail.com", "tutanota.com", "tuta.io", "qq.com",
-  "163.com", "126.com", "naver.com", "rediffmail.com",
+  "gmail.com",
+  "googlemail.com",
+  "outlook.com",
+  "hotmail.com",
+  "hotmail.co.uk",
+  "live.com",
+  "msn.com",
+  "yahoo.com",
+  "yahoo.co.uk",
+  "ymail.com",
+  "rocketmail.com",
+  "icloud.com",
+  "me.com",
+  "mac.com",
+  "aol.com",
+  "proton.me",
+  "protonmail.com",
+  "pm.me",
+  "gmx.com",
+  "gmx.de",
+  "gmx.net",
+  "web.de",
+  "mail.com",
+  "zoho.com",
+  "yandex.com",
+  "yandex.ru",
+  "mail.ru",
+  "hey.com",
+  "fastmail.com",
+  "tutanota.com",
+  "tuta.io",
+  "qq.com",
+  "163.com",
+  "126.com",
+  "naver.com",
+  "rediffmail.com",
 ]);
 /** Gmail ignores dots and treats googlemail.com as the same mailbox. */
 const GMAIL = new Set(["gmail.com", "googlemail.com"]);

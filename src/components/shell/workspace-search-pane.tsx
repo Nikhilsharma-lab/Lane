@@ -7,8 +7,16 @@ import { useRequestNavigation } from "@/components/requests/request-navigation";
 import { parseRequestCode } from "@/lib/request-code";
 import { requestDetailHref } from "@/lib/request-workspace";
 import {
-  WORKSPACE_SEARCH_QUERY_MAX, keepShownOrder, localDayRange, requestWithCode, searchLoaded,
-  type LocalSearchSource, type SearchSort, type WorkspaceSearchFilters, type WorkspaceSearchInput, type WorkspaceSearchResponse,
+  WORKSPACE_SEARCH_QUERY_MAX,
+  keepShownOrder,
+  localDayRange,
+  requestWithCode,
+  searchLoaded,
+  type LocalSearchSource,
+  type SearchSort,
+  type WorkspaceSearchFilters,
+  type WorkspaceSearchInput,
+  type WorkspaceSearchResponse,
 } from "@/lib/workspace-search";
 import { WorkspaceSearchResults } from "./workspace-search-results";
 
@@ -44,7 +52,7 @@ function wireFilters({ createdFrom, createdTo, ...filters }: WorkspaceSearchFilt
 }
 
 function appendUnique<T extends { id: string }>(previous: T[], incoming: T[]) {
-  return [...new Map([...previous, ...incoming].map(item => [item.id, item])).values()];
+  return [...new Map([...previous, ...incoming].map((item) => [item.id, item])).values()];
 }
 
 const firstPage = <T,>(items: T[]) => ({ items, total: items.length, page: 0, hasMore: false });
@@ -57,7 +65,15 @@ const firstPage = <T,>(items: T[]) => ({ items, total: items.length, page: 0, ha
  * Requests and Projects; or the last results, kept. Never an empty state or a
  * skeleton between keystrokes. The list is aria-busy only while a request is in flight.
  */
-export function WorkspaceSearchPane({ active = true, onSearch, onClose, onNavigate, onOpen, getLoaded, timeZone }: WorkspaceSearchPaneProps) {
+export function WorkspaceSearchPane({
+  active = true,
+  onSearch,
+  onClose,
+  onNavigate,
+  onOpen,
+  getLoaded,
+  timeZone,
+}: WorkspaceSearchPaneProps) {
   const navigation = useRequestNavigation();
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLElement>(null);
@@ -81,25 +97,39 @@ export function WorkspaceSearchPane({ active = true, onSearch, onClose, onNaviga
   // conditional prop adjustment occurs before descendants render the new state.
   if (wasActive !== active) {
     setWasActive(active);
-    if (!active) { setLoading(null); setFailure(null); }
+    if (!active) {
+      setLoading(null);
+      setFailure(null);
+    }
   }
   useEffect(() => {
     if (active) inputRef.current?.focus();
     // A response from before close or unmount must never populate a later view.
-    return () => { sequence.current += 1; window.clearTimeout(debounce.current); inflight.current?.abort(); inflight.current = null; };
+    return () => {
+      sequence.current += 1;
+      window.clearTimeout(debounce.current);
+      inflight.current?.abort();
+      inflight.current = null;
+    };
   }, [active]);
 
   const normalized = draft.trim();
   const settled = server?.query === normalized ? server : null;
-  const instant = !settled && local?.query === normalized && (local.requests.items.length || local.projects.items.length) ? local : null;
+  const instant =
+    !settled && local?.query === normalized && (local.requests.items.length || local.projects.items.length)
+      ? local
+      : null;
   const shown = settled ?? instant ?? kept;
-  useLayoutEffect(() => { shownLocal.current = instant; }, [instant]);
+  useLayoutEffect(() => {
+    shownLocal.current = instant;
+  }, [instant]);
   const currentFailure = failure?.input.query === normalized ? failure : null;
 
   function cancel() {
     sequence.current += 1;
     window.clearTimeout(debounce.current);
-    inflight.current?.abort(); inflight.current = null;
+    inflight.current?.abort();
+    inflight.current = null;
   }
   function matchLoaded(query: string): SearchData | null {
     const source = getLoaded?.();
@@ -109,25 +139,46 @@ export function WorkspaceSearchPane({ active = true, onSearch, onClose, onNaviga
   }
   function edit(value: string) {
     cancel();
-    setDraft(value); setLoading(null); setFailure(null);
+    setDraft(value);
+    setLoading(null);
+    setFailure(null);
     const query = value.trim();
-    if (!query) { setServer(null); setLocal(null); setKept(null); return; }
+    if (!query) {
+      setServer(null);
+      setLocal(null);
+      setKept(null);
+      return;
+    }
     // Plan item 2.8: matches among the loaded Requests and Projects show in this
     // render; the server's answer follows a short pause, replacing any older
     // request still in flight. Until either has something, the last results stay.
     setLocal(matchLoaded(query));
     setKept(shown);
-    debounce.current = window.setTimeout(() => { void run({ ...wireFilters(filters, timeZone), sort, query, requestsPage: 0, projectsPage: 0 }); }, SEARCH_DEBOUNCE_MS);
+    debounce.current = window.setTimeout(() => {
+      void run({ ...wireFilters(filters, timeZone), sort, query, requestsPage: 0, projectsPage: 0 });
+    }, SEARCH_DEBOUNCE_MS);
   }
-  function close() { cancel(); setLoading(null); onClose(); }
+  function close() {
+    cancel();
+    setLoading(null);
+    onClose();
+  }
   function open(href: string) {
-    cancel(); setLoading(null);
+    cancel();
+    setLoading(null);
     if (onOpen) onOpen(href);
-    else { navigation.open(href); onNavigate?.(href); }
+    else {
+      navigation.open(href);
+      onNavigate?.(href);
+    }
   }
 
   async function run(input: WorkspaceSearchInput, operation: Operation = "search", openCode = false) {
-    if (!input.query.trim()) { edit(""); inputRef.current?.focus(); return; }
+    if (!input.query.trim()) {
+      edit("");
+      inputRef.current?.focus();
+      return;
+    }
     cancel();
     const id = sequence.current;
     const navigationStillCurrent = navigation.continuation();
@@ -135,40 +186,75 @@ export function WorkspaceSearchPane({ active = true, onSearch, onClose, onNaviga
     inflight.current = controller;
     const trigger = document.activeElement;
     if (trigger instanceof HTMLButtonElement && trigger.dataset.searchRetry !== undefined) inputRef.current?.focus();
-    setLoading(operation); setFailure(null);
+    setLoading(operation);
+    setFailure(null);
     try {
       const response = await onSearch(input, controller.signal);
       if (id !== sequence.current) return;
-      if (!response.success) { setFailure({ message: response.error.message, input, operation }); return; }
+      if (!response.success) {
+        setFailure({ message: response.error.message, input, operation });
+        return;
+      }
       if (operation === "search") {
         // Rows already on screen from the local matches stay where they are, except for an exact
         // saved code: the Request it names ranks first (decision 1), even when only the server has it.
-        const before = shownLocal.current?.query === response.query && parseRequestCode(response.query) === null ? shownLocal.current : null;
-        const next = before ? {
-          ...response,
-          requests: keepShownOrder(before.requests.items.map(item => item.id), response.requests),
-          projects: keepShownOrder(before.projects.items.map(item => item.id), response.projects),
-        } : response;
-        setServer(next); setKept(next);
+        const before =
+          shownLocal.current?.query === response.query && parseRequestCode(response.query) === null
+            ? shownLocal.current
+            : null;
+        const next = before
+          ? {
+              ...response,
+              requests: keepShownOrder(
+                before.requests.items.map((item) => item.id),
+                response.requests,
+              ),
+              projects: keepShownOrder(
+                before.projects.items.map((item) => item.id),
+                response.projects,
+              ),
+            }
+          : response;
+        setServer(next);
+        setKept(next);
         const target = openCode ? requestWithCode(response.query, response.requests.items) : null;
         if (target && navigationStillCurrent()) open(requestDetailHref(target.id, "all"));
         return;
       }
-      setServer(previous => {
+      setServer((previous) => {
         if (previous?.query !== response.query) return response;
         return operation === "requests"
-          ? { ...previous, requests: { ...response.requests, items: appendUnique(previous.requests.items, response.requests.items) } }
-          : { ...previous, projects: { ...response.projects, items: appendUnique(previous.projects.items, response.projects.items) } };
+          ? {
+              ...previous,
+              requests: { ...response.requests, items: appendUnique(previous.requests.items, response.requests.items) },
+            }
+          : {
+              ...previous,
+              projects: { ...response.projects, items: appendUnique(previous.projects.items, response.projects.items) },
+            };
       });
     } catch {
-      if (id === sequence.current) setFailure({ message: "Search couldn’t be completed. Try again.", input, operation });
+      if (id === sequence.current)
+        setFailure({ message: "Search couldn’t be completed. Try again.", input, operation });
     } finally {
-      if (id === sequence.current) { setLoading(null); if (inflight.current === controller) inflight.current = null; }
+      if (id === sequence.current) {
+        setLoading(null);
+        if (inflight.current === controller) inflight.current = null;
+      }
     }
   }
   function loadMore(kind: Exclude<Category, "all">) {
     if (!settled || loading) return;
-    return run({ ...wireFilters(filters, timeZone), sort, query: settled.query, requestsPage: settled.requests.page + (kind === "requests" ? 1 : 0), projectsPage: settled.projects.page + (kind === "projects" ? 1 : 0) }, kind);
+    return run(
+      {
+        ...wireFilters(filters, timeZone),
+        sort,
+        query: settled.query,
+        requestsPage: settled.requests.page + (kind === "requests" ? 1 : 0),
+        projectsPage: settled.projects.page + (kind === "projects" ? 1 : 0),
+      },
+      kind,
+    );
   }
   function changeFilters(next: WorkspaceSearchFilters) {
     setFilters(next);
@@ -190,14 +276,46 @@ export function WorkspaceSearchPane({ active = true, onSearch, onClose, onNaviga
    */
   function submit(query = normalized) {
     const known = requestWithCode(query, getLoaded?.().requests, server?.requests.items);
-    if (known) { setDraft(query); open(requestDetailHref(known.id, "all")); return Promise.resolve(); }
-    if (query !== normalized) { setDraft(query); setLocal(matchLoaded(query)); setKept(shown); }
-    return run({ ...wireFilters(filters, timeZone), sort, query, requestsPage: 0, projectsPage: 0 }, "search", parseRequestCode(query) !== null);
+    if (known) {
+      setDraft(query);
+      open(requestDetailHref(known.id, "all"));
+      return Promise.resolve();
+    }
+    if (query !== normalized) {
+      setDraft(query);
+      setLocal(matchLoaded(query));
+      setKept(shown);
+    }
+    return run(
+      { ...wireFilters(filters, timeZone), sort, query, requestsPage: 0, projectsPage: 0 },
+      "search",
+      parseRequestCode(query) !== null,
+    );
   }
-  return <WorkspaceSearchResults active={active} rootRef={rootRef} inputRef={inputRef}
-    draft={draft} data={shown} facets={server} settled={settled !== null} loading={loading} failure={currentFailure?.message}
-    filters={filters} sort={sort} maxLength={WORKSPACE_SEARCH_QUERY_MAX} timeZone={timeZone}
-    onEdit={edit} onSubmit={submit} onClose={close} onLoadMore={loadMore} onOpen={open}
-    onRetry={() => currentFailure && run(currentFailure.input, currentFailure.operation)}
-    onFiltersChange={changeFilters} onSortChange={changeSort} onNavigate={open} />;
+  return (
+    <WorkspaceSearchResults
+      active={active}
+      rootRef={rootRef}
+      inputRef={inputRef}
+      draft={draft}
+      data={shown}
+      facets={server}
+      settled={settled !== null}
+      loading={loading}
+      failure={currentFailure?.message}
+      filters={filters}
+      sort={sort}
+      maxLength={WORKSPACE_SEARCH_QUERY_MAX}
+      timeZone={timeZone}
+      onEdit={edit}
+      onSubmit={submit}
+      onClose={close}
+      onLoadMore={loadMore}
+      onOpen={open}
+      onRetry={() => currentFailure && run(currentFailure.input, currentFailure.operation)}
+      onFiltersChange={changeFilters}
+      onSortChange={changeSort}
+      onNavigate={open}
+    />
+  );
 }

@@ -9,23 +9,36 @@ function fixture() {
   const events: string[] = [];
   let snapshot: WorkspaceSwitchSnapshot = {
     currentId: "org-a",
-    items: [{ id: "org-a", name: "Lane" }, { id: "org-b", name: "Studio" }],
+    items: [
+      { id: "org-a", name: "Lane" },
+      { id: "org-b", name: "Studio" },
+    ],
   };
-  const switched = async (id: string): Promise<AuthAnswer> => { events.push(`switch:${id}`); return { ok: true }; };
+  const switched = async (id: string): Promise<AuthAnswer> => {
+    events.push(`switch:${id}`);
+    return { ok: true };
+  };
   let switchTo = switched;
   const target = new EventTarget();
   const select = createWorkspaceSwitch({
     getSnapshot: () => snapshot,
-    switchTo: id => switchTo(id),
+    switchTo: (id) => switchTo(id),
     beforeSwitch: () => assertWorkspaceCanSwitch(target),
-    onPendingChange: id => events.push(`pending:${id}`),
-    replace: href => events.push(`replace:${href}`),
+    onPendingChange: (id) => events.push(`pending:${id}`),
+    replace: (href) => events.push(`replace:${href}`),
   });
   return {
-    events, target, select, switched,
+    events,
+    target,
+    select,
+    switched,
     snapshot: () => snapshot,
-    update: (values: Partial<WorkspaceSwitchSnapshot>) => { snapshot = { ...snapshot, ...values }; },
-    answering: (answer: typeof switched) => { switchTo = answer; },
+    update: (values: Partial<WorkspaceSwitchSnapshot>) => {
+      snapshot = { ...snapshot, ...values };
+    },
+    answering: (answer: typeof switched) => {
+      switchTo = answer;
+    },
   };
 }
 
@@ -55,25 +68,35 @@ describe("the workspace switch", () => {
     expect(worthRetrying(gone)).toBe(false);
     f.answering(async () => ({ ok: false, code: "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION" }));
     expect(worthRetrying(await f.select("org-b").catch((failure: unknown) => failure))).toBe(true);
-    f.answering(async () => { throw new Error("private provider payload"); });
+    f.answering(async () => {
+      throw new Error("private provider payload");
+    });
     expect(worthRetrying(await f.select("org-b").catch((failure: unknown) => failure))).toBe(true);
     expect(worthRetrying(new OfflineError())).toBe(true);
   });
 
-  it.each([WORKSPACE_SWITCH_EVENT, "beforeunload"])("honors %s veto before the workspace changes", async eventName => {
-    const f = fixture();
-    f.target.addEventListener(eventName, event => event.preventDefault());
-    const vetoed = f.select("org-b");
-    await expect(vetoed).rejects.toThrow(/finish.*request|unsaved files/i);
-    // #269: Lane's own reason is shown to the person as it is.
-    await expect(vetoed).rejects.toBeInstanceOf(ShownFailure);
-    expect(f.events).toEqual(["pending:org-b", "pending:null"]);
-  });
+  it.each([WORKSPACE_SWITCH_EVENT, "beforeunload"])(
+    "honors %s veto before the workspace changes",
+    async (eventName) => {
+      const f = fixture();
+      f.target.addEventListener(eventName, (event) => event.preventDefault());
+      const vetoed = f.select("org-b");
+      await expect(vetoed).rejects.toThrow(/finish.*request|unsaved files/i);
+      // #269: Lane's own reason is shown to the person as it is.
+      await expect(vetoed).rejects.toBeInstanceOf(ShownFailure);
+      expect(f.events).toEqual(["pending:org-b", "pending:null"]);
+    },
+  );
 
   it("blocks duplicate activation while a previous switch is unresolved", async () => {
     const f = fixture();
     let finish!: () => void;
-    f.answering(async id => { await new Promise<void>(resolve => { finish = resolve; }); return f.switched(id); });
+    f.answering(async (id) => {
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      return f.switched(id);
+    });
     const pending = f.select("org-b");
     await Promise.resolve();
     await f.select("org-b");
@@ -85,7 +108,12 @@ describe("the workspace switch", () => {
 
   it.each([
     ["refused", async (): Promise<AuthAnswer> => ({ ok: false, code: "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION" })],
-    ["a call that fails", async (): Promise<AuthAnswer> => { throw new Error("private provider payload"); }],
+    [
+      "a call that fails",
+      async (): Promise<AuthAnswer> => {
+        throw new Error("private provider payload");
+      },
+    ],
   ])("says a switch that is %s failed in Lane's words, stays, and can be tried again", async (_what, answer) => {
     const f = fixture();
     f.answering(answer);
@@ -108,9 +136,12 @@ describe("the workspace switch", () => {
     const select = createWorkspaceSwitch({
       getSnapshot: f.snapshot,
       switchTo: f.switched,
-      beforeSwitch: () => new Promise<void>(resolve => { finish = resolve; }),
-      onPendingChange: id => f.events.push(`pending:${id}`),
-      replace: href => f.events.push(`replace:${href}`),
+      beforeSwitch: () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      onPendingChange: (id) => f.events.push(`pending:${id}`),
+      replace: (href) => f.events.push(`replace:${href}`),
     });
     const pending = select("org-b");
     f.update(change);
@@ -121,7 +152,9 @@ describe("the workspace switch", () => {
 
   // #269 (A111): offline or unanswered, a switch ends, stays on this workspace and can be tried again.
   describe("when the switch can't get through", () => {
-    afterEach(() => { vi.useRealTimers(); });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
 
     function failing(options: { offline?: boolean; timeoutMs?: number } = {}) {
       const f = fixture();
@@ -130,16 +163,23 @@ describe("the workspace switch", () => {
       let goOffline: () => void = () => {};
       const select = createWorkspaceSwitch({
         getSnapshot: f.snapshot,
-        switchTo: async id => {
+        switchTo: async (id) => {
           calls.push(`switch:${id}`);
           if (id === "org-a") return { ok: true };
-          return new Promise<AuthAnswer>(resolve => { finishes.push(() => resolve({ ok: true })); });
+          return new Promise<AuthAnswer>((resolve) => {
+            finishes.push(() => resolve({ ok: true }));
+          });
         },
         beforeSwitch: () => {},
-        onPendingChange: id => f.events.push(`pending:${id}`),
-        replace: href => f.events.push(`replace:${href}`),
+        onPendingChange: (id) => f.events.push(`pending:${id}`),
+        replace: (href) => f.events.push(`replace:${href}`),
         isOffline: () => options.offline ?? false,
-        watchOffline: onOffline => { goOffline = onOffline; return () => { goOffline = () => {}; }; },
+        watchOffline: (onOffline) => {
+          goOffline = onOffline;
+          return () => {
+            goOffline = () => {};
+          };
+        },
         timeoutMs: options.timeoutMs ?? 10_000,
       });
       return { ...f, calls, select, finish: () => finishes.shift()!(), goOffline: () => goOffline() };

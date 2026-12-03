@@ -5,16 +5,16 @@
  * first load: zod's core doesn't tree-shake down to one pattern.
  */
 
-export const EMAIL_MISSING = "Enter an email address."
-export const EMAIL_INVALID = "Enter a valid email address."
+export const EMAIL_MISSING = "Enter an email address.";
+export const EMAIL_INVALID = "Enter a valid email address.";
 /** The longest address Lane takes. */
-const LONGEST = 320
+const LONGEST = 320;
 // zod 4's `regexes.email`, unchanged: a dotted domain with a 2+ letter ending, no leading, trailing or double dots.
-const EMAIL = /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/
+const EMAIL = /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
 
 /** What's wrong with an address, spaces around it ignored, or null when it's one. */
 export function emailAddressProblem(value: string): string | null {
-  const email = value.trim()
-  if (!email) return EMAIL_MISSING
-  return email.length <= LONGEST && EMAIL.test(email) ? null : EMAIL_INVALID
+  const email = value.trim();
+  if (!email) return EMAIL_MISSING;
+  return email.length <= LONGEST && EMAIL.test(email) ? null : EMAIL_INVALID;
 }

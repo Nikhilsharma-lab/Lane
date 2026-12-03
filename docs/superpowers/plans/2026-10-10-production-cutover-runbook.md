@@ -22,10 +22,10 @@
 
 ### Expected downtime window
 
-| From | To | Expected | Budget |
-|---|---|---|---|
+| From                                              | To                                                              | Expected                                                                                                       | Budget     |
+| ------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------- |
 | The first `DROP TABLE` in 0013 commits (step 5.5) | `app.uselane.app` serves the promoted new deployment (step 5.6) | 2–5 minutes: seven migration files that each ran in seconds on staging, one verification script, one `promote` | 15 minutes |
-| If rollback is needed (section 7) | Old deployment serving again against the restored dump | about 10 minutes for a dump of this size (the staging dump was 311 KB) | 30 minutes |
+| If rollback is needed (section 7)                 | Old deployment serving again against the restored dump          | about 10 minutes for a dump of this size (the staging dump was 311 KB)                                         | 30 minutes |
 
 Everyone's old session ends at cutover and every person creates a fresh Clerk account. That is a product decision (`2026-09-24-clerk-clean-cutover.md`, "Existing sessions end at cutover"), not downtime.
 

@@ -35,7 +35,9 @@ const openers = new Map<ShellSurface, ShellOpener>();
 /** Returns the unregister. A late unregister leaves a newer opener alone (Strict Mode remounts, a page swap). */
 export function registerShellOpener(surface: ShellSurface, open: ShellOpener): () => void {
   openers.set(surface, open);
-  return () => { if (openers.get(surface) === open) openers.delete(surface); };
+  return () => {
+    if (openers.get(surface) === open) openers.delete(surface);
+  };
 }
 
 export function canOpenShellSurface(surface: ShellSurface): boolean {
@@ -53,5 +55,5 @@ export function openShellSurface(surface: ShellSurface, request: ShellOpenReques
 /** Registers the component's opener while it is mounted and `enabled`; the opener always sees the latest render. */
 export function useShellOpener(surface: ShellSurface, open: ShellOpener, enabled = true) {
   const run = useEffectEvent(open);
-  useEffect(() => enabled ? registerShellOpener(surface, request => run(request)) : undefined, [surface, enabled]);
+  useEffect(() => (enabled ? registerShellOpener(surface, (request) => run(request)) : undefined), [surface, enabled]);
 }

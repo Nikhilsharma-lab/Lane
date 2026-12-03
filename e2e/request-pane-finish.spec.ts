@@ -17,9 +17,19 @@ import { provisionAndSignIn } from "./helpers/auth";
  */
 
 const plan = {
-  kind: "measurement", version: 4,
+  kind: "measurement",
+  version: 4,
   primary: { key: "conversion", name: "", unit: "percent", current: 62, target: 80, noBaseline: false, check: "" },
-  measurement: { audience: "all", audienceName: "", platform: "all", platformName: "", windowDays: 14, exactDates: false, startDate: "", endDate: "" },
+  measurement: {
+    audience: "all",
+    audienceName: "",
+    platform: "all",
+    platformName: "",
+    windowDays: 14,
+    exactDates: false,
+    startDate: "",
+    endDate: "",
+  },
   guardrails: [],
 };
 
@@ -34,9 +44,19 @@ const LONG_PROBLEM = [
   "Last line of the problem.",
 ].join("\n");
 /** A comment as long as the problem, which still shows in full. */
-const LONG_COMMENT = [`Support saw it too: ${COMMENT_LINK}`, ...Array.from({ length: 12 }, (_, i) => `Support call ${i + 1} asked for the card again.`), "Last line of the comment."].join("\n");
+const LONG_COMMENT = [
+  `Support saw it too: ${COMMENT_LINK}`,
+  ...Array.from({ length: 12 }, (_, i) => `Support call ${i + 1} asked for the card again.`),
+  "Last line of the comment.",
+].join("\n");
 
-type Seed = { status?: "open" | "in_progress" | "done"; priority?: string; noMeasurableImpact?: boolean; problem?: string; comment?: string };
+type Seed = {
+  status?: "open" | "in_progress" | "done";
+  priority?: string;
+  noMeasurableImpact?: boolean;
+  problem?: string;
+  comment?: string;
+};
 
 async function seedRequest(userId: string, title: string, seed: Seed = {}) {
   const orgId = await getTestWorkspaceId(userId);
@@ -48,9 +68,15 @@ async function seedRequest(userId: string, title: string, seed: Seed = {}) {
   const pickedUp = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 40, 12));
   try {
     await sql`INSERT INTO requests ${sql({
-      id, org_id: orgId, title, status, created_by: userId, priority: seed.priority ?? "none",
+      id,
+      org_id: orgId,
+      title,
+      status,
+      created_by: userId,
+      priority: seed.priority ?? "none",
       description: "Checkout asks for the card again.",
-      classification: "hybrid", reframed_problem: seed.problem ?? "Returning customers give up when checkout asks for their card again.",
+      classification: "hybrid",
+      reframed_problem: seed.problem ?? "Returning customers give up when checkout asks for their card again.",
       extracted_solution: "Offer the saved card on the review step.",
       assigned_to: status === "open" ? null : userId,
       created_at: new Date(pickedUp.getTime() - 86_400_000).toISOString(),
@@ -60,7 +86,8 @@ async function seedRequest(userId: string, title: string, seed: Seed = {}) {
         ? { no_measurable_impact_reason: "Renames the checkout labels; nothing a shopper does changes." }
         : { expected_impact: sql.json(plan as never) }),
     })}`;
-    if (seed.comment) await sql`INSERT INTO comments (request_id, author_id, body) VALUES (${id}, ${userId}, ${seed.comment})`;
+    if (seed.comment)
+      await sql`INSERT INTO comments (request_id, author_id, body) VALUES (${id}, ${userId}, ${seed.comment})`;
     return id;
   } finally {
     await sql.end();
@@ -75,9 +102,11 @@ async function withWorkspace(page: Page, label: string, run: (user: TestUser) =>
   } finally {
     // A recorded release can never be deleted, so that workspace stays; its person's sessions and sign-in
     // methods go either way.
-    await cleanupTestWorkspace(user.id).catch((error: unknown) => {
-      if (!/^Release history is immutable$/.test(String((error as { message?: string }).message))) throw error;
-    }).finally(() => deleteTestUser(user.id));
+    await cleanupTestWorkspace(user.id)
+      .catch((error: unknown) => {
+        if (!/^Release history is immutable$/.test(String((error as { message?: string }).message))) throw error;
+      })
+      .finally(() => deleteTestUser(user.id));
   }
 }
 
@@ -121,22 +150,32 @@ async function expectNothingReachableBehind(page: Page, role: "menu" | "listbox"
 }
 
 /** How many lines of text an element shows. */
-const shownLines = (element: Locator) => element.evaluate(node => {
-  const lineHeight = parseFloat(getComputedStyle(node).lineHeight);
-  return Math.round(node.getBoundingClientRect().height / lineHeight);
-});
+const shownLines = (element: Locator) =>
+  element.evaluate((node) => {
+    const lineHeight = parseFloat(getComputedStyle(node).lineHeight);
+    return Math.round(node.getBoundingClientRect().height / lineHeight);
+  });
 
 test.describe("#281 the Request pane", () => {
   test.beforeEach(async ({ context }) => {
     // The example addresses answer locally, so following a link opens a real page without the internet.
-    await context.route(/^https:\/\/[a-z]+\.example\.test\//, route => route.fulfill({ contentType: "text/html", body: "<title>Example</title><p>Example page</p>" }));
+    await context.route(/^https:\/\/[a-z]+\.example\.test\//, (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>Example</title><p>Example page</p>" }),
+    );
   });
 
-  test("Problem to solve is labelled above Suggested change, a long problem folds with Show more, comments never fold, and web addresses open in a new tab", async ({ page }) => {
+  test("Problem to solve is labelled above Suggested change, a long problem folds with Show more, comments never fold, and web addresses open in a new tab", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await withWorkspace(page, "pane", async user => {
-      const id = await seedRequest(user.id, "Checkout keeps the saved card", { status: "done", priority: "high", problem: LONG_PROBLEM, comment: LONG_COMMENT });
+    await withWorkspace(page, "pane", async (user) => {
+      const id = await seedRequest(user.id, "Checkout keeps the saved card", {
+        status: "done",
+        priority: "high",
+        problem: LONG_PROBLEM,
+        comment: LONG_COMMENT,
+      });
       await openRequest(page, id);
 
       // The title stays the heading; "Problem to solve" is a visible label over the problem, above "Suggested change".
@@ -166,8 +205,10 @@ test.describe("#281 the Request pane", () => {
       expect(await shownLines(text)).toBeLessThanOrEqual(10);
 
       // Checked here, built by Build 5 (#274): label chips are at least 11px.
-      const chip = page.getByRole("complementary", { name: "Properties", exact: true }).getByText("No labels", { exact: true });
-      expect(await chip.evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(11);
+      const chip = page
+        .getByRole("complementary", { name: "Properties", exact: true })
+        .getByText("No labels", { exact: true });
+      expect(await chip.evaluate((node) => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(11);
 
       // A short problem doesn't offer Show more.
       const short = await seedRequest(user.id, "Short problem", {});
@@ -180,12 +221,20 @@ test.describe("#281 the Request pane", () => {
       await expect(conversation.getByText("Last line of the comment.", { exact: false })).toBeVisible();
       await expect(conversation.getByRole("button", { name: /^Show (more|less)$/ })).toHaveCount(0);
       const body = conversation.locator("article p").filter({ hasText: "Support saw it too" });
-      expect(await body.evaluate(node => node.scrollHeight <= node.clientHeight + 1)).toBe(true);
+      expect(await body.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true);
       expect(await shownLines(body)).toBeGreaterThanOrEqual(14);
 
       // Web addresses in the problem and in a comment are links that open in a new tab.
-      await expectOpensInNewTab(page, problem.getByRole("link", { name: new RegExp(`^${PROBLEM_LINK}`) }), PROBLEM_LINK);
-      await expectOpensInNewTab(page, conversation.getByRole("link", { name: new RegExp(`^${COMMENT_LINK}`) }), COMMENT_LINK);
+      await expectOpensInNewTab(
+        page,
+        problem.getByRole("link", { name: new RegExp(`^${PROBLEM_LINK}`) }),
+        PROBLEM_LINK,
+      );
+      await expectOpensInNewTab(
+        page,
+        conversation.getByRole("link", { name: new RegExp(`^${COMMENT_LINK}`) }),
+        COMMENT_LINK,
+      );
 
       // Release evidence too: recorded from the Done step, its address is a link in the Measuring step.
       await journey(page).getByRole("button", { name: "Record release", exact: true }).click();
@@ -197,15 +246,21 @@ test.describe("#281 the Request pane", () => {
       await expect(form).toHaveCount(0);
       const measuring = journeyStep(page, "Measuring", "current step");
       await expect(measuring).toBeVisible({ timeout: 20_000 });
-      await expectOpensInNewTab(page, measuring.getByRole("link", { name: new RegExp(`^${EVIDENCE_LINK}`) }), EVIDENCE_LINK);
+      await expectOpensInNewTab(
+        page,
+        measuring.getByRole("link", { name: new RegExp(`^${EVIDENCE_LINK}`) }),
+        EVIDENCE_LINK,
+      );
       await page.screenshot({ path: test.info().outputPath("281-pane-1440.png"), fullPage: true });
     });
   });
 
-  test("an open Priority or Status menu leaves nothing behind it reachable by Tab (B37), and Priority reads as text once the work is picked up (B33)", async ({ page }) => {
+  test("an open Priority or Status menu leaves nothing behind it reachable by Tab (B37), and Priority reads as text once the work is picked up (B33)", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await withWorkspace(page, "menus", async user => {
+    await withWorkspace(page, "menus", async (user) => {
       const id = await seedRequest(user.id, "Checkout keeps the saved card", { priority: "medium" });
       await openRequest(page, id);
       const properties = page.getByRole("complementary", { name: "Properties", exact: true });
@@ -225,7 +280,10 @@ test.describe("#281 the Request pane", () => {
       await expect(properties.getByRole("combobox", { name: /^Priority/ })).toHaveCount(0);
 
       // Done, and after a reload: still there, still text.
-      await page.locator('[data-slot="request-lifecycle-actions"]:visible').getByRole("button", { name: "Mark Done", exact: true }).click();
+      await page
+        .locator('[data-slot="request-lifecycle-actions"]:visible')
+        .getByRole("button", { name: "Mark Done", exact: true })
+        .click();
       await answerIsItLive(page, "not yet");
       await expect(journeyStep(page, "Done", "current step")).toBeVisible({ timeout: 20_000 });
       await expect(priority).toHaveText("Medium");
@@ -235,12 +293,19 @@ test.describe("#281 the Request pane", () => {
     });
   });
 
-  test("when copying the link fails, the message shows the link in a read-only field to select (B34)", async ({ page }) => {
+  test("when copying the link fails, the message shows the link in a read-only field to select (B34)", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     // The browser refuses the clipboard, as the walk's test browser did.
-    await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.reject(new DOMException("Clipboard blocked", "NotAllowedError")) } }));
-    await withWorkspace(page, "copy", async user => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: () => Promise.reject(new DOMException("Clipboard blocked", "NotAllowedError")) },
+      }),
+    );
+    await withWorkspace(page, "copy", async (user) => {
       const id = await seedRequest(user.id, "Checkout keeps the saved card");
       await openRequest(page, id);
       await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Copy link", exact: true }).click();
@@ -253,7 +318,10 @@ test.describe("#281 the Request pane", () => {
       await expect(field).not.toBeEditable();
       // Focusing the field selects the whole link, ready to copy.
       await field.focus();
-      expect(await field.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([0, link.length]);
+      expect(await field.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([
+        0,
+        link.length,
+      ]);
       await page.screenshot({ path: test.info().outputPath("281-copy-failed-1440.png") });
       // The message waits until it's closed, so there's time to copy by hand.
       await page.keyboard.press("Tab");
@@ -264,12 +332,19 @@ test.describe("#281 the Request pane", () => {
     });
   });
 
-  test("on a 390px phone, taps are at least 44px (B29) and messages never cover an open popup (B30)", async ({ browser }) => {
+  test("on a 390px phone, taps are at least 44px (B29) and messages never cover an open popup (B30)", async ({
+    browser,
+  }) => {
     test.setTimeout(240_000);
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: "dark" });
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      colorScheme: "dark",
+    });
     const page = await context.newPage();
     try {
-      await withWorkspace(page, "phone", async user => {
+      await withWorkspace(page, "phone", async (user) => {
         const id = await seedRequest(user.id, "Checkout keeps the saved card", { noMeasurableImpact: true });
         await openRequest(page, id);
         const strip = page.locator('[data-slot="page-strip"]');

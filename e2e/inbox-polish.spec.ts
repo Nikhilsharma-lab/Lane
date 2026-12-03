@@ -19,7 +19,9 @@ async function settle(page: Page) {
 const fyi = (page: Page) => page.getByRole("region", { name: "For your information" });
 const row = (page: Page, text: string) => page.locator("[data-inbox-item]").filter({ hasText: text });
 
-test("on a phone, an Inbox item opened and left with Back shows read, with the right count and focus on its row (C5, C27)", async ({ browser }) => {
+test("on a phone, an Inbox item opened and left with Back shows read, with the right count and focus on its row (C5, C27)", async ({
+  browser,
+}) => {
   test.setTimeout(300_000);
   const user = await createTestUser("inbox-phone-back");
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -35,7 +37,9 @@ test("on a phone, an Inbox item opened and left with Back shows read, with the r
 
     await test.step("C27: rows wrap to two lines and the read toggle is 44px", async () => {
       const primary = row(page, long).locator("[data-inbox-open] > span").first();
-      const lines = await primary.evaluate(node => Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight)));
+      const lines = await primary.evaluate((node) =>
+        Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight)),
+      );
       expect(lines).toBe(2);
       const toggle = row(page, long).getByRole("button", { name: /^Mark LAN-\d+ read$/ });
       const box = await toggle.boundingBox();
@@ -58,18 +62,36 @@ test("on a phone, an Inbox item opened and left with Back shows read, with the r
         for (const part of parts) {
           await expect(part).toBeVisible();
           // Whole: inside the strip and the window, and its text not cut.
-          boxes.push(await part.evaluate(node => {
-            const box = node.getBoundingClientRect();
-            const edge = node.closest('[data-slot="page-strip"]')!.getBoundingClientRect();
-            const inside = box.width > 0 && box.left >= edge.left - 0.5 && box.right <= Math.min(edge.right, innerWidth) + 0.5;
-            return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, whole: inside && node.scrollWidth <= node.clientWidth + 1 };
-          }));
+          boxes.push(
+            await part.evaluate((node) => {
+              const box = node.getBoundingClientRect();
+              const edge = node.closest('[data-slot="page-strip"]')!.getBoundingClientRect();
+              const inside =
+                box.width > 0 && box.left >= edge.left - 0.5 && box.right <= Math.min(edge.right, innerWidth) + 0.5;
+              return {
+                left: box.left,
+                right: box.right,
+                top: box.top,
+                bottom: box.bottom,
+                whole: inside && node.scrollWidth <= node.clientWidth + 1,
+              };
+            }),
+          );
         }
-        expect(boxes.map(box => box.whole), `${width}px: Inbox, Choose what reaches you, Mark all read whole`).toEqual([true, true, true]);
+        expect(
+          boxes.map((box) => box.whole),
+          `${width}px: Inbox, Choose what reaches you, Mark all read whole`,
+        ).toEqual([true, true, true]);
         // None covers another.
-        for (const [index, box] of boxes.entries()) for (const other of boxes.slice(index + 1)) {
-          expect(box.right <= other.left + 0.5 || other.right <= box.left + 0.5 || box.bottom <= other.top + 0.5 || other.bottom <= box.top + 0.5).toBe(true);
-        }
+        for (const [index, box] of boxes.entries())
+          for (const other of boxes.slice(index + 1)) {
+            expect(
+              box.right <= other.left + 0.5 ||
+                other.right <= box.left + 0.5 ||
+                box.bottom <= other.top + 0.5 ||
+                other.bottom <= box.top + 0.5,
+            ).toBe(true);
+          }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       }
       await page.setViewportSize({ width: 390, height: 844 });
@@ -83,7 +105,7 @@ test("on a phone, an Inbox item opened and left with Back shows read, with the r
       await expect(page.locator("#request-title")).toHaveText("Phone Back two", { timeout: 30_000 });
 
       await page.goBack();
-      await page.waitForURL(url => url.pathname === "/inbox" && url.searchParams.get("item") === id);
+      await page.waitForURL((url) => url.pathname === "/inbox" && url.searchParams.get("item") === id);
       await expect(opened).toBeVisible();
       await expect(opened).not.toHaveAttribute("data-unread");
       await expect(page.getByLabel("2 unread", { exact: true })).toBeVisible();
@@ -103,12 +125,18 @@ test("on a phone, an Inbox item opened and left with Back shows read, with the r
 
 type FirstSight = Window & { firstSight: Record<string, boolean> };
 
-test("the Inbox: its own placeholder, the open item kept in the address, one left edge, Choose what reaches you and one empty message", async ({ page }) => {
+test("the Inbox: its own placeholder, the open item kept in the address, one left edge, Choose what reaches you and one empty message", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   const user = await createTestUser("inbox-polish");
   try {
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await provisionAndSignIn(page, user, { name: "Inbox Polish PM", workspaceName: "Lane E2E Inbox polish", role: "pm" });
+    await provisionAndSignIn(page, user, {
+      name: "Inbox Polish PM",
+      workspaceName: "Lane E2E Inbox polish",
+      role: "pm",
+    });
     const [first] = await seedPreviewFixtures(user.id, ["Kept open one", "Kept open two"]);
     const preview = page.getByRole("region", { name: "Request preview" });
 
@@ -118,10 +146,13 @@ test("the Inbox: its own placeholder, the open item kept in the address, one lef
       await expect(page.locator("[data-request-grid]")).toBeVisible({ timeout: 60_000 });
       await settle(page);
       let release!: () => void;
-      const released = new Promise<void>(resolve => { release = resolve; });
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
       const inboxPage = (url: URL) => url.pathname === "/inbox";
       const hold = async (route: Route) => {
-        if (route.request().headers()["rsc"] !== "1" || route.request().headers()["next-router-prefetch"]) return route.fallback();
+        if (route.request().headers()["rsc"] !== "1" || route.request().headers()["next-router-prefetch"])
+          return route.fallback();
         await released;
         await route.continue().catch(() => undefined);
       };
@@ -134,7 +165,10 @@ test("the Inbox: its own placeholder, the open item kept in the address, one lef
           if (document.querySelector('[data-skeleton="list"]')) seen.list = true;
         }).observe(document.body, { subtree: true, childList: true, attributes: true });
       });
-      await page.getByRole("link", { name: /^Inbox/ }).first().click();
+      await page
+        .getByRole("link", { name: /^Inbox/ })
+        .first()
+        .click();
       await expect(page.locator('[data-skeleton="inbox"]')).toBeAttached({ timeout: 5_000 });
       release();
       await page.unroute(inboxPage, hold);
@@ -143,17 +177,23 @@ test("the Inbox: its own placeholder, the open item kept in the address, one lef
     });
 
     await test.step("section headings, empty lines and row text start at one left edge", async () => {
-      const textLeft = (selector: string) => page.locator(selector).first().evaluate(node => {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        return Math.round(range.getBoundingClientRect().left);
-      });
+      const textLeft = (selector: string) =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return Math.round(range.getBoundingClientRect().left);
+          });
       const heading = await textLeft("#inbox-needs-you");
-      expect(await page.getByText("Nothing needs you right now.").evaluate(node => {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        return Math.round(range.getBoundingClientRect().left);
-      })).toBe(heading);
+      expect(
+        await page.getByText("Nothing needs you right now.").evaluate((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return Math.round(range.getBoundingClientRect().left);
+        }),
+      ).toBe(heading);
       expect(await textLeft("#inbox-for-your-information")).toBe(heading);
       expect(await textLeft("[data-inbox-item] [data-inbox-open] > span")).toBe(heading);
     });
@@ -165,7 +205,10 @@ test("the Inbox: its own placeholder, the open item kept in the address, one lef
       await expect(preview).toHaveAttribute("data-request-id", first);
       await expect.poll(() => new URL(page.url()).searchParams.get("item")).toBe(id);
 
-      await preview.getByRole("link", { name: /full page/i }).first().click();
+      await preview
+        .getByRole("link", { name: /full page/i })
+        .first()
+        .click();
       await page.waitForURL(`**/requests/${first}**`);
       await expect(page.locator("#request-title")).toHaveText("Kept open one", { timeout: 30_000 });
       await page.goBack();
@@ -185,7 +228,9 @@ test("the Inbox: its own placeholder, the open item kept in the address, one lef
       await page.locator('[data-slot="page-strip"]').getByRole("link", { name: "Choose what reaches you" }).click();
       await page.waitForURL("**/settings/profile?section=inbox-delivery");
       await expect(page.locator("#settings-inbox-delivery")).toBeVisible({ timeout: 30_000 });
-      await expect(page.locator("#settings-inbox-delivery").getByRole("heading", { name: "Inbox delivery" })).toBeVisible();
+      await expect(
+        page.locator("#settings-inbox-delivery").getByRole("heading", { name: "Inbox delivery" }),
+      ).toBeVisible();
     });
 
     await test.step("C26: nothing in either section is one message, with the link and no preview pane", async () => {
@@ -200,7 +245,9 @@ test("the Inbox: its own placeholder, the open item kept in the address, one lef
       await expect(page.getByText("Select an item to see its Request here.")).toHaveCount(0);
       // The link shows once, under the message; the strip leaves its own out.
       await expect(page.locator("#lane-main").getByRole("link", { name: "Choose what reaches you" })).toHaveCount(1);
-      await expect(page.locator('[data-slot="page-strip"]').getByRole("link", { name: "Choose what reaches you" })).toHaveCount(0);
+      await expect(
+        page.locator('[data-slot="page-strip"]').getByRole("link", { name: "Choose what reaches you" }),
+      ).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath("inbox-empty-1440.png") });
     });
   } finally {
@@ -220,7 +267,9 @@ async function rowMovesWhenAnItemArrives(page: Page, userId: string, title: stri
     view.inboxWatching = true;
     const rows = [...document.querySelectorAll<HTMLElement>("[data-inbox-item]")];
     const sample = () => {
-      for (const element of rows) if (element.style.transform && element.style.transform !== "none") view.inboxMoves.push(element.style.transform);
+      for (const element of rows)
+        if (element.style.transform && element.style.transform !== "none")
+          view.inboxMoves.push(element.style.transform);
       if (view.inboxWatching) requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
@@ -230,10 +279,16 @@ async function rowMovesWhenAnItemArrives(page: Page, userId: string, title: stri
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(row(page, title)).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1_000);
-  return page.evaluate(() => { const view = window as unknown as Moves; view.inboxWatching = false; return view.inboxMoves; });
+  return page.evaluate(() => {
+    const view = window as unknown as Moves;
+    view.inboxWatching = false;
+    return view.inboxMoves;
+  });
 }
 
-test("an Inbox row pushed down by a new item slides, and with motion turned down it moves at once (#284)", async ({ page }) => {
+test("an Inbox row pushed down by a new item slides, and with motion turned down it moves at once (#284)", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   const user = await createTestUser("inbox-slide");
   try {

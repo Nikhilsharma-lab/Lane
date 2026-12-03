@@ -8,8 +8,10 @@ import { addTestMember } from "./helpers/workspaces";
 
 // The guide's Free Requests line before the first Request: all 4 left on a clean database; some left and shared
 // with another resend.dev workspace, which used the rest (3fad2ccf); or none left, used by that workspace.
-const FREE_LINE = /^(?:([1-4]) of 4 Free Requests left\.(?: They are shared with another workspace from resend\.dev, which used ([1-3])\.)?|The Free Requests for resend\.dev were already used by another workspace\.)$/;
-const ALL_USED_WITH_ANOTHER = "This workspace and another from resend.dev have used the 4 Free Requests for resend.dev.";
+const FREE_LINE =
+  /^(?:([1-4]) of 4 Free Requests left\.(?: They are shared with another workspace from resend\.dev, which used ([1-3])\.)?|The Free Requests for resend\.dev were already used by another workspace\.)$/;
+const ALL_USED_WITH_ANOTHER =
+  "This workspace and another from resend.dev have used the 4 Free Requests for resend.dev.";
 
 /** The line once this workspace has filed one Request (billing isn't enforced, so the 5th is still filed). */
 function freeLineAfterFiling(before: string) {
@@ -25,7 +27,9 @@ function freeLineAfterFiling(before: string) {
 async function finishedFirstRun(orgId: string, userId: string) {
   const sql = e2eDatabase();
   try {
-    const [row] = await sql<{ completed_at: Date | null }[]>`select completed_at from first_run_progress where org_id = ${orgId} and user_id = ${userId}`;
+    const [row] = await sql<
+      { completed_at: Date | null }[]
+    >`select completed_at from first_run_progress where org_id = ${orgId} and user_id = ${userId}`;
     return Boolean(row?.completed_at);
   } finally {
     await sql.end();
@@ -37,7 +41,10 @@ async function finishedFirstRun(orgId: string, userId: string) {
 // Hosted gate: needs migrations 0035–0050 on Lane Staging (the Metrics library, Free Requests and first-run
 // progress); until then it runs only against a local database by hand. The Request goes through the real
 // problem check (the AI gate), so the staging Anthropic key is used once.
-test("a new team's first run: create a workspace, follow the guide, file a Request with a library metric and a Reviewer, see the Free Requests left", async ({ page, browser }) => {
+test("a new team's first run: create a workspace, follow the guide, file a Request with a library metric and a Reviewer, see the Free Requests left", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(300_000);
   const founder = await createTestUser("first-run-founder");
   const teammate = await createTestUser("first-run-teammate");
@@ -77,7 +84,10 @@ test("a new team's first run: create a workspace, follow the guide, file a Reque
     await expect(page.getByRole("heading", { name: "No Requests yet" })).toHaveCount(0);
     await guide.getByRole("button", { name: "Next step" }).click();
     await expect(guide.getByRole("progressbar")).toHaveAccessibleName("Step 2 of 5: Set the goal");
-    await expect(guide.getByRole("link", { name: "Open the Metrics library" })).toHaveAttribute("href", "/settings/metrics");
+    await expect(guide.getByRole("link", { name: "Open the Metrics library" })).toHaveAttribute(
+      "href",
+      "/settings/metrics",
+    );
 
     // Progress is saved for this person: a reload resumes at the step they reached.
     await page.waitForTimeout(1_000);
@@ -108,13 +118,23 @@ test("a new team's first run: create a workspace, follow the guide, file a Reque
     const composer = page.getByRole("dialog", { name: "New Request" });
     await expect(composer.locator("[data-first-run-hint]").first()).toBeVisible();
     await page.locator("#intake-title").fill("Returning customers lose their card details after a checkout error");
-    await page.locator("#intake-description").fill("When a payment fails with a recoverable error, returning customers have to type their card details again, and many give up.");
+    await page
+      .locator("#intake-description")
+      .fill(
+        "When a payment fails with a recoverable error, returning customers have to type their card details again, and many give up.",
+      );
     await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
-    await page.getByRole("group", { name: "Metrics library" }).getByRole("option", { name: "Conversion rate", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Metrics library" })
+      .getByRole("option", { name: "Conversion rate", exact: true })
+      .click();
     await composer.getByRole("spinbutton", { name: "Current value" }).fill("62");
     await composer.getByRole("spinbutton", { name: /^Goal after release/ }).fill("80");
     await composer.getByRole("button", { name: "Reviewers", exact: true }).click();
-    await page.getByRole("dialog", { name: "Reviewers", exact: true }).getByRole("option", { name: "Riley Reviewer" }).click();
+    await page
+      .getByRole("dialog", { name: "Reviewers", exact: true })
+      .getByRole("option", { name: "Riley Reviewer" })
+      .click();
     await page.keyboard.press("Escape");
     await expect(page.locator("#intake-reviewers")).toHaveAccessibleName("Reviewers: Riley Reviewer");
     await composer.getByRole("button", { name: "Review Request", exact: true }).click();
@@ -140,7 +160,9 @@ test("a new team's first run: create a workspace, follow the guide, file a Reque
       await expect(teammatePage.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 30_000 });
       await joined.getByRole("link", { name: "Open your Inbox" }).click();
       await expect(teammatePage).toHaveURL("/inbox");
-      await expect(teammatePage.getByRole("region", { name: /^Needs you/ })).toContainText("Returning customers lose their card details");
+      await expect(teammatePage.getByRole("region", { name: /^Needs you/ })).toContainText(
+        "Returning customers lose their card details",
+      );
       // Opening the Inbox finishes the first run in the background; loading another page before it is saved would end it.
       await expect.poll(() => finishedFirstRun(orgId, teammate.id)).toBe(true);
       await teammatePage.goto("/");
@@ -164,14 +186,25 @@ test("a new team's first run: create a workspace, follow the guide, file a Reque
 // step change puts focus on the new step's heading. A217: the card is anchored to the top, so it doesn't jump between
 // steps. A218 and A219: Lane's own words for the invitation and the goal. A220: Back then reload reopens at the step
 // left on. A234: the invite form's code loads on the live build.
-test("the first Request guide reopens at the step left on, even after Back, and focuses each step's heading (A210, A217–A220, A234)", async ({ page }) => {
+test("the first Request guide reopens at the step left on, even after Back, and focuses each step's heading (A210, A217–A220, A234)", async ({
+  page,
+}) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const user = await createTestUser("first-run-resume");
   const missing: string[] = [];
-  page.on("response", response => { if (response.status() === 404 && new URL(response.url()).pathname.startsWith("/_next/")) missing.push(response.url()); });
+  page.on("response", (response) => {
+    if (response.status() === 404 && new URL(response.url()).pathname.startsWith("/_next/"))
+      missing.push(response.url());
+  });
   try {
-    const orgId = await provisionTestWorkspace({ userId: user.id, email: user.email, name: "Resume Tester", workspaceName: "#276 first-run resume", freshFirstRun: true });
+    const orgId = await provisionTestWorkspace({
+      userId: user.id,
+      email: user.email,
+      name: "Resume Tester",
+      workspaceName: "#276 first-run resume",
+      freshFirstRun: true,
+    });
     await signInTestUser(page, user, orgId);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const hydrated = () => expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 30_000 });
@@ -189,21 +222,31 @@ test("the first Request guide reopens at the step left on, even after Back, and 
     await expect(progress).toHaveAccessibleName("Step 2 of 5: Set the goal");
     await expect(stepHeading).toHaveText("Set the goal");
     await expect(stepHeading).toBeFocused();
-    await expect(guide.locator("[data-first-run-step] p").first()).toHaveText("Set the goal: pick the metric you expect to move, where it is now and where you expect it to go. Not in the list? Add it from the picker. If the work has nothing to measure, say why instead.");
+    await expect(guide.locator("[data-first-run-step] p").first()).toHaveText(
+      "Set the goal: pick the metric you expect to move, where it is now and where you expect it to go. Not in the list? Add it from the picker. If the work has nothing to measure, say why instead.",
+    );
     expect(await top()).toBe(firstTop);
 
     await next.click();
     await expect(stepHeading).toHaveText("Ask Reviewers");
     await expect(stepHeading).toBeFocused();
     const invite = guide.getByRole("form", { name: "Invite teammates" });
-    await expect(invite).toContainText("Lane emails them an invitation to this workspace. Once they join, you can pick them as Reviewers.");
+    await expect(invite).toContainText(
+      "Lane emails them an invitation to this workspace. Once they join, you can pick them as Reviewers.",
+    );
     await expect(invite).toContainText("Member · Paid seat");
     await expect(invite).not.toContainText("Clerk");
     await expect(invite).not.toContainText("Reviewer:");
     expect(await top()).toBe(firstTop);
 
     // Back saves the step on screen, so a reload reopens there, not at the furthest step.
-    const saving = await nextActionResponse(page, request => request.method() === "POST" && Boolean(request.headers()["next-action"]) && (request.postData() ?? "").includes("back"));
+    const saving = await nextActionResponse(
+      page,
+      (request) =>
+        request.method() === "POST" &&
+        Boolean(request.headers()["next-action"]) &&
+        (request.postData() ?? "").includes("back"),
+    );
     await back.click();
     await expect(stepHeading).toHaveText("Set the goal");
     await expect(stepHeading).toBeFocused();
@@ -214,7 +257,10 @@ test("the first Request guide reopens at the step left on, even after Back, and 
     await hydrated();
 
     // Moving on still saves: a reload after Next reopens at the next step.
-    const savedNext = await nextActionResponse(page, request => request.method() === "POST" && Boolean(request.headers()["next-action"]));
+    const savedNext = await nextActionResponse(
+      page,
+      (request) => request.method() === "POST" && Boolean(request.headers()["next-action"]),
+    );
     await next.click();
     await expect(stepHeading).toBeFocused();
     expect((await savedNext.delivered()).ok).toBe(true);

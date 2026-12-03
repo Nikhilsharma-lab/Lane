@@ -5,7 +5,9 @@ import type { Session } from "./session";
 let session: Session | null = null;
 vi.mock("./session", () => ({ readSession: vi.fn(async () => session) }));
 
-beforeEach(() => { session = null; });
+beforeEach(() => {
+  session = null;
+});
 
 describe("workspace guards", () => {
   it("rejects an unauthenticated caller", async () => {
@@ -68,9 +70,7 @@ describe("workspace guards", () => {
       orgId: "org_lane",
       role: "guest",
     };
-    const { requireActiveMember, requireCanChange, requireCanContribute } = await import(
-      "./auth-guard"
-    );
+    const { requireActiveMember, requireCanChange, requireCanContribute } = await import("./auth-guard");
 
     await expect(requireActiveMember("org_lane")).resolves.toEqual({
       userId: "user_guest",
@@ -84,9 +84,15 @@ describe("workspace guards", () => {
   // #210: a Viewer reads everything a Member reads and changes nothing.
   it("lets a Viewer read but never change things", async () => {
     session = { userId: "user_viewer", orgId: "org_lane", role: "viewer" };
-    const { requireActiveMember, requireCanChange, requireCanContribute, requireOwnerOrAdmin } = await import("./auth-guard");
+    const { requireActiveMember, requireCanChange, requireCanContribute, requireOwnerOrAdmin } = await import(
+      "./auth-guard"
+    );
 
-    await expect(requireActiveMember("org_lane")).resolves.toEqual({ userId: "user_viewer", orgId: "org_lane", role: "viewer" });
+    await expect(requireActiveMember("org_lane")).resolves.toEqual({
+      userId: "user_viewer",
+      orgId: "org_lane",
+      role: "viewer",
+    });
     await expect(requireCanChange("org_lane")).resolves.toBeNull();
     await expect(requireCanContribute("org_lane")).resolves.toBeNull();
     await expect(requireOwnerOrAdmin("org_lane")).resolves.toBeNull();
@@ -115,7 +121,10 @@ describe("action guard classification", () => {
     const { readSession } = await import("./session");
     const { guardActiveMember, SESSION_ENDED } = await import("./auth-guard");
     vi.mocked(readSession).mockClear();
-    await expect(guardActiveMember("org_lane", "Not found")).resolves.toEqual({ error: SESSION_ENDED, sessionExpired: true });
+    await expect(guardActiveMember("org_lane", "Not found")).resolves.toEqual({
+      error: SESSION_ENDED,
+      sessionExpired: true,
+    });
     expect(readSession).toHaveBeenCalledTimes(1);
   });
   it.each<Session>([
@@ -123,7 +132,7 @@ describe("action guard classification", () => {
     { userId: "real", orgId: "other", role: "admin" },
     { userId: "real", orgId: "org_lane", role: null },
     { userId: "real", orgId: "org_lane", role: "guest" },
-  ])("never marks workspace or role denial as expiry: %o", async denied => {
+  ])("never marks workspace or role denial as expiry: %o", async (denied) => {
     session = denied;
     const { guardCanChange } = await import("./auth-guard");
     await expect(guardCanChange("org_lane", "Not found")).resolves.toEqual({ error: "Not found" });
@@ -132,15 +141,25 @@ describe("action guard classification", () => {
 
 it("keeps Viewer personal state and Guest contributions distinct from replayable expiry in one session read", async () => {
   const { readSession } = await import("./session");
-  const { guardActiveMember, guardCanChange, guardCanContribute, guardOwnerOrAdmin, VIEWER_REFUSAL } = await import("./auth-guard");
+  const { guardActiveMember, guardCanChange, guardCanContribute, guardOwnerOrAdmin, VIEWER_REFUSAL } = await import(
+    "./auth-guard"
+  );
   for (const role of ["guest", "viewer", "member", "admin"] as const) {
     session = { userId: "person", orgId: "org_lane", role };
     for (const guard of [guardActiveMember, guardCanContribute, guardCanChange, guardOwnerOrAdmin]) {
       vi.mocked(readSession).mockClear();
       const result = await guard("org_lane", "Not permitted");
       expect(readSession).toHaveBeenCalledTimes(1);
-      const allowed = guard === guardActiveMember || (guard === guardCanContribute && role !== "viewer") || (guard === guardCanChange && ["admin", "member"].includes(role)) || (guard === guardOwnerOrAdmin && role === "admin");
-      expect(result).toEqual(allowed ? { userId: "person", orgId: "org_lane", role } : { error: role === "viewer" ? VIEWER_REFUSAL : "Not permitted" });
+      const allowed =
+        guard === guardActiveMember ||
+        (guard === guardCanContribute && role !== "viewer") ||
+        (guard === guardCanChange && ["admin", "member"].includes(role)) ||
+        (guard === guardOwnerOrAdmin && role === "admin");
+      expect(result).toEqual(
+        allowed
+          ? { userId: "person", orgId: "org_lane", role }
+          : { error: role === "viewer" ? VIEWER_REFUSAL : "Not permitted" },
+      );
     }
   }
 });

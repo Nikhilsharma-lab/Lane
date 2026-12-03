@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { Button } from "@/components/arc/button/button"
-import styles from "./detail.module.css"
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/arc/button/button";
+import styles from "./detail.module.css";
 
 /**
  * #281 (B22): a long description shows about ten lines, then Show more; Show less folds it again. The fold snaps, with
@@ -11,21 +11,38 @@ import styles from "./detail.module.css"
  * fold.
  */
 export function FoldedText({ className, children }: { className: string; children: ReactNode }) {
-  const id = useId()
-  const text = useRef<HTMLParagraphElement>(null)
-  const [open, setOpen] = useState(false)
-  const [overflows, setOverflows] = useState(false)
+  const id = useId();
+  const text = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [overflows, setOverflows] = useState(false);
   useLayoutEffect(() => {
-    const node = text.current
-    if (!node || open) return
-    const measure = () => setOverflows(node.scrollHeight > node.clientHeight + 1)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [open])
-  return <>
-    <p ref={text} id={id} className={className} data-fold-text="" data-folded={open ? undefined : ""}>{children}</p>
-    {(overflows || open) && <Button type="button" variant="ghost" size="sm" morph="plain" className={styles.foldButton} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{open ? "Show less" : "Show more"}</Button>}
-  </>
+    const node = text.current;
+    if (!node || open) return;
+    const measure = () => setOverflows(node.scrollHeight > node.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [open]);
+  return (
+    <>
+      <p ref={text} id={id} className={className} data-fold-text="" data-folded={open ? undefined : ""}>
+        {children}
+      </p>
+      {(overflows || open) && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          morph="plain"
+          className={styles.foldButton}
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? "Show less" : "Show more"}
+        </Button>
+      )}
+    </>
+  );
 }

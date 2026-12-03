@@ -16,7 +16,9 @@ const HAND_BACK_WAIT_MS = 1000;
 export function usePointerPickFocus(trigger: RefObject<HTMLButtonElement | null>) {
   const byKeyboard = useRef(false);
   return {
-    keyboard: () => { byKeyboard.current = true; },
+    keyboard: () => {
+      byKeyboard.current = true;
+    },
     settle: () => {
       const keyboard = byKeyboard.current;
       byKeyboard.current = false;
@@ -24,11 +26,12 @@ export function usePointerPickFocus(trigger: RefObject<HTMLButtonElement | null>
       // The list hands focus back to the trigger as it closes (after its exit); then it is given again without the ring.
       const node = trigger.current;
       if (!node) return;
-      const unring = () => requestAnimationFrame(() => {
-        if (document.activeElement !== node || !node.matches(":focus-visible")) return;
-        node.blur();
-        node.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
-      });
+      const unring = () =>
+        requestAnimationFrame(() => {
+          if (document.activeElement !== node || !node.matches(":focus-visible")) return;
+          node.blur();
+          node.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+        });
       node.addEventListener("focus", unring, { once: true });
       setTimeout(() => node.removeEventListener("focus", unring), HAND_BACK_WAIT_MS);
     },

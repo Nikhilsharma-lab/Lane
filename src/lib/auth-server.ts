@@ -6,26 +6,26 @@
  * The instance is built the first time it's asked for, so importing this module opens no connection and needs no
  * secret. Its settings are the ones #333 and #344 settled; the comments name where each came from.
  */
-import "server-only"
-import { AsyncLocalStorage } from "node:async_hooks"
-import { createHash, randomUUID } from "node:crypto"
-import { betterAuth, type BetterAuthPlugin } from "better-auth"
-import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api"
-import { nextCookies } from "better-auth/next-js"
-import { captcha, emailOTP, haveIBeenPwned, organization } from "better-auth/plugins"
-import { createAccessControl } from "better-auth/plugins/access"
-import { and, eq, gt, inArray, sql } from "drizzle-orm"
-import { headers } from "next/headers"
-import { account, db, invitation, member, organizations, profiles, rateLimit, session, verification } from "@/db"
-import type { DoorAnswer } from "./auth-answer"
-import { CODE_LIFETIME_MINUTES, CODE_LIFETIME_SECONDS } from "./auth-code-rules"
-import { sendAuthEmail, type AuthEmail } from "./auth-email"
-import { AUTH_ERROR_COPY, authErrorCode } from "./auth-error-copy"
-import { isWorkspacePermission, managesWorkspace } from "./role-rules"
-import { betterAuthServer, type BetterAuthServer } from "./feature-switches"
+import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash, randomUUID } from "node:crypto";
+import { betterAuth, type BetterAuthPlugin } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { captcha, emailOTP, haveIBeenPwned, organization } from "better-auth/plugins";
+import { createAccessControl } from "better-auth/plugins/access";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { headers } from "next/headers";
+import { account, db, invitation, member, organizations, profiles, rateLimit, session, verification } from "@/db";
+import type { DoorAnswer } from "./auth-answer";
+import { CODE_LIFETIME_MINUTES, CODE_LIFETIME_SECONDS } from "./auth-code-rules";
+import { sendAuthEmail, type AuthEmail } from "./auth-email";
+import { AUTH_ERROR_COPY, authErrorCode } from "./auth-error-copy";
+import { isWorkspacePermission, managesWorkspace } from "./role-rules";
+import { betterAuthServer, type BetterAuthServer } from "./feature-switches";
 
-type Config = Extract<BetterAuthServer, { on: true }>
+type Config = Extract<BetterAuthServer, { on: true }>;
 
 /** The Better Auth endpoints Lane's own checks and switches name. */
 const PATHS = {
@@ -36,28 +36,43 @@ const PATHS = {
   invite: "/organization/invite-member",
   changeRole: "/organization/update-member-role",
   removeMember: "/organization/remove-member",
-} as const
+} as const;
 
 /** An address as Lane looks it up and counts it: Better Auth keeps every address lower-cased. */
-const normalEmail = (email: string) => email.trim().toLowerCase()
+const normalEmail = (email: string) => email.trim().toLowerCase();
 
-const DAY = 24 * 60 * 60
+const DAY = 24 * 60 * 60;
 
 /** Better Auth's code types, as the auth email's kinds. Email change is off, so it never asks for that one. */
-const CODE_KINDS = { "email-verification": "sign_up_code", "sign-in": "sign_in_code", "forget-password": "reset_code" } as const
-const isCodeType = (type: unknown): type is keyof typeof CODE_KINDS => typeof type === "string" && Object.hasOwn(CODE_KINDS, type)
+const CODE_KINDS = {
+  "email-verification": "sign_up_code",
+  "sign-in": "sign_in_code",
+  "forget-password": "reset_code",
+} as const;
+const isCodeType = (type: unknown): type is keyof typeof CODE_KINDS =>
+  typeof type === "string" && Object.hasOwn(CODE_KINDS, type);
 
 /**
  * Why an auth request's email didn't go, as the Lane code its answer carries (#369). The answer's message is Lane's
  * own copy; the screens show the copy for the code, never the message.
  */
-type NotSent = "CODE_NOT_SENT" | "SIGN_UP_CODE_NOT_SENT" | "INVITATION_NOT_SENT" | "TOO_MANY_CODES"
-const NOT_SENT_STATUS = { CODE_NOT_SENT: "BAD_GATEWAY", SIGN_UP_CODE_NOT_SENT: "BAD_GATEWAY", INVITATION_NOT_SENT: "BAD_GATEWAY", TOO_MANY_CODES: "TOO_MANY_REQUESTS" } as const
+type NotSent = "CODE_NOT_SENT" | "SIGN_UP_CODE_NOT_SENT" | "INVITATION_NOT_SENT" | "TOO_MANY_CODES";
+const NOT_SENT_STATUS = {
+  CODE_NOT_SENT: "BAD_GATEWAY",
+  SIGN_UP_CODE_NOT_SENT: "BAD_GATEWAY",
+  INVITATION_NOT_SENT: "BAD_GATEWAY",
+  TOO_MANY_CODES: "TOO_MANY_REQUESTS",
+} as const;
 /**
  * Why each email's failed send answers what it does. A sign-up code goes to an account that isn't confirmed yet,
  * which can't sign in by password, so its answer doesn't offer that.
  */
-const NOT_SENT_FOR = { sign_up_code: "SIGN_UP_CODE_NOT_SENT", sign_in_code: "CODE_NOT_SENT", reset_code: "CODE_NOT_SENT", invitation: "INVITATION_NOT_SENT" } as const satisfies Record<AuthEmail["kind"], NotSent>
+const NOT_SENT_FOR = {
+  sign_up_code: "SIGN_UP_CODE_NOT_SENT",
+  sign_in_code: "CODE_NOT_SENT",
+  reset_code: "CODE_NOT_SENT",
+  invitation: "INVITATION_NOT_SENT",
+} as const satisfies Record<AuthEmail["kind"], NotSent>;
 
 /**
  * What one auth request's emails did. Better Auth swallows anything a sender throws and answers success, so a sender
@@ -65,13 +80,13 @@ const NOT_SENT_FOR = { sign_up_code: "SIGN_UP_CODE_NOT_SENT", sign_in_code: "COD
  * every request in its own store, so concurrent requests never see each other's sends. `codeCounted` says the
  * request's code send was already counted against the address's limit before Better Auth made the code.
  */
-type RequestEmails = { codeCounted: boolean; notSent?: NotSent }
-const requestEmails = new AsyncLocalStorage<RequestEmails>()
+type RequestEmails = { codeCounted: boolean; notSent?: NotSent };
+const requestEmails = new AsyncLocalStorage<RequestEmails>();
 
 /** The first email that didn't go decides the answer. Outside a route request (an `auth.api` call) nothing is kept. */
 function noteNotSent(reason: NotSent) {
-  const store = requestEmails.getStore()
-  if (store && !store.notSent) store.notSent = reason
+  const store = requestEmails.getStore();
+  if (store && !store.notSent) store.notSent = reason;
 }
 
 /**
@@ -80,14 +95,14 @@ function noteNotSent(reason: NotSent) {
  * and every invitation, goes through here.
  */
 async function sendForRequest(email: AuthEmail): Promise<void> {
-  const result = await sendAuthEmail(email)
-  if (!result.ok) noteNotSent(NOT_SENT_FOR[email.kind])
+  const result = await sendAuthEmail(email);
+  if (!result.ok) noteNotSent(NOT_SENT_FOR[email.kind]);
 }
 
 /** #344: at most 3 codes to one address in any 10 minutes, whatever the IP and whichever code. */
-const CODE_LIMIT = 3
-const CODE_WINDOW_SECONDS = 10 * 60
-const CODE_COUNTER_PREFIX = "lane-codes:"
+const CODE_LIMIT = 3;
+const CODE_WINDOW_SECONDS = 10 * 60;
+const CODE_COUNTER_PREFIX = "lane-codes:";
 
 /**
  * The counter lives in Better Auth's rate_limit table, keyed by a SHA-256 of the lower-cased address and never the
@@ -95,22 +110,29 @@ const CODE_COUNTER_PREFIX = "lane-codes:"
  * 10 minutes is free again, so the limit holds over any 10 minutes, not fixed blocks of them.
  */
 function codeCounter(email: string) {
-  const hash = createHash("sha256").update(normalEmail(email)).digest("hex")
-  return { lock: CODE_COUNTER_PREFIX + hash, keys: Array.from({ length: CODE_LIMIT }, (_, slot) => `${CODE_COUNTER_PREFIX}${hash}:${slot}`) }
+  const hash = createHash("sha256").update(normalEmail(email)).digest("hex");
+  return {
+    lock: CODE_COUNTER_PREFIX + hash,
+    keys: Array.from({ length: CODE_LIMIT }, (_, slot) => `${CODE_COUNTER_PREFIX}${hash}:${slot}`),
+  };
 }
 
 /** The first of the address's slots not used in the last 10 minutes, if any. */
-async function freeCodeSlot(reader: Pick<typeof db, "select">, keys: string[], now: number): Promise<string | undefined> {
+async function freeCodeSlot(
+  reader: Pick<typeof db, "select">,
+  keys: string[],
+  now: number,
+): Promise<string | undefined> {
   const taken = await reader
     .select({ key: rateLimit.key })
     .from(rateLimit)
-    .where(and(inArray(rateLimit.key, keys), gt(rateLimit.lastRequest, now - CODE_WINDOW_SECONDS * 1000)))
-  return keys.find((key) => !taken.some((row) => row.key === key))
+    .where(and(inArray(rateLimit.key, keys), gt(rateLimit.lastRequest, now - CODE_WINDOW_SECONDS * 1000)));
+  return keys.find((key) => !taken.some((row) => row.key === key));
 }
 
 /** Whether `email` may be sent a code now, without counting one. */
 async function mayGetCode(email: string): Promise<boolean> {
-  return Boolean(await freeCodeSlot(db, codeCounter(email).keys, Date.now()))
+  return Boolean(await freeCodeSlot(db, codeCounter(email).keys, Date.now()));
 }
 
 /**
@@ -118,15 +140,18 @@ async function mayGetCode(email: string): Promise<boolean> {
  * address keeps two requests from taking the last slot together.
  */
 async function countCodeSend(email: string): Promise<boolean> {
-  const { lock, keys } = codeCounter(email)
+  const { lock, keys } = codeCounter(email);
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${lock}))`)
-    const now = Date.now()
-    const free = await freeCodeSlot(tx, keys, now)
-    if (!free) return false
-    await tx.insert(rateLimit).values({ id: randomUUID(), key: free, count: 1, lastRequest: now }).onConflictDoUpdate({ target: rateLimit.key, set: { count: 1, lastRequest: now } })
-    return true
-  })
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${lock}))`);
+    const now = Date.now();
+    const free = await freeCodeSlot(tx, keys, now);
+    if (!free) return false;
+    await tx
+      .insert(rateLimit)
+      .values({ id: randomUUID(), key: free, count: 1, lastRequest: now })
+      .onConflictDoUpdate({ target: rateLimit.key, set: { count: 1, lastRequest: now } });
+    return true;
+  });
 }
 
 /**
@@ -134,13 +159,21 @@ async function countCodeSend(email: string): Promise<boolean> {
  * role is also Better Auth's creator role, so every Admin counts as an owner to Better Auth and the last one can't
  * leave; nothing in Lane is called an owner.
  */
-const ac = createAccessControl({ organization: ["update", "delete"], member: ["create", "update", "delete"], invitation: ["create", "cancel"] })
+const ac = createAccessControl({
+  organization: ["update", "delete"],
+  member: ["create", "update", "delete"],
+  invitation: ["create", "cancel"],
+});
 const roles = {
-  admin: ac.newRole({ organization: ["update"], member: ["create", "update", "delete"], invitation: ["create", "cancel"] }),
+  admin: ac.newRole({
+    organization: ["update"],
+    member: ["create", "update", "delete"],
+    invitation: ["create", "cancel"],
+  }),
   member: ac.newRole({}),
   guest: ac.newRole({}),
   viewer: ac.newRole({}),
-}
+};
 
 /**
  * Better Auth's routes a browser can't reach (Nikhil on #349, 2026-11-25): all but the ones Lane's browser auth client
@@ -194,28 +227,29 @@ const DISABLED_PATHS = [
   "/delete-user/callback",
   "/email-otp/request-email-change",
   "/email-otp/change-email",
-]
+];
 
 /** Turnstile guards account creation and everything that spends one of Lane's daily emails (#344 Q1). */
-const TURNSTILE_PATHS: readonly string[] = [PATHS.signUp, PATHS.sendCode, PATHS.requestReset, PATHS.resetPassword]
+const TURNSTILE_PATHS: readonly string[] = [PATHS.signUp, PATHS.sendCode, PATHS.requestReset, PATHS.resetPassword];
 
 /** The endpoints a browser asks for a code on. Sign-up's verification code is sent from inside `/sign-up/email`. */
-const CODE_REQUEST_PATHS: readonly string[] = [PATHS.sendCode, PATHS.requestReset]
+const CODE_REQUEST_PATHS: readonly string[] = [PATHS.sendCode, PATHS.requestReset];
 
 /** The endpoints that give someone a workspace role. */
-const ROLE_PATHS: readonly string[] = [PATHS.invite, PATHS.changeRole]
+const ROLE_PATHS: readonly string[] = [PATHS.invite, PATHS.changeRole];
 
 /**
  * #369's role allow-list: a role must be exactly one of Lane's (WORKSPACE_ROLES), as a string or a one-item list.
  * Anything else, `owner`, a comma list, several roles, an empty or unknown name, gets ROLE_NOT_IN_LANE.
  */
 function refuseRoleNotInLane(role: unknown): void {
-  const roles = Array.isArray(role) ? role : [role]
-  if (roles.length === 1 && typeof roles[0] === "string" && isWorkspacePermission(roles[0])) return
-  throw APIError.from("BAD_REQUEST", { code: "ROLE_NOT_IN_LANE", message: AUTH_ERROR_COPY.ROLE_NOT_IN_LANE })
+  const roles = Array.isArray(role) ? role : [role];
+  if (roles.length === 1 && typeof roles[0] === "string" && isWorkspacePermission(roles[0])) return;
+  throw APIError.from("BAD_REQUEST", { code: "ROLE_NOT_IN_LANE", message: AUTH_ERROR_COPY.ROLE_NOT_IN_LANE });
 }
 
-const tooManyCodes = () => APIError.from(NOT_SENT_STATUS.TOO_MANY_CODES, { code: "TOO_MANY_CODES", message: AUTH_ERROR_COPY.TOO_MANY_CODES })
+const tooManyCodes = () =>
+  APIError.from(NOT_SENT_STATUS.TOO_MANY_CODES, { code: "TOO_MANY_CODES", message: AUTH_ERROR_COPY.TOO_MANY_CODES });
 
 /**
  * Lane's checks before Better Auth's own endpoint runs, after Turnstile and Better Auth's IP limit. Better Auth
@@ -232,23 +266,26 @@ const tooManyCodes = () => APIError.from(NOT_SENT_STATUS.TOO_MANY_CODES, { code:
  *   So it also runs before the permission check: anyone sending a role Lane doesn't have gets ROLE_NOT_IN_LANE.
  */
 const beforeEndpoint = createAuthMiddleware(async (ctx) => {
-  if (ROLE_PATHS.includes(ctx.path)) return refuseRoleNotInLane(ctx.body?.role)
-  if (ctx.path !== PATHS.signUp && !CODE_REQUEST_PATHS.includes(ctx.path)) return
+  if (ROLE_PATHS.includes(ctx.path)) return refuseRoleNotInLane(ctx.body?.role);
+  if (ctx.path !== PATHS.signUp && !CODE_REQUEST_PATHS.includes(ctx.path)) return;
   // Better Auth refuses any other code type itself; email change is off.
-  if (ctx.path === PATHS.sendCode && !isCodeType(ctx.body?.type)) return
-  const email = typeof ctx.body?.email === "string" ? normalEmail(ctx.body.email) : ""
-  const hasAccount = Boolean(email && (await ctx.context.internalAdapter.findUserByEmail(email)))
+  if (ctx.path === PATHS.sendCode && !isCodeType(ctx.body?.type)) return;
+  const email = typeof ctx.body?.email === "string" ? normalEmail(ctx.body.email) : "";
+  const hasAccount = Boolean(email && (await ctx.context.internalAdapter.findUserByEmail(email)));
   if (ctx.path === PATHS.signUp) {
     if (hasAccount)
-      throw APIError.from("UNPROCESSABLE_ENTITY", { code: "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", message: AUTH_ERROR_COPY.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL })
-    if (email && !(await mayGetCode(email))) throw tooManyCodes()
-    return
+      throw APIError.from("UNPROCESSABLE_ENTITY", {
+        code: "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+        message: AUTH_ERROR_COPY.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL,
+      });
+    if (email && !(await mayGetCode(email))) throw tooManyCodes();
+    return;
   }
-  if (!hasAccount) throw APIError.from("BAD_REQUEST", { code: "NO_ACCOUNT", message: AUTH_ERROR_COPY.NO_ACCOUNT })
-  if (!(await countCodeSend(email))) throw tooManyCodes()
-  const store = requestEmails.getStore()
-  if (store) store.codeCounted = true
-})
+  if (!hasAccount) throw APIError.from("BAD_REQUEST", { code: "NO_ACCOUNT", message: AUTH_ERROR_COPY.NO_ACCOUNT });
+  if (!(await countCodeSend(email))) throw tooManyCodes();
+  const store = requestEmails.getStore();
+  if (store) store.codeCounted = true;
+});
 
 /**
  * Where Have I Been Pwned's plugin checks a new password: its own default paths, which the option replaces, and
@@ -264,14 +301,14 @@ const CHECKED_PASSWORD_PATHS = [
   "/admin/create-user",
   "/admin/set-user-password",
   "virtual:",
-]
+];
 
 /**
  * How long a new password's check may take before Lane gives up on it. Have I Been Pwned's range API is served
  * from Cloudflare's cache and usually answers in well under a second; 3 seconds leaves room for a slow answer while
  * someone waits on sign-up, reset or a password change, and is a third of the 10 seconds Turnstile's check gets.
  */
-const PASSWORD_CHECK_TIMEOUT_MS = 3_000
+const PASSWORD_CHECK_TIMEOUT_MS = 3_000;
 
 /**
  * Have I Been Pwned's plugin checks a new password inside Better Auth's password hash, on sign-up, reset, password
@@ -283,38 +320,42 @@ const PASSWORD_CHECK_TIMEOUT_MS = 3_000
  * used. Every other answer of the check, PASSWORD_COMPROMISED included, passes through as it is.
  */
 /** The code of an error Better Auth threw or an endpoint returned, read as the copy reads its answers. */
-const errorCode = (returned: unknown) => (isAPIError(returned) ? authErrorCode(returned.body) : undefined)
+const errorCode = (returned: unknown) => (isAPIError(returned) ? authErrorCode(returned.body) : undefined);
 
-const passwordCheckUnavailable = () => APIError.from("SERVICE_UNAVAILABLE", { code: "PASSWORD_CHECK_UNAVAILABLE", message: AUTH_ERROR_COPY.PASSWORD_CHECK_UNAVAILABLE })
+const passwordCheckUnavailable = () =>
+  APIError.from("SERVICE_UNAVAILABLE", {
+    code: "PASSWORD_CHECK_UNAVAILABLE",
+    message: AUTH_ERROR_COPY.PASSWORD_CHECK_UNAVAILABLE,
+  });
 const lanePasswordCheck = {
   id: "lane-password-check",
   init(ctx) {
-    const checkedHash = ctx.password.hash
+    const checkedHash = ctx.password.hash;
     async function hash(password: string): Promise<string> {
-      let timer: ReturnType<typeof setTimeout> | undefined
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const deadline = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(passwordCheckUnavailable()), PASSWORD_CHECK_TIMEOUT_MS)
-      })
+        timer = setTimeout(() => reject(passwordCheckUnavailable()), PASSWORD_CHECK_TIMEOUT_MS);
+      });
       try {
-        return await Promise.race([checkedHash(password), deadline])
+        return await Promise.race([checkedHash(password), deadline]);
       } catch (error) {
-        if (isAPIError(error) && error.statusCode === 500 && !errorCode(error)) throw passwordCheckUnavailable()
-        throw error
+        if (isAPIError(error) && error.statusCode === 500 && !errorCode(error)) throw passwordCheckUnavailable();
+        throw error;
       } finally {
-        clearTimeout(timer)
+        clearTimeout(timer);
       }
     }
-    return { context: { password: { ...ctx.password, hash } } }
+    return { context: { password: { ...ctx.password, hash } } };
   },
-} satisfies BetterAuthPlugin
+} satisfies BetterAuthPlugin;
 
 /** Whether this person's member row in the workspace is an Admin's. */
 async function isAdminOf(userId: string, workspaceId: string): Promise<boolean> {
   const [row] = await db
     .select({ role: member.role })
     .from(member)
-    .where(and(eq(member.organizationId, workspaceId), eq(member.userId, userId)))
-  return Boolean(row && isWorkspacePermission(row.role) && managesWorkspace(row.role))
+    .where(and(eq(member.organizationId, workspaceId), eq(member.userId, userId)));
+  return Boolean(row && isWorkspacePermission(row.role) && managesWorkspace(row.role));
 }
 
 /**
@@ -326,17 +367,25 @@ async function isAdminOf(userId: string, workspaceId: string): Promise<boolean> 
  * - A request whose email didn't go answers Lane's code for why, in place of Better Auth's success.
  */
 const afterEndpoint = createAuthMiddleware(async (ctx) => {
-  if (ctx.path === PATHS.removeMember && errorCode(ctx.context.returned) === "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER") {
-    const signedIn = await getSessionFromCtx(ctx)
-    const workspaceId = (typeof ctx.body?.organizationId === "string" && ctx.body.organizationId) || signedIn?.session.activeOrganizationId
-    if (!signedIn || !workspaceId || (await isAdminOf(signedIn.user.id, workspaceId))) return
+  if (
+    ctx.path === PATHS.removeMember &&
+    errorCode(ctx.context.returned) === "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER"
+  ) {
+    const signedIn = await getSessionFromCtx(ctx);
+    const workspaceId =
+      (typeof ctx.body?.organizationId === "string" && ctx.body.organizationId) ||
+      signedIn?.session.activeOrganizationId;
+    if (!signedIn || !workspaceId || (await isAdminOf(signedIn.user.id, workspaceId))) return;
     // Better Auth answers with the status of the error this replaces, 400, whatever this one says.
-    throw APIError.from("BAD_REQUEST", { code: "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER", message: AUTH_ERROR_COPY.YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER })
+    throw APIError.from("BAD_REQUEST", {
+      code: "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER",
+      message: AUTH_ERROR_COPY.YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER,
+    });
   }
-  const notSent = requestEmails.getStore()?.notSent
-  if (!notSent || isAPIError(ctx.context.returned)) return
-  throw APIError.from(NOT_SENT_STATUS[notSent], { code: notSent, message: AUTH_ERROR_COPY[notSent] })
-})
+  const notSent = requestEmails.getStore()?.notSent;
+  if (!notSent || isAPIError(ctx.context.returned)) return;
+  throw APIError.from(NOT_SENT_STATUS[notSent], { code: notSent, message: AUTH_ERROR_COPY[notSent] });
+});
 
 /**
  * Lane keeps no picture or free-form data on a workspace (#344 Q3), on create or update. An undefined metadata is
@@ -344,7 +393,7 @@ const afterEndpoint = createAuthMiddleware(async (ctx) => {
  */
 const withoutPictureOrData = async <Workspace extends object>({ organization }: { organization: Workspace }) => ({
   data: { ...organization, logo: null, metadata: undefined },
-})
+});
 
 function build(config: Config) {
   return betterAuth({
@@ -353,7 +402,10 @@ function build(config: Config) {
     telemetry: { enabled: false },
     disabledPaths: DISABLED_PATHS,
     hooks: { before: beforeEndpoint, after: afterEndpoint },
-    database: drizzleAdapter(db, { provider: "pg", schema: { profiles, organizations, session, account, verification, member, invitation, rateLimit } }),
+    database: drizzleAdapter(db, {
+      provider: "pg",
+      schema: { profiles, organizations, session, account, verification, member, invitation, rateLimit },
+    }),
     user: {
       modelName: "profiles",
       fields: { name: "fullName" },
@@ -367,7 +419,13 @@ function build(config: Config) {
         update: { before: async (user) => ("image" in user ? { data: { ...user, image: null } } : undefined) },
       },
     },
-    emailAndPassword: { enabled: true, minPasswordLength: 8, requireEmailVerification: true, autoSignIn: false, revokeSessionsOnPasswordReset: true },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+      requireEmailVerification: true,
+      autoSignIn: false,
+      revokeSessionsOnPasswordReset: true,
+    },
     // Nikhil, 2026-11-23 (#388): confirming an email with its code signs the person in.
     emailVerification: { autoSignInAfterVerification: true },
     socialProviders: config.google ? { google: config.google } : {},
@@ -379,7 +437,11 @@ function build(config: Config) {
     // The one custom rule matches no path. Whenever an IP counter's window passes, Better Auth deletes every
     // rate_limit row older than its longest window (60 s by default), which would wipe Lane's 10-minute code
     // counters. A 10-minute window here keeps them.
-    rateLimit: { enabled: true, storage: "database", customRules: { "/lane-code-counter-window": { window: CODE_WINDOW_SECONDS, max: CODE_LIMIT } } },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      customRules: { "/lane-code-counter-window": { window: CODE_WINDOW_SECONDS, max: CODE_LIMIT } },
+    },
     advanced: { ipAddress: { ipAddressHeaders: ["x-vercel-forwarded-for"] } },
     plugins: [
       organization({
@@ -397,7 +459,7 @@ function build(config: Config) {
         // A resend passes the invitation's new expiry, which keeps Resend from dropping it as a duplicate.
         sendInvitationEmail: async ({ id, role, email, organization, inviter, invitation }) => {
           // The role allow-list refused anything else before the invitation was written.
-          if (!isWorkspacePermission(role)) return noteNotSent("INVITATION_NOT_SENT")
+          if (!isWorkspacePermission(role)) return noteNotSent("INVITATION_NOT_SENT");
           await sendForRequest({
             kind: "invitation",
             to: email,
@@ -406,7 +468,7 @@ function build(config: Config) {
             role,
             acceptUrl: `${config.baseURL}/invite/${id}`,
             expiresAt: invitation.expiresAt,
-          })
+          });
         },
         organizationHooks: {
           beforeCreateOrganization: withoutPictureOrData,
@@ -439,31 +501,41 @@ function build(config: Config) {
         // request was counted in beforeEndpoint. Sign-up's verification code is counted here, once the account exists;
         // beforeEndpoint already refused a sign-up past the limit.
         sendVerificationOTP: async ({ email, otp, type }) => {
-          if (!isCodeType(type)) return
-          if (!requestEmails.getStore()?.codeCounted && !(await countCodeSend(email))) return noteNotSent("TOO_MANY_CODES")
-          await sendForRequest({ kind: CODE_KINDS[type], to: email, code: otp, expiresInMinutes: CODE_LIFETIME_MINUTES })
+          if (!isCodeType(type)) return;
+          if (!requestEmails.getStore()?.codeCounted && !(await countCodeSend(email)))
+            return noteNotSent("TOO_MANY_CODES");
+          await sendForRequest({
+            kind: CODE_KINDS[type],
+            to: email,
+            code: otp,
+            expiresInMinutes: CODE_LIFETIME_MINUTES,
+          });
         },
       }),
-      captcha({ provider: "cloudflare-turnstile", secretKey: config.turnstileSecretKey ?? "", endpoints: [...TURNSTILE_PATHS] }),
+      captcha({
+        provider: "cloudflare-turnstile",
+        secretKey: config.turnstileSecretKey ?? "",
+        endpoints: [...TURNSTILE_PATHS],
+      }),
       haveIBeenPwned({ paths: CHECKED_PASSWORD_PATHS }),
       // After haveIBeenPwned, so it wraps the hash that plugin checks in.
       lanePasswordCheck,
       nextCookies(),
     ],
-  })
+  });
 }
 
-type Auth = ReturnType<typeof build>
-let built: { key: string; auth: Auth } | undefined
+type Auth = ReturnType<typeof build>;
+let built: { key: string; auth: Auth } | undefined;
 
 /**
  * The one instance, built on first use from the switched-on config. A changed config builds a fresh one. The config
  * holds the secrets, so the instance is kept under a SHA-256 of it, never the config itself.
  */
 function getAuth(config: Config): Auth {
-  const key = createHash("sha256").update(JSON.stringify(config)).digest("hex")
-  if (built?.key !== key) built = { key, auth: build(config) }
-  return built.auth
+  const key = createHash("sha256").update(JSON.stringify(config)).digest("hex");
+  if (built?.key !== key) built = { key, auth: build(config) };
+  return built.auth;
 }
 
 /**
@@ -471,11 +543,15 @@ function getAuth(config: Config): Auth {
  * that request's answer and no other's.
  */
 export async function handleAuthRequest(config: Config, request: Request): Promise<Response> {
-  return withLaneCode(config, request, await requestEmails.run({ codeCounted: false }, () => getAuth(config).handler(request)))
+  return withLaneCode(
+    config,
+    request,
+    await requestEmails.run({ codeCounted: false }, () => getAuth(config).handler(request)),
+  );
 }
 
 /** What every door call passes on from the request: spread it into the call's argument. */
-type AsCaller = { headers: Headers }
+type AsCaller = { headers: Headers };
 
 /**
  * #389 (spec #383): Lane's door to Better Auth for Server Actions. Runs one `auth.api` call as the person whose
@@ -490,21 +566,30 @@ type AsCaller = { headers: Headers }
  * here changes the session's token, and a cookie written in a Server Action makes Next draw the page again in the
  * action's answer, which after a switch would be the old page in the new workspace.
  */
-export async function askAuthServer<T>(call: (api: Auth["api"], asCaller: AsCaller) => Promise<T>): Promise<DoorAnswer<T>> {
-  const config = betterAuthServer()
-  if (!config.on) return { ok: false }
+export async function askAuthServer<T>(
+  call: (api: Auth["api"], asCaller: AsCaller) => Promise<T>,
+): Promise<DoorAnswer<T>> {
+  const config = betterAuthServer();
+  if (!config.on) return { ok: false };
   // `_flag` is how Better Auth's router tells nextCookies that the caller handles cookies.
-  const asCaller = { headers: new Headers(await headers()), query: { disableRefresh: true }, _flag: "router" } satisfies AsCaller & Record<string, unknown>
+  const asCaller = {
+    headers: new Headers(await headers()),
+    query: { disableRefresh: true },
+    _flag: "router",
+  } satisfies AsCaller & Record<string, unknown>;
   try {
-    return { ok: true, data: await requestEmails.run({ codeCounted: false }, () => call(getAuth(config).api, asCaller)) }
+    return {
+      ok: true,
+      data: await requestEmails.run({ codeCounted: false }, () => call(getAuth(config).api, asCaller)),
+    };
   } catch (error) {
-    if (!isAPIError(error)) throw error
-    return { ok: false, code: errorCode(error) }
+    if (!isAPIError(error)) throw error;
+    return { ok: false, code: errorCode(error) };
   }
 }
 
 /** The path under `/api/auth`, as Better Auth matches it. */
-const authPath = (request: Request) => new URL(request.url).pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "")
+const authPath = (request: Request) => new URL(request.url).pathname.replace(/^\/api\/auth/, "").replace(/\/+$/, "");
 
 /**
  * Gives Lane's own code to the answers Better Auth makes before any endpoint or hook runs, which carry no code or
@@ -516,16 +601,21 @@ const authPath = (request: Request) => new URL(request.url).pathname.replace(/^\
  * Every other answer is passed on untouched, without reading its body.
  */
 async function withLaneCode(config: Config, request: Request, response: Response): Promise<Response> {
-  const turnstileDown = response.status === 500 && TURNSTILE_PATHS.includes(authPath(request))
-  if (response.status !== 429 && !turnstileDown) return response
-  const code = authErrorCode(await response.clone().json().catch(() => null))
-  if (response.status === 429) return code ? response : laneAnswer(response, 429, "RATE_LIMITED")
-  if (code !== "UNKNOWN_ERROR") return response
-  return laneAnswer(response, 503, config.turnstileSecretKey ? "HUMAN_CHECK_UNAVAILABLE" : "HUMAN_CHECK_NOT_SET_UP")
+  const turnstileDown = response.status === 500 && TURNSTILE_PATHS.includes(authPath(request));
+  if (response.status !== 429 && !turnstileDown) return response;
+  const code = authErrorCode(
+    await response
+      .clone()
+      .json()
+      .catch(() => null),
+  );
+  if (response.status === 429) return code ? response : laneAnswer(response, 429, "RATE_LIMITED");
+  if (code !== "UNKNOWN_ERROR") return response;
+  return laneAnswer(response, 503, config.turnstileSecretKey ? "HUMAN_CHECK_UNAVAILABLE" : "HUMAN_CHECK_NOT_SET_UP");
 }
 
 function laneAnswer(response: Response, status: number, code: keyof typeof AUTH_ERROR_COPY): Response {
-  const headers = new Headers(response.headers)
-  headers.delete("content-length")
-  return Response.json({ code, message: AUTH_ERROR_COPY[code] }, { status, headers })
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  return Response.json({ code, message: AUTH_ERROR_COPY[code] }, { status, headers });
 }

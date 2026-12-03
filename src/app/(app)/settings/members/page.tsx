@@ -21,8 +21,21 @@ export default async function MembersPage() {
   if (workspace.role === "viewer") redirect("/settings/profile?section=members");
 
   const panels = await sharedPanels(workspace);
-  return <><SettingsCommandAdapter billingEnforced={billingEnforced()} page="members" membership={workspace.role} workspaceName={workspace.workspaceName} workspaceId={workspace.orgId} initialSection="members" members={membersPanel(workspace)}
-    role={<ProfileForm initialRole={workspace.profileRole} orgId={workspace.orgId} />} appearance={<ThemePreference compact />}
-    {...panels} />
-    <SettingsEarlySearch /></>;
+  return (
+    <>
+      <SettingsCommandAdapter
+        billingEnforced={billingEnforced()}
+        page="members"
+        membership={workspace.role}
+        workspaceName={workspace.workspaceName}
+        workspaceId={workspace.orgId}
+        initialSection="members"
+        members={membersPanel(workspace)}
+        role={<ProfileForm initialRole={workspace.profileRole} orgId={workspace.orgId} />}
+        appearance={<ThemePreference compact />}
+        {...panels}
+      />
+      <SettingsEarlySearch />
+    </>
+  );
 }

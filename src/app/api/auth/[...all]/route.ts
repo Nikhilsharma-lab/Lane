@@ -1,5 +1,5 @@
-import { handleAuthRequest } from "@/lib/auth-server"
-import { betterAuthServer } from "@/lib/feature-switches"
+import { handleAuthRequest } from "@/lib/auth-server";
+import { betterAuthServer } from "@/lib/feature-switches";
 
 /**
  * #371 (spec #369): Better Auth's route. While BETTER_AUTH_SECRET is unset or blank every call gets a plain
@@ -7,10 +7,10 @@ import { betterAuthServer } from "@/lib/feature-switches"
  * increment 6.
  */
 async function handle(request: Request): Promise<Response> {
-  const config = betterAuthServer()
-  if (!config.on) return new Response(null, { status: 404 })
-  return handleAuthRequest(config, request)
+  const config = betterAuthServer();
+  if (!config.on) return new Response(null, { status: 404 });
+  return handleAuthRequest(config, request);
 }
 
-export const GET = handle
-export const POST = handle
+export const GET = handle;
+export const POST = handle;

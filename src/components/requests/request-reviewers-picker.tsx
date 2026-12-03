@@ -14,7 +14,10 @@ import labelStyles from "./request-labels.module.css";
 import pickerStyles from "./request-property-pickers.module.css";
 import { Placeholder } from "@/components/loading/placeholder";
 
-export type ReviewerChoice = Omit<Extract<Awaited<ReturnType<typeof loadReviewerPeople>>, { people: unknown }>["people"][number], "role">;
+export type ReviewerChoice = Omit<
+  Extract<Awaited<ReturnType<typeof loadReviewerPeople>>, { people: unknown }>["people"][number],
+  "role"
+>;
 
 export const REVIEWERS_SUBTEXT = "Add people who should look at this before work starts. Optional.";
 
@@ -39,7 +42,9 @@ export function useReviewerPeople(orgId: string) {
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   const load = useCallback(async () => {
     setLoading(true);
@@ -63,7 +68,7 @@ export function useReviewerPeople(orgId: string) {
 
 /** "Reviewers", one name, or "3 reviewers". */
 export function reviewerSummary(chosen: { name: string }[]) {
-  return chosen.length > 1 ? `${chosen.length} reviewers` : chosen[0]?.name ?? "Reviewers";
+  return chosen.length > 1 ? `${chosen.length} reviewers` : (chosen[0]?.name ?? "Reviewers");
 }
 
 /**
@@ -75,7 +80,16 @@ export function reviewerSummary(chosen: { name: string }[]) {
  * chosen, the same optional question as on detail is offered; every chosen
  * reviewer is sent it.
  */
-export function RequestReviewersPicker({ orgId, value, onChange, question, onQuestionChange, excludeUserId, disabled, error }: {
+export function RequestReviewersPicker({
+  orgId,
+  value,
+  onChange,
+  question,
+  onQuestionChange,
+  excludeUserId,
+  disabled,
+  error,
+}: {
   orgId: string;
   value: ReviewerChoice[];
   onChange: (next: ReviewerChoice[]) => void;
@@ -96,45 +110,129 @@ export function RequestReviewersPicker({ orgId, value, onChange, question, onQue
   const needle = query.trim().toLowerCase();
   const matches = (people ?? [])
     .filter((person) => !(person.nominee.kind === "member" && person.nominee.userId === excludeUserId))
-    .filter((person) => !needle || person.name.toLowerCase().includes(needle) || person.email.toLowerCase().includes(needle));
+    .filter(
+      (person) => !needle || person.name.toLowerCase().includes(needle) || person.email.toLowerCase().includes(needle),
+    );
   // Chosen people stay first, so the list reads as the selection plus everyone else.
-  const options = [...value.filter((person) => !needle || matches.some((m) => reviewerKey(m.nominee) === reviewerKey(person.nominee))), ...matches.filter((person) => !isSelected(person))];
+  const options = [
+    ...value.filter((person) => !needle || matches.some((m) => reviewerKey(m.nominee) === reviewerKey(person.nominee))),
+    ...matches.filter((person) => !isSelected(person)),
+  ];
   const full = value.length >= MAX_REVIEWERS;
   function toggle(person: ReviewerChoice) {
-    if (isSelected(person)) onChange(value.filter((chosen) => reviewerKey(chosen.nominee) !== reviewerKey(person.nominee)));
+    if (isSelected(person))
+      onChange(value.filter((chosen) => reviewerKey(chosen.nominee) !== reviewerKey(person.nominee)));
     else if (!full) onChange([...value, person]);
   }
 
-  return <Popover open={open} onOpenChange={(next) => {
-    setOpen(next);
-    setQuery("");
-    if (next && !people && !loading) void load();
-  }}>
-    <PopoverTrigger asChild>
-      <Button type="button" id="intake-reviewers" variant="secondary" size="sm" className={pickerStyles.trigger} disabled={disabled}
-        aria-invalid={Boolean(error) || undefined} aria-describedby={error ? "intake-reviewers-error" : undefined}
-        aria-label={value.length ? `Reviewers: ${value.map((person) => person.name).join(", ")}` : "Reviewers"}>
-        <span className={pickerStyles.chipContent}><Users aria-hidden="true" /><span className={pickerStyles.chipLabel}>{reviewerSummary(value)}</span></span>
-      </Button>
-    </PopoverTrigger>
-    <PopoverContent {...pickerPopoverProps} inert={open ? undefined : true} aria-label="Reviewers" className={labelStyles.panel} onOpenAutoFocus={(event) => focusOnOpen(event, searchRef)}>
-      <div className={labelStyles.search}>
-        <SearchField ref={searchRef} label="Search people" hideLabel placeholder="Add reviewers…" maxLength={100} value={query} onValueChange={setQuery}
-          onKeyDown={(event) => searchListKeyDown(event, options, optionRefs, toggle)} />
-      </div>
-      <p className={labelStyles.caption}>{REVIEWERS_SUBTEXT}</p>
-      {people && <PickerOptions items={options} label="People" optionRefs={optionRefs} searchRef={searchRef} keyOf={(person) => reviewerKey(person.nominee)}
-        isSelected={isSelected} isInert={(person) => full && !isSelected(person)} onChoose={toggle} multiselectable morph="plain"
-        render={(person) => <span className={pickerStyles.optionDetails}><span>{person.name}</span><small>{person.email}</small></span>}
-        emptyText={needle ? "No Admin or Member matches" : "Nobody else to ask yet"} />}
-      {people && <ReviewerInviteHint canInvite={canInvite} linked={false} className={labelStyles.caption} />}
-      {loading && <Placeholder label="Loading people" lines={2} />}
-      {loadError && <><p role="alert" className={labelStyles.error}>{loadError}</p><Button type="button" size="sm" variant="secondary" onClick={() => { searchRef.current?.focus(); void load(); }}>Try again</Button></>}
-      {full && <p role="status" className={labelStyles.caption}>A Request can have at most {MAX_REVIEWERS} reviewers.</p>}
-      {value.length > 0 && <div className={labelStyles.question}>
-        <Textarea label={REVIEW_QUESTION.label} description={REVIEW_QUESTION.description} placeholder={REVIEW_QUESTION.placeholder}
-          value={question} onChange={(event) => onQuestionChange(event.target.value)} maxLength={REVIEW_NOTE_MAX} rows={2} disabled={disabled} />
-      </div>}
-    </PopoverContent>
-  </Popover>;
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setQuery("");
+        if (next && !people && !loading) void load();
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          id="intake-reviewers"
+          variant="secondary"
+          size="sm"
+          className={pickerStyles.trigger}
+          disabled={disabled}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? "intake-reviewers-error" : undefined}
+          aria-label={value.length ? `Reviewers: ${value.map((person) => person.name).join(", ")}` : "Reviewers"}
+        >
+          <span className={pickerStyles.chipContent}>
+            <Users aria-hidden="true" />
+            <span className={pickerStyles.chipLabel}>{reviewerSummary(value)}</span>
+          </span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        {...pickerPopoverProps}
+        inert={open ? undefined : true}
+        aria-label="Reviewers"
+        className={labelStyles.panel}
+        onOpenAutoFocus={(event) => focusOnOpen(event, searchRef)}
+      >
+        <div className={labelStyles.search}>
+          <SearchField
+            ref={searchRef}
+            label="Search people"
+            hideLabel
+            placeholder="Add reviewers…"
+            maxLength={100}
+            value={query}
+            onValueChange={setQuery}
+            onKeyDown={(event) => searchListKeyDown(event, options, optionRefs, toggle)}
+          />
+        </div>
+        <p className={labelStyles.caption}>{REVIEWERS_SUBTEXT}</p>
+        {people && (
+          <PickerOptions
+            items={options}
+            label="People"
+            optionRefs={optionRefs}
+            searchRef={searchRef}
+            keyOf={(person) => reviewerKey(person.nominee)}
+            isSelected={isSelected}
+            isInert={(person) => full && !isSelected(person)}
+            onChoose={toggle}
+            multiselectable
+            morph="plain"
+            render={(person) => (
+              <span className={pickerStyles.optionDetails}>
+                <span>{person.name}</span>
+                <small>{person.email}</small>
+              </span>
+            )}
+            emptyText={needle ? "No Admin or Member matches" : "Nobody else to ask yet"}
+          />
+        )}
+        {people && <ReviewerInviteHint canInvite={canInvite} linked={false} className={labelStyles.caption} />}
+        {loading && <Placeholder label="Loading people" lines={2} />}
+        {loadError && (
+          <>
+            <p role="alert" className={labelStyles.error}>
+              {loadError}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                searchRef.current?.focus();
+                void load();
+              }}
+            >
+              Try again
+            </Button>
+          </>
+        )}
+        {full && (
+          <p role="status" className={labelStyles.caption}>
+            A Request can have at most {MAX_REVIEWERS} reviewers.
+          </p>
+        )}
+        {value.length > 0 && (
+          <div className={labelStyles.question}>
+            <Textarea
+              label={REVIEW_QUESTION.label}
+              description={REVIEW_QUESTION.description}
+              placeholder={REVIEW_QUESTION.placeholder}
+              value={question}
+              onChange={(event) => onQuestionChange(event.target.value)}
+              maxLength={REVIEW_NOTE_MAX}
+              rows={2}
+              disabled={disabled}
+            />
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
 }

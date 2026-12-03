@@ -16,7 +16,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 
 const ORG = "org_statement_ceilings";
-const MEMBER = "user_ceilings_member", REQUESTER = "user_ceilings_requester";
+const MEMBER = "user_ceilings_member",
+  REQUESTER = "user_ceilings_requester";
 let connection: ReturnType<typeof postgres>;
 let requestId: string;
 
@@ -28,12 +29,16 @@ beforeAll(async () => {
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(databaseUrl, { max: 2, prepare: false });
   await connection`insert into organizations (id,name,slug) values (${ORG},'Statement ceilings','statement-ceilings')`;
-  for (const id of [MEMBER, REQUESTER]) await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
+  for (const id of [MEMBER, REQUESTER])
+    await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
   await addMembers(ORG, { [MEMBER]: "member", [REQUESTER]: "member" });
-  session.userId = MEMBER; session.orgId = ORG; session.role = "member";
+  session.userId = MEMBER;
+  session.orgId = ORG;
+  session.role = "member";
 });
 beforeEach(async () => {
-  session.userId = MEMBER; session.role = "member";
+  session.userId = MEMBER;
+  session.role = "member";
   requestId = randomUUID();
   // Submitted by someone else, so every lifecycle move also writes a notification.
   await connection`insert into requests (id,org_id,title,description,created_by) values (${requestId},${ORG},'Ceiling probe','A Request',${REQUESTER})`;
@@ -89,7 +94,8 @@ describe("statement ceilings per Request mutation", () => {
     if ("error" in result) throw new Error(result.error);
     const id = result.comment.id;
     expect(await connection`select body from comments where id = ${id}`).toEqual([{ body: "A ceiling comment" }]);
-    const notified = await connection`select user_id, actor_id from notifications where request_id = ${requestId} and type = 'comment_added'`;
+    const notified =
+      await connection`select user_id, actor_id from notifications where request_id = ${requestId} and type = 'comment_added'`;
     expect(notified).toEqual([{ user_id: REQUESTER, actor_id: MEMBER }]);
   });
 
@@ -129,7 +135,8 @@ describe("statement ceilings per Request mutation", () => {
 describe("statement ceilings per bulk Request mutation", () => {
   async function insertRequests(count: number) {
     const ids = Array.from({ length: count }, () => randomUUID());
-    for (const id of ids) await connection`insert into requests (id,org_id,title,description,created_by) values (${id},${ORG},'Bulk ceiling probe','A Request',${REQUESTER})`;
+    for (const id of ids)
+      await connection`insert into requests (id,org_id,title,description,created_by) values (${id},${ORG},'Bulk ceiling probe','A Request',${REQUESTER})`;
     return ids;
   }
 
@@ -141,7 +148,8 @@ describe("statement ceilings per bulk Request mutation", () => {
     expect([...result.moved].sort()).toEqual([...ids].sort());
     expect(result.failed).toEqual([]);
     expect(statements).toBeLessThanOrEqual(7);
-    const notified = await connection`select request_id from notifications where org_id = ${ORG} and type = 'request_picked_up' and request_id = any(${ids})`;
+    const notified =
+      await connection`select request_id from notifications where org_id = ${ORG} and type = 'request_picked_up' and request_id = any(${ids})`;
     expect(notified).toHaveLength(10);
   });
 
@@ -175,7 +183,7 @@ describe("statement ceilings per bulk Request mutation", () => {
     const ids = await insertRequests(2);
     session.role = "guest";
     try {
-    const { result, statements } = await measure(() => pickUpRequests(ids, { orgId: ORG }));
+      const { result, statements } = await measure(() => pickUpRequests(ids, { orgId: ORG }));
       expect(result.error).toBe("You can’t change Requests in this workspace.");
       expect(result.moved).toEqual([]);
       expect(statements).toBe(0);

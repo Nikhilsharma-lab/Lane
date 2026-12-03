@@ -4,7 +4,7 @@
  * file's imports load them first, so this runs as a setup file. It changes nothing for a test that runs outside a
  * request: there is still no store, and `cookies()`, `headers()` and `after()` still throw.
  */
-import { AsyncLocalStorage } from "node:async_hooks"
+import { AsyncLocalStorage } from "node:async_hooks";
 
-const scope = globalThis as { AsyncLocalStorage?: unknown }
-scope.AsyncLocalStorage ??= AsyncLocalStorage
+const scope = globalThis as { AsyncLocalStorage?: unknown };
+scope.AsyncLocalStorage ??= AsyncLocalStorage;

@@ -8,18 +8,31 @@ import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-u
 // billing is enforced. Run it on its own, against `pnpm build`, with billing switched on for the test server only:
 //   LANE_BILLING_ENFORCED=1 LANE_E2E_START=1 … playwright test e2e/settings-paid-seat.spec.ts
 // The one invitation goes to Resend's test recipient and is revoked at the end. Nothing is paid.
-test.skip(process.env.LANE_BILLING_ENFORCED !== "1", "needs LANE_BILLING_ENFORCED=1 on the test server (and a production build)");
+test.skip(
+  process.env.LANE_BILLING_ENFORCED !== "1",
+  "needs LANE_BILLING_ENFORCED=1 on the test server (and a production build)",
+);
 
-test("adding a paid seat opens its confirmation, which cancels and confirms with focus back where it was", async ({ page }) => {
+test("adding a paid seat opens its confirmation, which cancels and confirms with focus back where it was", async ({
+  page,
+}) => {
   test.setTimeout(600_000);
   const admin = await createTestUser("settings-288-paid-seat");
   try {
-    const orgId = await provisionTestWorkspace({ userId: admin.id, email: admin.email, name: "Lane E2E", workspaceName: `Lane E2E paid seat ${Date.now()}` });
+    const orgId = await provisionTestWorkspace({
+      userId: admin.id,
+      email: admin.email,
+      name: "Lane E2E",
+      workspaceName: `Lane E2E paid seat ${Date.now()}`,
+    });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/login", { timeout: 120_000 });
     await signInTestUser(page, admin, orgId);
     const chunkFailures: string[] = [];
-    page.on("response", response => { if (response.url().includes("/_next/static/chunks/") && response.status() >= 400) chunkFailures.push(`${response.status()} ${response.url()}`); });
+    page.on("response", (response) => {
+      if (response.url().includes("/_next/static/chunks/") && response.status() >= 400)
+        chunkFailures.push(`${response.status()} ${response.url()}`);
+    });
 
     await page.goto("/settings/members");
     await page.getByRole("button", { name: "Invite people" }).click();

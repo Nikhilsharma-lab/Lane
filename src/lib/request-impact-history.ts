@@ -12,13 +12,19 @@ import type { ExpectedImpact } from "@/lib/request-impact";
 export async function recordExpectedImpactRevision(
   tx: RequestTx,
   change: { orgId: string; requestId: string; authorId: string } & (
-    { expectedImpact: ExpectedImpact; noMeasurableImpactReason?: null } | { expectedImpact?: null; noMeasurableImpactReason: string }
+    | { expectedImpact: ExpectedImpact; noMeasurableImpactReason?: null }
+    | { expectedImpact?: null; noMeasurableImpactReason: string }
   ),
 ) {
   const [latest] = await tx
     .select({ revision: max(requestExpectedImpactRevisions.revision) })
     .from(requestExpectedImpactRevisions)
-    .where(and(eq(requestExpectedImpactRevisions.orgId, change.orgId), eq(requestExpectedImpactRevisions.requestId, change.requestId)));
+    .where(
+      and(
+        eq(requestExpectedImpactRevisions.orgId, change.orgId),
+        eq(requestExpectedImpactRevisions.requestId, change.requestId),
+      ),
+    );
   await tx.insert(requestExpectedImpactRevisions).values({
     orgId: change.orgId,
     requestId: change.requestId,

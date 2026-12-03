@@ -1,10 +1,4 @@
-import {
-  pgTable,
-  uuid,
-  text,
-  timestamp,
-  index,
-} from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
 import { requests } from "./requests";
 import { profiles } from "./users";
 
@@ -19,13 +13,11 @@ export const comments = pgTable(
       .notNull()
       .references(() => profiles.id),
     body: text("body").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
     requestIdIdx: index("comments_request_id_idx").on(table.requestId),
-  })
+  }),
 );
 
 export type Comment = typeof comments.$inferSelect;

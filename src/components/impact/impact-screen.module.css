@@ -1,19 +1,57 @@
 /* The Impact screen (#159, #283). Theme tokens only: no design literals here (pnpm design:check). */
-.screen { display: grid; gap: var(--space-6); min-width: 0; padding: var(--space-6); }
-.tablist { display: flex; min-width: 0; }
-.panel { min-width: 0; }
-.myWork { display: grid; gap: var(--space-6); min-width: 0; }
+.screen {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+  padding: var(--space-6);
+}
+.tablist {
+  display: flex;
+  min-width: 0;
+}
+.panel {
+  min-width: 0;
+}
+.myWork {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
 /* Showing sits at the top of My work, as wide as its longest name needs and never wider than the column. */
-.showing { width: min(100%, calc(var(--space-1) * 80)); min-width: 0; }
-.heading { margin: 0; color: var(--foreground); font-size: var(--text-lg); font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
-.personList { display: grid; gap: var(--space-3); min-width: 0; }
-.loading { display: grid; min-width: 0; padding: var(--space-6); }
+.showing {
+  width: min(100%, calc(var(--space-1) * 80));
+  min-width: 0;
+}
+.heading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+.personList {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.loading {
+  display: grid;
+  min-width: 0;
+  padding: var(--space-6);
+}
 /* On a phone Showing is a 44px tap, like the Outcome report's period controls. */
 @media (max-width: 640px) {
-  .showing [role="combobox"] { min-height: var(--size-inner-xlarge); }
+  .showing [role="combobox"] {
+    min-height: var(--size-inner-xlarge);
+  }
 }
 /* Print and save as PDF (#209): the open tab's panel alone. */
 @media print {
-  .screen { padding: 0; }
-  .tablist, .showing { display: none; }
+  .screen {
+    padding: 0;
+  }
+  .tablist,
+  .showing {
+    display: none;
+  }
 }

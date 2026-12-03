@@ -16,7 +16,8 @@ const digest = (value: string) => createHash("sha256").update(value).digest();
 
 export async function GET(request: Request) {
   const secret = cronSecret();
-  if (!secret) return Response.json({ error: "The daily Inbox job is switched off." }, { status: 503, headers: NO_STORE });
+  if (!secret)
+    return Response.json({ error: "The daily Inbox job is switched off." }, { status: 503, headers: NO_STORE });
   const given = request.headers.get("authorization") ?? "";
   if (!timingSafeEqual(digest(given), digest(`Bearer ${secret}`)))
     return Response.json({ error: "Unauthorized." }, { status: 401, headers: NO_STORE });

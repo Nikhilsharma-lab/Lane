@@ -25,7 +25,9 @@ export function prefersReducedMotion() {
 // Runs once when the browser loads this module, before anything has animated.
 if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
   const media = window.matchMedia(query);
-  const apply = () => { MotionGlobalConfig.instantAnimations = media.matches; };
+  const apply = () => {
+    MotionGlobalConfig.instantAnimations = media.matches;
+  };
   apply();
   media.addEventListener("change", apply);
 }

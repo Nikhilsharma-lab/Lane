@@ -15,14 +15,17 @@ function logMetric(metric: Metric) {
 // production bundle even when nothing calls it (measured: about 2.8 KB gzip on
 // every route), so the hook arrives through a lazy import in a branch the
 // production build removes.
-const DevelopmentWebVitals = process.env.NODE_ENV === "development"
-  ? lazy(() => import("next/web-vitals").then(({ useReportWebVitals: report }) => ({
-      default: function DevelopmentWebVitals() {
-        report(logMetric);
-        return null;
-      },
-    })))
-  : null;
+const DevelopmentWebVitals =
+  process.env.NODE_ENV === "development"
+    ? lazy(() =>
+        import("next/web-vitals").then(({ useReportWebVitals: report }) => ({
+          default: function DevelopmentWebVitals() {
+            report(logMetric);
+            return null;
+          },
+        })),
+      )
+    : null;
 
 /**
  * Plan item 1.15b: Web Vitals from the root layout through useReportWebVitals.
@@ -33,5 +36,9 @@ const DevelopmentWebVitals = process.env.NODE_ENV === "development"
  * (src/components/speed-insights.tsx).
  */
 export function WebVitals() {
-  return DevelopmentWebVitals ? <Suspense fallback={null}><DevelopmentWebVitals /></Suspense> : null;
+  return DevelopmentWebVitals ? (
+    <Suspense fallback={null}>
+      <DevelopmentWebVitals />
+    </Suspense>
+  ) : null;
 }

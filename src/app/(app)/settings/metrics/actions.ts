@@ -5,8 +5,12 @@ import { guardCanChange } from "@/lib/auth-guard";
 import type { MetricDefinitionField } from "@/lib/metric-definition-rules";
 import { metricDefinitionFieldErrors, metricDefinitionInputSchema } from "@/lib/metric-definition-schema";
 import {
-  addMetricDefinition as addToLibrary, archiveMetricDefinition as archiveInLibrary, editMetricDefinition as editInLibrary,
-  mergeMetricDefinitions as mergeInLibrary, restoreMetricDefinition as restoreInLibrary, type MetricsLibraryRefusal,
+  addMetricDefinition as addToLibrary,
+  archiveMetricDefinition as archiveInLibrary,
+  editMetricDefinition as editInLibrary,
+  mergeMetricDefinitions as mergeInLibrary,
+  restoreMetricDefinition as restoreInLibrary,
+  type MetricsLibraryRefusal,
 } from "@/lib/metrics-library";
 
 /**
@@ -16,7 +20,9 @@ import {
  */
 
 type FieldErrors = Partial<Record<MetricDefinitionField, string>>;
-export type MetricActionResult<T = object> = ({ ok: true } & T) | { error: string; sessionExpired?: true; fields?: FieldErrors };
+export type MetricActionResult<T = object> =
+  | ({ ok: true } & T)
+  | { error: string; sessionExpired?: true; fields?: FieldErrors };
 type DefinitionData = { name: string; unit: string; link?: string | null; howCounted?: string | null };
 
 const LIBRARY_REFUSAL = "You can’t change the Metrics library in this workspace.";
@@ -27,9 +33,13 @@ function revalidate(id: string) {
   revalidatePath(`/settings/metrics/${id}`);
 }
 
-const refused = (result: MetricsLibraryRefusal) => result.field ? { error: result.error, fields: { [result.field]: result.error } } : { error: result.error };
+const refused = (result: MetricsLibraryRefusal) =>
+  result.field ? { error: result.error, fields: { [result.field]: result.error } } : { error: result.error };
 
-export async function addMetricDefinition(data: DefinitionData, context: { orgId: string }): Promise<MetricActionResult<{ id: string }>> {
+export async function addMetricDefinition(
+  data: DefinitionData,
+  context: { orgId: string },
+): Promise<MetricActionResult<{ id: string }>> {
   const parsed = metricDefinitionInputSchema.safeParse(data);
   if (!parsed.success) return { error: CHECK_FIELDS, fields: metricDefinitionFieldErrors(parsed.error) };
   const auth = await guardCanChange(context.orgId, LIBRARY_REFUSAL);
@@ -41,7 +51,10 @@ export async function addMetricDefinition(data: DefinitionData, context: { orgId
   return { ok: true, id: result.id };
 }
 
-export async function editMetricDefinition(data: DefinitionData & { id: string }, context: { orgId: string }): Promise<MetricActionResult> {
+export async function editMetricDefinition(
+  data: DefinitionData & { id: string },
+  context: { orgId: string },
+): Promise<MetricActionResult> {
   const parsed = metricDefinitionInputSchema.safeParse(data);
   if (!parsed.success) return { error: CHECK_FIELDS, fields: metricDefinitionFieldErrors(parsed.error) };
   const auth = await guardCanChange(context.orgId, LIBRARY_REFUSAL);
@@ -64,7 +77,10 @@ async function adminFor(orgId: string, adminOnly = ADMIN_ONLY) {
   return { admin: auth };
 }
 
-export async function archiveMetricDefinition(data: { id: string }, context: { orgId: string }): Promise<MetricActionResult> {
+export async function archiveMetricDefinition(
+  data: { id: string },
+  context: { orgId: string },
+): Promise<MetricActionResult> {
   const allowed = await adminFor(context.orgId);
   if ("error" in allowed) return allowed;
   const { admin } = allowed;
@@ -75,7 +91,10 @@ export async function archiveMetricDefinition(data: { id: string }, context: { o
   return { ok: true };
 }
 
-export async function restoreMetricDefinition(data: { id: string }, context: { orgId: string }): Promise<MetricActionResult> {
+export async function restoreMetricDefinition(
+  data: { id: string },
+  context: { orgId: string },
+): Promise<MetricActionResult> {
   const allowed = await adminFor(context.orgId);
   if ("error" in allowed) return allowed;
   const { admin } = allowed;
@@ -90,11 +109,15 @@ export async function restoreMetricDefinition(data: { id: string }, context: { o
  * Merges `mergedId` into `keptId` (#202): same unit only, Admins only, and it can't be undone. The kept definition
  * is unchanged; Requests that used the other one count under it from now on.
  */
-export async function mergeMetricDefinitions(data: { keptId: string; mergedId: string }, context: { orgId: string }): Promise<MetricActionResult> {
+export async function mergeMetricDefinitions(
+  data: { keptId: string; mergedId: string },
+  context: { orgId: string },
+): Promise<MetricActionResult> {
   const allowed = await adminFor(context.orgId, "Only Admins can merge metrics.");
   if ("error" in allowed) return allowed;
   const { admin } = allowed;
-  const keptId = String(data?.keptId), mergedId = String(data?.mergedId);
+  const keptId = String(data?.keptId),
+    mergedId = String(data?.mergedId);
   const result = await mergeInLibrary({ orgId: admin.orgId }, admin.userId, { keptId, mergedId });
   if ("error" in result) return refused(result);
   revalidate(keptId);

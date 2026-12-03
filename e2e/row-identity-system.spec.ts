@@ -1,8 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import {
-  cleanupTestWorkspace,
-  seedRowIdentityFixtures,
-} from "./helpers/cleanup";
+import { cleanupTestWorkspace, seedRowIdentityFixtures } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 
@@ -33,10 +30,7 @@ const SURFACES = [
   },
 ] as const;
 
-async function applySurface(
-  page: Page,
-  surface: (typeof SURFACES)[number]
-) {
+async function applySurface(page: Page, surface: (typeof SURFACES)[number]) {
   await page.setViewportSize(surface.viewport);
   await page.emulateMedia({ colorScheme: surface.colorScheme });
 
@@ -56,7 +50,7 @@ async function expectRequestLanes(row: Locator) {
   // Compact rows hide the code visually, while keeping it in the row's name.
   await expect(cells.nth(1).locator("[data-request-code]")).toHaveText(/^LAN-\d+$/);
   await expect(row).toHaveAccessibleName(/^LAN-\d+, /);
-  const geometry = await row.evaluate(element => ({
+  const geometry = await row.evaluate((element) => ({
     width: element.clientWidth,
     contentWidth: element.scrollWidth,
   }));
@@ -76,12 +70,7 @@ async function expectNotificationLanes(row: Locator) {
   await expect(lead).toHaveCSS("width", "16px");
   await expect(content).toHaveCSS("min-width", "0px");
 
-  const boxes = await Promise.all([
-    lead.boundingBox(),
-    content.boundingBox(),
-    toggle.boundingBox(),
-    row.boundingBox(),
-  ]);
+  const boxes = await Promise.all([lead.boundingBox(), content.boundingBox(), toggle.boundingBox(), row.boundingBox()]);
   expect(boxes.every(Boolean)).toBe(true);
   expect(boxes[0]!.x).toBeLessThan(boxes[1]!.x);
   expect(boxes[1]!.x).toBeLessThan(boxes[2]!.x);
@@ -95,9 +84,7 @@ async function hidePreviewChrome(page: Page) {
   });
 }
 
-test("rows and identities keep one contract on every surface", async ({
-  page,
-}) => {
+test("rows and identities keep one contract on every surface", async ({ page }) => {
   const user = await createTestUser("row-identity");
 
   try {
@@ -124,7 +111,7 @@ test("rows and identities keep one contract on every surface", async ({
       await expect(requestRow).toHaveScreenshot(
         `request-row-${surface.slug}.png`,
         // Dates vary between runs; keep their layout but omit their painted text.
-        { animations: "disabled" }
+        { animations: "disabled" },
       );
 
       await page.goto(`/requests/${requestId}`);
@@ -136,10 +123,7 @@ test("rows and identities keep one contract on every surface", async ({
       // Since #326 Arc's comment thread names the author on the comment itself; its initials mark is decorative.
       await expect(comment.getByRole("article", { name: "Comment by Row Identity Test", exact: true })).toBeVisible();
       await expect(comment.locator('[aria-hidden="true"]').filter({ hasText: /^RI$/ })).toHaveCount(1);
-      await expect(commentGroup).toHaveScreenshot(
-        `comment-row-${surface.slug}.png`,
-        { animations: "disabled" }
-      );
+      await expect(commentGroup).toHaveScreenshot(`comment-row-${surface.slug}.png`, { animations: "disabled" });
 
       // Plan item 2.7 (decision D7), #204 and #205: the Inbox page's rows carry data-inbox-item; the seeded
       // notification is For your information (the bell link counts only Needs-you items, "Inbox, N need you").
@@ -152,8 +136,15 @@ test("rows and identities keep one contract on every surface", async ({
       await notifications.click();
       await expect(page).toHaveURL(/\/inbox$/);
       // On a phone, choosing Inbox puts the sidebar away, as every other sidebar destination does.
-      if (surface.viewport.width < 640) await expect(page.locator('button[aria-label="Expand sidebar"]').first()).toHaveAttribute("aria-expanded", "false");
-      const notificationRow = page.getByRole("region", { name: "For your information" }).locator("[data-inbox-item]").first();
+      if (surface.viewport.width < 640)
+        await expect(page.locator('button[aria-label="Expand sidebar"]').first()).toHaveAttribute(
+          "aria-expanded",
+          "false",
+        );
+      const notificationRow = page
+        .getByRole("region", { name: "For your information" })
+        .locator("[data-inbox-item]")
+        .first();
       await expect(notificationRow).toBeVisible();
       await expectNotificationLanes(notificationRow);
       const readAction = notificationRow.getByRole("button", {
@@ -162,19 +153,16 @@ test("rows and identities keep one contract on every surface", async ({
       await expect(readAction).toBeVisible();
       const iconContrast = await readAction.locator("svg").evaluate((icon) => ({
         color: getComputedStyle(icon).color,
-        background: getComputedStyle(
-          icon.closest<HTMLElement>("button")!
-        ).backgroundColor,
+        background: getComputedStyle(icon.closest<HTMLElement>("button")!).backgroundColor,
       }));
       expect(iconContrast.color).not.toBe(iconContrast.background);
       // The pointer is still where it chose Inbox; on a phone the two-line row (#284) now lies under it, and this
       // device has a fine pointer, so the row would show its hover. The shot is of the row at rest, untinted.
       await page.mouse.move(0, 0);
       await expect(notificationRow).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-      await expect(notificationRow).toHaveScreenshot(
-        `notification-row-${surface.slug}.png`,
-        { animations: "disabled" }
-      );
+      await expect(notificationRow).toHaveScreenshot(`notification-row-${surface.slug}.png`, {
+        animations: "disabled",
+      });
       await page.keyboard.press("Escape");
       if (surface.viewport.width < 640) await page.keyboard.press("Escape");
     }

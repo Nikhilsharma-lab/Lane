@@ -11,13 +11,7 @@ import { SupportContact } from "../support-contact";
 // Plan item 2.0: the frame keeps the page strip, so the shell's trail and the
 // expand control stay in place; the alert covers only the message.
 // #271 (A120): like the other error screens, it says how to get help and reports what went wrong.
-export default function AppError({
-  error,
-  retry,
-}: {
-  error: Error & { digest?: string };
-  retry: () => void;
-}) {
+export default function AppError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error("Lane could not render the page", { digest: error.digest, message: error.message });
     void reportClientError(error, { boundary: "page", digest: error.digest });
@@ -33,8 +27,12 @@ export default function AppError({
           icon={<CircleAlert aria-hidden="true" />}
           action={
             <>
-              <Button variant="secondary" onClick={retry}>Try again</Button>
-              <Button variant="ghost" onClick={() => window.location.reload()}>Reload</Button>
+              <Button variant="secondary" onClick={retry}>
+                Try again
+              </Button>
+              <Button variant="ghost" onClick={() => window.location.reload()}>
+                Reload
+              </Button>
             </>
           }
         />

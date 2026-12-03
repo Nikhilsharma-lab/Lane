@@ -20,7 +20,8 @@ export async function renameWorkspace(data: { name: string }, context: { orgId: 
   const read = readName(data.name);
   if (!read.ok) return read;
   const renamed = await askAuthServer((api, asCaller) =>
-    api.updateOrganization({ ...asCaller, body: { organizationId: member.orgId, data: { name: read.name } } }));
+    api.updateOrganization({ ...asCaller, body: { organizationId: member.orgId, data: { name: read.name } } }),
+  );
   if (!renamed.ok) return renamed;
   revalidatePath("/", "layout");
   return { ok: true };
@@ -34,6 +35,7 @@ export async function leaveWorkspace(context: { orgId: string }): Promise<AuthAn
   const member = await activeMemberOrCode(context.orgId);
   if ("ok" in member) return member;
   const left = await inMembershipTurn(member.orgId, () =>
-    askAuthServer((api, asCaller) => api.leaveOrganization({ ...asCaller, body: { organizationId: member.orgId } })));
+    askAuthServer((api, asCaller) => api.leaveOrganization({ ...asCaller, body: { organizationId: member.orgId } })),
+  );
   return left.ok ? { ok: true } : left;
 }

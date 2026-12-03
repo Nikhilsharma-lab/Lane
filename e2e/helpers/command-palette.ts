@@ -2,9 +2,10 @@ import { expect, type Page } from "@playwright/test";
 
 export const commandPalette = (page: Page) => page.getByRole("dialog", { name: "Command palette", exact: true });
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export const paletteOption = (page: Page, name: string, detail?: string) => commandPalette(page).getByRole("option", {
-  name: new RegExp(`^${escape(name)}${detail ? `\\s*${escape(detail)}` : ""}$`),
-});
+export const paletteOption = (page: Page, name: string, detail?: string) =>
+  commandPalette(page).getByRole("option", {
+    name: new RegExp(`^${escape(name)}${detail ? `\\s*${escape(detail)}` : ""}$`),
+  });
 
 /** Operate the real combobox with keys; never call a palette action directly. */
 export async function runPaletteCommand(page: Page, name: string, detail?: string, key = "Meta+k") {
@@ -20,7 +21,7 @@ export async function runPaletteCommand(page: Page, name: string, detail?: strin
   expect(targetId).toBeTruthy();
   const count = await options.count();
   for (let index = 0; index < count; index++) {
-    if (await options.nth(index).getAttribute("id") === targetId) break;
+    if ((await options.nth(index).getAttribute("id")) === targetId) break;
     await field.press("ArrowDown");
   }
   await expect(target).toHaveAttribute("aria-selected", "true");

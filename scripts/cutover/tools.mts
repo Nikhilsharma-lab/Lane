@@ -54,7 +54,14 @@ export type PgConnection = Readonly<{
  * written beside the pgpass file, or the system's), none on loopback. Pass `--dbname` separately.
  */
 export function pgConnection(target: DatabaseTarget, pgpassFile: string): PgConnection {
-  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV, PGPASSFILE: pgpassFile, PGTZ: "UTC", PGCONNECT_TIMEOUT: "20", PGAPPNAME: "lane-cutover-kit" };
+  const env: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH,
+    NODE_ENV: process.env.NODE_ENV,
+    PGPASSFILE: pgpassFile,
+    PGTZ: "UTC",
+    PGCONNECT_TIMEOUT: "20",
+    PGAPPNAME: "lane-cutover-kit",
+  };
   if (target.local) env.PGSSLMODE = "disable";
   else {
     const ca = supabaseCa()?.trim();
@@ -62,7 +69,10 @@ export function pgConnection(target: DatabaseTarget, pgpassFile: string): PgConn
     if (ca) writeFileSync(caFile, `${ca}\n`, { mode: 0o600 });
     Object.assign(env, { PGSSLMODE: "verify-full", PGSSLROOTCERT: ca ? caFile : "system" });
   }
-  return { args: ["--host", target.host, "--port", String(target.port), "--username", target.user, "--no-password"], env };
+  return {
+    args: ["--host", target.host, "--port", String(target.port), "--username", target.user, "--no-password"],
+    env,
+  };
 }
 
 /** What a custom-format dump holds, read from `pg_restore --list`. */

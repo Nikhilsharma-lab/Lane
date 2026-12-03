@@ -1,26 +1,26 @@
-import "server-only"
+import "server-only";
 
-import { changeableColumn, seeable } from "@/lib/request-access"
-import { and, asc, desc, eq, isNotNull, or, sql, type SQL } from "drizzle-orm"
-import { alias } from "drizzle-orm/pg-core"
+import { changeableColumn, seeable } from "@/lib/request-access";
+import { and, asc, desc, eq, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
-import { db, comments, profiles, projects, requestAgreements, requestAttachments, requests } from "@/db"
-import type { MemberAuth } from "@/lib/auth-guard"
-import type { Reviewer, ReviewerOutline, ReviewState } from "@/lib/request-reviewer-rules"
-import { answeredReviewsOf } from "@/lib/review-reset"
-import { outstandingReviewers, reviewerStanding, reviewStateFrom, reviewStatesOf } from "@/lib/request-reviewers"
-import { measurementReadiness } from "@/lib/request-measurement"
-import { currentMetricNames } from "@/lib/metrics-library"
-import { FORMER_MEMBER, journeyActions, journeyStatus } from "@/lib/request-journey"
-import { agreedAudience } from "@/lib/measurement-audience"
-import type { OutcomeClosure, OutcomeException } from "@/lib/request-outcome"
-import { journeyOutline } from "@/components/requests/request-timeline-model"
-import { dueSoonOrOverdueCondition, journeyStatusCondition } from "@/lib/request-journey-sql"
-import type { FinishedView } from "@/lib/request-workspace"
-import { isUuid } from "@/lib/uuid"
-import type { FinishedCounts } from "@/lib/request-overview"
-import { guestPickupRefusal, type GuestSubmissionState, type PickupBlock } from "@/lib/guest-submission"
-import type { RequestAttachment, RequestComment, RequestDetail } from "@/components/requests/detail-view"
+import { db, comments, profiles, projects, requestAgreements, requestAttachments, requests } from "@/db";
+import type { MemberAuth } from "@/lib/auth-guard";
+import type { Reviewer, ReviewerOutline, ReviewState } from "@/lib/request-reviewer-rules";
+import { answeredReviewsOf } from "@/lib/review-reset";
+import { outstandingReviewers, reviewerStanding, reviewStateFrom, reviewStatesOf } from "@/lib/request-reviewers";
+import { measurementReadiness } from "@/lib/request-measurement";
+import { currentMetricNames } from "@/lib/metrics-library";
+import { FORMER_MEMBER, journeyActions, journeyStatus } from "@/lib/request-journey";
+import { agreedAudience } from "@/lib/measurement-audience";
+import type { OutcomeClosure, OutcomeException } from "@/lib/request-outcome";
+import { journeyOutline } from "@/components/requests/request-timeline-model";
+import { dueSoonOrOverdueCondition, journeyStatusCondition } from "@/lib/request-journey-sql";
+import type { FinishedView } from "@/lib/request-workspace";
+import { isUuid } from "@/lib/uuid";
+import type { FinishedCounts } from "@/lib/request-overview";
+import { guestPickupRefusal, type GuestSubmissionState, type PickupBlock } from "@/lib/guest-submission";
+import type { RequestAttachment, RequestComment, RequestDetail } from "@/components/requests/detail-view";
 
 // Plan item 1.9: the Requests workspace reads moved here from
 // src/app/(app)/requests-workspace.tsx without changing the SQL or the
@@ -36,48 +36,64 @@ import type { RequestAttachment, RequestComment, RequestDetail } from "@/compone
  * loadOlderFinishedRequests with the journey module's database condition, so it is
  * never limited to the newest page.
  */
-export const MAX_REQUESTS_QUERY = 200
-export const DONE_PAGE_SIZE = 50
+export const MAX_REQUESTS_QUERY = 200;
+export const DONE_PAGE_SIZE = 50;
 
-export { FINISHED_VIEWS, type FinishedView } from "@/lib/request-workspace"
+export { FINISHED_VIEWS, type FinishedView } from "@/lib/request-workspace";
 
-const active = or(journeyStatusCondition("open"), journeyStatusCondition("in_progress"))!
-const finished = or(journeyStatusCondition("done"), journeyStatusCondition("measuring"), journeyStatusCondition("closed"))!
+const active = or(journeyStatusCondition("open"), journeyStatusCondition("in_progress"))!;
+const finished = or(
+  journeyStatusCondition("done"),
+  journeyStatusCondition("measuring"),
+  journeyStatusCondition("closed"),
+)!;
 function finishedView(view: FinishedView, now: Date): SQL {
-  return view === "all" ? finished : view === "due" ? dueSoonOrOverdueCondition(now) : journeyStatusCondition(view)
+  return view === "all" ? finished : view === "due" ? dueSoonOrOverdueCondition(now) : journeyStatusCondition(view);
 }
-const isActive = (row: Parameters<typeof journeyStatus>[0]) => ["open", "in_progress"].includes(journeyStatus(row).status)
+const isActive = (row: Parameters<typeof journeyStatus>[0]) =>
+  ["open", "in_progress"].includes(journeyStatus(row).status);
 
 /** One row of the list query, as the select below infers it. */
-type ListRowRecord = Awaited<ReturnType<ReturnType<typeof listRows>["execute"]>>[number]
+type ListRowRecord = Awaited<ReturnType<ReturnType<typeof listRows>["execute"]>>[number];
 /** A list row carries why it can't be picked up yet and what its reviews leave
  * outstanding, never its measurement plan or its reviewers. */
-export type RequestListRow = Omit<ListRowRecord, "expectedImpact" | "reviewers" | "noMeasurableImpactReason" | "finishedCounts"> & { pickupBlockedReason: PickupBlock | null; reviewState: ReviewState | null }
+export type RequestListRow = Omit<
+  ListRowRecord,
+  "expectedImpact" | "reviewers" | "noMeasurableImpactReason" | "finishedCounts"
+> & { pickupBlockedReason: PickupBlock | null; reviewState: ReviewState | null };
 
 /** Each saved reviewer's shape, at any status, so the Request page holds their rows while they load (#295): whether
  * they were asked with a note, raised a concern (each a line under the row) and are the reader (who answers on the row). */
 const reviewerOutline = (userId: string) => sql<ReviewerOutline[]>`coalesce((select jsonb_agg(jsonb_build_object(
   'note', coalesce(r->>'note', '') <> '', 'concern', coalesce(r->'decision'->>'kind' = 'concern', false), 'mine', r->'nominee'->>'userId' = ${userId}) order by o)
   from ${requestAgreements}, jsonb_array_elements(${requestAgreements.reviewers}) with ordinality as e(r, o)
-  where ${requestAgreements.requestId} = ${requests.id} and ${requestAgreements.orgId} = ${requests.orgId}), '[]'::jsonb)`
+  where ${requestAgreements.requestId} = ${requests.id} and ${requestAgreements.orgId} = ${requests.orgId}), '[]'::jsonb)`;
 
 /** An Open Request's saved reviewers; after pickup nothing is outstanding. */
-const openReviewers = sql<Reviewer[] | null>`case when ${requests.status} = 'open' then (select ${requestAgreements.reviewers} from ${requestAgreements} where ${requestAgreements.requestId} = ${requests.id} and ${requestAgreements.orgId} = ${requests.orgId}) end`
+const openReviewers = sql<
+  Reviewer[] | null
+>`case when ${requests.status} = 'open' then (select ${requestAgreements.reviewers} from ${requestAgreements} where ${requestAgreements.requestId} = ${requests.id} and ${requestAgreements.orgId} = ${requests.orgId}) end`;
 
 /** #212: a Guest submission still waiting to be taken on, one a Member took on, or not a Guest submission (null). */
-const guestSubmissionState = sql<GuestSubmissionState | null>`case when ${requests.guestSubmission} then case when ${requests.takenOnBy} is null then 'waiting' else 'taken_on' end end`
+const guestSubmissionState = sql<GuestSubmissionState | null>`case when ${requests.guestSubmission} then case when ${requests.takenOnBy} is null then 'waiting' else 'taken_on' end end`;
 
 /** The pickup readiness every surface shows and the server enforces (request-lifecycle.ts), a Guest submission's first (#212). */
-function pickupBlockedReason(request: { status: string; expectedImpact: unknown; requestType: string | null; guestSubmission: GuestSubmissionState | null; noMeasurableImpactReason: string | null }): PickupBlock | null {
-  if (request.status !== "open") return null
-  const plan = measurementReadiness(request.expectedImpact, request.requestType)
-  return guestPickupRefusal(request) ?? (plan ? { code: "plan", reason: plan } : null)
+function pickupBlockedReason(request: {
+  status: string;
+  expectedImpact: unknown;
+  requestType: string | null;
+  guestSubmission: GuestSubmissionState | null;
+  noMeasurableImpactReason: string | null;
+}): PickupBlock | null {
+  if (request.status !== "open") return null;
+  const plan = measurementReadiness(request.expectedImpact, request.requestType);
+  return guestPickupRefusal(request) ?? (plan ? { code: "plan", reason: plan } : null);
 }
 
 /** The saved reviewers stay on the server; screens get the review state. */
 function withoutReviewers<T extends { reviewers: unknown }>({ reviewers, ...rest }: T): Omit<T, "reviewers"> {
-  void reviewers
-  return rest
+  void reviewers;
+  return rest;
 }
 
 /**
@@ -85,44 +101,70 @@ function withoutReviewers<T extends { reviewers: unknown }>({ reviewers, ...rest
  * reads arrive. The roster isn't read here (one query fewer), so the reader counts as active and the Requester's name
  * is the saved creator's; both only size what is held.
  */
-function outlineFor(auth: MemberAuth, request: Parameters<typeof journeyActions>[0] & {
-  outcomeClosure: OutcomeClosure | null; exceptionClosure: OutcomeException | null
-  creatorName: string | null; createdAt: Date; assigneeName: string | null; affectedPeople: string | null; expectedImpact: unknown
-}) {
-  const requesterName = request.creatorName || FORMER_MEMBER
+function outlineFor(
+  auth: MemberAuth,
+  request: Parameters<typeof journeyActions>[0] & {
+    outcomeClosure: OutcomeClosure | null;
+    exceptionClosure: OutcomeException | null;
+    creatorName: string | null;
+    createdAt: Date;
+    assigneeName: string | null;
+    affectedPeople: string | null;
+    expectedImpact: unknown;
+  },
+) {
+  const requesterName = request.creatorName || FORMER_MEMBER;
   return journeyOutline({
-    journey: journeyStatus(request), workStatus: request.status, isGuest: auth.role === "guest", readOnly: auth.role === "viewer",
-    requestedBy: requesterName, requestedAt: request.createdAt.toISOString(), assigneeName: request.assigneeName, audience: agreedAudience(request),
-    hasAgreedResult: Boolean(request.expectedImpact), noMeasurableImpact: Boolean(request.noMeasurableImpactReason), releaseState: request.releaseState, closure: request.outcomeClosure ?? request.exceptionClosure,
-    actions: journeyActions(request, { id: auth.userId, role: auth.role, active: true }, { requesterName, requesterActive: true }, new Date()),
-  })
+    journey: journeyStatus(request),
+    workStatus: request.status,
+    isGuest: auth.role === "guest",
+    readOnly: auth.role === "viewer",
+    requestedBy: requesterName,
+    requestedAt: request.createdAt.toISOString(),
+    assigneeName: request.assigneeName,
+    audience: agreedAudience(request),
+    hasAgreedResult: Boolean(request.expectedImpact),
+    noMeasurableImpact: Boolean(request.noMeasurableImpactReason),
+    releaseState: request.releaseState,
+    closure: request.outcomeClosure ?? request.exceptionClosure,
+    actions: journeyActions(
+      request,
+      { id: auth.userId, role: auth.role, active: true },
+      { requesterName, requesterActive: true },
+      new Date(),
+    ),
+  });
 }
 
 /** Rows as the list shows them. Review state counts only reviewers still in
  * the workspace (reviewStatesOf), the same rule as the reviewers panel. */
 async function toListRows(auth: MemberAuth, rows: ListRowRecord[]): Promise<RequestListRow[]> {
-  const states = await reviewStatesOf(auth.orgId, rows)
+  const states = await reviewStatesOf(auth.orgId, rows);
   return rows.map(({ expectedImpact, noMeasurableImpactReason, finishedCounts, ...row }) => {
-    void finishedCounts
-    return { ...withoutReviewers(row), pickupBlockedReason: pickupBlockedReason({ ...row, expectedImpact, noMeasurableImpactReason }), reviewState: states.get(row.id) ?? null }
-  })
+    void finishedCounts;
+    return {
+      ...withoutReviewers(row),
+      pickupBlockedReason: pickupBlockedReason({ ...row, expectedImpact, noMeasurableImpactReason }),
+      reviewState: states.get(row.id) ?? null,
+    };
+  });
 }
 
 export type RequestList = {
-  rows: RequestListRow[]
+  rows: RequestListRow[];
   /** More Open and In progress Requests exist than MAX_REQUESTS_QUERY. */
-  activeCapped: boolean
+  activeCapped: boolean;
   /** Finished Requests (Done, Measuring, Closed) older than the loaded ones exist. */
-  hasOlderFinished: boolean
+  hasOlderFinished: boolean;
   /** A212: every Done, Measuring and Closed Request the reader can see, by status, for the list's group headers. */
-  finishedCounts: FinishedCounts
-}
+  finishedCounts: FinishedCounts;
+};
 
 export type RequestDetailData = {
-  request: RequestDetail
-  comments: RequestComment[]
-  attachments: RequestAttachment[]
-}
+  request: RequestDetail;
+  comments: RequestComment[];
+  attachments: RequestAttachment[];
+};
 
 /**
  * A212: each finished status's count of the Requests `auth` can see, under the same `seeable` rule as the rows. An
@@ -130,14 +172,15 @@ export type RequestDetailData = {
  * conditions name.
  */
 function finishedCountsOf(auth: MemberAuth) {
-  const count = (status: "done" | "measuring" | "closed") => sql`count(*) filter (where ${journeyStatusCondition(status)})`
-  return sql<FinishedCounts>`(select jsonb_build_object('done', ${count("done")}, 'measuring', ${count("measuring")}, 'closed', ${count("closed")}) from ${requests} where ${seeable(auth)})`
+  const count = (status: "done" | "measuring" | "closed") =>
+    sql`count(*) filter (where ${journeyStatusCondition(status)})`;
+  return sql<FinishedCounts>`(select jsonb_build_object('done', ${count("done")}, 'measuring', ${count("measuring")}, 'closed', ${count("closed")}) from ${requests} where ${seeable(auth)})`;
 }
 
 /** The list select, scoped to the workspace and (for a guest) to Requests they created. With `counts`, each row also
  * carries the finished counts (finishedCountsOf); without, null. */
 function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = false) {
-  const assignee = alias(profiles, "request_list_assignee")
+  const assignee = alias(profiles, "request_list_assignee");
   return db
     .select({
       id: requests.id,
@@ -170,11 +213,9 @@ function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = fa
     .leftJoin(profiles, eq(requests.createdBy, profiles.id))
     .leftJoin(assignee, eq(requests.assignedTo, assignee.id))
     .leftJoin(projects, and(eq(requests.projectId, projects.id), eq(projects.orgId, auth.orgId)))
-    .where(
-      and(seeable(auth), statusWhere)
-    )
+    .where(and(seeable(auth), statusWhere))
     .orderBy(desc(requests.createdAt), desc(requests.id))
-    .limit(limit)
+    .limit(limit);
 }
 
 /**
@@ -185,18 +226,23 @@ function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = fa
  * them, the reader can see no finished Request, so each count is 0.
  */
 export async function loadRequestList(auth: MemberAuth): Promise<RequestList> {
-  const records = await listRows(auth, active, MAX_REQUESTS_QUERY + 1)
-    .unionAll(listRows(auth, finished, DONE_PAGE_SIZE + 1, true))
-  const finishedCounts = records.find(record => record.finishedCounts)?.finishedCounts ?? { done: 0, measuring: 0, closed: 0 }
-  const rows = await toListRows(auth, records)
-  const working = rows.filter(isActive)
-  const done = rows.filter(row => !isActive(row))
+  const records = await listRows(auth, active, MAX_REQUESTS_QUERY + 1).unionAll(
+    listRows(auth, finished, DONE_PAGE_SIZE + 1, true),
+  );
+  const finishedCounts = records.find((record) => record.finishedCounts)?.finishedCounts ?? {
+    done: 0,
+    measuring: 0,
+    closed: 0,
+  };
+  const rows = await toListRows(auth, records);
+  const working = rows.filter(isActive);
+  const done = rows.filter((row) => !isActive(row));
   return {
     rows: [...working.slice(0, MAX_REQUESTS_QUERY), ...done.slice(0, DONE_PAGE_SIZE)],
     activeCapped: working.length > MAX_REQUESTS_QUERY,
     hasOlderFinished: done.length > DONE_PAGE_SIZE,
     finishedCounts,
-  }
+  };
 }
 
 /**
@@ -206,21 +252,29 @@ export async function loadRequestList(auth: MemberAuth): Promise<RequestList> {
  * under the same workspace and guest visibility rules, so its database
  * timestamp is compared at full precision and an invisible id yields no rows.
  */
-export async function loadOlderFinishedRequests(auth: MemberAuth, beforeId: string, view: FinishedView = "all", now: Date = new Date()): Promise<{ rows: RequestListRow[]; hasOlderFinished: boolean }> {
-  if (!isUuid(beforeId)) return { rows: [], hasOlderFinished: false }
-  const cursor = alias(requests, "older_finished_cursor")
-  const rows = await toListRows(auth, await listRows(
+export async function loadOlderFinishedRequests(
+  auth: MemberAuth,
+  beforeId: string,
+  view: FinishedView = "all",
+  now: Date = new Date(),
+): Promise<{ rows: RequestListRow[]; hasOlderFinished: boolean }> {
+  if (!isUuid(beforeId)) return { rows: [], hasOlderFinished: false };
+  const cursor = alias(requests, "older_finished_cursor");
+  const rows = await toListRows(
     auth,
-    and(
-      finishedView(view, now),
-      sql`(${requests.createdAt}, ${requests.id}) < (${db.select({ createdAt: cursor.createdAt, id: cursor.id }).from(cursor).where(and(
-        eq(cursor.id, beforeId),
-        seeable(auth, cursor),
-      ))})`,
-    )!,
-    DONE_PAGE_SIZE + 1,
-  ))
-  return { rows: rows.slice(0, DONE_PAGE_SIZE), hasOlderFinished: rows.length > DONE_PAGE_SIZE }
+    await listRows(
+      auth,
+      and(
+        finishedView(view, now),
+        sql`(${requests.createdAt}, ${requests.id}) < (${db
+          .select({ createdAt: cursor.createdAt, id: cursor.id })
+          .from(cursor)
+          .where(and(eq(cursor.id, beforeId), seeable(auth, cursor)))})`,
+      )!,
+      DONE_PAGE_SIZE + 1,
+    ),
+  );
+  return { rows: rows.slice(0, DONE_PAGE_SIZE), hasOlderFinished: rows.length > DONE_PAGE_SIZE };
 }
 
 /**
@@ -232,23 +286,23 @@ export async function loadOlderFinishedRequests(auth: MemberAuth, beforeId: stri
  * Request the member may not see.
  */
 export async function loadRequestDetail(auth: MemberAuth, requestId: string): Promise<RequestDetailData | null> {
-  if (!isUuid(requestId)) return null
-  const creator = alias(profiles, "request_detail_creator")
-  const selectedAssignee = alias(profiles, "request_detail_assignee")
-  const taker = alias(profiles, "request_detail_taker")
-  const visible = and(eq(requests.id, requestId), seeable(auth))
+  if (!isUuid(requestId)) return null;
+  const creator = alias(profiles, "request_detail_creator");
+  const selectedAssignee = alias(profiles, "request_detail_assignee");
+  const taker = alias(profiles, "request_detail_taker");
+  const visible = and(eq(requests.id, requestId), seeable(auth));
   const [[request], requestComments, attachments] = await Promise.all([
     db
       .select({
         id: requests.id,
-      agreementBlocked: sql<boolean>`public.request_agreement_blocked(${requests.id})`,
-      reviewers: openReviewers,
-      reviewerOutline: reviewerOutline(auth.userId),
-      followUpOf: requests.followUpOf,
-      exceptionClosure: requests.exceptionClosure,
-      outcomeClosure: requests.outcomeClosure,
-      releaseState: requests.releaseState,
-      agreementRevision: requests.agreementRevision,
+        agreementBlocked: sql<boolean>`public.request_agreement_blocked(${requests.id})`,
+        reviewers: openReviewers,
+        reviewerOutline: reviewerOutline(auth.userId),
+        followUpOf: requests.followUpOf,
+        exceptionClosure: requests.exceptionClosure,
+        outcomeClosure: requests.outcomeClosure,
+        releaseState: requests.releaseState,
+        agreementRevision: requests.agreementRevision,
         // Plan item 2.5: the strip's LAN-n and the panel's priority. Same
         // statement and joins, so no extra round trip.
         // The overlay needs priority to see a confirmed priority patch land.
@@ -280,15 +334,12 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         projectId: requests.projectId,
         projectName: projects.name,
         requestType: requests.requestType,
-      labelKeys: requests.labelKeys,
+        labelKeys: requests.labelKeys,
       })
       .from(requests)
       .leftJoin(creator, eq(requests.createdBy, creator.id))
       .leftJoin(taker, eq(requests.takenOnBy, taker.id))
-      .leftJoin(
-        selectedAssignee,
-        eq(requests.assignedTo, selectedAssignee.id)
-      )
+      .leftJoin(selectedAssignee, eq(requests.assignedTo, selectedAssignee.id))
       .leftJoin(projects, and(eq(requests.projectId, projects.id), eq(projects.orgId, auth.orgId)))
       .where(visible),
     db
@@ -319,22 +370,36 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
           eq(requestAttachments.orgId, auth.orgId),
           isNotNull(requestAttachments.uploadedAt),
           visible,
-        )
+        ),
       )
       .orderBy(asc(requestAttachments.createdAt)),
-  ])
+  ]);
 
-  if (!request) return null
+  if (!request) return null;
   const [standing, metricNames] = await Promise.all([
     reviewerStanding(auth.orgId, outstandingReviewers(request.reviewers)),
     // The definitions' current names (#198); no statement unless the prediction names one.
     currentMetricNames({ orgId: auth.orgId }, [request.expectedImpact]),
-  ])
-  const reviewState = reviewStateFrom(request.reviewers, standing)
-  const { guestSubmissionState: state, takenOnByName, ...saved } = withoutReviewers(request)
+  ]);
+  const reviewState = reviewStateFrom(request.reviewers, standing);
+  const { guestSubmissionState: state, takenOnByName, ...saved } = withoutReviewers(request);
   // #212: who filed it and who took it on, for the Request's Guest submission notice.
-  const guestSubmission = state ? { state, submitterName: request.creatorName, takenOnBy: request.takenOnBy, takenOnByName } : null
+  const guestSubmission = state
+    ? { state, submitterName: request.creatorName, takenOnBy: request.takenOnBy, takenOnByName }
+    : null;
   // #280 (B9): the answers an edit would clear, for the Edit dialog's warning.
-  const answeredReviews = answeredReviewsOf(request.reviewers, standing.name)
-  return { request: { ...saved, guestSubmission, reviewState, answeredReviews, metricNames, journeyOutline: outlineFor(auth, request), pickupBlockedReason: pickupBlockedReason({ ...request, guestSubmission: state }) }, comments: requestComments, attachments }
+  const answeredReviews = answeredReviewsOf(request.reviewers, standing.name);
+  return {
+    request: {
+      ...saved,
+      guestSubmission,
+      reviewState,
+      answeredReviews,
+      metricNames,
+      journeyOutline: outlineFor(auth, request),
+      pickupBlockedReason: pickupBlockedReason({ ...request, guestSubmission: state }),
+    },
+    comments: requestComments,
+    attachments,
+  };
 }

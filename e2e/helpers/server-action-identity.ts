@@ -8,15 +8,21 @@ import { assertE2ETarget } from "./safety";
  * The server action manifest of the app this checkout's Playwright config launched: `next dev` in .next-e2e, or,
  * with LANE_E2E_START=1, the production build in .next that `next start` serves (playwright.config.ts).
  */
-export const runningActionManifestPath = () => resolve(process.cwd(), process.env.LANE_E2E_START === "1"
-  ? ".next/server/server-reference-manifest.json"
-  : ".next-e2e/dev/server/server-reference-manifest.json");
+export const runningActionManifestPath = () =>
+  resolve(
+    process.cwd(),
+    process.env.LANE_E2E_START === "1"
+      ? ".next/server/server-reference-manifest.json"
+      : ".next-e2e/dev/server/server-reference-manifest.json",
+  );
 
 /** These transport checks need the manifest of the local app launched by this checkout's Playwright config. */
 export function assertLocalUndoTarget() {
   const target = new URL(assertE2ETarget().baseURL);
   if (target.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(target.hostname)) {
-    throw new Error("Undo transport acceptance requires the app this checkout's Playwright config launched locally. Hosted runs need their own matching build identities; another checkout's manifest is not valid.");
+    throw new Error(
+      "Undo transport acceptance requires the app this checkout's Playwright config launched locally. Hosted runs need their own matching build identities; another checkout's manifest is not valid.",
+    );
   }
 }
 
@@ -36,9 +42,12 @@ async function compiledRequestAction(kind: "pick-up" | "done" | "undo" | "releas
   } as const;
   const resolveExport = (kind: keyof typeof exports) => {
     const [filename, exportedName] = exports[kind];
-    const matches = Object.entries(manifest.node ?? {}).filter(([, item]) => item.filename === filename && item.exportedName === exportedName);
+    const matches = Object.entries(manifest.node ?? {}).filter(
+      ([, item]) => item.filename === filename && item.exportedName === exportedName,
+    );
     expect(matches, `Unique compiled ${exportedName} identity in this running checkout`).toHaveLength(1);
-    const id = matches[0][0]; expect(id).toMatch(/^[a-f0-9]+$/); // Exact manifest identity, without assuming a version-specific digest length.
+    const id = matches[0][0];
+    expect(id).toMatch(/^[a-f0-9]+$/); // Exact manifest identity, without assuming a version-specific digest length.
     return { id, filename, exportedName, manifestSha256: createHash("sha256").update(source).digest("hex") };
   };
   return resolveExport(kind);
@@ -55,8 +64,16 @@ export function flightResultShape(body: string) {
     if (!match) continue;
     try {
       const value = JSON.parse(match[2]);
-      shape.push({ line: match[1], kind: Array.isArray(value) ? "array" : value === null ? "null" : typeof value, ...(value && typeof value === "object" && !Array.isArray(value) ? { keys: Object.keys(value).slice(0, 20) } : {}) });
-    } catch { shape.push({ line: match[1], kind: "flight-control" }); }
+      shape.push({
+        line: match[1],
+        kind: Array.isArray(value) ? "array" : value === null ? "null" : typeof value,
+        ...(value && typeof value === "object" && !Array.isArray(value)
+          ? { keys: Object.keys(value).slice(0, 20) }
+          : {}),
+      });
+    } catch {
+      shape.push({ line: match[1], kind: "flight-control" });
+    }
     if (shape.length === 30) break;
   }
   return shape;

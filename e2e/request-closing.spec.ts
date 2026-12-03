@@ -13,13 +13,41 @@ import { chooseJourneyMore, journey, journeyPopup, journeyStep, pickEarliestRele
 
 const PERMANENT = "Closed Requests can’t be reopened.";
 const plan = (primary: Record<string, unknown>) => ({
-  kind: "measurement", version: 4, primary,
-  measurement: { audience: "all", audienceName: "", platform: "all", platformName: "", windowDays: 14, exactDates: false, startDate: "", endDate: "" },
+  kind: "measurement",
+  version: 4,
+  primary,
+  measurement: {
+    audience: "all",
+    audienceName: "",
+    platform: "all",
+    platformName: "",
+    windowDays: 14,
+    exactDates: false,
+    startDate: "",
+    endDate: "",
+  },
   guardrails: [],
 });
-const CONVERSION = plan({ key: "conversion", name: "", unit: "percent", current: 62, target: 80, noBaseline: false, check: "" });
-const CHECK = plan({ key: "check", name: "", unit: "", current: null, target: null, noBaseline: false, check: "keyboard" });
-const shownDay = (day: Date) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(day);
+const CONVERSION = plan({
+  key: "conversion",
+  name: "",
+  unit: "percent",
+  current: 62,
+  target: 80,
+  noBaseline: false,
+  check: "",
+});
+const CHECK = plan({
+  key: "check",
+  name: "",
+  unit: "",
+  current: null,
+  target: null,
+  noBaseline: false,
+  check: "keyboard",
+});
+const shownDay = (day: Date) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(day);
 
 async function seedPickedUp(userId: string, title: string, goal: typeof CONVERSION) {
   const orgId = await getTestWorkspaceId(userId);
@@ -48,9 +76,12 @@ async function withWorkspace(page: Page, label: string, run: (user: TestUser) =>
   } finally {
     // A recorded release or a closed Request can never be deleted (both are immutable), so that workspace stays in
     // the test database; its person's sessions and sign-in methods go either way.
-    await cleanupTestWorkspace(user.id).catch((error: unknown) => {
-      if (!/^(Release history|Closed Request) is immutable$/.test(String((error as { message?: string }).message))) throw error;
-    }).finally(() => deleteTestUser(user.id));
+    await cleanupTestWorkspace(user.id)
+      .catch((error: unknown) => {
+        if (!/^(Release history|Closed Request) is immutable$/.test(String((error as { message?: string }).message)))
+          throw error;
+      })
+      .finally(() => deleteTestUser(user.id));
   }
 }
 
@@ -79,7 +110,10 @@ async function expectPermanentClose(form: Locator, name: string) {
   await expect(form.getByRole("button").last()).toHaveText(name);
   await expect(close).toHaveClass(/danger/);
   await expect(form.getByText(PERMANENT, { exact: true })).toBeVisible();
-  const [closeBox, lineBox] = await Promise.all([close.boundingBox(), form.getByText(PERMANENT, { exact: true }).boundingBox()]);
+  const [closeBox, lineBox] = await Promise.all([
+    close.boundingBox(),
+    form.getByText(PERMANENT, { exact: true }).boundingBox(),
+  ]);
   expect(lineBox!.y).toBeGreaterThan(closeBox!.y + closeBox!.height - 1);
 }
 
@@ -88,7 +122,9 @@ async function earliestDay(page: Page, form: Locator, label: string) {
   await form.getByRole("button", { name: label, exact: true }).click();
   const calendar = form.getByRole("dialog", { name: `${label} calendar`, exact: true });
   await expect(calendar).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.date ?? null)).not.toBeNull();
+  await expect
+    .poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.date ?? null))
+    .not.toBeNull();
   for (let i = 0; i < 8; i++) await page.keyboard.press("ArrowLeft");
   const day = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.date ?? null);
   await page.keyboard.press("Escape");
@@ -97,14 +133,19 @@ async function earliestDay(page: Page, form: Locator, label: string) {
 }
 
 test.describe("#279 closing says it's permanent", () => {
-  test("a measured close on seeded data: the goal in its words, observed from the release, a red Close Request, and Closed at once with the result against the goal", async ({ page }) => {
+  test("a measured close on seeded data: the goal in its words, observed from the release, a red Close Request, and Closed at once with the result against the goal", async ({
+    page,
+  }) => {
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await withWorkspace(page, "closing-measured", async user => {
+    await withWorkspace(page, "closing-measured", async (user) => {
       const { id, pickedUp } = await seedPickedUp(user.id, "Closing: measured result", CONVERSION);
       await openRequest(page, id);
       await releaseOnPickupDay(page, true);
-      const releaseDay = await page.evaluate(at => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }, pickedUp.toISOString());
+      const releaseDay = await page.evaluate((at) => {
+        const d = new Date(at);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }, pickedUp.toISOString());
 
       await journey(page).getByRole("button", { name: "Close Request", exact: true }).click();
       const form = journeyPopup(page, "Close Request");
@@ -118,7 +159,9 @@ test.describe("#279 closing says it's permanent", () => {
       await expect(form).toBeVisible();
 
       await form.getByLabel("Actual Conversion rate (%)", { exact: true }).fill("75");
-      await form.getByLabel("Evidence and source", { exact: true }).fill("Checkout dashboard, the 14 days after release");
+      await form
+        .getByLabel("Evidence and source", { exact: true })
+        .fill("Checkout dashboard, the 14 days after release");
       // Story 39: What we learned wraps over lines; a line break becomes a space, and it counts down near its limit.
       const learned = form.getByRole("textbox", { name: "What we learned (optional)" });
       await expect(learned).toHaveJSProperty("tagName", "TEXTAREA");
@@ -140,7 +183,9 @@ test.describe("#279 closing says it's permanent", () => {
       await expect(closed).toContainText("What we learned: Shoppers come back when their card is kept.");
       await expect(closed).toContainText(PERMANENT);
       await page.reload();
-      await expect(journeyStep(page, "Closed", "current step")).toContainText("Reached 75%, 5 points short of the goal");
+      await expect(journeyStep(page, "Closed", "current step")).toContainText(
+        "Reached 75%, 5 points short of the goal",
+      );
 
       // Story 41: with no guardrails agreed, Add correction never offers Guardrails.
       await journey(page).getByRole("button", { name: "Add correction", exact: true }).click();
@@ -156,10 +201,12 @@ test.describe("#279 closing says it's permanent", () => {
     });
   });
 
-  test("a pass/fail close reads the check's own words and Passed / Didn’t pass; closing without a result ends in its own red button", async ({ page }) => {
+  test("a pass/fail close reads the check's own words and Passed / Didn’t pass; closing without a result ends in its own red button", async ({
+    page,
+  }) => {
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 390, height: 900 });
-    await withWorkspace(page, "closing-check", async user => {
+    await withWorkspace(page, "closing-check", async (user) => {
       const check = await seedPickedUp(user.id, "Closing: pass/fail", CHECK);
       await openRequest(page, check.id);
       await releaseOnPickupDay(page, false);

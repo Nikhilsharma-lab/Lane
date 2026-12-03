@@ -11,7 +11,13 @@ import { readMetricPage } from "@/lib/data/metric-page";
  * request) has no status to set and goes straight on; the page answers it with "Page not found" as before. Anyone
  * the page sends elsewhere (signed out, no workspace, a Guest) is left to the page.
  */
-export default async function MetricLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+export default async function MetricLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ id: string }>;
+}) {
   if ((await headers()).get("rsc") !== "1") {
     const [{ id }, workspace] = await Promise.all([params, getWorkspace()]);
     if (workspace && workspace.role !== "guest" && !(await readMetricPage(workspace, id))) notFound();

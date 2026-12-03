@@ -9,7 +9,16 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization, testUtils } from "better-auth/plugins";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { account, invitation, member, organizations, profiles, rateLimit, session, verification } from "../../src/db/schema";
+import {
+  account,
+  invitation,
+  member,
+  organizations,
+  profiles,
+  rateLimit,
+  session,
+  verification,
+} from "../../src/db/schema";
 import { assertE2ETarget, e2eAuthSecret } from "./safety";
 
 function build({ databaseUrl, baseURL, ssl }: ReturnType<typeof assertE2ETarget>) {
@@ -20,7 +29,10 @@ function build({ databaseUrl, baseURL, ssl }: ReturnType<typeof assertE2ETarget>
     // Decides the session cookie's name and domain, so it is the app's own address.
     baseURL,
     telemetry: { enabled: false },
-    database: drizzleAdapter(drizzle(client), { provider: "pg", schema: { profiles, organizations, session, account, verification, member, invitation, rateLimit } }),
+    database: drizzleAdapter(drizzle(client), {
+      provider: "pg",
+      schema: { profiles, organizations, session, account, verification, member, invitation, rateLimit },
+    }),
     user: {
       modelName: "profiles",
       fields: { name: "fullName" },

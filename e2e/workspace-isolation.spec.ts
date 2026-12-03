@@ -7,7 +7,7 @@ async function openWorkspace(
   context: BrowserContext,
   user: Awaited<ReturnType<typeof createTestUser>>,
   name: string,
-  workspaceName: string
+  workspaceName: string,
 ): Promise<Page> {
   const page = await context.newPage();
   await provisionAndSignIn(page, user, { name, workspaceName });
@@ -24,18 +24,8 @@ test("fresh users cannot read requests across workspaces", async ({ browser }) =
   const contextB = await browser.newContext();
 
   try {
-    const pageA = await openWorkspace(
-      contextA,
-      userA,
-      "Isolation User A",
-      "Isolation Workspace A"
-    );
-    const pageB = await openWorkspace(
-      contextB,
-      userB,
-      "Isolation User B",
-      "Isolation Workspace B"
-    );
+    const pageA = await openWorkspace(contextA, userA, "Isolation User A", "Isolation Workspace A");
+    const pageB = await openWorkspace(contextB, userB, "Isolation User B", "Isolation Workspace B");
 
     const request = await seedTestRequest(userA.id, "Workspace A private request");
 

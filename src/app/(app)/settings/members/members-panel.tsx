@@ -17,7 +17,11 @@ type MembersWorkspace = Pick<WorkspaceContext, "orgId" | "userId" | "role" | "wo
  */
 export function membersPanel(workspace: MembersWorkspace): ReactNode {
   if (!canChangeThings(workspace.role)) return undefined;
-  return <Suspense fallback={<Placeholder label="Loading people…" lines={3} />}><MembersSection workspace={workspace} /></Suspense>;
+  return (
+    <Suspense fallback={<Placeholder label="Loading people…" lines={3} />}>
+      <MembersSection workspace={workspace} />
+    </Suspense>
+  );
 }
 
 async function MembersSection({ workspace }: { workspace: MembersWorkspace }) {
@@ -26,6 +30,14 @@ async function MembersSection({ workspace }: { workspace: MembersWorkspace }) {
     console.error("[members] could not be read");
     return null;
   });
-  return <WorkspaceMembersLoader orgId={workspace.orgId} workspaceName={workspace.workspaceName} selfId={workspace.userId} canManage={admin}
-    confirmPaidSeats={admin && billingEnforced()} lists={lists} />;
+  return (
+    <WorkspaceMembersLoader
+      orgId={workspace.orgId}
+      workspaceName={workspace.workspaceName}
+      selfId={workspace.userId}
+      canManage={admin}
+      confirmPaidSeats={admin && billingEnforced()}
+      lists={lists}
+    />
+  );
 }

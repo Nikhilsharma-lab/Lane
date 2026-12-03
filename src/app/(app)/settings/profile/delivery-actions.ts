@@ -16,7 +16,8 @@ export async function updateDeliveryPreference(data: { channel: string }, contex
 
   const auth = await guardCanContribute(context.orgId, "You do not have access to this workspace.");
   if ("error" in auth) return auth;
-  if (auth.role === "guest") return { error: "Guests get Lane email only about their own submissions, so there is nothing to choose here." };
+  if (auth.role === "guest")
+    return { error: "Guests get Lane email only about their own submissions, so there is nothing to choose here." };
   if (parsed.data.channel === "slack" && !(await slackConnected(auth.orgId)))
     return { error: "Slack isn’t connected to this workspace. Choose Email or Off, or ask an Admin to connect Slack." };
 

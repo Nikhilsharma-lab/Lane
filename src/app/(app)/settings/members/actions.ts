@@ -10,7 +10,12 @@ import { askAuthServer } from "@/lib/auth-server";
 import { followSeatChanges } from "@/lib/billing";
 import { billingEnforced } from "@/lib/feature-switches";
 import {
-  addsPaidSeat, CONFIRM_PAID_SEAT, inviteInputSchema, removeMemberInputSchema, revokeInvitationInputSchema, roleChangeInputSchema,
+  addsPaidSeat,
+  CONFIRM_PAID_SEAT,
+  inviteInputSchema,
+  removeMemberInputSchema,
+  revokeInvitationInputSchema,
+  roleChangeInputSchema,
 } from "@/lib/member-role-rules";
 import { withinInvitationAllowance } from "@/lib/invitation-allowance";
 import { inMembershipTurn } from "@/lib/membership-turn";
@@ -36,10 +41,12 @@ type InviteResult = Result | { error: string; field: "email" };
 /** Better Auth's membership limit (auth-server.ts), which it applies only as someone accepts. */
 const MEMBERSHIP_LIMIT = 100;
 /** Better Auth keeps an invitation whose email failed, and refuses another to the same address. Proposed for Nikhil (#396): the second sentence. */
-const INVITATION_UNSENT = "The invitation couldn’t be sent. Revoke it on the Members page in Settings, then invite them again.";
+const INVITATION_UNSENT =
+  "The invitation couldn’t be sent. Revoke it on the Members page in Settings, then invite them again.";
 
 /** A paid seat added while billing is enforced needs the Admin's confirmation. */
-const unconfirmedSeat = (from: WorkspacePermission | null, to: WorkspacePermission, confirmed?: boolean) => billingEnforced() && addsPaidSeat(from, to) && !confirmed;
+const unconfirmedSeat = (from: WorkspacePermission | null, to: WorkspacePermission, confirmed?: boolean) =>
+  billingEnforced() && addsPaidSeat(from, to) && !confirmed;
 const firstIssue = (error: { issues: { message: string }[] }) => error.issues[0]?.message ?? "Check the form.";
 const changed = () => revalidatePath("/settings/members");
 
@@ -51,11 +58,17 @@ function refusal(code: string | undefined, otherwise: string): { error: string }
 }
 
 async function memberRow(orgId: string, userId: string) {
-  const [row] = await db.select({ id: member.id, role: member.role }).from(member).where(and(eq(member.organizationId, orgId), eq(member.userId, userId)));
+  const [row] = await db
+    .select({ id: member.id, role: member.role })
+    .from(member)
+    .where(and(eq(member.organizationId, orgId), eq(member.userId, userId)));
   return row;
 }
 
-export async function inviteToWorkspace(data: { email: string; role: string; confirmedPaidSeat?: boolean }, context: { orgId: string }): Promise<InviteResult> {
+export async function inviteToWorkspace(
+  data: { email: string; role: string; confirmedPaidSeat?: boolean },
+  context: { orgId: string },
+): Promise<InviteResult> {
   const parsed = inviteInputSchema.safeParse(data);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -65,15 +78,23 @@ export async function inviteToWorkspace(data: { email: string; role: string; con
   if ("error" in auth) return auth;
   const { email, role, confirmedPaidSeat } = parsed.data;
   if (unconfirmedSeat(null, role, confirmedPaidSeat)) return { error: CONFIRM_PAID_SEAT };
-  if (await db.$count(member, eq(member.organizationId, auth.orgId)) >= MEMBERSHIP_LIMIT) return { error: AUTH_ERROR_COPY.WORKSPACE_FULL };
+  if ((await db.$count(member, eq(member.organizationId, auth.orgId))) >= MEMBERSHIP_LIMIT)
+    return { error: AUTH_ERROR_COPY.WORKSPACE_FULL };
 
   const invited = await withinInvitationAllowance(auth.userId, () =>
-    askAuthServer((api, asCaller) => api.createInvitation({ ...asCaller, body: { organizationId: auth.orgId, email, role } })));
+    askAuthServer((api, asCaller) =>
+      api.createInvitation({ ...asCaller, body: { organizationId: auth.orgId, email, role } }),
+    ),
+  );
   if ("error" in invited) return invited;
   if (!invited.ok) {
-    if (invited.code === "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION" || invited.code === "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION")
+    if (
+      invited.code === "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION" ||
+      invited.code === "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION"
+    )
       return { error: `${email} already has an invitation or is already in this workspace.`, field: "email" };
-    if (invited.code !== "INVITATION_NOT_SENT") return refusal(invited.code, "The invitation couldn’t be sent. Try again.");
+    if (invited.code !== "INVITATION_NOT_SENT")
+      return refusal(invited.code, "The invitation couldn’t be sent. Try again.");
     changed();
     return { error: INVITATION_UNSENT };
   }
@@ -81,7 +102,10 @@ export async function inviteToWorkspace(data: { email: string; role: string; con
   return { success: true };
 }
 
-export async function changeMemberRole(data: { userId: string; role: string; confirmedPaidSeat?: boolean }, context: { orgId: string }): Promise<Result> {
+export async function changeMemberRole(
+  data: { userId: string; role: string; confirmedPaidSeat?: boolean },
+  context: { orgId: string },
+): Promise<Result> {
   const parsed = roleChangeInputSchema.safeParse(data);
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const auth = await guardOwnerOrAdmin(context.orgId, "Only Admins can change people’s roles.");
@@ -94,7 +118,9 @@ export async function changeMemberRole(data: { userId: string; role: string; con
     const target = await memberRow(auth.orgId, userId);
     if (!target) return { error: "That person isn’t in this workspace any more. Reload to see who is." };
     if (unconfirmedSeat(laneRole(target.role), role, confirmedPaidSeat)) return { error: CONFIRM_PAID_SEAT };
-    const answer = await askAuthServer((api, asCaller) => api.updateMemberRole({ ...asCaller, body: { organizationId: auth.orgId, memberId: target.id, role } }));
+    const answer = await askAuthServer((api, asCaller) =>
+      api.updateMemberRole({ ...asCaller, body: { organizationId: auth.orgId, memberId: target.id, role } }),
+    );
     return answer.ok ? null : refusal(answer.code, "The role couldn’t be changed. Try again.");
   });
   if (refused) return refused;
@@ -113,8 +139,12 @@ export async function revokeInvitation(data: { invitationId: string }, context: 
 
   // Better Auth cancels whatever the invitation's status, even one accepted a moment before, and in any workspace the
   // person is an Admin of. Its own accept takes only a pending one, so this and that can't both happen.
-  const [canceled] = await db.update(invitation).set({ status: "canceled" })
-    .where(and(eq(invitation.id, invitationId), eq(invitation.organizationId, auth.orgId), eq(invitation.status, "pending")))
+  const [canceled] = await db
+    .update(invitation)
+    .set({ status: "canceled" })
+    .where(
+      and(eq(invitation.id, invitationId), eq(invitation.organizationId, auth.orgId), eq(invitation.status, "pending")),
+    )
     .returning({ id: invitation.id });
   if (!canceled) return { error: "That invitation isn’t pending any more. Reload to see the latest." };
   changed();
@@ -135,7 +165,9 @@ export async function removeMember(data: { userId: string }, context: { orgId: s
   const answer = await inMembershipTurn<AuthAnswer>(auth.orgId, async () => {
     const target = await memberRow(auth.orgId, userId);
     if (!target) return refused("MEMBER_NOT_FOUND");
-    return askAuthServer((api, asCaller) => api.removeMember({ ...asCaller, body: { organizationId: auth.orgId, memberIdOrEmail: target.id } }));
+    return askAuthServer((api, asCaller) =>
+      api.removeMember({ ...asCaller, body: { organizationId: auth.orgId, memberIdOrEmail: target.id } }),
+    );
   });
   if (!answer.ok) return answer;
   await followSeatChanges(auth);

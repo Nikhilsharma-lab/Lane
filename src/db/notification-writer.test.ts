@@ -12,7 +12,8 @@ beforeAll(async () => {
   sql = postgres(url.toString(), { max: 1 });
   await sql`insert into organizations(id,name,slug) values (${ORG},'Notify','notify-writer')`;
   await sql`insert into profiles(id,full_name,email) values ('notify_actor','Actor','actor@notify.test'),('notify_reader','Reader','reader@notify.test')`;
-  [{ id: requestId }] = await sql`insert into requests(org_id,title,description,created_by) values (${ORG},'Notify','Writer fixture','notify_actor') returning id`;
+  [{ id: requestId }] =
+    await sql`insert into requests(org_id,title,description,created_by) values (${ORG},'Notify','Writer fixture','notify_actor') returning id`;
 });
 afterAll(async () => {
   await sql`delete from organizations where id=${ORG}`;
@@ -22,14 +23,16 @@ afterAll(async () => {
 
 describe("public.notify", () => {
   it("tells each recipient once, never the actor, a missing person or someone without a profile", async () => {
-    const [{ sent }] = await sql`select public.notify(array['notify_reader','notify_reader','notify_actor',null,'no_profile'], ${ORG}, 'comment_added', ${requestId}, 'notify_actor', '') as sent`;
+    const [{ sent }] =
+      await sql`select public.notify(array['notify_reader','notify_reader','notify_actor',null,'no_profile'], ${ORG}, 'comment_added', ${requestId}, 'notify_actor', '') as sent`;
     expect(sent).toBe(1);
-    expect(await sql`select user_id, type::text, actor_id, detail from notifications where request_id=${requestId}`).toEqual([
-      { user_id: "notify_reader", type: "comment_added", actor_id: "notify_actor", detail: null },
-    ]);
+    expect(
+      await sql`select user_id, type::text, actor_id, detail from notifications where request_id=${requestId}`,
+    ).toEqual([{ user_id: "notify_reader", type: "comment_added", actor_id: "notify_actor", detail: null }]);
   });
   it("writes nothing when the actor has no profile, instead of failing the change", async () => {
-    const [{ sent }] = await sql`select public.notify(array['notify_reader'], ${ORG}, 'comment_added', ${requestId}, 'gone_actor') as sent`;
+    const [{ sent }] =
+      await sql`select public.notify(array['notify_reader'], ${ORG}, 'comment_added', ${requestId}, 'gone_actor') as sent`;
     expect(sent).toBe(0);
   });
 });

@@ -35,12 +35,21 @@ afterAll(async () => {
 
 describe("the Clerk build's writes", () => {
   it("still succeed, and the new columns start empty or unverified", async () => {
-    expect(await sql`
+    expect(
+      await sql`
       select email_verified, image, last_workspace_id, avatar_url from profiles where id = ${PERSON}
-    `).toEqual([{
-      email_verified: false, image: null, last_workspace_id: null, avatar_url: "https://img.clerk.com/person.png",
-    }]);
-    expect(await sql`select logo, metadata from organizations where id = ${ORG}`).toEqual([{ logo: null, metadata: null }]);
+    `,
+    ).toEqual([
+      {
+        email_verified: false,
+        image: null,
+        last_workspace_id: null,
+        avatar_url: "https://img.clerk.com/person.png",
+      },
+    ]);
+    expect(await sql`select logo, metadata from organizations where id = ${ORG}`).toEqual([
+      { logo: null, metadata: null },
+    ]);
   });
 
   it("refuse a second profile with the same email", async () => {
@@ -83,13 +92,15 @@ describe("what goes with a person", () => {
 
     await sql`delete from profiles where id = ${leaver}`;
 
-    expect(await sql`
+    expect(
+      await sql`
       select
         (select count(*)::int from session where user_id = ${leaver}) as sessions,
         (select count(*)::int from account where user_id = ${leaver}) as accounts,
         (select count(*)::int from member where user_id = ${leaver}) as members,
         (select count(*)::int from invitation where inviter_id = ${leaver}) as invitations
-    `).toEqual([{ sessions: 0, accounts: 0, members: 0, invitations: 0 }]);
+    `,
+    ).toEqual([{ sessions: 0, accounts: 0, members: 0, invitations: 0 }]);
   });
 });
 
@@ -104,18 +115,21 @@ describe("what goes with a workspace", () => {
 
     await sql`delete from organizations where id = ${closing}`;
 
-    expect(await sql`
+    expect(
+      await sql`
       select
         (select count(*)::int from member where organization_id = ${closing}) as members,
         (select count(*)::int from invitation where organization_id = ${closing}) as invitations,
         (select last_workspace_id from profiles where id = ${stayer}) as last_workspace_id,
         (select count(*)::int from session where user_id = ${stayer}) as sessions
-    `).toEqual([{ members: 0, invitations: 0, last_workspace_id: null, sessions: 1 }]);
+    `,
+    ).toEqual([{ members: 0, invitations: 0, last_workspace_id: null, sessions: 1 }]);
   });
 
   it("refuses a last workspace that doesn't exist", async () => {
-    await expect(sql`update profiles set last_workspace_id = 'org_nowhere' where id = ${PERSON}`)
-      .rejects.toMatchObject({ code: "23503" });
+    await expect(sql`update profiles set last_workspace_id = 'org_nowhere' where id = ${PERSON}`).rejects.toMatchObject(
+      { code: "23503" },
+    );
   });
 });
 
@@ -142,22 +156,25 @@ describe("Better Auth's keys", () => {
   });
 
   it("looks verification codes up by identifier", async () => {
-    expect(await sql`
+    expect(
+      await sql`
       select indexdef from pg_indexes where schemaname = 'public' and tablename = 'verification' and indexdef like '%(identifier)'
-    `).toHaveLength(1);
+    `,
+    ).toHaveLength(1);
   });
 });
 
 describe("migration 0055", () => {
   const MIGRATION = "0055_better_auth.sql";
   // Comments describe the migration; only its statements must stay add-only.
-  const statements = readFileSync(path.resolve(__dirname, "migrations", MIGRATION), "utf8")
-    .replace(/--.*$/gm, "");
+  const statements = readFileSync(path.resolve(__dirname, "migrations", MIGRATION), "utf8").replace(/--.*$/gm, "");
 
   it("runs straight after 0054 in the local reset", () => {
     const names = migrationPlan().map((file) => path.basename(file));
-    expect(names.slice(names.indexOf(MIGRATION) - 1, names.indexOf(MIGRATION) + 1))
-      .toEqual(["0054_custom_pass_fail.sql", MIGRATION]);
+    expect(names.slice(names.indexOf(MIGRATION) - 1, names.indexOf(MIGRATION) + 1)).toEqual([
+      "0054_custom_pass_fail.sql",
+      MIGRATION,
+    ]);
   });
 
   it("drops, renames and retypes nothing", () => {
@@ -177,17 +194,21 @@ describe("migration 0055", () => {
 
 describe("Better Auth tables", () => {
   it.each(BETTER_AUTH_TABLES)("%s exists with row-level security on", async (table) => {
-    expect(await sql`
+    expect(
+      await sql`
       select relrowsecurity from pg_class
       where relnamespace = 'public'::regnamespace and relname = ${table} and relkind = 'r'
-    `).toEqual([{ relrowsecurity: true }]);
+    `,
+    ).toEqual([{ relrowsecurity: true }]);
   });
 
   it.each(BETTER_AUTH_TABLES)("%s grants nothing to anon, authenticated or PUBLIC", async (table) => {
-    expect(await sql`
+    expect(
+      await sql`
       select grantee, privilege_type from information_schema.role_table_grants
       where table_schema = 'public' and table_name = ${table} and grantee in ('PUBLIC', 'anon', 'authenticated')
-    `).toEqual([]);
+    `,
+    ).toEqual([]);
     for (const role of ["anon", "authenticated"]) {
       const [{ allowed }] = await sql`
         select has_table_privilege(${role}, ${`public.${table}`}, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') as allowed

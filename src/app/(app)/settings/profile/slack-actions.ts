@@ -20,7 +20,10 @@ export async function startSlackConnect(_data: Record<string, never>, context: {
   if (!slack.on) return { error: "Slack isn’t available in Lane yet." };
 
   const state = signInstallState(auth, { secret: slack.clientSecret, now: new Date() });
-  return { ok: true as const, url: slackAuthorizeUrl({ clientId: slack.clientId, redirectUri: `${appOrigin()}/api/slack/callback`, state }) };
+  return {
+    ok: true as const,
+    url: slackAuthorizeUrl({ clientId: slack.clientId, redirectUri: `${appOrigin()}/api/slack/callback`, state }),
+  };
 }
 
 export async function disconnectSlack(_data: Record<string, never>, context: { orgId: string }) {
@@ -29,7 +32,8 @@ export async function disconnectSlack(_data: Record<string, never>, context: { o
 
   const token = await removeSlackConnection(auth.orgId);
   // Best effort: the connection is gone from Lane either way, and the sealed copy with it.
-  if (token && !(await revokeSlackToken(token))) console.error("[slack] Slack did not confirm revoking a disconnected workspace's token");
+  if (token && !(await revokeSlackToken(token)))
+    console.error("[slack] Slack did not confirm revoking a disconnected workspace's token");
   revalidatePath("/settings/profile");
   return { success: true };
 }

@@ -42,6 +42,7 @@ Compose step, in order. Phase 2 builds it and the alignment increment leaves it 
 Review step, in order: title with Project and Request type; Problem (read-only, or the editable "Problem to solve" with "Your original Request" and Suggested change); Expected impact summary; Links and files; then the Alignment block. Footer: "Edit Request" (ghost) and "Create Request" (primary).
 
 Alignment block, alignment increment only:
+
 - "Your seat": PM, Designer or Developer. No default. Never filled from the profile label (R:112, R:239-241).
 - Two member pickers named for the other two seats. Members only. Each excludes you and the person already chosen.
 - Optional at creation (decision 1), since naming before agreement is allowed (R:234). Hidden for guests until sponsorship is decided (R:231, R:242).
@@ -81,19 +82,19 @@ At 390px the drawer is full width with a 16px gutter. Chips wrap. The impact num
 - An action that needs input opens a form inside its section. While it is open the strip button hides, so the form's submit is the only primary on screen.
 - Overflow, target only: Withdraw Request (creator, reason required, R:278-279), Create follow-up Request (R:480-482), Add correction (R:469-472), Transfer outcome owner (admin, R:462-464), Change assignee or participant (admin, decision 5).
 
-| State | Panel rows | Primary action | Owner | Everyone else sees in the slot |
-|---|---|---|---|---|
-| Not aligned | Open; 1 of 3 agreed | Respond | each named person who has not answered | "Waiting on Ravi and Mei" |
-| Seat empty | Open; Needs people | Name participants | creator | "Waiting on Asha to name people" |
-| Concern recorded | Open; Concern | Revise Request | creator (decision 3) | "Waiting on Asha to revise" |
-| Aligned | Open; Aligned, v2 | Pick up | eligible member today; target rules in R:322-324 | "Available to pick up" |
-| In progress | In Progress; Aligned, v2 | Mark Done, with Undo | any non-guest (8.23, R:811-814) | "Ravi picked this up 3 days ago" |
-| Done, launch not recorded | Done; Not started | none until the release increment | none | "Measuring starts when the launch is recorded" |
-| Done, not launched or cancelled | Done; Not started | Close outcome | creator (R:455-456) | "Asha closes the outcome" |
-| Measuring | Done; Measuring, due 14 Dec | none | none | "Asha records the result after 14 Dec" |
-| Result due | Done; Result due since 14 Dec | Record result | creator or transferred owner | "Asha records the result" |
-| Closed | Done; Closed, measured result | none | none | nothing |
-| Closed by exception | Done; Closed, not launched | none | none | nothing |
+| State                           | Panel rows                    | Primary action                   | Owner                                            | Everyone else sees in the slot                 |
+| ------------------------------- | ----------------------------- | -------------------------------- | ------------------------------------------------ | ---------------------------------------------- |
+| Not aligned                     | Open; 1 of 3 agreed           | Respond                          | each named person who has not answered           | "Waiting on Ravi and Mei"                      |
+| Seat empty                      | Open; Needs people            | Name participants                | creator                                          | "Waiting on Asha to name people"               |
+| Concern recorded                | Open; Concern                 | Revise Request                   | creator (decision 3)                             | "Waiting on Asha to revise"                    |
+| Aligned                         | Open; Aligned, v2             | Pick up                          | eligible member today; target rules in R:322-324 | "Available to pick up"                         |
+| In progress                     | In Progress; Aligned, v2      | Mark Done, with Undo             | any non-guest (8.23, R:811-814)                  | "Ravi picked this up 3 days ago"               |
+| Done, launch not recorded       | Done; Not started             | none until the release increment | none                                             | "Measuring starts when the launch is recorded" |
+| Done, not launched or cancelled | Done; Not started             | Close outcome                    | creator (R:455-456)                              | "Asha closes the outcome"                      |
+| Measuring                       | Done; Measuring, due 14 Dec   | none                             | none                                             | "Asha records the result after 14 Dec"         |
+| Result due                      | Done; Result due since 14 Dec | Record result                    | creator or transferred owner                     | "Asha records the result"                      |
+| Closed                          | Done; Closed, measured result | none                             | none                                             | nothing                                        |
+| Closed by exception             | Done; Closed, not launched    | none                             | none                                             | nothing                                        |
 
 - Respond opens the viewer's seat row with "Agree" and "Raise concern" as two radios of equal weight and no default. A concern needs "What must change before you can agree?" (R:270). The submit is "Send response".
 - Pick up stays hidden, and the server refuses it, until all three agree. That holds in the list row menu and for direct calls (R:319-320, R:770-771).
@@ -185,6 +186,7 @@ At 390px: the strip keeps back, LAN-n, the action and the overflow (copy, previo
 Phase 2 adds no column, group, token or toolbar control. Groups stay Open, In Progress and Done (R:410-411).
 
 Target, each with its increment:
+
 - One muted text token in the row's trailing metadata, only when the row waits on someone: "Needs people", "Awaiting agreement", "Concern", "Measuring" or "Result due 14 Dec".
 - When the viewer owes the step, the token uses foreground text instead of muted. No dot, colour or names.
 - Aligned, In Progress and Closed rows show nothing extra. Measured and exception closures look the same.
@@ -194,20 +196,24 @@ Target, each with its increment:
 ## What Phase 2 pages reserve now
 
 2.0 frame
+
 - One 44px strip per page. On detail and /intake the crumbs become the strip.
 - One strip anatomy: crumbs, tools, one action slot (a filled button or a quiet line), overflow only when it has items.
 - Skeletons match it: detail is strip, main column and two-group panel; /intake is strip and compose step.
 
 2.3 composer
+
 - The strip, borderless title and description, and the Expected impact disclosure with a container query.
 - The review step is an ordered list of blocks with the sticky footer last. The footer allows one line above its buttons without moving them.
 - The create toast copy lives in one place. Remove the "Request created" eyebrow (`intake-form.tsx:1377-1384`).
 
 2.4 list
+
 - The trailing metadata has room for one more short token at 1440 without wrapping. It is hidden at 390.
 - The row menu moves (`request-row-actions.tsx:123`) and the detail strip read one shared allowed-move function, so a later guard changes one place.
 
 2.5 detail
+
 - The strip, with Pick up or Mark Done and Undo in the action slot, reading the pending overlay. Today the badge reads server props (`detail-view.tsx:142-146`).
 - Main column order and section ids as above. Supporting details moves up into Problem. The alignment slot follows expected-impact; the outcome slot follows ask-for-review.
 - Panel: Status, divider, Priority, Assignee, Project, Type, Submitted. Alignment and Outcome rows later insert under Status.
@@ -218,6 +224,7 @@ Target, each with its increment:
 ## What waits for the alignment and outcome increments
 
 Alignment increment, after its own plan is approved (R:169-170, R:784-787, RM:106-119):
+
 - Composer Alignment block, agreement line, new toast copy, and member search before a Request exists. `/api/reviewers` needs a Request id and excludes the caller, so this needs a route approval (AGENTS.md:46).
 - Detail Alignment section and panel row; Respond, Name participants and Revise Request; versions and concern history; Withdraw Request.
 - The server guard on Pick up from detail, list and direct calls, covering creator, admin and stale versions (RM:116-118).

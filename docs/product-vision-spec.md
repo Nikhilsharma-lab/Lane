@@ -23,39 +23,39 @@ use before charging anyone.
 
 1. **[Metrics library](https://github.com/Nikhilsharma-lab/Lane/issues/192).** Saved metric
    definitions that every prediction and guardrail picks from.
-   *Why first:* every prediction typed without it becomes cleanup later, and results can only be
+   _Why first:_ every prediction typed without it becomes cleanup later, and results can only be
    added up honestly when they share a definition.
 2. **[Inbox](https://github.com/Nikhilsharma-lab/Lane/issues/184), with email and Slack DM.** A page
    of what needs you, replacing the bell, including the single Result due reminder.
-   *Why:* this makes Lane a daily habit. Without a Result due reminder, results never get
+   _Why:_ this makes Lane a daily habit. Without a Result due reminder, results never get
    recorded and the loop dies quietly.
-   *Approval this gives:* email beyond sign-in and invites, connecting Slack for DMs, and the
+   _Approval this gives:_ email beyond sign-in and invites, connecting Slack for DMs, and the
    background job that sends items when they're due (the "any cron job" ban).
 3. **[Outcome report](https://github.com/Nikhilsharma-lab/Lane/issues/185)**, which is also the
    "What we shipped" page. One live page of Released work and its results by Project, never by
    person, with the "What we learned" line and the Quarter note.
-   *Why:* the payoff a leader sees, and the reason to pay. Needs the Metrics library.
+   _Why:_ the payoff a leader sees, and the reason to pay. Needs the Metrics library.
 4. **Roles: adding Viewer, and Reviewers on a paid seat**
    (from [Pricing, plans and the view-only role](https://github.com/Nikhilsharma-lab/Lane/issues/190)).
-   *Why:* pricing depends on the four roles. Free Viewers are how the Outcome report reaches the
+   _Why:_ pricing depends on the four roles. Free Viewers are how the Outcome report reaches the
    whole company and brings in new teams.
 5. **[Pricing and billing](https://github.com/Nikhilsharma-lab/Lane/issues/190).** 4 Free Requests,
    one plan at $30 per seat yearly or $36 monthly, a 3-seat minimum, the founding discount, and
    automatic seat counting.
-   *Why:* nobody can pay without it. Before it's switched on: ask about 10 target teams what they'd
+   _Why:_ nobody can pay without it. Before it's switched on: ask about 10 target teams what they'd
    pay and revisit the numbers, and move to Supabase Pro and Vercel Pro (`AGENTS.md`).
 6. **First-run onboarding** built around the 4 Free Requests. There's no time-limited trial, so the
    first run has to sell Lane without a demo: show the front of the loop (framing, prediction,
    reviews, Release), and bring people back when a result is due. The screen-by-screen design is
    left to its build plan.
-   *Why:* the Free Requests only turn into paying teams if people get through the loop alone.
+   _Why:_ the Free Requests only turn into paying teams if people get through the loop alone.
    Needs pricing.
 7. **[Related links](https://github.com/Nikhilsharma-lab/Lane/issues/193): Same problem links and
    iterations.** Shows every attempt at one problem with its prediction and result.
-   *Why:* it shows whether a problem is getting solved over several tries. Useful but not
+   _Why:_ it shows whether a problem is getting solved over several tries. Useful but not
    urgent. It's a plain list built from records, not an "iteration summary".
 8. **Saved views.** Save a filtered Request list and come back to it.
-   *Why:* a small speed win for people who check the same list every day.
+   _Why:_ a small speed win for people who check the same list every day.
 
 ## After launch
 
@@ -63,14 +63,14 @@ Loosely ordered. Each one waits until real teams pull for it.
 
 1. **Linear link.** Link a Request to Linear issues and show a small Lane card on each Linear issue.
    Releases are still recorded in Lane by a person, never detected from Linear.
-   *Why:* engineers see the problem and prediction where they already work.
+   _Why:_ engineers see the problem and prediction where they already work.
    ([research](https://github.com/Nikhilsharma-lab/Lane/issues/181))
 2. **Backlog import.** CSV first, then Linear. Imported items arrive as drafts for someone to reframe
    as problems.
-   *Why:* teams don't have to start from zero.
+   _Why:_ teams don't have to start from zero.
 3. **Rich Figma context**, using Figma's embed only, not thumbnails.
-   *Why:* show the design next to the Request. It's lower priority because the saved Design link
-   already does most of this. *Approval needed:* lifts the "Figma integration" ban.
+   _Why:_ show the design next to the Request. It's lower priority because the saved Design link
+   already does most of this. _Approval needed:_ lifts the "Figma integration" ban.
 4. **Public request form** with no account. Kept deferred; Guests cover free submitters for now.
 5. **Enterprise extras** (SSO, audit log, custom roles). Not ranked: built only when a customer
    asks. The pricing page shows "talk to us".

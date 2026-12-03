@@ -39,7 +39,10 @@ export function seeableSql(auth: Access, table: RequestColumns = requests): SQL 
 /** Requests `auth` can change, as a condition on `table`. */
 export function changeable(auth: Access, table: RequestColumns = requests): SQL {
   if (auth.role === "viewer") return sql`false`;
-  return and(eq(table.orgId, auth.orgId), auth.role === "admin" ? undefined : sql`coalesce(${table.takenOnBy}, ${table.createdBy}) = ${auth.userId}`)!;
+  return and(
+    eq(table.orgId, auth.orgId),
+    auth.role === "admin" ? undefined : sql`coalesce(${table.takenOnBy}, ${table.createdBy}) = ${auth.userId}`,
+  )!;
 }
 
 /** `changeable` as a boolean column, for a list or detail query to offer edits. */

@@ -2,15 +2,27 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { intakeDraftScope } from "./intake-draft";
-import { clearUnfinishedUploads, readLostUploads, readUnfinishedUploads, unfinishedUploadsKey, unfinishedUploadsScope, writeUnfinishedUploads, type UnfinishedUploads } from "./unfinished-uploads";
+import {
+  clearUnfinishedUploads,
+  readLostUploads,
+  readUnfinishedUploads,
+  unfinishedUploadsKey,
+  unfinishedUploadsScope,
+  writeUnfinishedUploads,
+  type UnfinishedUploads,
+} from "./unfinished-uploads";
 
 function memoryStorage() {
   const values = new Map<string, string>();
   return {
     values,
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value); },
-    removeItem: (key: string) => { values.delete(key); },
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
   };
 }
 
@@ -69,7 +81,13 @@ describe("Unfinished uploads record (plan item 2.3, S3)", () => {
   it("drops bad JSON and records of the wrong shape", () => {
     const storage = memoryStorage();
     const key = unfinishedUploadsKey(SCOPE);
-    for (const raw of ["{", "null", JSON.stringify({ version: 1, savedAt: NOW, ...record, files: [] }), JSON.stringify({ version: 1, savedAt: NOW, ...record, files: [{ key: "a", name: "", attachmentId: null }] }), JSON.stringify({ version: 2, savedAt: NOW, ...record })]) {
+    for (const raw of [
+      "{",
+      "null",
+      JSON.stringify({ version: 1, savedAt: NOW, ...record, files: [] }),
+      JSON.stringify({ version: 1, savedAt: NOW, ...record, files: [{ key: "a", name: "", attachmentId: null }] }),
+      JSON.stringify({ version: 2, savedAt: NOW, ...record }),
+    ]) {
       storage.setItem(key, raw);
       expect(readUnfinishedUploads(storage, SCOPE, NOW)).toBeNull();
       expect(storage.getItem(key)).toBeNull();
@@ -87,7 +105,17 @@ describe("Unfinished uploads record (plan item 2.3, S3)", () => {
   });
 
   it("survives storage that throws", () => {
-    const throwing = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); }, removeItem: () => { throw new Error("blocked"); } };
+    const throwing = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+    };
     expect(writeUnfinishedUploads(throwing, SCOPE, record, NOW)).toBe(false);
     expect(readUnfinishedUploads(throwing, SCOPE, NOW)).toBeNull();
     expect(() => clearUnfinishedUploads(throwing, SCOPE)).not.toThrow();

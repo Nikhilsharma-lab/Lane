@@ -11,8 +11,18 @@ const reads = vi.hoisted(() => ({ planState: "free" as PlanState, seats: vi.fn()
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/billing", () => ({
   decideFreeRequests: async () => {},
-  readFreeRequests: async () => ({ planState: reads.planState, free: { total: 4, used: 1, left: 3, usedElsewhere: null } }),
-  readPlan: async () => ({ planState: reads.planState, period: reads.planState === "paying" ? "yearly" : null, customer: false, subscription: false, endsAt: null, founding: { offered: false, endsAt: null } }),
+  readFreeRequests: async () => ({
+    planState: reads.planState,
+    free: { total: 4, used: 1, left: 3, usedElsewhere: null },
+  }),
+  readPlan: async () => ({
+    planState: reads.planState,
+    period: reads.planState === "paying" ? "yearly" : null,
+    customer: false,
+    subscription: false,
+    endsAt: null,
+    founding: { offered: false, endsAt: null },
+  }),
   readSeats: reads.seats,
   readBillingAccount: reads.account,
 }));
@@ -23,9 +33,11 @@ const panel = async (role: "admin" | "member" = "admin") => {
   const { billingPanel } = await import("./billing-panel");
   return billingPanel({ orgId: "org_billing_panel", role });
 };
-const parts = (node: ReactNode) => (Array.isArray(node) ? node : [node]).filter(isValidElement) as ReactElement<Record<string, unknown>>[];
+const parts = (node: ReactNode) =>
+  (Array.isArray(node) ? node : [node]).filter(isValidElement) as ReactElement<Record<string, unknown>>[];
 /** What each part is: the pilot line's words, the plan card, the Free Requests card, or the seats and invoices. */
-const names = (node: ReactNode) => parts(node).map(part => part.key === "pilot" ? `pilot: ${part.props.title}` : part.key);
+const names = (node: ReactNode) =>
+  parts(node).map((part) => (part.key === "pilot" ? `pilot: ${part.props.title}` : part.key));
 
 beforeEach(() => {
   reads.planState = "free";
@@ -37,7 +49,11 @@ afterEach(() => vi.unstubAllEnvs());
 describe("Settings → Billing while Lane is free", () => {
   it("says so once, then shows the plan and then the Free Requests", async () => {
     vi.stubEnv("LANE_BILLING_ENFORCED", "");
-    expect(names(await panel())).toEqual(["pilot: Lane is free during the pilot. These are the prices once paying starts.", "plan", "free"]);
+    expect(names(await panel())).toEqual([
+      "pilot: Lane is free during the pilot. These are the prices once paying starts.",
+      "plan",
+      "free",
+    ]);
   });
 
   it("neither shows nor reads the seats and invoices", async () => {
@@ -52,7 +68,7 @@ describe("Settings → Billing while Lane is free", () => {
 
   it("offers the plan with nothing to pay", async () => {
     vi.stubEnv("LANE_BILLING_ENFORCED", "");
-    const plan = parts(await panel()).find(part => part.key === "plan");
+    const plan = parts(await panel()).find((part) => part.key === "plan");
     expect(plan?.props.checkout).toBe("not_charging");
   });
 });

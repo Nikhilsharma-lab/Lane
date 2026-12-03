@@ -24,7 +24,9 @@ export async function nextActionResponse(page: Page, matches: (request: Request)
       const body = await response.text();
       await route.fulfill({ response });
       answer.resolve({ request: route.request(), ok: response.ok(), status: response.status(), body });
-    } catch (error) { answer.reject(error); }
+    } catch (error) {
+      answer.reject(error);
+    }
   };
   await page.route("**/*", handler);
   return {
@@ -32,9 +34,14 @@ export async function nextActionResponse(page: Page, matches: (request: Request)
     async delivered(timeout = 30_000) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const late = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`No matching server action answered within ${timeout} ms.`)), timeout);
+        timer = setTimeout(
+          () => reject(new Error(`No matching server action answered within ${timeout} ms.`)),
+          timeout,
+        );
       });
-      try { return await Promise.race([answer.promise, late]); } finally {
+      try {
+        return await Promise.race([answer.promise, late]);
+      } finally {
         clearTimeout(timer);
       }
     },

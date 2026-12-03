@@ -17,14 +17,29 @@ export type LabelCatalogue = { labels: RequestLabel[]; canCreate: boolean };
  */
 export async function loadLabels(auth: MemberAuth): Promise<LabelCatalogue> {
   const labels = await db
-    .select({ id: workspaceLabels.id, name: workspaceLabels.name, colour: workspaceLabels.colour, projectId: workspaceLabels.projectId })
+    .select({
+      id: workspaceLabels.id,
+      name: workspaceLabels.name,
+      colour: workspaceLabels.colour,
+      projectId: workspaceLabels.projectId,
+    })
     .from(workspaceLabels)
-    .where(and(
-      eq(workspaceLabels.orgId, auth.orgId),
-      auth.role === "guest"
-        ? or(isNull(workspaceLabels.projectId), exists(db.select({ id: projects.id }).from(projects).where(and(accessibleProjectsWhere(auth), eq(projects.id, workspaceLabels.projectId)))))
-        : undefined,
-    ))
+    .where(
+      and(
+        eq(workspaceLabels.orgId, auth.orgId),
+        auth.role === "guest"
+          ? or(
+              isNull(workspaceLabels.projectId),
+              exists(
+                db
+                  .select({ id: projects.id })
+                  .from(projects)
+                  .where(and(accessibleProjectsWhere(auth), eq(projects.id, workspaceLabels.projectId))),
+              ),
+            )
+          : undefined,
+      ),
+    )
     .orderBy(asc(workspaceLabels.name));
   return { labels: [...DEFAULT_LABELS, ...labels], canCreate: canChangeThings(auth.role) };
 }

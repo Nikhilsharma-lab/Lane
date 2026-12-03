@@ -1,21 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-import {
-  cleanupTestWorkspace,
-  getTestWorkspaceId,
-} from "./helpers/cleanup";
-import {
-  createTestUser,
-  deleteTestUser,
-  endTestSessions,
-} from "./helpers/test-user";
+import { cleanupTestWorkspace, getTestWorkspaceId } from "./helpers/cleanup";
+import { createTestUser, deleteTestUser, endTestSessions } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 import { formReady } from "./helpers/auth-forms";
-import {
-  intakeDraftScope,
-  intakeDraftStorageKey,
-  type IntakeDraft,
-} from "../src/lib/intake-draft";
+import { intakeDraftScope, intakeDraftStorageKey, type IntakeDraft } from "../src/lib/intake-draft";
 import { createTriageToken } from "../src/lib/triage-token";
 
 const SURFACES = [
@@ -41,9 +30,7 @@ const SURFACES = [
   },
 ] as const;
 
-test("an expired session signs back in to the exact Intake review without another framing check", async ({
-  page,
-}) => {
+test("an expired session signs back in to the exact Intake review without another framing check", async ({ page }) => {
   // Four real revoked-session/password sign-ins, each followed by a saved Request.
   test.setTimeout(360_000);
   const user = await createTestUser("intake-session-recovery");
@@ -54,9 +41,7 @@ test("an expired session signs back in to the exact Intake review without anothe
       workspaceName: "Intake Recovery",
     });
     expect(await getTestWorkspaceId(user.id)).toBe(orgId);
-    const storageKey = intakeDraftStorageKey(
-      intakeDraftScope(user.id, orgId)
-    );
+    const storageKey = intakeDraftStorageKey(intakeDraftScope(user.id, orgId));
 
     for (const [index, surface] of SURFACES.entries()) {
       // Better Auth allows three sign-ins in ten seconds from one address, and every local browser shares one: each
@@ -67,8 +52,7 @@ test("an expired session signs back in to the exact Intake review without anothe
 
       const source = {
         title: `${surface.name}: preserve customer context`,
-        description:
-          "Customers lose confidence when the original need and later framing are separated.",
+        description: "Customers lose confidence when the original need and later framing are separated.",
         affectedPeople: "Customers reviewing reframed Requests",
         desiredChange: "Keep the original need visible.",
         observedEvidence: "Pilot users asked what had changed.",
@@ -86,13 +70,10 @@ test("an expired session signs back in to the exact Intake review without anothe
       };
       const triage = {
         classification: "hybrid" as const,
-        reframedProblem:
-          "Customers cannot understand why a Request changed after it was submitted.",
-        extractedSolution:
-          "Keep the original Request beside the confirmed problem framing.",
+        reframedProblem: "Customers cannot understand why a Request changed after it was submitted.",
+        extractedSolution: "Keep the original Request beside the confirmed problem framing.",
       };
-      const editedProblem =
-        "Customers lose trust when changes to a Request are not explained in context.";
+      const editedProblem = "Customers lose trust when changes to a Request are not explained in context.";
       const token = createTriageToken(source, triage, {
         orgId,
         userId: user.id,
@@ -112,7 +93,7 @@ test("an expired session signs back in to the exact Intake review without anothe
         ({ key, value }) => {
           window.sessionStorage.setItem(key, JSON.stringify(value));
         },
-        { key: storageKey, value: draft }
+        { key: storageKey, value: draft },
       );
       await page.reload();
       // /intake is a launcher under the page strip (2026-10-13). Arriving with
@@ -125,30 +106,20 @@ test("an expired session signs back in to the exact Intake review without anothe
       });
       await expect(reviewHeading).toBeVisible();
       await expect(reviewHeading).toBeFocused();
-      await expect(
-        page.getByText("Your review was restored.", { exact: false })
-      ).toBeVisible();
-      await expect(
-        page.getByRole("textbox", { name: "Problem to solve" })
-      ).toHaveValue(editedProblem);
+      await expect(page.getByText("Your review was restored.", { exact: false })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Problem to solve" })).toHaveValue(editedProblem);
       await expect(page.getByText(source.title, { exact: true })).toBeVisible();
-      await expect(
-        page.getByText(triage.extractedSolution, { exact: true })
-      ).toBeVisible();
+      await expect(page.getByText(triage.extractedSolution, { exact: true })).toBeVisible();
 
       const geometry = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
         content: document.documentElement.scrollWidth,
       }));
-      expect(geometry.content, surface.name).toBeLessThanOrEqual(
-        geometry.viewport
-      );
+      expect(geometry.content, surface.name).toBeLessThanOrEqual(geometry.viewport);
 
       // Revoked as signing this device out elsewhere does: the session's row goes, and the browser keeps its cookie.
       await endTestSessions(user.id);
-      await page
-        .getByRole("button", { name: "Create Request", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Create Request", exact: true }).click();
       await page.getByRole("link", { name: "Sign in again" }).click();
       await page.waitForURL((url) => url.pathname === "/login");
 
@@ -163,28 +134,15 @@ test("an expired session signs back in to the exact Intake review without anothe
 
       await expect(reviewHeading).toBeVisible();
       await expect(reviewHeading).toBeFocused();
-      await expect(
-        page.getByRole("textbox", { name: "Problem to solve" })
-      ).toHaveValue(editedProblem);
-      await expect(
-        page.getByRole("button", { name: "Create Request", exact: true })
-      ).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Problem to solve" })).toHaveValue(editedProblem);
+      await expect(page.getByRole("button", { name: "Create Request", exact: true })).toBeVisible();
 
-      await page
-        .getByRole("button", { name: "Create Request", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Create Request", exact: true }).click();
       // Creating on /intake opens the new Request, as 2.3's page did.
       await page.waitForURL("**/requests/**", { timeout: 20_000 });
-      await expect(
-        page.getByRole("heading", { name: source.title, exact: true })
-      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: source.title, exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name: "Problem to solve", exact: true })).toContainText(editedProblem);
-      expect(
-        await page.evaluate(
-          (key) => window.sessionStorage.getItem(key),
-          storageKey
-        )
-      ).toBeNull();
+      expect(await page.evaluate((key) => window.sessionStorage.getItem(key), storageKey)).toBeNull();
     }
   } finally {
     await cleanupTestWorkspace(user.id);

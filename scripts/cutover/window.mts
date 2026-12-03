@@ -10,17 +10,27 @@ import type { Environment } from "./environments.mts";
 import { latestExport, type FoundExport } from "./exports.mts";
 import { readSteps } from "./step-log.mts";
 
-export type Window = Readonly<{ open: true; found: FoundExport }> | Readonly<{ open: false; problem: string; found?: FoundExport }>;
+export type Window =
+  | Readonly<{ open: true; found: FoundExport }>
+  | Readonly<{ open: false; problem: string; found?: FoundExport }>;
 
 export function emptyingWindow(workingFolder: string, environment: Environment): Window {
   const found = latestExport(workingFolder, environment);
   if (!found) {
-    return { open: false, problem: `There is no export of ${environment}. The runbook empties only after export, rehearse, apply and check-writes ${environment} pass.` };
+    return {
+      open: false,
+      problem: `There is no export of ${environment}. The runbook empties only after export, rehearse, apply and check-writes ${environment} pass.`,
+    };
   }
   const steps = readSteps(workingFolder, environment);
-  const passed = (step: string) => steps.some((line) => line.step === step && line.result === "ok" && line.export === found.name);
+  const passed = (step: string) =>
+    steps.some((line) => line.step === step && line.result === "ok" && line.export === found.name);
   if (!passed("rehearse")) {
-    return { open: false, found, problem: `The latest export of ${environment} (${found.name}) hasn't passed a rehearsal. Run rehearse ${environment}, apply ${environment} and check-writes ${environment} first.` };
+    return {
+      open: false,
+      found,
+      problem: `The latest export of ${environment} (${found.name}) hasn't passed a rehearsal. Run rehearse ${environment}, apply ${environment} and check-writes ${environment} first.`,
+    };
   }
   if (steps.some((line) => line.step === "restore" && line.at > found.record.takenAt)) {
     return {
@@ -29,7 +39,9 @@ export function emptyingWindow(workingFolder: string, environment: Environment):
       problem: `restore ${environment} ran after ${found.name} was taken. After a rollback, export, rehearse, apply and check-writes ${environment} again before emptying.`,
     };
   }
-  const emptied = steps.findIndex((line) => line.step === "empty" && line.result === "ok" && line.export === found.name);
+  const emptied = steps.findIndex(
+    (line) => line.step === "empty" && line.result === "ok" && line.export === found.name,
+  );
   if (emptied >= 0) {
     if (steps.slice(emptied).some((line) => line.step === "check-zero" && line.result === "ok")) {
       return {

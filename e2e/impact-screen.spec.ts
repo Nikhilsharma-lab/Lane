@@ -22,9 +22,12 @@ const search = (page: Page) => new URL(page.url()).searchParams;
 /** Marks this document, so a later check can tell no other page was loaded into the tab. */
 async function markDocument(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-  await page.evaluate(() => { (window as unknown as { __laneStayed?: boolean }).__laneStayed = true; });
+  await page.evaluate(() => {
+    (window as unknown as { __laneStayed?: boolean }).__laneStayed = true;
+  });
 }
-const stayed = (page: Page) => page.evaluate(() => (window as unknown as { __laneStayed?: boolean }).__laneStayed === true);
+const stayed = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __laneStayed?: boolean }).__laneStayed === true);
 
 async function seedRequest(orgId: string, userId: string, title: string) {
   const sql = e2eDatabase();
@@ -41,7 +44,10 @@ async function heightOf(locator: Locator) {
   return (await locator.boundingBox())!.height;
 }
 
-test("Impact keeps its tab and person in the address, swaps a teammate in place (C4) and stays in Lane offline (C6)", async ({ browser, page }, testInfo) => {
+test("Impact keeps its tab and person in the address, swaps a teammate in place (C4) and stays in Lane offline (C6)", async ({
+  browser,
+  page,
+}, testInfo) => {
   test.setTimeout(480_000);
   const team = await createReviewTeam(browser, page);
   try {
@@ -62,7 +68,10 @@ test("Impact keeps its tab and person in the address, swaps a teammate in place 
     await expect(showing(designerPage)).toMatchAriaSnapshot(`- combobox "Showing": You`);
     // Status and role labels are at least 11px.
     for (const label of ["Requested by you", "Open"]) {
-      const size = await myWork.getByText(label, { exact: true }).first().evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize));
+      const size = await myWork
+        .getByText(label, { exact: true })
+        .first()
+        .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
       expect(size).toBeGreaterThanOrEqual(11);
     }
 
@@ -123,11 +132,14 @@ test("Impact keeps its tab and person in the address, swaps a teammate in place 
     const report = panel(designerPage, "Outcome report");
     const showBy = report.getByRole("group", { name: "Show by", exact: true });
     const period = report.getByRole("combobox", { name: "Period", exact: true });
-    const [showByLabel, periodLabel] = [report.getByText("Show by", { exact: true }), report.getByText("Period", { exact: true })];
+    const [showByLabel, periodLabel] = [
+      report.getByText("Show by", { exact: true }),
+      report.getByText("Period", { exact: true }),
+    ];
     expect(Math.abs((await showByLabel.boundingBox())!.y - (await periodLabel.boundingBox())!.y)).toBeLessThan(2);
     // The Period picker's name is spoken once: "Period", with its value read as the value.
     await expect(period).toHaveAccessibleName("Period");
-    expect(Math.abs(await heightOf(showBy) - await heightOf(period))).toBeLessThan(2);
+    expect(Math.abs((await heightOf(showBy)) - (await heightOf(period)))).toBeLessThan(2);
     await designerPage.screenshot({ path: testInfo.outputPath("outcome-report-1440.png") });
 
     // C6: offline, Month / Quarter / Year and the tabs keep Lane on screen; nothing loads another page.
@@ -167,7 +179,8 @@ test("Impact keeps its tab and person in the address, swaps a teammate in place 
     await designerPage.goto("/impact");
     expect(await heightOf(showing(designerPage))).toBeGreaterThanOrEqual(44);
     await tab(designerPage, "Outcome report").click();
-    for (const button of await report.getByRole("group", { name: "Show by", exact: true }).getByRole("button").all()) expect(await heightOf(button)).toBeGreaterThanOrEqual(44);
+    for (const button of await report.getByRole("group", { name: "Show by", exact: true }).getByRole("button").all())
+      expect(await heightOf(button)).toBeGreaterThanOrEqual(44);
     expect(await heightOf(report.getByRole("combobox", { name: "Period", exact: true }))).toBeGreaterThanOrEqual(44);
     expect(await designerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await designerPage.screenshot({ path: testInfo.outputPath("period-controls-390.png") });
@@ -179,13 +192,17 @@ test("Impact keeps its tab and person in the address, swaps a teammate in place 
       await signInTestUser(developerPage, developer, team.orgId);
       await developerPage.goto("/impact");
       const empty = panel(developerPage, "My work");
-      await expect(empty.getByRole("heading", { name: "Requests you file or pick up show here.", exact: true })).toBeVisible();
+      await expect(
+        empty.getByRole("heading", { name: "Requests you file or pick up show here.", exact: true }),
+      ).toBeVisible();
       // One sentence, with no second line under it (#283): Arc's empty state without a description.
       await expect(empty.locator("section p")).toBeHidden();
       await expect(showing(developerPage)).toMatchAriaSnapshot(`- combobox "Showing": You`);
       await developerPage.screenshot({ path: testInfo.outputPath("empty-my-work-1440.png") });
       await empty.getByRole("link", { name: "New Request", exact: true }).click();
-      await expect(developerPage.getByRole("dialog", { name: "New Request", exact: true })).toBeVisible({ timeout: 20_000 });
+      await expect(developerPage.getByRole("dialog", { name: "New Request", exact: true })).toBeVisible({
+        timeout: 20_000,
+      });
       expect(new URL(developerPage.url()).pathname).toBe("/impact");
     } finally {
       await developerContext.close();
@@ -195,12 +212,19 @@ test("Impact keeps its tab and person in the address, swaps a teammate in place 
   }
 });
 
-test("Closed results lead My work; the Quarter note is a popup on desktop and a bottom panel on a phone; the report prints in light", async ({ browser, page }, testInfo) => {
+test("Closed results lead My work; the Quarter note is a popup on desktop and a bottom panel on a phone; the report prints in light", async ({
+  browser,
+  page,
+}, testInfo) => {
   test.setTimeout(480_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const user = await createTestUser("impact-quarter-note");
   try {
-    const orgId = await provisionAndSignIn(page, user, { name: "Impact Admin", workspaceName: "#283 Impact", role: "pm" });
+    const orgId = await provisionAndSignIn(page, user, {
+      name: "Impact Admin",
+      workspaceName: "#283 Impact",
+      role: "pm",
+    });
     const older = await seedPickedUp(user.id, "Keep the card on file");
     const newer = await seedPickedUp(user.id, "Remember the address");
     const open = await seedRequest(orgId, user.id, "Still open: show the saved card");
@@ -211,9 +235,11 @@ test("Closed results lead My work; the Quarter note is a popup on desktop and a 
     await page.goto("/impact");
     const myWork = panel(page, "My work");
     await expect(rows(myWork)).toHaveCount(3);
-    const order = await rows(myWork).evaluateAll(links => links.map(link => link.getAttribute("data-request-id")));
+    const order = await rows(myWork).evaluateAll((links) => links.map((link) => link.getAttribute("data-request-id")));
     expect(order).toEqual([newer.id, older.id, open]);
-    await expect(myWork.locator(`a[data-request-id="${older.id}"]`)).toContainText("What we learned Shoppers trust a card they saved themselves");
+    await expect(myWork.locator(`a[data-request-id="${older.id}"]`)).toContainText(
+      "What we learned Shoppers trust a card they saved themselves",
+    );
 
     // The Quarter note opens as a popup with focus in its field. (Escape asking before it drops typed text is
     // e2e/focus-escape-bottom-panel.spec.ts's "Escape on the Quarter note popup" test.)
@@ -249,17 +275,26 @@ test("Closed results lead My work; the Quarter note is a popup on desktop and a 
     await expect(page.locator("html[data-popup-sheet=ready]")).toHaveCount(1, { timeout: 30_000 });
     await edit.click();
     await expect(popup).toBeVisible();
-    for (const control of [popup.getByRole("textbox"), popup.getByRole("button", { name: "Save note", exact: true }), popup.getByRole("button", { name: "Cancel", exact: true })]) {
+    for (const control of [
+      popup.getByRole("textbox"),
+      popup.getByRole("button", { name: "Save note", exact: true }),
+      popup.getByRole("button", { name: "Cancel", exact: true }),
+    ]) {
       await expect(control).toBeInViewport();
     }
-    for (const name of ["Save note", "Cancel"]) expect(await heightOf(popup.getByRole("button", { name, exact: true }))).toBeGreaterThanOrEqual(44);
+    for (const name of ["Save note", "Cancel"])
+      expect(await heightOf(popup.getByRole("button", { name, exact: true }))).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: testInfo.outputPath("quarter-note-panel-390.png") });
     await popup.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(popup).toHaveCount(0);
     await page.setViewportSize({ width: 1440, height: 900 });
 
     // Print in light, chart included: a dark page drops dark while printing, and the bars keep their colours on paper.
-    const dark = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark", storageState: await page.context().storageState() });
+    const dark = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      colorScheme: "dark",
+      storageState: await page.context().storageState(),
+    });
     try {
       const darkPage = await dark.newPage();
       await darkPage.goto(new URL("/impact?tab=outcome-report", page.url()).toString());
@@ -273,9 +308,11 @@ test("Closed results lead My work; the Quarter note is a popup on desktop and a 
         await expect(darkPage.locator("html.dark")).toHaveCount(0, { timeout: 1_000 });
       }).toPass({ timeout: 15_000 });
       const bar = chart.locator("[data-series=result]").first();
-      expect(await bar.evaluate(element => getComputedStyle(element).printColorAdjust)).toBe("exact");
+      expect(await bar.evaluate((element) => getComputedStyle(element).printColorAdjust)).toBe("exact");
       expect(await heightOf(bar)).toBeGreaterThan(0);
-      const ink = await panel(darkPage, "Outcome report").getByRole("heading", { name: "Totals", exact: true }).evaluate(element => getComputedStyle(element).color);
+      const ink = await panel(darkPage, "Outcome report")
+        .getByRole("heading", { name: "Totals", exact: true })
+        .evaluate((element) => getComputedStyle(element).color);
       const [r, g, b] = ink.match(/[\d.]+/g)!.map(Number);
       expect((r + g + b) / 3).toBeLessThan(110);
       await expect(darkPage.getByRole("tablist", { name: "Impact views" })).toBeHidden();
@@ -288,8 +325,11 @@ test("Closed results lead My work; the Quarter note is a popup on desktop and a 
       await dark.close();
     }
   } finally {
-    await cleanupTestWorkspace(user.id).catch((error: unknown) => {
-      if (!/^(Release history|Closed Request) is immutable$/.test(String((error as { message?: string }).message))) throw error;
-    }).finally(() => deleteTestUser(user.id));
+    await cleanupTestWorkspace(user.id)
+      .catch((error: unknown) => {
+        if (!/^(Release history|Closed Request) is immutable$/.test(String((error as { message?: string }).message)))
+          throw error;
+      })
+      .finally(() => deleteTestUser(user.id));
   }
 });

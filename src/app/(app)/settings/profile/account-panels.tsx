@@ -12,14 +12,21 @@ import { readSignedInDevices } from "@/lib/session";
  * sign in, with the `error` Google came back with if connecting it changed nothing; their signed-in devices, streamed
  * after the page; and Security & access's AI data use.
  */
-export async function accountPanels(workspace: Pick<WorkspaceContext, "orgId" | "userId" | "fullName" | "email">, googleError?: string): Promise<Pick<SharedPanels, "account" | "devices" | "security">> {
+export async function accountPanels(
+  workspace: Pick<WorkspaceContext, "orgId" | "userId" | "fullName" | "email">,
+  googleError?: string,
+): Promise<Pick<SharedPanels, "account" | "devices" | "security">> {
   const { orgId, userId, fullName, email } = workspace;
   const methods = await loadSignInMethods(userId);
   return {
-    account: <ProfileAccountLoader orgId={orgId} name={fullName} email={email} methods={methods} googleError={googleError} />,
-    devices: <Suspense fallback={<SignedInDevicesLoader orgId={orgId} devices={[]} state="loading" />}>
-      <Devices orgId={orgId} />
-    </Suspense>,
+    account: (
+      <ProfileAccountLoader orgId={orgId} name={fullName} email={email} methods={methods} googleError={googleError} />
+    ),
+    devices: (
+      <Suspense fallback={<SignedInDevicesLoader orgId={orgId} devices={[]} state="loading" />}>
+        <Devices orgId={orgId} />
+      </Suspense>
+    ),
     security: <AiDataUse />,
   };
 }

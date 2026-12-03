@@ -4,10 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db, requests } from "@/db";
-import {
-  workspaceRoster,
-  type RosterPerson,
-} from "./workspace-roster";
+import { workspaceRoster, type RosterPerson } from "./workspace-roster";
 import { guardCanChange, type MemberAuth } from "./auth-guard";
 import type { RequestChangeContext } from "./request-reviewer-rules";
 import { requestChangeContextSchema } from "./request-reviewer-schemas";
@@ -47,7 +44,10 @@ export type RequestChange<Extra> = {
     tx: RequestTx,
     request: StoredRequest,
     auth: MemberAuth,
-  ) => Promise<{ actorId: string; fingerprint: string; result: ChangeResult<Extra> } | undefined> | { actorId: string; fingerprint: string; result: ChangeResult<Extra> } | undefined;
+  ) =>
+    | Promise<{ actorId: string; fingerprint: string; result: ChangeResult<Extra> } | undefined>
+    | { actorId: string; fingerprint: string; result: ChangeResult<Extra> }
+    | undefined;
   /** False for a change that never writes this Request (a follow-up): no
    * revision check and no revision bump. */
   revises?: boolean;

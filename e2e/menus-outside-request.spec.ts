@@ -23,10 +23,14 @@ async function withWorkspace(page: Page, label: string, run: () => Promise<void>
   }
 }
 
-const behaviourReady = (page: Page) => expect(page.locator("html[data-popup-behaviour=ready]")).toHaveCount(1, { timeout: 30_000 });
+const behaviourReady = (page: Page) =>
+  expect(page.locator("html[data-popup-behaviour=ready]")).toHaveCount(1, { timeout: 30_000 });
 
 /** Nothing outside `inside` is inert: that popup takes input and Tab. */
-const inertOver = (inside: Locator) => inside.evaluate(element => Boolean(element.closest("[inert]")) || [...element.querySelectorAll("[inert]")].length > 0);
+const inertOver = (inside: Locator) =>
+  inside.evaluate(
+    (element) => Boolean(element.closest("[inert]")) || [...element.querySelectorAll("[inert]")].length > 0,
+  );
 
 /** With the menu open, focus is in it, Tab keeps it there, and nothing behind it (the popup, the page) takes focus. */
 async function expectOnlyTheMenu(page: Page, role: "menu" | "listbox") {
@@ -40,7 +44,9 @@ async function expectOnlyTheMenu(page: Page, role: "menu" | "listbox") {
 }
 
 test.describe("#281 menus outside the Request page (B37)", () => {
-  test("a Select inside the Add metric popup: open, nothing behind takes Tab; closed, the popup is usable again", async ({ page }) => {
+  test("a Select inside the Add metric popup: open, nothing behind takes Tab; closed, the popup is usable again", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await withWorkspace(page, "select-in-popup", async () => {
@@ -83,7 +89,9 @@ test.describe("#281 menus outside the Request page (B37)", () => {
     });
   });
 
-  test("the Saved view menu: open, nothing behind takes Tab; Rename opens its own popup, which takes input and Tab", async ({ page }) => {
+  test("the Saved view menu: open, nothing behind takes Tab; Rename opens its own popup, which takes input and Tab", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await withWorkspace(page, "menu-to-popup", async () => {

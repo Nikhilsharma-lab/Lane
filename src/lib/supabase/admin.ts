@@ -10,9 +10,7 @@ export function createServiceClient() {
   const key = process.env.SUPABASE_SECRET_KEY;
 
   if (!url || !key) {
-    throw new Error(
-      "[supabase/admin] NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY must be set."
-    );
+    throw new Error("[supabase/admin] NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY must be set.");
   }
 
   return createClient(url, key, {

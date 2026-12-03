@@ -3,7 +3,19 @@
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { localServerUrl, MADE_UP_PASSWORD, makeGnupg, makeScratch, makeWorkingFolder, runKit, sha256, stepLog, tableDigests, type Gnupg, type Scratch } from "./test-kit";
+import {
+  localServerUrl,
+  MADE_UP_PASSWORD,
+  makeGnupg,
+  makeScratch,
+  makeWorkingFolder,
+  runKit,
+  sha256,
+  stepLog,
+  tableDigests,
+  type Gnupg,
+  type Scratch,
+} from "./test-kit";
 
 const MIGRATION_0055 = path.resolve(__dirname, "../../src/db/migrations/0055_better_auth.sql");
 
@@ -29,8 +41,18 @@ async function schema(sql: Scratch["sql"]): Promise<string[]> {
 }
 
 async function exportAndRehearse(scratch: Scratch): Promise<void> {
-  expect((await runKit(["export", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url], env: gnupg.env })).code).toBe(0);
-  expect((await runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env: gnupg.env })).code).toBe(0);
+  expect(
+    (
+      await runKit(["export", "rehearsal", "--folder", scratch.folder], {
+        dir,
+        clipboard: [scratch.url],
+        env: gnupg.env,
+      })
+    ).code,
+  ).toBe(0);
+  expect((await runKit(["rehearse", "rehearsal"], { dir, clipboard: [localServerUrl()], env: gnupg.env })).code).toBe(
+    0,
+  );
 }
 
 const applyTo = (scratch: Scratch) => runKit(["apply", "rehearsal"], { dir, clipboard: [scratch.url] });
@@ -44,7 +66,9 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
 
   it("brings it to 0055 with every row still there, and a rerun changes nothing", async () => {
     await exportAndRehearse(scratch);
-    const rowsBefore = Object.fromEntries(Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]));
+    const rowsBefore = Object.fromEntries(
+      Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]),
+    );
     expect(await schema(scratch.sql)).not.toContain("column profiles.email_verified");
 
     const run = await applyTo(scratch);
@@ -52,22 +76,50 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/Apply: ok/);
     const after = await schema(scratch.sql);
-    for (const item of ["column profiles.email_verified", "column organizations.logo", "column session.token", "column rate_limit.key", "index profiles_email_unique"]) {
+    for (const item of [
+      "column profiles.email_verified",
+      "column organizations.logo",
+      "column session.token",
+      "column rate_limit.key",
+      "index profiles_email_unique",
+    ]) {
       expect(after).toContain(item);
     }
-    const rowsAfter = Object.fromEntries(Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]));
-    expect(rowsAfter).toEqual({ ...rowsBefore, account: "0", invitation: "0", member: "0", rate_limit: "0", session: "0", verification: "0" });
-    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "apply", result: "ok", sha256: { migration: sha256(readFileSync(MIGRATION_0055)) } });
+    const rowsAfter = Object.fromEntries(
+      Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]),
+    );
+    expect(rowsAfter).toEqual({
+      ...rowsBefore,
+      account: "0",
+      invitation: "0",
+      member: "0",
+      rate_limit: "0",
+      session: "0",
+      verification: "0",
+    });
+    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+      step: "apply",
+      result: "ok",
+      sha256: { migration: sha256(readFileSync(MIGRATION_0055)) },
+    });
 
     const digests = await tableDigests(scratch.sql);
     const rerun = await applyTo(scratch);
 
     expect(rerun.code).toBe(0);
     expect(rerun.stdout).toMatch(/already at 0055\. Nothing was changed/);
-    expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual({ schema: after, rows: digests });
-    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "apply", result: "ok", counts: { alreadyAt0055: true } });
+    expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual({
+      schema: after,
+      rows: digests,
+    });
+    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+      step: "apply",
+      result: "ok",
+      counts: { alreadyAt0055: true },
+    });
     const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
-    for (const output of [run.stdout, run.stderr, rerun.stdout, rerun.stderr, log]) expect(output).not.toContain(MADE_UP_PASSWORD);
+    for (const output of [run.stdout, run.stderr, rerun.stdout, rerun.stderr, log])
+      expect(output).not.toContain(MADE_UP_PASSWORD);
   }, 120_000);
 });
 
@@ -88,7 +140,9 @@ describe("apply that can't finish", () => {
       const run = await applyTo(scratch);
 
       expect(run.code).toBe(1);
-      expect(run.stderr).toMatch(/FAILED: 0055 stopped at its first error and was rolled back, so the database is as it was\.[\s\S]*relation "session" already exists/);
+      expect(run.stderr).toMatch(
+        /FAILED: 0055 stopped at its first error and was rolled back, so the database is as it was\.[\s\S]*relation "session" already exists/,
+      );
       expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual(before);
       expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "apply", result: "failed" });
     } finally {
@@ -106,22 +160,38 @@ describe("apply that can't finish", () => {
       const run = await applyTo(scratch);
 
       expect(run.code).toBe(1);
-      expect(run.stdout).toMatch(/STOP: profiles has 1 email\(s\) that differ only in case[\s\S]*case\.412@example\.test \(2 profiles\)/);
+      expect(run.stdout).toMatch(
+        /STOP: profiles has 1 email\(s\) that differ only in case[\s\S]*case\.412@example\.test \(2 profiles\)/,
+      );
       expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual(before);
-      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "apply", result: "stop", counts: { caseDuplicateEmails: 1 } });
+      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+        step: "apply",
+        result: "stop",
+        counts: { caseDuplicateEmails: 1 },
+      });
     } finally {
       await scratch.sql`delete from public.profiles where id like 'user_case_412_%'`;
     }
   }, 120_000);
 
   it("stops until the latest export has passed a rehearsal", async () => {
-    expect((await runKit(["export", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url], env: gnupg.env })).code).toBe(0);
+    expect(
+      (
+        await runKit(["export", "rehearsal", "--folder", scratch.folder], {
+          dir,
+          clipboard: [scratch.url],
+          env: gnupg.env,
+        })
+      ).code,
+    ).toBe(0);
     const before = { schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) };
 
     const run = await applyTo(scratch);
 
     expect(run.code).toBe(1);
-    expect(run.stdout).toMatch(/STOP: The latest export of rehearsal \(lane-rehearsal-[^)]+\) hasn't passed a rehearsal with this 0055\. Run rehearse rehearsal first\./);
+    expect(run.stdout).toMatch(
+      /STOP: The latest export of rehearsal \(lane-rehearsal-[^)]+\) hasn't passed a rehearsal with this 0055\. Run rehearse rehearsal first\./,
+    );
     expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual(before);
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "apply", result: "stop" });
   }, 120_000);

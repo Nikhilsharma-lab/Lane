@@ -11,7 +11,9 @@ import { releaseAndClose, seedPickedUp } from "./helpers/impact-results";
 
 const quarterKey = (day: Date) => `${day.getUTCFullYear()}-q${Math.floor(day.getUTCMonth() / 3) + 1}`;
 
-test("Impact words results against the goal, and the chart shows Request numbers, values and a three-item legend", async ({ page }, testInfo) => {
+test("Impact words results against the goal, and the chart shows Request numbers, values and a three-item legend", async ({
+  page,
+}, testInfo) => {
   test.setTimeout(420_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const user = await createTestUser("impact-results");
@@ -41,29 +43,33 @@ test("Impact words results against the goal, and the chart shows Request numbers
     // C2-2: the chart says each Request's code, title, values and goal in words, with no space before a percent sign.
     const chart = line.getByRole("img");
     await expect(chart).toHaveAccessibleName(
-      `Conversion rate, 14 days after release. ${short.code} Keep the card on file: before release 62%, result 75%, goal 80% (from 62%). `
-      + `${past.code} Remember the address: before release 62%, result 84%, goal 80% (from 62%).`,
+      `Conversion rate, 14 days after release. ${short.code} Keep the card on file: before release 62%, result 75%, goal 80% (from 62%). ` +
+        `${past.code} Remember the address: before release 62%, result 84%, goal 80% (from 62%).`,
     );
     // Every group is labelled with its Request number underneath, and every bar shows its value.
     const figure = line.locator("figure");
     await expect(figure.getByText(short.code, { exact: true })).toBeVisible();
     await expect(figure.getByText(past.code, { exact: true })).toBeVisible();
-    for (const value of ["62%", "75%", "80%", "84%"]) await expect(figure.getByText(value, { exact: true }).first()).toBeVisible();
+    for (const value of ["62%", "75%", "80%", "84%"])
+      await expect(figure.getByText(value, { exact: true }).first()).toBeVisible();
     await expect(figure.getByText("62%", { exact: true })).toHaveCount(2);
     await expect(figure.getByText("80%", { exact: true })).toHaveCount(2);
     // The three-item legend, in Lane's words.
     await expect(figure.getByRole("listitem")).toHaveText(["Before release", "Result", "Goal"]);
     // A clear gap between groups: the second group's first bar starts well after the first group's last bar ends.
-    const [firstCode, secondCode] = await Promise.all([figure.getByText(short.code, { exact: true }).boundingBox(), figure.getByText(past.code, { exact: true }).boundingBox()]);
+    const [firstCode, secondCode] = await Promise.all([
+      figure.getByText(short.code, { exact: true }).boundingBox(),
+      figure.getByText(past.code, { exact: true }).boundingBox(),
+    ]);
     expect(secondCode!.x).toBeGreaterThan(firstCode!.x + firstCode!.width);
     // A fixed, modest height, however wide the page.
     const height = (await chart.boundingBox())!.height;
     expect(height).toBeLessThan(260);
     // #158: the bars grow in, and with motion turned down on the device they are simply there.
     const bar = figure.locator("[data-series=result]").first();
-    expect(await bar.evaluate(node => getComputedStyle(node).animationName)).not.toBe("none");
+    expect(await bar.evaluate((node) => getComputedStyle(node).animationName)).not.toBe("none");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    expect(await bar.evaluate(node => getComputedStyle(node).animationName)).toBe("none");
+    expect(await bar.evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
     await page.emulateMedia({ reducedMotion: null });
 
     // Beside the line, each counted result reads against its goal.
@@ -82,8 +88,11 @@ test("Impact words results against the goal, and the chart shows Request numbers
   } finally {
     // A recorded release or a closed Request can never be deleted, so its workspace stays in the test database;
     // its person's sessions and sign-in methods go either way (as in request-closing.spec.ts).
-    await cleanupTestWorkspace(user.id).catch((error: unknown) => {
-      if (!/^(Release history|Closed Request) is immutable$/.test(String((error as { message?: string }).message))) throw error;
-    }).finally(() => deleteTestUser(user.id));
+    await cleanupTestWorkspace(user.id)
+      .catch((error: unknown) => {
+        if (!/^(Release history|Closed Request) is immutable$/.test(String((error as { message?: string }).message)))
+          throw error;
+      })
+      .finally(() => deleteTestUser(user.id));
   }
 });

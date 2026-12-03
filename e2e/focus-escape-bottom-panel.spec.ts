@@ -33,7 +33,8 @@ async function withWorkspace(page: Page, label: string, run: (user: TestUser, re
 // On a phone the panel's own code follows the behaviour (popup-behaviour.tsx); until then a popup is the centred dialog.
 const behaviourReady = async (page: Page) => {
   await expect(page.locator("html[data-popup-behaviour=ready]")).toHaveCount(1, { timeout: 30_000 });
-  if (page.viewportSize()!.width < 640) await expect(page.locator("html[data-popup-sheet=ready]")).toHaveCount(1, { timeout: 30_000 });
+  if (page.viewportSize()!.width < 640)
+    await expect(page.locator("html[data-popup-sheet=ready]")).toHaveCount(1, { timeout: 30_000 });
 };
 
 /**
@@ -43,8 +44,10 @@ const behaviourReady = async (page: Page) => {
  */
 async function holdPopupBehaviour(page: Page) {
   let release!: () => void;
-  const held = new Promise<void>(resolve => { release = resolve; });
-  await page.route(/\/_next\/static\/.+\.js(\?.*)?$/, async route => {
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/_next\/static\/.+\.js(\?.*)?$/, async (route) => {
     const response = await route.fetch().catch(() => null);
     // A fetch the server cut short is simply made again by the page, unheld.
     if (!response) return route.continue().catch(() => undefined);
@@ -64,14 +67,23 @@ async function openRequest(page: Page, id: string) {
 }
 
 function dialogBox(locator: Locator) {
-  return locator.evaluate(element => {
+  return locator.evaluate((element) => {
     const box = element.getBoundingClientRect();
-    return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: innerWidth, height: innerHeight };
+    return {
+      left: box.left,
+      right: box.right,
+      top: box.top,
+      bottom: box.bottom,
+      width: innerWidth,
+      height: innerHeight,
+    };
   });
 }
 
 test.describe("#263 focus, Escape and the phone bottom panel", () => {
-  test("Escape on a Request page form asks before dropping typed text, and just closes it with nothing typed (B2, B3, C2-1)", async ({ page }) => {
+  test("Escape on a Request page form asks before dropping typed text, and just closes it with nothing typed (B2, B3, C2-1)", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await withWorkspace(page, "escape-form", async (_user, id) => {
@@ -81,7 +93,11 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       // #279: Add reviewer is an Arc popover. Opening it moves focus in, to its search field (B3).
       await add.click();
       const popover = page.getByRole("dialog", { name: "Add reviewer", exact: true });
-      await expect(popover.getByRole("searchbox", { name: "Search people" }).or(popover.getByRole("textbox", { name: "Search people" }))).toBeFocused();
+      await expect(
+        popover
+          .getByRole("searchbox", { name: "Search people" })
+          .or(popover.getByRole("textbox", { name: "Search people" })),
+      ).toBeFocused();
       const question = popover.getByRole("textbox", { name: "Question (optional)" });
       await question.fill("Does the empty state read well on a phone?");
       // Escape closes it and hands focus back to its button; the page stays, and nothing typed is lost: the question
@@ -109,7 +125,15 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       const closeWithout = journey.getByRole("button", { name: /^Close without a result/ });
       await closeWithout.click({ timeout: 20_000 });
       const form = page.getByRole("dialog", { name: "Close without a result", exact: true });
-      await expect.poll(() => form.evaluate(element => element.contains(document.activeElement) && document.activeElement?.getAttribute("aria-label") !== "Close dialog")).toBe(true);
+      await expect
+        .poll(() =>
+          form.evaluate(
+            (element) =>
+              element.contains(document.activeElement) &&
+              document.activeElement?.getAttribute("aria-label") !== "Close dialog",
+          ),
+        )
+        .toBe(true);
       await form.getByRole("button", { name: "Cancel", exact: true }).click();
       await expect(form).toHaveCount(0);
       await expect(closeWithout).toBeFocused();
@@ -133,7 +157,9 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
     });
   });
 
-  test("each shared popup takes focus, opens a confirmation on Cancel and hands focus back (A26, B4, B31, C2-13)", async ({ page }) => {
+  test("each shared popup takes focus, opens a confirmation on Cancel and hands focus back (A26, B4, B31, C2-13)", async ({
+    page,
+  }) => {
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await withWorkspace(page, "focus-return", async (_user, id) => {
@@ -157,7 +183,15 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       await edit.click();
       const editor = page.getByRole("dialog", { name: "Edit Request", exact: true });
       await expect(editor.getByRole("textbox").first()).toBeVisible({ timeout: 20_000 });
-      await expect.poll(() => editor.evaluate(dialog => dialog.contains(document.activeElement) && document.activeElement?.getAttribute("aria-label") !== "Close dialog")).toBe(true);
+      await expect
+        .poll(() =>
+          editor.evaluate(
+            (dialog) =>
+              dialog.contains(document.activeElement) &&
+              document.activeElement?.getAttribute("aria-label") !== "Close dialog",
+          ),
+        )
+        .toBe(true);
       await editor.getByRole("combobox", { name: /^Priority: / }).click();
       const options = page.getByRole("listbox");
       await expect(options).toBeVisible();
@@ -177,7 +211,9 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       await expect(live.getByRole("button", { name: "Not yet", exact: true })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(live).toHaveCount(0);
-      await expect.poll(() => page.evaluate(() => document.activeElement !== document.body && document.activeElement !== null)).toBe(true);
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement !== document.body && document.activeElement !== null))
+        .toBe(true);
 
       // A26: saving a view puts focus on the Saved view button that replaces Save view.
       await page.goto("/");
@@ -207,7 +243,9 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
     });
   });
 
-  test("right after the page loads, Escape still asks and popups still open on their first field; Cancel never asks (B2, B4, B31)", async ({ page }) => {
+  test("right after the page loads, Escape still asks and popups still open on their first field; Cancel never asks (B2, B4, B31)", async ({
+    page,
+  }) => {
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await withWorkspace(page, "escape-early", async (_user, id) => {
@@ -237,7 +275,10 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
         const prompt = discardPrompt(page);
 
         // B31: the permanent-action confirmation opens on Cancel, never on the ×.
-        await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Delete Request", exact: true }).click();
+        await page
+          .locator('[data-slot="page-strip"]')
+          .getByRole("button", { name: "Delete Request", exact: true })
+          .click();
         const confirm = page.getByRole("dialog", { name: "Delete this Request?", exact: true });
         await expect(confirm.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
         await page.keyboard.press("Escape");
@@ -289,7 +330,9 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await withWorkspace(page, "quarter-note", async () => {
       const now = new Date();
-      await page.goto(`/impact?tab=outcome-report&period=${now.getUTCFullYear()}-q${Math.floor(now.getUTCMonth() / 3) + 1}`);
+      await page.goto(
+        `/impact?tab=outcome-report&period=${now.getUTCFullYear()}-q${Math.floor(now.getUTCMonth() / 3) + 1}`,
+      );
       await behaviourReady(page);
       const write = page.getByRole("button", { name: /^Write the .+ note$/ });
       await write.click();
@@ -331,7 +374,12 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       const panel = page.getByRole("dialog", { name: "Delete this Request?", exact: true });
       await expect(panel.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
       // A bottom panel: full width, resting on the bottom edge.
-      await expect.poll(async () => { const box = await dialogBox(panel); return box.left <= 1 && box.right >= box.width - 1 && box.bottom >= box.height - 1; }).toBe(true);
+      await expect
+        .poll(async () => {
+          const box = await dialogBox(panel);
+          return box.left <= 1 && box.right >= box.width - 1 && box.bottom >= box.height - 1;
+        })
+        .toBe(true);
       // Taps inside the panel are at least 44px.
       for (const button of await panel.getByRole("button").all()) {
         const label = await button.getAttribute("aria-label");
@@ -341,7 +389,7 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       // Focus stays inside while tabbing.
       for (let i = 0; i < 6; i++) {
         await page.keyboard.press("Tab");
-        expect(await panel.evaluate(dialog => dialog.contains(document.activeElement))).toBe(true);
+        expect(await panel.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
       }
       // Back closes the panel and stays on the Request.
       await page.goBack();
@@ -360,7 +408,12 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       await page.locator("[data-detail-state-line]").click();
       const properties = page.getByRole("dialog", { name: "Properties", exact: true });
       await expect(properties).toBeVisible();
-      await expect.poll(async () => { const box = await dialogBox(properties); return box.left <= 1 && box.bottom >= box.height - 1; }).toBe(true);
+      await expect
+        .poll(async () => {
+          const box = await dialogBox(properties);
+          return box.left <= 1 && box.bottom >= box.height - 1;
+        })
+        .toBe(true);
       await page.goBack();
       await expect(properties).toHaveCount(0);
       await expect(page).toHaveURL(new RegExp(`/requests/${id}$`));
@@ -385,8 +438,14 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
 
       // A panel whose action moves to another page lands there: deleting the Request opens the list.
       await openRequest(page, id);
-      await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Delete Request", exact: true }).click();
-      await page.getByRole("dialog", { name: "Delete this Request?", exact: true }).getByRole("button", { name: "Delete Request", exact: true }).click();
+      await page
+        .locator('[data-slot="page-strip"]')
+        .getByRole("button", { name: "Delete Request", exact: true })
+        .click();
+      await page
+        .getByRole("dialog", { name: "Delete this Request?", exact: true })
+        .getByRole("button", { name: "Delete Request", exact: true })
+        .click();
       await expect(page).toHaveURL(/\/$/, { timeout: 20_000 });
       await page.waitForTimeout(1000);
       await expect(page).toHaveURL(/\/$/);
@@ -423,7 +482,13 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const user = await createTestUser("first-run-focus");
     try {
-      const orgId = await provisionTestWorkspace({ userId: user.id, email: user.email, name: "Focus Tester", workspaceName: "#263 first-run focus", freshFirstRun: true });
+      const orgId = await provisionTestWorkspace({
+        userId: user.id,
+        email: user.email,
+        name: "Focus Tester",
+        workspaceName: "#263 first-run focus",
+        freshFirstRun: true,
+      });
       await signInTestUser(page, user, orgId);
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 30_000 });
@@ -437,7 +502,10 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       for (const step of [2, 3, 4, 5]) {
         // Pointer and keyboard alike: Enter on Next step moves on as a click does.
         if (step % 2) await next.click();
-        else { await next.focus(); await page.keyboard.press("Enter"); }
+        else {
+          await next.focus();
+          await page.keyboard.press("Enter");
+        }
         await expect(guide.getByRole("progressbar")).toHaveAccessibleName(new RegExp(`^Step ${step} of 5`));
         await expect(heading).toBeFocused();
         await page.waitForTimeout(500);
@@ -452,7 +520,9 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
     }
   });
 
-  test("on a phone the New Request composer is the bottom panel, and Escape asks before dropping typed text (#285)", async ({ page }) => {
+  test("on a phone the New Request composer is the bottom panel, and Escape asks before dropping typed text (#285)", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: "dark" });
@@ -468,7 +538,12 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       const composer = page.getByRole("dialog", { name: "New Request", exact: true });
       const title = composer.getByRole("textbox", { name: "Request title" });
       await expect(title).toBeFocused({ timeout: 20_000 });
-      await expect.poll(async () => { const box = await dialogBox(composer); return box.left <= 1 && box.right >= box.width - 1 && box.bottom >= box.height - 1; }).toBe(true);
+      await expect
+        .poll(async () => {
+          const box = await dialogBox(composer);
+          return box.left <= 1 && box.right >= box.width - 1 && box.bottom >= box.height - 1;
+        })
+        .toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       // Escape with typed text asks first; Keep editing keeps every character and the place.
       await title.pressSequentially("Phone filing asks first");

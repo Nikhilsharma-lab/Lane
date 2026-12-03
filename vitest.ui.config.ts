@@ -1,6 +1,6 @@
-import { defineConfig } from "vitest/config"
-import path from "node:path"
-import { MOTION_ALIAS } from "./src/components/motion/motion-alias"
+import { defineConfig } from "vitest/config";
+import path from "node:path";
+import { MOTION_ALIAS } from "./src/components/motion/motion-alias";
 
 // Requests UI checks isolate external and database boundaries; no database setup.
 export default defineConfig({
@@ -115,4 +115,4 @@ export default defineConfig({
       ...MOTION_ALIAS,
     },
   },
-})
+});

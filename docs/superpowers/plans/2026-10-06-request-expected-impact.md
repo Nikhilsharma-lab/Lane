@@ -22,10 +22,10 @@
 
 ## Approved contract
 
-| Mode | Required at review/save | Optional |
-| --- | --- | --- |
-| Metric (`kind: "metric"`) | Metric name, numeric target, unit, data source/method, whole number of days after launch | Current value (`baseline: null` means not measured yet) |
-| Verified result (`kind: "verification"`) | Specific observable success criterion, source/method for checking it, whole number of days after launch | No numeric baseline, target or unit required |
+| Mode                                     | Required at review/save                                                                                 | Optional                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Metric (`kind: "metric"`)                | Metric name, numeric target, unit, data source/method, whole number of days after launch                | Current value (`baseline: null` means not measured yet) |
+| Verified result (`kind: "verification"`) | Specific observable success criterion, source/method for checking it, whole number of days after launch | No numeric baseline, target or unit required            |
 
 `src/lib/request-impact.ts` is the shared contract. Its limits are metric 120 characters, unit 40, source 1,000, verified result 2,000 and review window 1–3,650 whole days. Numeric measurements may be zero, negative or decimal; non-finite values are rejected. “Verified result” names the intended method of measurement, not proof that the result has happened.
 
@@ -34,6 +34,7 @@ The snapshot reviewed by the requester is signed with the existing request/works
 ## Task 1: Validate, preserve and persist the expectation
 
 **Files:**
+
 - Create: `src/lib/request-impact.ts`, `src/db/migrations/0016_request_expected_impact.sql`.
 - Modify: `src/lib/request-schema.ts`, `src/lib/intake-draft.ts`, `src/lib/triage-token.ts`, `src/app/(app)/intake/actions.ts`, `src/db/schema/requests.ts`, `src/test/global-setup.ts`.
 - Tests: `src/lib/request-impact.test.ts`, `src/lib/request-schema.test.ts`, `src/lib/intake-draft.test.ts`, `src/lib/triage-token.test.ts`, `src/app/(app)/intake/expected-impact-actions.test.ts`, `src/db/request-impact-schema.test.ts`.
@@ -62,6 +63,7 @@ The snapshot reviewed by the requester is signed with the existing request/works
 ## Task 2: Compose and review with source-backed controls
 
 **Files:**
+
 - Create: `src/components/requests/expected-impact-fields.tsx`, `src/components/reui/composer/select.tsx`.
 - Modify: `src/app/(app)/intake/intake-form.tsx` and its existing mocked action/story fixtures.
 - Reuse: `src/components/reui/intake/field.tsx`, `src/components/reui/composer/input-group.tsx`, the supplied Input/Textarea controls and `src/components/requests/expected-impact-summary.tsx`.
@@ -78,6 +80,7 @@ The snapshot reviewed by the requester is signed with the existing request/works
 ## Task 3: Show the saved expectation without inventing results
 
 **Files:**
+
 - Create: `src/components/requests/expected-impact-summary.tsx`.
 - Modify: `src/components/requests/detail-view.tsx`, `src/stories/request-detail.stories.tsx` and the existing typed detail fixtures as needed.
 
@@ -102,7 +105,6 @@ The snapshot reviewed by the requester is signed with the existing request/works
 ## Completion boundary
 
 This increment is complete when a requester can compose either form of Expected impact, recover an unfinished draft, review the exact expectation, save the signed snapshot and read it on the existing Request. Future actual results remain the requester's responsibility in the approved product contract, but the corresponding collection, launch timing, alignment and reporting screens are not implemented by this plan.
-
 
 ## Verification record — 2026-10-06
 

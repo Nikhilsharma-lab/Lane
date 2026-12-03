@@ -63,16 +63,18 @@ export type WorkspaceSearchProject = {
   createdAt?: string;
 };
 
-export type WorkspaceSearchResponse = {
-  success: true;
-  query: string;
-  requests: WorkspaceSearchPage<WorkspaceSearchRequest>;
-  projects: WorkspaceSearchPage<WorkspaceSearchProject>;
-  facets?: { statuses: Partial<Record<SearchStatus, number>>; types: Partial<Record<SearchRequestType, number>> };
-} | {
-  success: false;
-  error: { code: "session_expired" | "validation" | "search_failed"; message: string };
-};
+export type WorkspaceSearchResponse =
+  | {
+      success: true;
+      query: string;
+      requests: WorkspaceSearchPage<WorkspaceSearchRequest>;
+      projects: WorkspaceSearchPage<WorkspaceSearchProject>;
+      facets?: { statuses: Partial<Record<SearchStatus, number>>; types: Partial<Record<SearchRequestType, number>> };
+    }
+  | {
+      success: false;
+      error: { code: "session_expired" | "validation" | "search_failed"; message: string };
+    };
 
 // ---------------------------------------------------------------------------
 // Local days (plan item 2.8, decision 4)
@@ -85,9 +87,16 @@ export function viewerTimeZone(): string {
 /** How far a zone's wall clock is ahead of UTC at an instant, in milliseconds. */
 function zoneOffset(instant: number, timeZone: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
   }).formatToParts(new Date(instant));
-  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(item => item.type === type)?.value);
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((item) => item.type === type)?.value);
   const wall = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
   return wall - Math.floor(instant / 1000) * 1000;
 }
@@ -114,7 +123,7 @@ export function startOfZonedDay(day: string, timeZone: string): Date {
   const midnight = Date.UTC(year, month - 1, date);
   const first = midnight - zoneOffset(midnight, timeZone);
   const second = midnight - zoneOffset(first, timeZone);
-  const onDay = [first, second].filter(instant => zonedDay(instant, timeZone) === day);
+  const onDay = [first, second].filter((instant) => zonedDay(instant, timeZone) === day);
   return new Date(onDay.length ? Math.min(...onDay) : second);
 }
 
@@ -124,15 +133,25 @@ function nextDay(day: string): string {
 }
 
 /** The created-date filter for GET /api/search: from the start of `from` to the end of `to`, both the viewer's days. */
-export function localDayRange(from: string, to: string, timeZone = viewerTimeZone()): { createdSince: string; createdBefore: string } {
-  return { createdSince: startOfZonedDay(from, timeZone).toISOString(), createdBefore: startOfZonedDay(nextDay(to), timeZone).toISOString() };
+export function localDayRange(
+  from: string,
+  to: string,
+  timeZone = viewerTimeZone(),
+): { createdSince: string; createdBefore: string } {
+  return {
+    createdSince: startOfZonedDay(from, timeZone).toISOString(),
+    createdBefore: startOfZonedDay(nextDay(to), timeZone).toISOString(),
+  };
 }
 
 // ---------------------------------------------------------------------------
 // Instant local matches (plan item 2.8)
 
 /** Requests and Projects the browser already holds: the loaded Requests list and the sidebar's Projects. */
-export type LocalSearchSource = { requests: readonly WorkspaceSearchRequest[]; projects: readonly WorkspaceSearchProject[] };
+export type LocalSearchSource = {
+  requests: readonly WorkspaceSearchRequest[];
+  projects: readonly WorkspaceSearchProject[];
+};
 export type LocalSearchInput = Omit<WorkspaceSearchInput, "requestsPage" | "projectsPage">;
 
 const lower = (value: string | null | undefined) => (value ?? "").toLocaleLowerCase();
@@ -156,7 +175,10 @@ function inRange(createdAt: string | undefined, input: LocalSearchInput) {
   if (!input.createdSince && !input.createdBefore) return true;
   if (!createdAt) return false;
   const at = Date.parse(createdAt);
-  return (!input.createdSince || at >= Date.parse(input.createdSince)) && (!input.createdBefore || at < Date.parse(input.createdBefore));
+  return (
+    (!input.createdSince || at >= Date.parse(input.createdSince)) &&
+    (!input.createdBefore || at < Date.parse(input.createdBefore))
+  );
 }
 
 /**
@@ -165,19 +187,31 @@ function inRange(createdAt: string | undefined, input: LocalSearchInput) {
  * the same filters and order the server uses. Server results replace these;
  * they only fill the time before the first response.
  */
-export function searchLoaded(source: LocalSearchSource, input: LocalSearchInput): { requests: WorkspaceSearchRequest[]; projects: WorkspaceSearchProject[] } {
+export function searchLoaded(
+  source: LocalSearchSource,
+  input: LocalSearchInput,
+): { requests: WorkspaceSearchRequest[]; projects: WorkspaceSearchProject[] } {
   const term = lower(input.query.trim());
   if (!term) return { requests: [], projects: [] };
   const code = parseRequestCode(term);
-  const requests = source.requests.filter(request => (code !== null && request.requestNumber === code)
-    || lower(request.title).includes(term) || lower(request.reframedProblem).includes(term))
-    .filter(request => !input.statuses?.length || input.statuses.includes(request.status))
-    .filter(request => !input.types?.length || input.types.includes(request.requestType ?? "none"))
-    .filter(request => inRange(request.createdAt, input));
-  const projects = input.statuses?.length || input.types?.length ? [] : source.projects
-    .filter(project => lower(project.name).includes(term))
-    .filter(project => inRange(project.createdAt, input));
-  const byName = (a: WorkspaceSearchProject, b: WorkspaceSearchProject) => lower(a.name).localeCompare(lower(b.name)) || a.id.localeCompare(b.id);
+  const requests = source.requests
+    .filter(
+      (request) =>
+        (code !== null && request.requestNumber === code) ||
+        lower(request.title).includes(term) ||
+        lower(request.reframedProblem).includes(term),
+    )
+    .filter((request) => !input.statuses?.length || input.statuses.includes(request.status))
+    .filter((request) => !input.types?.length || input.types.includes(request.requestType ?? "none"))
+    .filter((request) => inRange(request.createdAt, input));
+  const projects =
+    input.statuses?.length || input.types?.length
+      ? []
+      : source.projects
+          .filter((project) => lower(project.name).includes(term))
+          .filter((project) => inRange(project.createdAt, input));
+  const byName = (a: WorkspaceSearchProject, b: WorkspaceSearchProject) =>
+    lower(a.name).localeCompare(lower(b.name)) || a.id.localeCompare(b.id);
   if (input.sort === "title") {
     requests.sort((a, b) => lower(a.title).localeCompare(lower(b.title)) || a.id.localeCompare(b.id));
     projects.sort(byName);
@@ -197,21 +231,30 @@ export function searchLoaded(source: LocalSearchSource, input: LocalSearchInput)
  * and the server's other rows follow in its order. Shown rows the server did not
  * return leave.
  */
-export function keepShownOrder<T extends { id: string }>(shown: readonly string[], page: WorkspaceSearchPage<T>): WorkspaceSearchPage<T> {
+export function keepShownOrder<T extends { id: string }>(
+  shown: readonly string[],
+  page: WorkspaceSearchPage<T>,
+): WorkspaceSearchPage<T> {
   if (!shown.length) return page;
-  const byId = new Map(page.items.map(item => [item.id, item]));
-  const kept = shown.filter(id => byId.has(id));
+  const byId = new Map(page.items.map((item) => [item.id, item]));
+  const kept = shown.filter((id) => byId.has(id));
   if (!kept.length) return page;
   const keptIds = new Set(kept);
-  return { ...page, items: [...kept.map(id => byId.get(id)!), ...page.items.filter(item => !keptIds.has(item.id))] };
+  return {
+    ...page,
+    items: [...kept.map((id) => byId.get(id)!), ...page.items.filter((item) => !keptIds.has(item.id))],
+  };
 }
 
 /** The Request a typed saved code names, among loaded Requests or a server page. */
-export function requestWithCode(query: string, ...sources: readonly (readonly WorkspaceSearchRequest[] | undefined)[]): WorkspaceSearchRequest | null {
+export function requestWithCode(
+  query: string,
+  ...sources: readonly (readonly WorkspaceSearchRequest[] | undefined)[]
+): WorkspaceSearchRequest | null {
   const code = parseRequestCode(query);
   if (code === null) return null;
   for (const source of sources) {
-    const match = source?.find(request => request.requestNumber === code);
+    const match = source?.find((request) => request.requestNumber === code);
     if (match) return match;
   }
   return null;

@@ -6,9 +6,17 @@ function hasJourneyArguments(request: Request, requestId: string, orgId: string)
   if (request.method() !== "POST" || !request.headers()["next-action"]) return false;
   try {
     const args: unknown = JSON.parse(request.postData() ?? "null");
-    return Array.isArray(args) && args.length === 2 && args[0] === requestId &&
-      typeof args[1] === "object" && args[1] !== null && args[1].orgId === orgId;
-  } catch { return false; }
+    return (
+      Array.isArray(args) &&
+      args.length === 2 &&
+      args[0] === requestId &&
+      typeof args[1] === "object" &&
+      args[1] !== null &&
+      args[1].orgId === orgId
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** Discover the compiled read from a real response, never a checked-in action ID. */
@@ -16,7 +24,7 @@ export async function observeJourneyReads(page: Page, requestId: string, orgId: 
   // Finish leaving the previous document before listening: a same-URL reload
   // can otherwise capture its in-flight read, whose CDP response body is gone.
   await page.goto("about:blank");
-  const initial = await nextActionResponse(page, request => hasJourneyArguments(request, requestId, orgId));
+  const initial = await nextActionResponse(page, (request) => hasJourneyArguments(request, requestId, orgId));
   await page.goto(`/requests/${requestId}`);
   const response = await initial.delivered();
   expect(response.ok).toBe(true);
@@ -29,10 +37,12 @@ export async function observeJourneyReads(page: Page, requestId: string, orgId: 
   // The read is on the page: the outline's loading line has gone.
   await expect(journey(page).getByText("Loading journey…", { exact: true })).toHaveCount(0);
   const actionId = response.request.headers()["next-action"];
-  const matches = (request: Request) => request.headers()["next-action"] === actionId &&
-    hasJourneyArguments(request, requestId, orgId);
+  const matches = (request: Request) =>
+    request.headers()["next-action"] === actionId && hasJourneyArguments(request, requestId, orgId);
   let count = 0;
-  const record = (request: Request) => { if (matches(request)) count++; };
+  const record = (request: Request) => {
+    if (matches(request)) count++;
+  };
   page.on("request", record);
   return {
     matches,
@@ -85,7 +95,9 @@ export async function holdNextJourneyRead(page: Page, reads: JourneyReads) {
       await route.fulfill({ response });
     } catch (error) {
       failure = error;
-    } finally { finished = true; }
+    } finally {
+      finished = true;
+    }
   };
   await page.route("**/requests/**", handler);
   return {

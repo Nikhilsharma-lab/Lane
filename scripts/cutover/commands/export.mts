@@ -9,7 +9,21 @@ import path from "node:path";
 import { writeTar } from "../archive.mts";
 import type { Command } from "../command.mts";
 import { inTransaction, totalRows } from "../database.mts";
-import { deleteBy, DUMP, exportName, FILES, fileSha256, KEEP_DAYS, MANIFEST, readTables, rowsPerTable, writeJsonOnce, type ExportedFile, type ExportRecord, type Manifest } from "../exports.mts";
+import {
+  deleteBy,
+  DUMP,
+  exportName,
+  FILES,
+  fileSha256,
+  KEEP_DAYS,
+  MANIFEST,
+  readTables,
+  rowsPerTable,
+  writeJsonOnce,
+  type ExportedFile,
+  type ExportRecord,
+  type Manifest,
+} from "../exports.mts";
 import { decrypt, encrypt } from "../gpg.mts";
 import { presentMigrations } from "../migrations.mts";
 import { listDump, pgConnection, runTool } from "../tools.mts";
@@ -36,14 +50,32 @@ export const exportCommand: Command = {
       // The dump and the manifest's tables are read in one snapshot, so the counts describe exactly what was dumped.
       const pg = pgConnection(target.database, pgpassFile);
       const dumpFile = path.join(plain, DUMP);
-      const { tables, latestMigration } = await inTransaction(target.database, "isolation level repeatable read read only", async (read) => {
-        const [{ snapshot }] = await read<{ snapshot: string }[]>`select pg_export_snapshot() as snapshot`;
-        const summaries = await readTables(read);
-        const latest = (await presentMigrations(read)).at(-1) ?? null;
-        print(`Dumping public from ${target.label}…`);
-        await runTool("pg_dump", [...pg.args, "--dbname", target.database.database, "--format=custom", "--schema=public", "--snapshot", snapshot, "--file", dumpFile], { env: pg.env });
-        return { tables: summaries, latestMigration: latest };
-      });
+      const { tables, latestMigration } = await inTransaction(
+        target.database,
+        "isolation level repeatable read read only",
+        async (read) => {
+          const [{ snapshot }] = await read<{ snapshot: string }[]>`select pg_export_snapshot() as snapshot`;
+          const summaries = await readTables(read);
+          const latest = (await presentMigrations(read)).at(-1) ?? null;
+          print(`Dumping public from ${target.label}…`);
+          await runTool(
+            "pg_dump",
+            [
+              ...pg.args,
+              "--dbname",
+              target.database.database,
+              "--format=custom",
+              "--schema=public",
+              "--snapshot",
+              snapshot,
+              "--file",
+              dumpFile,
+            ],
+            { env: pg.env },
+          );
+          return { tables: summaries, latestMigration: latest };
+        },
+      );
       const { tablesWithData } = await listDump(dumpFile, pg.env);
       const undumped = Object.keys(tables).filter((table) => !tablesWithData.has(table));
       if (undumped.length) throw new Error(`The dump has no data for ${undumped.join(", ")}. The export was not kept.`);
@@ -80,26 +112,39 @@ export const exportCommand: Command = {
 
       const archiveFile = `${name}.tar.gpg`;
       const archive = path.join(folder, archiveFile);
-      print("Encrypting. gpg asks for the export's passphrase twice: use a new one, kept only in your password manager.");
+      print(
+        "Encrypting. gpg asks for the export's passphrase twice: use a new one, kept only in your password manager.",
+      );
       await encrypt(tar, archive);
       print("Checking the archive. gpg asks for the passphrase once more.");
       const decrypted = createHash("sha256");
       await decrypt(archive, async (output) => {
         for await (const chunk of output) decrypted.update(chunk as Buffer);
       });
-      if (decrypted.digest("hex") !== tarSha256) throw new Error("The archive doesn't decrypt to what was encrypted. The export was not kept.");
+      if (decrypted.digest("hex") !== tarSha256)
+        throw new Error("The archive doesn't decrypt to what was encrypted. The export was not kept.");
       removePlain();
 
-      const record: ExportRecord = { ...manifest, archive: { file: archiveFile, sha256: await fileSha256(archive), bytes: statSync(archive).size } };
+      const record: ExportRecord = {
+        ...manifest,
+        archive: { file: archiveFile, sha256: await fileSha256(archive), bytes: statSync(archive).size },
+      };
       writeJsonOnce(path.join(folder, MANIFEST), record);
       finished = true;
 
       const rows = rowsPerTable(tables);
-      logStep({ result: "ok", export: name, counts: { tables: rows, files: files.length }, sha256: { archive: record.archive.sha256, dump: manifest.dump.sha256 } });
+      logStep({
+        result: "ok",
+        export: name,
+        counts: { tables: rows, files: files.length },
+        sha256: { archive: record.archive.sha256, dump: manifest.dump.sha256 },
+      });
       print(`Export: ${folder}`);
       print(`Tables: ${Object.keys(rows).length}, rows: ${totalRows(rows)}; files: ${files.length}`);
       print(`Archive SHA256: ${record.archive.sha256}`);
-      print(`Delete by: ${manifest.deleteBy} (${KEEP_DAYS} days after it was taken). Record that date in the cutover log.`);
+      print(
+        `Delete by: ${manifest.deleteBy} (${KEEP_DAYS} days after it was taken). Record that date in the cutover log.`,
+      );
       print(`Export: ok. The plain copies are removed. Next: rehearse ${target.environment}.`);
       return "ok";
     } finally {

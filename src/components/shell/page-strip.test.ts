@@ -6,10 +6,15 @@ import { PageStrip, PageStripProvider, type PageStripCrumb, type PageStripProps 
 import { SidebarControlsProvider, SidebarExpandButton } from "./sidebar-controls";
 
 // Plan item 2.0: the strip's anatomy, rendered as the server sends it.
-const trail: PageStripCrumb[] = [{ label: "Lane Studio", href: "/" }, { label: "Settings", href: "/settings/profile" }];
+const trail: PageStripCrumb[] = [
+  { label: "Lane Studio", href: "/" },
+  { label: "Settings", href: "/settings/profile" },
+];
 const strip = (props: PageStripProps) => createElement(PageStrip, props);
-const framed = (children: ReactNode, value: Parameters<typeof PageStripProvider>[0]["value"] = { trail, expand: null, link: Link }) =>
-  createElement(PageStripProvider, { value } as Parameters<typeof PageStripProvider>[0], children);
+const framed = (
+  children: ReactNode,
+  value: Parameters<typeof PageStripProvider>[0]["value"] = { trail, expand: null, link: Link },
+) => createElement(PageStripProvider, { value } as Parameters<typeof PageStripProvider>[0], children);
 const header = (html: string) => /<header\b[^>]*data-slot="page-strip"[^>]*>[\s\S]*<\/header>/.exec(html)?.[0] ?? "";
 
 describe("PageStrip", () => {
@@ -30,7 +35,12 @@ describe("PageStrip", () => {
   it("links the provider's trail in order and marks the title as the current page", () => {
     const html = renderToStaticMarkup(framed(strip({ title: "Members", heading: true })));
     const nav = /<nav aria-label="Breadcrumb"[^>]*>[\s\S]*<\/nav>/.exec(html)?.[0] ?? "";
-    expect([...nav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(match => [match[1], match[2]])).toEqual([["/", "Lane Studio"], ["/settings/profile", "Settings"]]);
+    expect(
+      [...nav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((match) => [match[1], match[2]]),
+    ).toEqual([
+      ["/", "Lane Studio"],
+      ["/settings/profile", "Settings"],
+    ]);
     const items = nav.match(/<li\b[^>]*>/g) ?? [];
     expect(items).toHaveLength(3);
     expect(items.at(-1)).toContain('aria-current="page"');
@@ -39,7 +49,9 @@ describe("PageStrip", () => {
 
   it("renders no end group when there are no tools, action or overflow", () => {
     expect(header(renderToStaticMarkup(strip({ title: "Members" })))).not.toContain("<div");
-    const withAction = header(renderToStaticMarkup(strip({ title: "Members", action: createElement("button", { type: "button" }, "Invite") })));
+    const withAction = header(
+      renderToStaticMarkup(strip({ title: "Members", action: createElement("button", { type: "button" }, "Invite") })),
+    );
     expect(withAction).toMatch(/<div\b[^>]*><div\b[^>]*><button type="button">Invite<\/button><\/div><\/div>/);
   });
 
@@ -50,29 +62,58 @@ describe("PageStrip", () => {
   });
 
   it("carries the shell's expand control in its slot once the sidebar is collapsed", () => {
-    const controls: Omit<Parameters<typeof SidebarControlsProvider>[0], "children"> = { collapsed: true, peeking: false, expand: () => {}, onPointerEnter: () => {}, onPointerLeave: () => {} };
-    const html = renderToStaticMarkup(createElement(SidebarControlsProvider, controls as Parameters<typeof SidebarControlsProvider>[0],
-      framed(strip({ title: "Members" }), { trail, expand: createElement(SidebarExpandButton), link: Link })));
+    const controls: Omit<Parameters<typeof SidebarControlsProvider>[0], "children"> = {
+      collapsed: true,
+      peeking: false,
+      expand: () => {},
+      onPointerEnter: () => {},
+      onPointerLeave: () => {},
+    };
+    const html = renderToStaticMarkup(
+      createElement(
+        SidebarControlsProvider,
+        controls as Parameters<typeof SidebarControlsProvider>[0],
+        framed(strip({ title: "Members" }), { trail, expand: createElement(SidebarExpandButton), link: Link }),
+      ),
+    );
     expect(html).toMatch(/^<header\b[^>]*><span\b[^>]*><button\b[^>]*aria-label="Expand sidebar"/);
   });
 
   it("lets a nested pane explicitly omit the shell's reserved expand slot", () => {
-    const html = renderToStaticMarkup(framed(strip({ title: "LAN-2", leading: createElement("button", null, "Close preview") }), { trail: [], expand: null, link: Link }));
+    const html = renderToStaticMarkup(
+      framed(strip({ title: "LAN-2", leading: createElement("button", null, "Close preview") }), {
+        trail: [],
+        expand: null,
+        link: Link,
+      }),
+    );
     expect(html).toMatch(/^<header\b[^>]*><button>Close preview<\/button>/);
   });
 
   it("titles a string title so a truncated name stays readable", () => {
     expect(renderToStaticMarkup(strip({ title: "Members" }))).toContain('title="Members"');
-    expect(renderToStaticMarkup(framed(strip({ title: "Members" })))).toMatch(/<span\b[^>]*title="Members"[^>]*>Members<\/span>/);
+    expect(renderToStaticMarkup(framed(strip({ title: "Members" })))).toMatch(
+      /<span\b[^>]*title="Members"[^>]*>Members<\/span>/,
+    );
     expect(renderToStaticMarkup(strip({ title: createElement("span", null, "Loading") }))).not.toMatch(/title="/);
   });
 
   // Plan item 2.5: Request detail names its own Project and keeps one crumb on phones.
-  const crumbs = (html: string) => [.../<nav aria-label="Breadcrumb"[^>]*>[\s\S]*<\/nav>/.exec(html)?.[0].matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g) ?? []].map(match => [match[1], match[2]]);
+  const crumbs = (html: string) =>
+    [
+      ...(/<nav aria-label="Breadcrumb"[^>]*>[\s\S]*<\/nav>/
+        .exec(html)?.[0]
+        .matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g) ?? []),
+    ].map((match) => [match[1], match[2]]);
 
   it("replaces the shell's second crumb with the page's parent", () => {
-    const html = renderToStaticMarkup(framed(strip({ title: "LAN-12", parent: { label: "Website", href: "/?project=website" } })));
-    expect(crumbs(html)).toEqual([["/", "Lane Studio"], ["/?project=website", "Website"]]);
+    const html = renderToStaticMarkup(
+      framed(strip({ title: "LAN-12", parent: { label: "Website", href: "/?project=website" } })),
+    );
+    expect(crumbs(html)).toEqual([
+      ["/", "Lane Studio"],
+      ["/?project=website", "Website"],
+    ]);
   });
 
   it("drops the second crumb when the parent is null", () => {
@@ -83,8 +124,13 @@ describe("PageStrip", () => {
 
   it("keeps the shell trail when no parent is given, and marks a compact trail", () => {
     const html = renderToStaticMarkup(framed(strip({ title: "Members" })));
-    expect(crumbs(html)).toEqual([["/", "Lane Studio"], ["/settings/profile", "Settings"]]);
+    expect(crumbs(html)).toEqual([
+      ["/", "Lane Studio"],
+      ["/settings/profile", "Settings"],
+    ]);
     expect(header(html)).not.toContain("data-compact-trail");
-    expect(header(renderToStaticMarkup(framed(strip({ title: "LAN-12", compactTrail: true }))))).toMatch(/^<header\b[^>]*data-compact-trail="true"/);
+    expect(header(renderToStaticMarkup(framed(strip({ title: "LAN-12", compactTrail: true }))))).toMatch(
+      /^<header\b[^>]*data-compact-trail="true"/,
+    );
   });
 });

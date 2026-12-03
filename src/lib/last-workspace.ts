@@ -9,7 +9,11 @@ import type { RequestTx } from "./request-change-store";
  * saved before.
  */
 export async function saveLastUsed(tx: RequestTx, { userId, orgId }: WorkspacePerson): Promise<{ first: boolean }> {
-  const [before] = await tx.select({ saved: profiles.lastWorkspaceId }).from(profiles).where(eq(profiles.id, userId)).for("update");
+  const [before] = await tx
+    .select({ saved: profiles.lastWorkspaceId })
+    .from(profiles)
+    .where(eq(profiles.id, userId))
+    .for("update");
   await tx.update(profiles).set({ lastWorkspaceId: orgId }).where(eq(profiles.id, userId));
   return { first: before.saved === null };
 }

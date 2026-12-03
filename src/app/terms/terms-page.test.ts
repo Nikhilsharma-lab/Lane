@@ -95,7 +95,18 @@ describe("Plan item L1: the Privacy policy page", () => {
   const listed = [...privacy.matchAll(/<li><strong>([^<]+?):<\/strong>/g)].map((match) => match[1]);
 
   it("lists the services that handle accounts now, and not Clerk", () => {
-    expect(listed).toEqual(expect.arrayContaining(["Supabase", "Vercel", "Resend", "Cloudflare Turnstile", "Google sign-in", "Have I Been Pwned", "Upstash", "Anthropic"]));
+    expect(listed).toEqual(
+      expect.arrayContaining([
+        "Supabase",
+        "Vercel",
+        "Resend",
+        "Cloudflare Turnstile",
+        "Google sign-in",
+        "Have I Been Pwned",
+        "Upstash",
+        "Anthropic",
+      ]),
+    );
     expect(privacy).not.toMatch(/clerk/i);
   });
 
@@ -104,7 +115,9 @@ describe("Plan item L1: the Privacy policy page", () => {
   });
 
   it("says Lane stores the tokens Google returns, and that account deletion removes them", () => {
-    expect(privacyText).toContain("Lane stores the sign-in tokens Google returns, which can contain basic profile details. Account deletion removes them.");
+    expect(privacyText).toContain(
+      "Lane stores the sign-in tokens Google returns, which can contain basic profile details. Account deletion removes them.",
+    );
   });
 
   it("claims no picture of anyone", () => {
@@ -112,8 +125,12 @@ describe("Plan item L1: the Privacy policy page", () => {
   });
 
   it("keeps both deletion deadlines and says what account deletion removes", () => {
-    expect(privacyText).toContain("We acknowledge privacy requests within 3 working days and aim to complete verified deletion requests within 30 days.");
-    expect(privacyText).toContain("Account deletion removes your sign-in methods, sessions, workspace memberships and pending invitations, and removes your name and email address from Lane’s profile record.");
+    expect(privacyText).toContain(
+      "We acknowledge privacy requests within 3 working days and aim to complete verified deletion requests within 30 days.",
+    );
+    expect(privacyText).toContain(
+      "Account deletion removes your sign-in methods, sessions, workspace memberships and pending invitations, and removes your name and email address from Lane’s profile record.",
+    );
   });
 
   // Nikhil, 2026-11-18: Terms use the same name.

@@ -7,12 +7,12 @@ values and editing rules are in [the theme file](theme-file.md).
 
 ## Sources and responsibilities
 
-| Reference | Reused structure | Lane responsibility |
-| --- | --- | --- |
-| [Arc page-header](https://uiarc.dev/components/blocks/page-header) | Title, metadata, controlled Radix tabs | Saved Request data; Overview, Journey, Activity and Conversation panels |
-| [Arc timeline](https://uiarc.dev/components/timeline) | Grouped history, aligned markers and vertical connectors | Only saved lifecycle events; no invented activity |
-| [Arc comment-thread](https://uiarc.dev/components/comment-thread) | Enclosing thread, unboxed comments, author/time row, inline composer | Existing permissions, optimistic posting, drafts and failure recovery |
-| [Arc AI side panel](https://uiarc.dev/components/blocks/ai-side-panel) | Relative dock and independently scrolling columns | Request reading; no AI responder or demo controls |
+| Reference                                                              | Reused structure                                                     | Lane responsibility                                                     |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Arc page-header](https://uiarc.dev/components/blocks/page-header)     | Title, metadata, controlled Radix tabs                               | Saved Request data; Overview, Journey, Activity and Conversation panels |
+| [Arc timeline](https://uiarc.dev/components/timeline)                  | Grouped history, aligned markers and vertical connectors             | Only saved lifecycle events; no invented activity                       |
+| [Arc comment-thread](https://uiarc.dev/components/comment-thread)      | Enclosing thread, unboxed comments, author/time row, inline composer | Existing permissions, optimistic posting, drafts and failure recovery   |
+| [Arc AI side panel](https://uiarc.dev/components/blocks/ai-side-panel) | Relative dock and independently scrolling columns                    | Request reading; no AI responder or demo controls                       |
 
 These are explicit source adaptations, recorded in [the Arc ledger](arc-sources.md).
 The AI reference is a layout source, not authorization to add AI features.
@@ -40,7 +40,7 @@ wrappers and retains its continuous reading order.
     {requestTimeline /* supplies Journey and Activity from one loader */}
     <RequestPanePanel value="conversation">{conversation}</RequestPanePanel>
   </section>
-</RequestPaneTabs>
+</RequestPaneTabs>;
 ```
 
 Render this under `DetailRequestProvider`; pass all four panels through the real
@@ -67,9 +67,14 @@ Home/End use Radix's tab behavior; Tab enters the selected content.
 
 ```css
 /* Correct: separation by space within the pane. */
-.tabPanel { display: grid; gap: var(--space-6); }
+.tabPanel {
+  display: grid;
+  gap: var(--space-6);
+}
 /* Incorrect: repeats a divider around every logical group. */
-.tabPanel > section { border-top: var(--border-width) solid var(--border); }
+.tabPanel > section {
+  border-top: var(--border-width) solid var(--border);
+}
 ```
 
 ## Forms and state

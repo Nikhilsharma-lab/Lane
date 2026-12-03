@@ -31,6 +31,8 @@ export default async function OnboardingPage({ searchParams }: Props) {
     return <RoleForm headerAction={<BetterAuthSignOut />} />;
   }
 
-  const [{ email, invitations }, workspaceLeft] = await timed("data", () => Promise.all([loadInvitationsFor(session.userId), readWorkspaceLeft()]));
+  const [{ email, invitations }, workspaceLeft] = await timed("data", () =>
+    Promise.all([loadInvitationsFor(session.userId), readWorkspaceLeft()]),
+  );
   return <WorkspaceStep email={email} invitations={invitations} removedFrom={workspaceLeft ?? undefined} />;
 }

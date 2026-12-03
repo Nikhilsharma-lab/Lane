@@ -2,7 +2,14 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type Request, type Route } from "@playwright/test";
 
 import { cleanupTestWorkspace, e2eDatabase, getTestWorkspaceId } from "./helpers/cleanup";
-import { answerIsItLive, journey, journeyPopup, journeyStep, pickEarliestReleaseDay, recordReleaseInPrompt } from "./helpers/journey";
+import {
+  answerIsItLive,
+  journey,
+  journeyPopup,
+  journeyStep,
+  pickEarliestReleaseDay,
+  recordReleaseInPrompt,
+} from "./helpers/journey";
 import { compiledJourneyRead } from "./helpers/server-action-identity";
 import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
@@ -16,14 +23,28 @@ const DAY_MS = 86_400_000;
 
 /** A conversion-rate goal: 62% now, 80% after release, measured for 7 days after release. */
 const GOAL = {
-  kind: "measurement", version: 4,
+  kind: "measurement",
+  version: 4,
   primary: { key: "conversion", name: "", unit: "percent", current: 62, target: 80, noBaseline: false, check: "" },
-  measurement: { audience: "all", audienceName: "", platform: "all", platformName: "", windowDays: 7, exactDates: false, startDate: "", endDate: "" },
+  measurement: {
+    audience: "all",
+    audienceName: "",
+    platform: "all",
+    platformName: "",
+    windowDays: 7,
+    exactDates: false,
+    startDate: "",
+    endDate: "",
+  },
   guardrails: [],
 };
 
 /** Inserts a Request by `userId` in their test workspace, with its saved moments. */
-async function seedRequest(userId: string, title: string, more: { status?: "open" | "done"; createdAt?: string; pickedUpAt?: string; doneAt?: string } = {}) {
+async function seedRequest(
+  userId: string,
+  title: string,
+  more: { status?: "open" | "done"; createdAt?: string; pickedUpAt?: string; doneAt?: string } = {},
+) {
   const orgId = await getTestWorkspaceId(userId);
   const sql = e2eDatabase();
   const id = randomUUID();
@@ -47,7 +68,9 @@ async function journeyReads(requestId: string, orgId: string) {
     try {
       const args: unknown = JSON.parse(request.postData() ?? "null");
       return Array.isArray(args) && args[0] === requestId && (args[1] as { orgId?: string } | null)?.orgId === orgId;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   };
 }
 
@@ -77,14 +100,20 @@ async function holdJourneyReads(page: Page, matches: (request: Request) => boole
  * person's sessions and sign-in methods go either way. */
 async function cleanup(userId: string) {
   try {
-    await cleanupTestWorkspace(userId).catch(error => console.warn(`[e2e] kept the local rows of ${userId}'s workspace:`, (error as Error).message));
-  } finally { await deleteTestUser(userId); }
+    await cleanupTestWorkspace(userId).catch((error) =>
+      console.warn(`[e2e] kept the local rows of ${userId}'s workspace:`, (error as Error).message),
+    );
+  } finally {
+    await deleteTestUser(userId);
+  }
 }
 
 const strip = (page: Page) => page.locator('[data-slot="request-lifecycle-actions"]:visible');
 
 test.describe("the Journey stays current (#278)", () => {
-  test("B1, C2-4: the Journey follows Pick up, Mark Done and Close without a result with no reload", async ({ page }) => {
+  test("B1, C2-4: the Journey follows Pick up, Mark Done and Close without a result with no reload", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     const user = await createTestUser("journey-current");
     try {
@@ -95,7 +124,9 @@ test.describe("the Journey stays current (#278)", () => {
       await expect(journeyStep(page, "Open", "current step")).toBeVisible({ timeout: 30_000 });
       await expect(journey(page).getByText("Loading journey…", { exact: true })).toHaveCount(0);
       // A mark on this document: a reload would start a new one without it.
-      await page.evaluate(() => { (window as Window & { journeyNoReload?: boolean }).journeyNoReload = true; });
+      await page.evaluate(() => {
+        (window as Window & { journeyNoReload?: boolean }).journeyNoReload = true;
+      });
 
       // Pick up: the Journey moves with the strip while its reads are still out, then fills in what they say.
       let hold = await holdJourneyReads(page, reads);
@@ -103,10 +134,14 @@ test.describe("the Journey stays current (#278)", () => {
       const inProgress = journeyStep(page, "In progress", "current step");
       await expect(inProgress).toBeVisible();
       await expect(inProgress).toContainText("is working on this. Mark Done when the work is finished.");
-      await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({ timeout: 20_000 });
+      await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({
+        timeout: 20_000,
+      });
       await expect.poll(() => hold.held()).toBeGreaterThan(0);
       await hold.release();
-      await expect(inProgress.getByRole("button", { name: "Close without a result", exact: true })).toBeVisible({ timeout: 20_000 });
+      await expect(inProgress.getByRole("button", { name: "Close without a result", exact: true })).toBeVisible({
+        timeout: 20_000,
+      });
       await expect(inProgress.getByText(/^Picked up by .+ on /)).toBeVisible();
 
       // Mark Done: the Done step and its next steps at once; Record release once the reads agree.
@@ -114,7 +149,9 @@ test.describe("the Journey stays current (#278)", () => {
       await strip(page).getByRole("button", { name: "Mark Done", exact: true }).click();
       const done = journeyStep(page, "Done", "current step");
       await expect(done).toBeVisible();
-      await expect(done).toContainText("Record the release once the work reaches all users. Anyone working on this Request can record it.");
+      await expect(done).toContainText(
+        "Record the release once the work reaches all users. Anyone working on this Request can record it.",
+      );
       await answerIsItLive(page, "not yet");
       await hold.release();
       await expect(done.getByRole("button", { name: "Record release", exact: true })).toBeVisible({ timeout: 20_000 });
@@ -141,14 +178,21 @@ test.describe("the Journey stays current (#278)", () => {
     }
   });
 
-  test("B36, C2-11: an overdue Measuring step has one main button and a More menu with Void last, and says the result was due", async ({ page }) => {
+  test("B36, C2-11: an overdue Measuring step has one main button and a More menu with Void last, and says the result was due", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     const user = await createTestUser("journey-more");
     try {
       const orgId = await provisionAndSignIn(page, user, { name: "Mo More", workspaceName: "Journey more" });
       // Filed, picked up and Done 60 days ago, so a release on the day it was filed is long past its 7-day result.
       const filed = new Date(Date.now() - 60 * DAY_MS);
-      const id = await seedRequest(user.id, "Checkout keeps the saved card", { status: "done", createdAt: filed.toISOString(), pickedUpAt: filed.toISOString(), doneAt: filed.toISOString() });
+      const id = await seedRequest(user.id, "Checkout keeps the saved card", {
+        status: "done",
+        createdAt: filed.toISOString(),
+        pickedUpAt: filed.toISOString(),
+        doneAt: filed.toISOString(),
+      });
       void orgId;
       await page.goto(`/requests/${id}`);
       const done = journeyStep(page, "Done", "current step");
@@ -160,7 +204,9 @@ test.describe("the Journey stays current (#278)", () => {
       const releasing = journeyPopup(page, "Record release");
       await pickEarliestReleaseDay(page, releasing);
       await releasing.getByLabel("Value before release (%)", { exact: true }).fill("62");
-      await releasing.getByLabel("Release evidence", { exact: true }).fill("Feature flag at 100% since the day it was filed");
+      await releasing
+        .getByLabel("Release evidence", { exact: true })
+        .fill("Feature flag at 100% since the day it was filed");
       await releasing.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
       await releasing.getByRole("button", { name: "Mark as released", exact: true }).click();
 
@@ -170,7 +216,7 @@ test.describe("the Journey stays current (#278)", () => {
       await expect(measuring).toContainText(/The result was due on .+\. .+ records it and closes this Request\./);
       await expect(measuring).toContainText("Released to all users on ");
       // The warning tone, at text contrast.
-      const [tone, ink] = await countdown.evaluate(element => {
+      const [tone, ink] = await countdown.evaluate((element) => {
         const probe = document.createElement("span");
         probe.style.color = "var(--request-warning-ink)";
         element.after(probe);
@@ -185,9 +231,26 @@ test.describe("the Journey stays current (#278)", () => {
       await expect(measuring.getByRole("button", { name: "Close Request", exact: true })).toBeEnabled();
       await measuring.getByRole("button", { name: "More", exact: true }).click();
       const menu = page.getByRole("menu", { name: "More", exact: true });
-      await expect(menu.getByRole("menuitem")).toHaveText(["Close without a result", "Correct release", "Create follow-up Request", "Void incorrect release"]);
+      await expect(menu.getByRole("menuitem")).toHaveText([
+        "Close without a result",
+        "Correct release",
+        "Create follow-up Request",
+        "Void incorrect release",
+      ]);
       // Void is last, set apart by the menu's one separator.
-      expect(await menu.evaluate(element => [...element.querySelectorAll('[role="separator"], [role="menuitem"]')].map(item => item.getAttribute("role") === "separator" ? "—" : item.textContent))).toEqual(["Close without a result", "Correct release", "Create follow-up Request", "—", "Void incorrect release"]);
+      expect(
+        await menu.evaluate((element) =>
+          [...element.querySelectorAll('[role="separator"], [role="menuitem"]')].map((item) =>
+            item.getAttribute("role") === "separator" ? "—" : item.textContent,
+          ),
+        ),
+      ).toEqual([
+        "Close without a result",
+        "Correct release",
+        "Create follow-up Request",
+        "—",
+        "Void incorrect release",
+      ]);
       await page.keyboard.press("Escape");
       await expect(menu).toHaveCount(0);
       await expect(measuring.getByRole("button", { name: "More", exact: true })).toBeFocused();
@@ -197,13 +260,19 @@ test.describe("the Journey stays current (#278)", () => {
     }
   });
 
-  test("B32: Reopen shows on Done, returns to In progress with Back to In progress, ends with its 15 minutes and is gone after a release", async ({ page }) => {
+  test("B32: Reopen shows on Done, returns to In progress with Back to In progress, ends with its 15 minutes and is gone after a release", async ({
+    page,
+  }) => {
     test.setTimeout(300_000);
     const user = await createTestUser("journey-reopen");
     try {
       await provisionAndSignIn(page, user, { name: "Rae Reopen", workspaceName: "Journey reopen" });
       const now = Date.now();
-      const id = await seedRequest(user.id, "Saved card shows its last four digits", { status: "done", pickedUpAt: new Date(now - 60_000).toISOString(), doneAt: new Date(now).toISOString() });
+      const id = await seedRequest(user.id, "Saved card shows its last four digits", {
+        status: "done",
+        pickedUpAt: new Date(now - 60_000).toISOString(),
+        doneAt: new Date(now).toISOString(),
+      });
       await page.goto(`/requests/${id}`);
       const done = journeyStep(page, "Done", "current step");
       const reopen = done.getByRole("button", { name: "Reopen", exact: true });
@@ -230,7 +299,9 @@ test.describe("the Journey stays current (#278)", () => {
       await expect(journeyStep(page, "In progress", "current step")).toBeVisible();
 
       // Recording the release ends it: Measuring has no Reopen, and the Done step none either.
-      await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({ timeout: 20_000 });
+      await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({
+        timeout: 20_000,
+      });
       await strip(page).getByRole("button", { name: "Mark Done", exact: true }).click();
       await answerIsItLive(page, "yes");
       await recordReleaseInPrompt(page, "Feature flag at 100% for every shopper");
@@ -241,14 +312,20 @@ test.describe("the Journey stays current (#278)", () => {
       await expect(journey(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
 
       // The window ends on the page's clock, from the saved Done time: the button goes without a reload.
-      const late = await seedRequest(user.id, "Saved card survives a reload", { status: "done", pickedUpAt: new Date(Date.now() - 20 * 60_000).toISOString(), doneAt: new Date(Date.now() - 14 * 60_000).toISOString() });
+      const late = await seedRequest(user.id, "Saved card survives a reload", {
+        status: "done",
+        pickedUpAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+        doneAt: new Date(Date.now() - 14 * 60_000).toISOString(),
+      });
       await page.clock.install({ time: Date.now() });
       await page.goto(`/requests/${late}`);
       const lateReopen = journeyStep(page, "Done", "current step").getByRole("button", { name: "Reopen", exact: true });
       await expect(lateReopen).toBeVisible({ timeout: 30_000 });
       await page.clock.fastForward(70_000);
       await expect(lateReopen).toHaveCount(0);
-      await expect(journeyStep(page, "Done", "current step").getByRole("button", { name: "Record release", exact: true })).toBeVisible();
+      await expect(
+        journeyStep(page, "Done", "current step").getByRole("button", { name: "Record release", exact: true }),
+      ).toBeVisible();
     } finally {
       await cleanup(user.id);
     }

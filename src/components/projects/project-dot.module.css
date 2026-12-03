@@ -15,13 +15,27 @@
   transition: background-color var(--duration-standard) var(--ease-standard);
 }
 
-.dot[data-tone="blue"] { --tone: var(--tone-blue); }
-.dot[data-tone="green"] { --tone: var(--tone-green); }
-.dot[data-tone="violet"] { --tone: var(--tone-violet); }
-.dot[data-tone="amber"] { --tone: var(--tone-amber); }
-.dot[data-tone="coral"] { --tone: var(--tone-coral); }
-.dot[data-tone="slate"] { --tone: var(--tone-slate); }
-.dot[data-hollow] { background: transparent; }
+.dot[data-tone="blue"] {
+  --tone: var(--tone-blue);
+}
+.dot[data-tone="green"] {
+  --tone: var(--tone-green);
+}
+.dot[data-tone="violet"] {
+  --tone: var(--tone-violet);
+}
+.dot[data-tone="amber"] {
+  --tone: var(--tone-amber);
+}
+.dot[data-tone="coral"] {
+  --tone: var(--tone-coral);
+}
+.dot[data-tone="slate"] {
+  --tone: var(--tone-slate);
+}
+.dot[data-hollow] {
+  background: transparent;
+}
 .empty {
   width: var(--icon-size, var(--icon-size-md));
   height: var(--icon-size, var(--icon-size-md));
@@ -30,5 +44,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dot { transition: none; }
+  .dot {
+    transition: none;
+  }
 }

@@ -7,13 +7,7 @@ import { projectIdSchema, requestPrioritySchema, requestTypeSchema } from "./req
 import { measurementRequestTypeIssue } from "./request-measurement";
 
 import type { TriageResult } from "@/lib/ai/triage";
-import {
-  CONTEXT_MAX,
-  DESCRIPTION_MAX,
-  TITLE_MAX,
-  USEFUL_LINK_MAX,
-  type RequestInput,
-} from "@/lib/request-schema";
+import { CONTEXT_MAX, DESCRIPTION_MAX, TITLE_MAX, USEFUL_LINK_MAX, type RequestInput } from "@/lib/request-schema";
 
 /**
  * Server-signed review state for the Intake gate.
@@ -61,9 +55,7 @@ const CLOCK_SKEW_MS = 60 * 1000;
 function getSecret(): string {
   const secret = process.env.TRIAGE_TOKEN_SECRET;
   if (!secret) {
-    throw new Error(
-      "[triage-token] TRIAGE_TOKEN_SECRET is required for signing triage tokens"
-    );
+    throw new Error("[triage-token] TRIAGE_TOKEN_SECRET is required for signing triage tokens");
   }
   return secret;
 }
@@ -85,7 +77,7 @@ export function createTriageToken(
   input: RequestInput,
   triage: TriageResult,
   context: { orgId: string; userId: string },
-  existingRequestId?: string
+  existingRequestId?: string,
 ): string {
   return sign({
     requestId: existingRequestId ?? randomUUID(),
@@ -93,7 +85,10 @@ export function createTriageToken(
     orgId: context.orgId,
     userId: context.userId,
     // A Guest's new Request carries no prediction (#212); everyone else's must.
-    expectedImpact: existingRequestId || input.expectedImpact == null ? reviewedImpactSchema.safeParse(input.expectedImpact).data ?? null : reviewedImpactSchema.parse(input.expectedImpact),
+    expectedImpact:
+      existingRequestId || input.expectedImpact == null
+        ? (reviewedImpactSchema.safeParse(input.expectedImpact).data ?? null)
+        : reviewedImpactSchema.parse(input.expectedImpact),
     projectId: input.projectId ?? null,
     requestType: sourceRequestType(input),
     labelKeys: input.labelKeys,
@@ -114,7 +109,7 @@ export function createTriageToken(
 export function verifyTriageToken(
   token: string,
   context: { orgId: string; userId: string; withoutPrediction?: boolean },
-  existingRequestId?: string
+  existingRequestId?: string,
 ): TriageTokenVerification {
   const [encoded, suppliedSignature, ...extra] = token.split(".");
   if (!encoded || !suppliedSignature || extra.length > 0) {
@@ -129,17 +124,12 @@ export function verifyTriageToken(
   }
 
   const expected = signature(encoded);
-  if (
-    supplied.length !== expected.length ||
-    !timingSafeEqual(supplied, expected)
-  ) {
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
     return { valid: false, reason: "invalid" };
   }
 
   try {
-    const decoded = JSON.parse(
-      Buffer.from(encoded, "base64url").toString("utf8")
-    );
+    const decoded = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
     const parsed = tokenPayloadSchema.safeParse(decoded);
     if (!parsed.success) return { valid: false, reason: "invalid" };
 
@@ -148,16 +138,14 @@ export function verifyTriageToken(
       return { valid: false, reason: "expired" };
     }
 
-    if (
-      parsed.data.orgId !== context.orgId ||
-      parsed.data.userId !== context.userId
-    ) {
+    if (parsed.data.orgId !== context.orgId || parsed.data.userId !== context.userId) {
       return { valid: false, reason: "context_mismatch" };
     }
 
     // A review redeems only for what it was issued for: an edit review for
     // its own Request, a new-Request review only for creating one.
-    if ((parsed.data.purpose === "edit") !== (existingRequestId !== undefined)) return { valid: false, reason: "context_mismatch" };
+    if ((parsed.data.purpose === "edit") !== (existingRequestId !== undefined))
+      return { valid: false, reason: "context_mismatch" };
     if (parsed.data.purpose === "edit") {
       if (parsed.data.requestId !== existingRequestId) return { valid: false, reason: "context_mismatch" };
       return { valid: true, payload: parsed.data };
@@ -165,7 +153,8 @@ export function verifyTriageToken(
     // A Guest files without a prediction (#212): theirs is never saved, whatever the review held.
     if (context.withoutPrediction) return { valid: true, payload: { ...parsed.data, expectedImpact: null } };
     if (parsed.data.expectedImpact === null) return { valid: false, reason: "impact_required" };
-    if (measurementRequestTypeIssue(parsed.data.expectedImpact, parsed.data.requestType)) return { valid: false, reason: "invalid" };
+    if (measurementRequestTypeIssue(parsed.data.expectedImpact, parsed.data.requestType))
+      return { valid: false, reason: "invalid" };
     return { valid: true, payload: parsed.data };
   } catch {
     return { valid: false, reason: "invalid" };

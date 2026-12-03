@@ -29,7 +29,6 @@ Local database backup: `/tmp/lane-before-security-fixes-2026-10-11.dump`, verifi
 
 SEC-05 red: `artifacts/security-fixes-2026-10-11/auth-red.log` — 8 expected failures and 15 passing checks before the authorization fix.
 
-
 ## Completed local verification
 
 - SEC-01/06: Next.js + eslint-config-next 16.3.8; frozen lockfile installed; Next advisory entries 17 → 0. Other dependency advisories remain separately triaged.

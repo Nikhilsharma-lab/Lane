@@ -28,13 +28,26 @@ const right = (box: Box) => box.x + box.width;
 async function seed(orgId: string, userId: string) {
   const sql = e2eDatabase();
   try {
-    const [{ id: project }] = await sql`INSERT INTO projects (org_id, name, created_by) VALUES (${orgId}, 'Checkout and billing', ${userId}) RETURNING id`;
+    const [{ id: project }] =
+      await sql`INSERT INTO projects (org_id, name, created_by) VALUES (${orgId}, 'Checkout and billing', ${userId}) RETURNING id`;
     const labels: string[] = [];
-    for (const [name, colour] of [["Accessibility", "blue"], ["Mobile web", "green"]])
-      labels.push((await sql`INSERT INTO workspace_labels (org_id, name, colour, created_by) VALUES (${orgId}, ${name}, ${colour}, ${userId}) RETURNING id`)[0].id as string);
+    for (const [name, colour] of [
+      ["Accessibility", "blue"],
+      ["Mobile web", "green"],
+    ])
+      labels.push(
+        (
+          await sql`INSERT INTO workspace_labels (org_id, name, colour, created_by) VALUES (${orgId}, ${name}, ${colour}, ${userId}) RETURNING id`
+        )[0].id as string,
+      );
     const ids: string[] = [];
-    for (const title of TITLES) ids.push((await sql`
-      INSERT INTO requests ${sql({ org_id: orgId, title, description: "Seeded for the side-by-side check.", created_by: userId, project_id: project, label_keys: labels, assigned_to: userId })} RETURNING id`)[0].id as string);
+    for (const title of TITLES)
+      ids.push(
+        (
+          await sql`
+      INSERT INTO requests ${sql({ org_id: orgId, title, description: "Seeded for the side-by-side check.", created_by: userId, project_id: project, label_keys: labels, assigned_to: userId })} RETURNING id`
+        )[0].id as string,
+      );
     return ids;
   } finally {
     await sql.end();
@@ -44,17 +57,22 @@ async function seed(orgId: string, userId: string) {
 /** A panel that slides in has landed: its transform is back to none. */
 async function settled(panel: Locator) {
   await expect(panel).toBeVisible();
-  await expect.poll(() => panel.evaluate(element => getComputedStyle(element).transform)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  await expect
+    .poll(() => panel.evaluate((element) => getComputedStyle(element).transform))
+    .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
 }
 
 /** No row of the list reaches into `panel`. */
 async function besideList(page: Page, panel: Locator) {
   const panelBox = (await panel.boundingBox())!;
-  for (const box of await page.locator(ROW).evaluateAll(rows => rows.map(row => row.getBoundingClientRect().toJSON() as Box)))
+  for (const box of await page
+    .locator(ROW)
+    .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().toJSON() as Box)))
     expect(right(box), "a row reaches under the panel").toBeLessThanOrEqual(panelBox.x + 0.5);
 }
 
-const shown = (row: Locator, property: string) => row.locator(`[data-row-property="${property}"]`).evaluate(element => getComputedStyle(element).display !== "none");
+const shown = (row: Locator, property: string) =>
+  row.locator(`[data-row-property="${property}"]`).evaluate((element) => getComputedStyle(element).display !== "none");
 
 async function shot(page: Page, info: TestInfo, name: string) {
   await page.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
@@ -66,7 +84,10 @@ test("the preview and the summary sit beside the list (#273)", async ({ page, br
   try {
     owner = await createTestUser("preview-beside-list");
     await page.setViewportSize({ width: 1440, height: 900 });
-    const orgId = await provisionAndSignIn(page, owner, { name: "Beside Owner", workspaceName: "Preview beside the list" });
+    const orgId = await provisionAndSignIn(page, owner, {
+      name: "Beside Owner",
+      workspaceName: "Preview beside the list",
+    });
     const ids = await seed(orgId, owner.id);
     await page.goto("/");
     await streamedIn(page);
@@ -82,12 +103,15 @@ test("the preview and the summary sit beside the list (#273)", async ({ page, br
       await settled(preview);
       await expect(preview.getByRole("heading", { level: 2, name: TITLES[0], exact: true })).toBeVisible();
       await besideList(page, preview);
-      for (const [property, wanted] of [["requestType", false], ["createdAt", true]] as const)
+      for (const [property, wanted] of [
+        ["requestType", false],
+        ["createdAt", true],
+      ] as const)
         expect(await shown(row, property), `${property} at 1440 with the preview open`).toBe(wanted);
       // The title ends in "…" and keeps its full text on hover.
       const title = row.locator("a[data-request-title]");
       await expect(title).toHaveAttribute("title", TITLES[0]);
-      expect(await title.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+      expect(await title.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
       await shot(page, info, "preview-1440");
       await page.emulateMedia({ colorScheme: "dark" });
       await shot(page, info, "preview-1440-dark");
@@ -98,7 +122,12 @@ test("the preview and the summary sit beside the list (#273)", async ({ page, br
       await expect(page.locator("[data-request-peek]")).toHaveCount(0);
       await row.locator("[data-request-code]").click();
       await expect(preview).toBeVisible();
-      expect(await preview.evaluate(element => { const style = getComputedStyle(element); return { transform: style.transform, opacity: style.opacity }; })).toEqual({ transform: expect.stringMatching(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/), opacity: "1" });
+      expect(
+        await preview.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return { transform: style.transform, opacity: style.opacity };
+        }),
+      ).toEqual({ transform: expect.stringMatching(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/), opacity: "1" });
       await page.emulateMedia({ reducedMotion: "no-preference" });
     });
 
@@ -125,7 +154,14 @@ test("the preview and the summary sit beside the list (#273)", async ({ page, br
       await page.keyboard.press("j");
       await page.keyboard.press("k");
       await expect(middle).toBeFocused();
-      const ring = await middle.evaluate(element => { const style = getComputedStyle(element); return { offset: Number.parseFloat(style.outlineOffset), width: Number.parseFloat(style.outlineWidth), style: style.outlineStyle }; });
+      const ring = await middle.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          offset: Number.parseFloat(style.outlineOffset),
+          width: Number.parseFloat(style.outlineWidth),
+          style: style.outlineStyle,
+        };
+      });
       expect(ring.style).not.toBe("none");
       expect(ring.offset).toBeLessThanOrEqual(-ring.width);
       await row.locator("[data-request-code]").click();
@@ -136,8 +172,13 @@ test("the preview and the summary sit beside the list (#273)", async ({ page, br
       await page.setViewportSize({ width: 1280, height: 900 });
       await expect(preview).toBeVisible();
       await besideList(page, preview);
-      for (const [property, wanted] of [["requestType", false], ["submittedBy", false], ["createdAt", true]] as const)
-        if (await row.locator(`[data-row-property="${property}"]`).count()) expect(await shown(row, property), `${property} at 1280 with the preview open`).toBe(wanted);
+      for (const [property, wanted] of [
+        ["requestType", false],
+        ["submittedBy", false],
+        ["createdAt", true],
+      ] as const)
+        if (await row.locator(`[data-row-property="${property}"]`).count())
+          expect(await shown(row, property), `${property} at 1280 with the preview open`).toBe(wanted);
       await shot(page, info, "preview-1280");
     });
 
@@ -186,7 +227,12 @@ test("the preview and the summary sit beside the list (#273)", async ({ page, br
     });
 
     await test.step("on a phone the summary opens as the bottom panel", async () => {
-      const phone = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const phone = await browser.newContext({
+        storageState: await page.context().storageState(),
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      });
       try {
         const tapPage = await phone.newPage();
         await tapPage.goto("/");
@@ -198,15 +244,27 @@ test("the preview and the summary sit beside the list (#273)", async ({ page, br
         await expect(sheet.getByText(`${TITLES.length} matching Requests`)).toBeVisible();
         await expect(tapPage.getByRole("region", { name: "List summary" })).toHaveCount(0);
         // Risen from the bottom edge: its rows are on screen and it still meets the bottom.
-        await expect(sheet.getByRole("button", { name: /^Filter Status: Open, 6 Requests$/ })).toBeInViewport({ ratio: 1 });
-        await expect.poll(async () => { const box = (await sheet.boundingBox())!; return { top: box.y > 0, bottom: Math.round(box.y + box.height) >= 842 }; }).toEqual({ top: true, bottom: true });
+        await expect(sheet.getByRole("button", { name: /^Filter Status: Open, 6 Requests$/ })).toBeInViewport({
+          ratio: 1,
+        });
+        await expect
+          .poll(async () => {
+            const box = (await sheet.boundingBox())!;
+            return { top: box.y > 0, bottom: Math.round(box.y + box.height) >= 842 };
+          })
+          .toEqual({ top: true, bottom: true });
         await tapPage.waitForTimeout(400);
         await tapPage.screenshot({ path: info.outputPath("summary-phone.png") });
         await sheet.getByRole("button", { name: "Close", exact: true }).tap();
         await expect(sheet).toHaveCount(0);
-      } finally { await phone.close(); }
+      } finally {
+        await phone.close();
+      }
     });
   } finally {
-    if (owner) { await cleanupTestWorkspace(owner.id); await deleteTestUser(owner.id); }
+    if (owner) {
+      await cleanupTestWorkspace(owner.id);
+      await deleteTestUser(owner.id);
+    }
   }
 });

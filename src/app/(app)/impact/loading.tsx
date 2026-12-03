@@ -5,10 +5,14 @@ import { Placeholder } from "@/components/loading/placeholder";
 
 // The Dashboard's loading state: the strip, then a skeleton in the screen's own padding.
 export default function ImpactLoading() {
-  return <>
-    <PageStrip title="Impact" heading />
-    <Placeholder><div data-skeleton="impact" className={styles.loading}>
-      <Skeleton label="Loading impact" lines={6} />
-    </div></Placeholder>
-  </>;
+  return (
+    <>
+      <PageStrip title="Impact" heading />
+      <Placeholder>
+        <div data-skeleton="impact" className={styles.loading}>
+          <Skeleton label="Loading impact" lines={6} />
+        </div>
+      </Placeholder>
+    </>
+  );
 }

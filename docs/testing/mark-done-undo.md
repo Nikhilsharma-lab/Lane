@@ -27,7 +27,6 @@ prove that integration.
 
 The isolated local application suite requires the non-resetting architecture bootstrap first. No hosted database reset, new schema, route, dependency, account, role or membership change is part of this increment. The initial #174 build passed the original #167 cumulative budget at maximum +2,018 bytes, withdrawing the #173 proposal. Required review fixes now measure Requests at +2,073 bytes, 25 above the unchanged 2,048-byte limit; all other routes remain within it. This is recorded as a separate measured baseline proposal, pending approval by merging. Keep comparing cumulatively against the original baseline through #176; earlier measurements remain historical evidence.
 
-
 ## Proposed bundle waiver after #174 review corrections
 
 **PROPOSED, pending Nikhil's approval by merging the PR.** This separate proposal
@@ -41,14 +40,14 @@ The proposal originated at product source
 refresh adds 3 gzip bytes to Request detail only. Current Node 24.22.0/Next 16.3.8
 measurement against the original #167 baseline:
 
-| Route | Original gzip bytes | Current gzip bytes | Cumulative growth | Above 2,048 |
-| --- | ---: | ---: | ---: | ---: |
-| `/` | 510975 | 513048 | 2073 | 25 |
-| `/impact` | 466067 | 468109 | 2042 | 0 |
-| `/intake` | 448011 | 450053 | 2042 | 0 |
-| `/settings/members` | 478292 | 480332 | 2040 | 0 |
-| `/settings/profile` | 478292 | 480332 | 2040 | 0 |
-| `/requests/[id]` | 508554 | 510581 | 2027 | 0 |
+| Route               | Original gzip bytes | Current gzip bytes | Cumulative growth | Above 2,048 |
+| ------------------- | ------------------: | -----------------: | ----------------: | ----------: |
+| `/`                 |              510975 |             513048 |              2073 |          25 |
+| `/impact`           |              466067 |             468109 |              2042 |           0 |
+| `/intake`           |              448011 |             450053 |              2042 |           0 |
+| `/settings/members` |              478292 |             480332 |              2040 |           0 |
+| `/settings/profile` |              478292 |             480332 |              2040 |           0 |
+| `/requests/[id]`    |              508554 |             510581 |              2027 |           0 |
 
 The initial #174 implementation removed DOM/count/timer choreography and measured
 maximum +2,018 bytes, naturally recovering the original budget. Required review

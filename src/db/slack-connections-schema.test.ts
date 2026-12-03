@@ -31,7 +31,8 @@ describe("Slack connections", () => {
   it("keeps one connection per workspace, with the Slack team, who connected it and when", async () => {
     await connect();
     await expect(connect({ teamId: "T999" })).rejects.toMatchObject({ code: "23505" });
-    const [row] = await sql`select team_id, team_name, connected_by, connected_at from slack_connections where org_id=${ORG}`;
+    const [row] =
+      await sql`select team_id, team_name, connected_by, connected_at from slack_connections where org_id=${ORG}`;
     expect(row).toMatchObject({ team_id: "T0123ABCD", team_name: "Acme", connected_by: ADMIN });
     expect(row.connected_at).toBeInstanceOf(Date);
   });
@@ -43,7 +44,9 @@ describe("Slack connections", () => {
 
   it("stores the token only sealed, never as Slack's plain token", async () => {
     await sql`delete from slack_connections where org_id=${OTHER}`;
-    await expect(connect({ org: OTHER, token: "xoxb-1234-5678-abcdefabcdef" })).rejects.toMatchObject({ code: "23514" });
+    await expect(connect({ org: OTHER, token: "xoxb-1234-5678-abcdefabcdef" })).rejects.toMatchObject({
+      code: "23514",
+    });
     await expect(connect({ org: OTHER, token: "" })).rejects.toMatchObject({ code: "23514" });
     await expect(connect({ org: OTHER, token: "v1:only-one-part" })).rejects.toMatchObject({ code: "23514" });
   });
@@ -67,8 +70,11 @@ describe("Slack connections", () => {
   });
 
   it("is closed to the public database roles", async () => {
-    expect(await sql`select relrowsecurity from pg_class where relname='slack_connections'`).toEqual([{ relrowsecurity: true }]);
-    const grants = await sql`select 1 from information_schema.role_table_grants where table_name='slack_connections' and grantee in ('PUBLIC','anon','authenticated')`;
+    expect(await sql`select relrowsecurity from pg_class where relname='slack_connections'`).toEqual([
+      { relrowsecurity: true },
+    ]);
+    const grants =
+      await sql`select 1 from information_schema.role_table_grants where table_name='slack_connections' and grantee in ('PUBLIC','anon','authenticated')`;
     expect(grants).toEqual([]);
   });
 });

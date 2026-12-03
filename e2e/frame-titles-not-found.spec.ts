@@ -18,7 +18,9 @@ async function expectHeadings(page: Page, scope: ReturnType<Page["locator"]>, na
   expect(await scope.getByRole("heading").allInnerTexts()).toEqual(names);
 }
 
-test("each signed-in page names its tab, a Request uses its typed title, and missing pages answer 404 inside the frame", async ({ page }) => {
+test("each signed-in page names its tab, a Request uses its typed title, and missing pages answer 404 inside the frame", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   const user = await createTestUser("frame-titles");
   try {
@@ -86,7 +88,9 @@ test("each signed-in page names its tab, a Request uses its typed title, and mis
 
 // #387: signed out, an address that could be a page goes to sign-in, as one that is does, and comes back to it. What a
 // signed-out visitor may open (an invitation link) still answers with the missing page.
-test("signed out, a missing page goes to sign-in, or shows the Lane mark and Sign in, without the app frame, and answers 404", async ({ browser }) => {
+test("signed out, a missing page goes to sign-in, or shows the Lane mark and Sign in, without the app frame, and answers 404", async ({
+  browser,
+}) => {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
@@ -102,13 +106,20 @@ test("signed out, a missing page goes to sign-in, or shows the Lane mark and Sig
       await expect(page).toHaveTitle("Page not found · Lane");
       await expect(page.getByRole("main").getByText("Lane", { exact: true })).toBeVisible();
       await expectHeadings(page, page.getByRole("main"), ["This page doesn’t exist"]);
-      await expect(page.getByRole("main").getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/login");
+      await expect(page.getByRole("main").getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute(
+        "href",
+        "/login",
+      );
       // A119: no promise of Requests to someone who has none, and no sidebar.
       await expect(page.getByRole("main")).not.toContainText("Requests");
       await expect(sidebar(page)).toHaveCount(0);
     }
     // A114: the sign-in pages by name.
-    for (const [path, title] of [["/login", "Sign in · Lane"], ["/signup", "Sign up · Lane"], ["/forgot-password", "Forgot password · Lane"]] as const) {
+    for (const [path, title] of [
+      ["/login", "Sign in · Lane"],
+      ["/signup", "Sign up · Lane"],
+      ["/forgot-password", "Forgot password · Lane"],
+    ] as const) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect(page, path).toHaveTitle(title);
     }
@@ -117,7 +128,9 @@ test("signed out, a missing page goes to sign-in, or shows the Lane mark and Sig
   }
 });
 
-test("signed in without a workspace, a missing page shows the Lane mark and Go to Lane, which leads on, and answers 404", async ({ page }) => {
+test("signed in without a workspace, a missing page shows the Lane mark and Go to Lane, which leads on, and answers 404", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   // A person in no workspace yet: Onboarding is still ahead of them.
   const user = await createTestUser("not-found-no-workspace");
@@ -130,7 +143,10 @@ test("signed in without a workspace, a missing page shows the Lane mark and Go t
       await expect(page.getByRole("main").getByText("Lane", { exact: true })).toBeVisible();
       await expectHeadings(page, page.getByRole("main"), ["This page doesn’t exist"]);
       await expect(page.getByRole("main").getByRole("link", { name: "Sign in" })).toHaveCount(0);
-      await expect(page.getByRole("main").getByRole("link", { name: "Go to Lane", exact: true })).toHaveAttribute("href", "/");
+      await expect(page.getByRole("main").getByRole("link", { name: "Go to Lane", exact: true })).toHaveAttribute(
+        "href",
+        "/",
+      );
       await expect(page.getByRole("main")).not.toContainText("Requests");
       await expect(sidebar(page)).toHaveCount(0);
     }
@@ -147,8 +163,13 @@ test("signed in without a workspace, a missing page shows the Lane mark and Go t
 // Fix round 3: with the database refusing connections (a paused database), the root error screen shows and the tab
 // finishes loading, as before Build 4. Build 4's root not-found, which Next draws with every page, read the frame, and those
 // reads kept the tab loading for 30 to 120 s. Local runs only: it stops this machine's test database for a moment.
-test("with the database refusing connections, the root error screen appears and the tab finishes loading", async ({ browser }) => {
-  test.skip(process.env.LANE_E2E_LOCAL_DATABASE !== "1", "stops the database's connections: a local lane_test_* database only");
+test("with the database refusing connections, the root error screen appears and the tab finishes loading", async ({
+  browser,
+}) => {
+  test.skip(
+    process.env.LANE_E2E_LOCAL_DATABASE !== "1",
+    "stops the database's connections: a local lane_test_* database only",
+  );
   test.setTimeout(300_000);
   const user = await createTestUser("root-error-load");
   const database = new URL(process.env.DATABASE_URL!);
@@ -156,12 +177,19 @@ test("with the database refusing connections, the root error screen appears and 
   expect(name).toMatch(/^lane_test_[a-z0-9_]+$/);
   const admin = postgres(Object.assign(new URL(database), { pathname: "/postgres" }).toString(), { max: 1 });
   // Fresh sessions, as a person arriving: four tabs, one after another.
-  const contexts = await Promise.all([0, 1, 2, 3].map(() => browser.newContext({ viewport: { width: 1440, height: 900 } })));
+  const contexts = await Promise.all(
+    [0, 1, 2, 3].map(() => browser.newContext({ viewport: { width: 1440, height: 900 } })),
+  );
   try {
     const pages = [];
     for (const context of contexts) {
       const page = await context.newPage();
-      if (!pages.length) await provisionAndSignIn(page, user, { name: "Root Error PM", workspaceName: "Lane E2E Root error", role: "pm" });
+      if (!pages.length)
+        await provisionAndSignIn(page, user, {
+          name: "Root Error PM",
+          workspaceName: "Lane E2E Root error",
+          role: "pm",
+        });
       else await signInTestUser(page, user, await getTestWorkspaceId(user.id));
       pages.push(page);
     }
@@ -171,7 +199,9 @@ test("with the database refusing connections, the root error screen appears and 
       for (const [index, page] of pages.entries()) {
         const started = Date.now();
         await page.goto("/", { waitUntil: "commit", timeout: 180_000 });
-        await expect(page.getByRole("alert").filter({ hasText: "Lane can’t load your workspace right now" })).toBeVisible({ timeout: 30_000 });
+        await expect(
+          page.getByRole("alert").filter({ hasText: "Lane can’t load your workspace right now" }),
+        ).toBeVisible({ timeout: 30_000 });
         await page.waitForLoadState("load", { timeout: 180_000 });
         const seconds = (Date.now() - started) / 1000;
         expect(seconds, `tab ${index + 1} finished loading in ${seconds.toFixed(1)} s`).toBeLessThan(10);

@@ -12,7 +12,8 @@ import { createTestWorkspace, type WorkspaceRole } from "./helpers/workspaces";
  */
 
 const ONLY_ADMIN = "You’re the only Admin. Make someone else an Admin before you leave.";
-const VIEWER_REFUSED = "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
+const VIEWER_REFUSED =
+  "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
 
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Workspace sidebar" });
 /** The workspace that the frame around the page names. */
@@ -37,9 +38,13 @@ async function openWorkspaceDetails(page: Page) {
 
 async function removeFromWorkspace(admin: Page, name: string, workspace: string) {
   await openMembers(admin);
-  await people(admin).getByRole("button", { name: `Remove ${name}`, exact: true }).click();
+  await people(admin)
+    .getByRole("button", { name: `Remove ${name}`, exact: true })
+    .click();
   const asked = confirmation(admin, `Remove ${name}?`);
-  await expect(asked).toContainText(`${name} loses access to ${workspace} straight away. Their Requests, comments and history stay.`);
+  await expect(asked).toContainText(
+    `${name} loses access to ${workspace} straight away. Their Requests, comments and history stay.`,
+  );
   await asked.getByRole("button", { name: `Remove ${name.split(" ")[0]}`, exact: true }).click();
   await expect(admin.getByRole("status").filter({ hasText: `${name} was removed from ${workspace}.` })).toBeVisible();
   await expect(people(admin).getByText(name, { exact: true })).toHaveCount(0);
@@ -47,7 +52,9 @@ async function removeFromWorkspace(admin: Page, name: string, workspace: string)
 
 async function changeRole(admin: Page, name: string, from: string, to: string) {
   await openMembers(admin);
-  await people(admin).getByRole("combobox", { name: `Role for ${name}: ${from}`, exact: true }).click();
+  await people(admin)
+    .getByRole("combobox", { name: `Role for ${name}: ${from}`, exact: true })
+    .click();
   await admin.getByRole("option", { name: new RegExp(`^${to}`) }).click();
   await expect(people(admin).getByRole("combobox", { name: `Role for ${name}: ${to}`, exact: true })).toBeVisible();
   await expect(admin.getByRole("status").filter({ hasText: `${name} is now a` })).toBeVisible();
@@ -72,7 +79,9 @@ async function teamWithMinaInTwo(browser: Browser, roles: WorkspaceRole[]) {
   }
 }
 
-test("a removal applies on the next page: the person's other workspace opens, or Onboarding says why, and their work stays", async ({ browser }) => {
+test("a removal applies on the next page: the person's other workspace opens, or Onboarding says why, and their work stays", async ({
+  browser,
+}) => {
   test.setTimeout(240_000);
   const team = await teamWithMinaInTwo(browser, ["admin", "member", "guest"]);
   try {
@@ -102,7 +111,9 @@ test("a removal applies on the next page: the person's other workspace opens, or
       await sidebar(guest.page).getByRole("link", { name: "Impact", exact: true }).click();
       await expect(guest.page).toHaveURL(/\/onboarding$/);
       await expect(guest.page.getByText("You’re no longer in Harbour", { exact: true })).toBeVisible();
-      await expect(guest.page.getByText("Your Requests and comments stay in that workspace.", { exact: true })).toBeVisible();
+      await expect(
+        guest.page.getByText("Your Requests and comments stay in that workspace.", { exact: true }),
+      ).toBeVisible();
       await expect(guest.page.getByRole("button", { name: "Create workspace", exact: true })).toBeVisible();
     });
 
@@ -110,7 +121,9 @@ test("a removal applies on the next page: the person's other workspace opens, or
       await admin.page.goto(`/requests/${team.harbourRequest}`);
       await expect(admin.page.getByRole("heading", { name: "Harbour request", level: 1 })).toBeVisible();
       await expect(admin.page.getByText("Requester: Mina Member", { exact: true })).toBeVisible();
-      await expect(admin.page.getByRole("article", { name: "Comment by Mina Member" })).toContainText("Written before the removal.");
+      await expect(admin.page.getByRole("article", { name: "Comment by Mina Member" })).toContainText(
+        "Written before the removal.",
+      );
     });
   } finally {
     await team.close();
@@ -133,7 +146,10 @@ test("a role change applies on the person's next click, up and down", async ({ b
       await member.page.getByRole("button", { name: "Post comment", exact: true }).click();
       await expect(member.page.getByText(VIEWER_REFUSED, { exact: true })).toBeVisible();
       // The frame notices on this move and loads the page in full (stale-frame.spec.ts).
-      await Promise.all([member.page.waitForEvent("load"), sidebar(member.page).getByRole("link", { name: "Inbox", exact: true }).click()]);
+      await Promise.all([
+        member.page.waitForEvent("load"),
+        sidebar(member.page).getByRole("link", { name: "Inbox", exact: true }).click(),
+      ]);
       await expect(member.page).toHaveURL(/\/inbox$/);
       await member.page.goto(`/requests/${request}`);
       await expect(member.page.getByRole("heading", { name: "Harbour request", level: 1 })).toBeVisible();
@@ -141,7 +157,9 @@ test("a role change applies on the person's next click, up and down", async ({ b
       await expect(commentBox(member.page)).toHaveCount(0);
       await expect(member.page.getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
       await member.page.goto("/settings/members");
-      await expect(member.page.getByText("Members is for Admins and Members of this workspace.", { exact: true })).toBeVisible();
+      await expect(
+        member.page.getByText("Members is for Admins and Members of this workspace.", { exact: true }),
+      ).toBeVisible();
     });
 
     await test.step("made an Admin, they can invite on their next page", async () => {
@@ -154,7 +172,9 @@ test("a role change applies on the person's next click, up and down", async ({ b
   }
 });
 
-test("the only Admin can't leave, not even by asking the server; with a second Admin, they can", async ({ browser }) => {
+test("the only Admin can't leave, not even by asking the server; with a second Admin, they can", async ({
+  browser,
+}) => {
   test.setTimeout(240_000);
   const team = await createRoleWorkspace(browser, "Harbour", ["admin", "member", "guest"]);
   try {
@@ -163,16 +183,23 @@ test("the only Admin can't leave, not even by asking the server; with a second A
     await openWorkspaceDetails(guest.page);
     const leave = await captureAction(guest.page, team.orgId, async () => {
       await leaveButton(guest.page).click();
-      await confirmation(guest.page, "Leave Harbour?").getByRole("button", { name: "Leave workspace", exact: true }).click();
+      await confirmation(guest.page, "Leave Harbour?")
+        .getByRole("button", { name: "Leave workspace", exact: true })
+        .click();
     });
 
     await openWorkspaceDetails(admin.page);
     await expect(leaveButton(admin.page)).toBeDisabled();
     await expect(leaveButton(admin.page)).toHaveAccessibleDescription(`${ONLY_ADMIN} Make someone an Admin`);
 
-    expect(await sendAs(admin.page, leave)).toEqual({ ok: false, code: "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER" });
+    expect(await sendAs(admin.page, leave)).toEqual({
+      ok: false,
+      code: "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER",
+    });
     await openMembers(admin.page);
-    await expect(people(admin.page).getByRole("combobox", { name: "Role for Ada Admin: Admin", exact: true })).toBeVisible();
+    await expect(
+      people(admin.page).getByRole("combobox", { name: "Role for Ada Admin: Admin", exact: true }),
+    ).toBeVisible();
 
     await test.step("the kept-back Leave is a real one: it takes the Guest out", async () => {
       expect(await sendAs(guest.page, leave)).toEqual({ ok: true });
@@ -206,14 +233,18 @@ test("the only Admin can't leave, not even by asking the server; with a second A
   }
 });
 
-test("a person who leaves lands in their other workspace, and the one they left keeps their Request", async ({ browser }) => {
+test("a person who leaves lands in their other workspace, and the one they left keeps their Request", async ({
+  browser,
+}) => {
   test.setTimeout(240_000);
   const team = await teamWithMinaInTwo(browser, ["admin", "member"]);
   try {
     const { admin, member } = team.people;
     await openWorkspaceDetails(member.page);
     await leaveButton(member.page).click();
-    await confirmation(member.page, "Leave Harbour?").getByRole("button", { name: "Leave workspace", exact: true }).click();
+    await confirmation(member.page, "Leave Harbour?")
+      .getByRole("button", { name: "Leave workspace", exact: true })
+      .click();
     await expect(inWorkspace(member.page, "Lighthouse")).toBeVisible();
     await expect(inWorkspace(member.page, "Harbour")).toHaveCount(0);
     await expect(requestLink(member.page, "Lighthouse request")).toBeVisible();
@@ -234,14 +265,19 @@ test("an Admin renames the workspace and everyone in it sees the new name; no on
   try {
     const { admin, member, guest, viewer } = team.people;
     const name = details(admin.page).getByRole("textbox", { name: "Workspace name" });
-    const save = details(admin.page).getByRole("form", { name: "Workspace name" }).getByRole("button", { name: "Save", exact: true });
+    const save = details(admin.page)
+      .getByRole("form", { name: "Workspace name" })
+      .getByRole("button", { name: "Save", exact: true });
     await openWorkspaceDetails(admin.page);
     await hydrated(name);
     await name.fill("Harbour North");
     const rename = await captureAction(admin.page, "Harbour North", () => save.click());
 
     for (const { page } of [member, guest, viewer]) {
-      expect(await sendAs(page, rename)).toEqual({ ok: false, code: "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION" });
+      expect(await sendAs(page, rename)).toEqual({
+        ok: false,
+        code: "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION",
+      });
     }
     await openWorkspaceDetails(admin.page);
     await hydrated(name);

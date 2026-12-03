@@ -11,9 +11,13 @@ import { SettingsRow, SettingsRowFailure } from "./settings-group";
 export type ProductRole = "pm" | "designer" | "developer";
 type SaveRole = (role: ProductRole) => Promise<{ error?: string; success?: boolean }>;
 
-const options = [{ value: "pm", label: "PM" }, { value: "designer", label: "Designer" }, { value: "developer", label: "Developer" }];
+const options = [
+  { value: "pm", label: "PM" },
+  { value: "designer", label: "Designer" },
+  { value: "developer", label: "Developer" },
+];
 const isRole = (value: string): value is ProductRole => value === "pm" || value === "designer" || value === "developer";
-const roleLabel = (role: ProductRole) => options.find(option => option.value === role)?.label ?? role;
+const roleLabel = (role: ProductRole) => options.find((option) => option.value === role)?.label ?? role;
 const HINT = "Your discipline in the team. This doesn’t change your permissions.";
 
 /** One queue for every role save on the pending-mutation overlay; no Request uses this id. */
@@ -45,7 +49,10 @@ export function ProfileRoleForm({ initialRole, onSave }: { initialRole: ProductR
   const pick = usePointerPickFocus(trigger);
 
   useEffect(() => {
-    if (inFlight.current > 0) { postponed.current = { role: initialRole, at: confirmations.current }; return; }
+    if (inFlight.current > 0) {
+      postponed.current = { role: initialRole, at: confirmations.current };
+      return;
+    }
     if (initialRole === latest.current) return;
     confirmed.current = initialRole;
     latest.current = initialRole;
@@ -88,23 +95,57 @@ export function ProfileRoleForm({ initialRole, onSave }: { initialRole: ProductR
         sent = true;
         return onSave(next);
       },
-      onError: message => {
+      onError: (message) => {
         if (latest.current !== next) return;
         revert();
         setFailed({ role: next, message });
       },
-    }).then(outcome => {
-      if (outcome.status === "success" && sent) { confirmed.current = next; confirmations.current++; }
-      else if (outcome.status === "skipped") revert();
-    }).finally(settle);
+    })
+      .then((outcome) => {
+        if (outcome.status === "success" && sent) {
+          confirmed.current = next;
+          confirmations.current++;
+        } else if (outcome.status === "skipped") revert();
+      })
+      .finally(settle);
   }
 
   // #287: a row of Profile's group; the row is the "role" search target.
-  return <SettingsRow id="role" label="Role" hint={HINT}
-    control={<Select label="Role" value={role} options={options} onContentKeyDown={pick.keyboard}
-      onValueChange={value => { pick.settle(); if (isRole(value)) choose(value); }}
-      trigger={<Button ref={trigger} type="button" variant="secondary" size="sm">{roleLabel(role)}<ChevronDown aria-hidden="true" /></Button>} />}>
-    {failed && <SettingsRowFailure title={`Couldn’t save ${roleLabel(failed.role)} as your role`}
-      onRetry={() => { choose(failed.role); trigger.current?.focus({ preventScroll: true }); }}>{failed.message}</SettingsRowFailure>}
-  </SettingsRow>;
+  return (
+    <SettingsRow
+      id="role"
+      label="Role"
+      hint={HINT}
+      control={
+        <Select
+          label="Role"
+          value={role}
+          options={options}
+          onContentKeyDown={pick.keyboard}
+          onValueChange={(value) => {
+            pick.settle();
+            if (isRole(value)) choose(value);
+          }}
+          trigger={
+            <Button ref={trigger} type="button" variant="secondary" size="sm">
+              {roleLabel(role)}
+              <ChevronDown aria-hidden="true" />
+            </Button>
+          }
+        />
+      }
+    >
+      {failed && (
+        <SettingsRowFailure
+          title={`Couldn’t save ${roleLabel(failed.role)} as your role`}
+          onRetry={() => {
+            choose(failed.role);
+            trigger.current?.focus({ preventScroll: true });
+          }}
+        >
+          {failed.message}
+        </SettingsRowFailure>
+      )}
+    </SettingsRow>
+  );
 }

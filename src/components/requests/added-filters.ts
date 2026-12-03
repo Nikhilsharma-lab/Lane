@@ -1,4 +1,4 @@
-import type { RequestProjectFilter } from "@/lib/request-workspace"
+import type { RequestProjectFilter } from "@/lib/request-workspace";
 
 /*
  * #240 decision 10 (A215): which filters the person added themselves. Its own small file because the list's view
@@ -7,8 +7,8 @@ import type { RequestProjectFilter } from "@/lib/request-workspace"
  */
 
 /** The list's filters (list-view-model.ts listFiltersOf), and whether its Project was added from Add filter. */
-export type FilterView = { project: RequestProjectFilter; title: string; requestType: string; projectAdded?: boolean }
-export type AddedFilter = "title" | "project" | "requestType"
+export type FilterView = { project: RequestProjectFilter; title: string; requestType: string; projectAdded?: boolean };
+export type AddedFilter = "title" | "project" | "requestType";
 
 /**
  * The one rule for the filters the person added from the toolbar, in their chips' order: the title filter, a Project
@@ -18,9 +18,9 @@ export type AddedFilter = "title" | "project" | "requestType"
  */
 export function addedFilters(view: FilterView): AddedFilter[] {
   return [
-    ...view.title.trim() ? ["title" as const] : [],
-    ...view.projectAdded && view.project !== "all" ? ["project" as const] : [],
-    ...view.requestType ? ["requestType" as const] : [],
-  ]
+    ...(view.title.trim() ? ["title" as const] : []),
+    ...(view.projectAdded && view.project !== "all" ? ["project" as const] : []),
+    ...(view.requestType ? ["requestType" as const] : []),
+  ];
 }
-export const hasAddedFilters = (view: FilterView) => addedFilters(view).length > 0
+export const hasAddedFilters = (view: FilterView) => addedFilters(view).length > 0;

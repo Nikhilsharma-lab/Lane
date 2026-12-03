@@ -34,7 +34,13 @@ function changeReviewers(
   context: RequestChangeContext,
   input: unknown,
   kind: "reviewers_added" | "reviewer_removed" | "reviewed",
-  rule: (tx: RequestTx, request: StoredRequest, reviewersRow: ReviewersRow | undefined, auth: MemberAuth, roster: RosterPerson[]) => Promise<void>,
+  rule: (
+    tx: RequestTx,
+    request: StoredRequest,
+    reviewersRow: ReviewersRow | undefined,
+    auth: MemberAuth,
+    roster: RosterPerson[],
+  ) => Promise<void>,
 ) {
   return changeRequest(context, {
     fingerprint: { requestId: context.requestId, kind, input },
@@ -47,19 +53,30 @@ function changeReviewers(
       const [previous] = await tx
         .select()
         .from(requestAgreementEvents)
-        .where(and(
-          eq(requestAgreementEvents.orgId, auth.orgId),
-          eq(requestAgreementEvents.actorId, auth.userId),
-          eq(requestAgreementEvents.operationId, context.operationId),
-        ));
-      return previous && { actorId: previous.actorId, fingerprint: previous.payload.fingerprint, result: previous.payload.result };
+        .where(
+          and(
+            eq(requestAgreementEvents.orgId, auth.orgId),
+            eq(requestAgreementEvents.actorId, auth.userId),
+            eq(requestAgreementEvents.operationId, context.operationId),
+          ),
+        );
+      return (
+        previous && {
+          actorId: previous.actorId,
+          fingerprint: previous.payload.fingerprint,
+          result: previous.payload.result,
+        }
+      );
     },
     apply: async (tx, { request, auth, roster, revision, fingerprint }) => {
       insist(request.status === "open", "Work has started. Reviews can no longer change.");
-      const reviewersRowOf = async () => (await tx
-        .select()
-        .from(requestAgreements)
-        .where(and(eq(requestAgreements.requestId, request.id), eq(requestAgreements.orgId, auth.orgId))))[0];
+      const reviewersRowOf = async () =>
+        (
+          await tx
+            .select()
+            .from(requestAgreements)
+            .where(and(eq(requestAgreements.requestId, request.id), eq(requestAgreements.orgId, auth.orgId)))
+        )[0];
       const reviewersRow = await reviewersRowOf();
       const before = reviewersRow ? structuredClone(reviewersRow) : null;
       await rule(tx, request, reviewersRow, auth, roster);
@@ -70,7 +87,14 @@ function changeReviewers(
         operationId: context.operationId,
         actorId: auth.userId,
         kind,
-        payload: { version: 1, fingerprint, input, before, after: await reviewersRowOf(), result: { success: true, revision } },
+        payload: {
+          version: 1,
+          fingerprint,
+          input,
+          before,
+          after: await reviewersRowOf(),
+          result: { success: true, revision },
+        },
       });
     },
   });
@@ -93,28 +117,17 @@ async function saveReviewers(
     await tx
       .update(requestAgreements)
       .set({ reviewers })
-      .where(
-        and(
-          eq(requestAgreements.requestId, request.id),
-          eq(requestAgreements.orgId, request.orgId),
-        ),
-      );
-  else
-    await tx
-      .insert(requestAgreements)
-      .values({ orgId: request.orgId, requestId: request.id, reviewers });
+      .where(and(eq(requestAgreements.requestId, request.id), eq(requestAgreements.orgId, request.orgId)));
+  else await tx.insert(requestAgreements).values({ orgId: request.orgId, requestId: request.id, reviewers });
 }
 
 /** An Admin or Member asks other Admins or Members to look at an Open Request. */
 export async function addReviewers(context: RequestChangeContext, input: unknown) {
   const parsed = addReviewersSchema.safeParse(input);
-  if (!parsed.success)
-    return { error: reviewerPickRefusal((input as { nominees?: unknown } | null)?.nominees) };
-  return delivering(context, changeReviewers(
+  if (!parsed.success) return { error: reviewerPickRefusal((input as { nominees?: unknown } | null)?.nominees) };
+  return delivering(
     context,
-    parsed.data,
-    "reviewers_added",
-    async (tx, request, reviewersRow, auth, roster) => {
+    changeReviewers(context, parsed.data, "reviewers_added", async (tx, request, reviewersRow, auth, roster) => {
       const { reviewers, asked } = await appendReviewers({
         existing: reviewersRow?.reviewers ?? [],
         nominees: parsed.data.nominees,
@@ -125,33 +138,28 @@ export async function addReviewers(context: RequestChangeContext, input: unknown
       });
       await saveReviewers(tx, request, reviewersRow, reviewers);
       await notifyReviewers(tx, request, auth.userId, asked);
-    },
-  ));
+    }),
+  );
 }
 
 /** The requester or an admin takes someone off an Open Request. */
 export async function removeReviewer(context: RequestChangeContext, input: unknown) {
   const parsed = oneReviewerSchema.safeParse(input);
   if (!parsed.success) return { error: "Choose a reviewer to remove." };
-  return changeReviewers(
-    context,
-    parsed.data,
-    "reviewer_removed",
-    async (tx, request, reviewersRow, auth) => {
-      insist(canChange(auth, request), "Only the Requester or a workspace admin can remove a reviewer.");
-      const reviewers = reviewersRow?.reviewers ?? [];
-      insist(
-        reviewers.some((r) => r.id === parsed.data.reviewerId),
-        "This reviewer was already removed. Reload to see the latest.",
-      );
-      await saveReviewers(
-        tx,
-        request,
-        reviewersRow,
-        reviewers.filter((r) => r.id !== parsed.data.reviewerId),
-      );
-    },
-  );
+  return changeReviewers(context, parsed.data, "reviewer_removed", async (tx, request, reviewersRow, auth) => {
+    insist(canChange(auth, request), "Only the Requester or a workspace admin can remove a reviewer.");
+    const reviewers = reviewersRow?.reviewers ?? [];
+    insist(
+      reviewers.some((r) => r.id === parsed.data.reviewerId),
+      "This reviewer was already removed. Reload to see the latest.",
+    );
+    await saveReviewers(
+      tx,
+      request,
+      reviewersRow,
+      reviewers.filter((r) => r.id !== parsed.data.reviewerId),
+    );
+  });
 }
 
 /**
@@ -162,84 +170,68 @@ export async function removeReviewer(context: RequestChangeContext, input: unkno
 export async function restoreReviewer(context: RequestChangeContext, input: unknown) {
   const parsed = oneReviewerSchema.safeParse(input);
   if (!parsed.success) return { error: "Choose a reviewer to put back." };
-  return changeReviewers(
-    context,
-    parsed.data,
-    "reviewers_added",
-    async (tx, request, reviewersRow, auth) => {
-      insist(canChange(auth, request), "Only the Requester or a workspace admin can undo removing a reviewer.");
-      const [removal] = await tx
-        .select()
-        .from(requestAgreementEvents)
-        .where(and(
+  return changeReviewers(context, parsed.data, "reviewers_added", async (tx, request, reviewersRow, auth) => {
+    insist(canChange(auth, request), "Only the Requester or a workspace admin can undo removing a reviewer.");
+    const [removal] = await tx
+      .select()
+      .from(requestAgreementEvents)
+      .where(
+        and(
           eq(requestAgreementEvents.orgId, auth.orgId),
           eq(requestAgreementEvents.requestId, request.id),
           eq(requestAgreementEvents.kind, "reviewer_removed"),
-        ))
-        .orderBy(desc(requestAgreementEvents.revision))
-        .limit(1);
-      const before = (removal?.payload.before as ReviewersRow | null | undefined)?.reviewers ?? [];
-      const at = before.findIndex((r) => r.id === parsed.data.reviewerId);
-      insist(
-        removal
-          && removal.revision === request.agreementRevision
-          && removal.actorId === auth.userId
-          && (removal.payload.input as { reviewerId?: string }).reviewerId === parsed.data.reviewerId
-          && at >= 0,
-        "The reviewers changed since. Add them again instead.",
-      );
-      const reviewers = [...(reviewersRow?.reviewers ?? [])];
-      reviewers.splice(at, 0, before[at]);
-      await saveReviewers(tx, request, reviewersRow, reviewers);
-    },
-  );
+        ),
+      )
+      .orderBy(desc(requestAgreementEvents.revision))
+      .limit(1);
+    const before = (removal?.payload.before as ReviewersRow | null | undefined)?.reviewers ?? [];
+    const at = before.findIndex((r) => r.id === parsed.data.reviewerId);
+    insist(
+      removal &&
+        removal.revision === request.agreementRevision &&
+        removal.actorId === auth.userId &&
+        (removal.payload.input as { reviewerId?: string }).reviewerId === parsed.data.reviewerId &&
+        at >= 0,
+      "The reviewers changed since. Add them again instead.",
+    );
+    const reviewers = [...(reviewersRow?.reviewers ?? [])];
+    reviewers.splice(at, 0, before[at]);
+    await saveReviewers(tx, request, reviewersRow, reviewers);
+  });
 }
 
 /** Only the named reviewer answers: Looks good, or a concern with its reason. They can change it later. */
 export async function answerReview(context: RequestChangeContext, input: unknown) {
   const parsed = answerReviewSchema.safeParse(input);
   if (!parsed.success) return { error: "Invalid review answer." };
-  if (parsed.data.kind === "concern" && !parsed.data.reason)
-    return { error: "Say what concerns you." };
-  const answered = changeReviewers(
-    context,
-    parsed.data,
-    "reviewed",
-    async (tx, request, reviewersRow, auth) => {
-      const reviewers = structuredClone(reviewersRow?.reviewers ?? []);
-      const reviewer = reviewers.find((r) => r.id === parsed.data.reviewerId);
-      insist(reviewer, "This review was removed. Reload to see the latest.");
-      insist(
-        reviewer.nominee.userId === auth.userId,
-        "Only the named reviewer can answer.",
-      );
-      reviewer.decision = {
-        kind: parsed.data.kind,
-        actorId: auth.userId,
-        at: new Date().toISOString(),
-        reason: parsed.data.kind === "concern" ? parsed.data.reason : "",
-      };
-      await saveReviewers(tx, request, reviewersRow, reviewers);
-      await notifyReviewers(tx, request, auth.userId, [
-        {
-          userId: reviewer.addedBy,
-          type: parsed.data.kind === "concern" ? "review_concern" : "review_looks_good",
-          detail: reviewer.decision.reason,
-        },
-      ]);
-    },
-  );
+  if (parsed.data.kind === "concern" && !parsed.data.reason) return { error: "Say what concerns you." };
+  const answered = changeReviewers(context, parsed.data, "reviewed", async (tx, request, reviewersRow, auth) => {
+    const reviewers = structuredClone(reviewersRow?.reviewers ?? []);
+    const reviewer = reviewers.find((r) => r.id === parsed.data.reviewerId);
+    insist(reviewer, "This review was removed. Reload to see the latest.");
+    insist(reviewer.nominee.userId === auth.userId, "Only the named reviewer can answer.");
+    reviewer.decision = {
+      kind: parsed.data.kind,
+      actorId: auth.userId,
+      at: new Date().toISOString(),
+      reason: parsed.data.kind === "concern" ? parsed.data.reason : "",
+    };
+    await saveReviewers(tx, request, reviewersRow, reviewers);
+    await notifyReviewers(tx, request, auth.userId, [
+      {
+        userId: reviewer.addedBy,
+        type: parsed.data.kind === "concern" ? "review_concern" : "review_looks_good",
+        detail: reviewer.decision.reason,
+      },
+    ]);
+  });
   // A Concern needs the Requester; Looks good is For your information and stays inside Lane.
   return parsed.data.kind === "concern" ? delivering(context, answered) : answered;
 }
 
-export async function readReviews(
-  requestId: string,
-  context: { orgId: string },
-) {
+export async function readReviews(requestId: string, context: { orgId: string }) {
   try {
-    if (!z.uuid().safeParse(requestId).success)
-      return { error: "Request unavailable." };
+    if (!z.uuid().safeParse(requestId).success) return { error: "Request unavailable." };
     const auth = await guardActiveMember(context.orgId, "Request unavailable.");
     if ("error" in auth) return auth;
     const [request] = await db
@@ -250,12 +242,7 @@ export async function readReviews(
     const [reviewersRow] = await db
       .select()
       .from(requestAgreements)
-      .where(
-        and(
-          eq(requestAgreements.requestId, requestId),
-          eq(requestAgreements.orgId, auth.orgId),
-        ),
-      );
+      .where(and(eq(requestAgreements.requestId, requestId), eq(requestAgreements.orgId, auth.orgId)));
     const saved = reviewersRow?.reviewers ?? [];
     const open = request.status === "open";
     const reviewers = await reviewerViews(saved, auth, open);
@@ -277,10 +264,7 @@ export async function readReviews(
     };
   } catch (e) {
     return {
-      error:
-        e instanceof RequestChangeError
-          ? e.message
-          : "Couldn’t load reviews. Try again.",
+      error: e instanceof RequestChangeError ? e.message : "Couldn’t load reviews. Try again.",
     };
   }
 }

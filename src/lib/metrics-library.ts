@@ -2,8 +2,23 @@ import "server-only";
 
 import { and, asc, eq, isNull, max, ne, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 
-import { db, metricDefinitionAliases, metricDefinitionHistory, metricDefinitions, profiles, requestExpectedImpactRevisions, requests, type MetricDefinitionHistoryKind } from "@/db";
-import { metricUnitName, STARTER_METRIC_KEYS, type MetricChoice, type MetricUnit, type StarterMetricKey } from "@/lib/metric-definition-rules";
+import {
+  db,
+  metricDefinitionAliases,
+  metricDefinitionHistory,
+  metricDefinitions,
+  profiles,
+  requestExpectedImpactRevisions,
+  requests,
+  type MetricDefinitionHistoryKind,
+} from "@/db";
+import {
+  metricUnitName,
+  STARTER_METRIC_KEYS,
+  type MetricChoice,
+  type MetricUnit,
+  type StarterMetricKey,
+} from "@/lib/metric-definition-rules";
 import type { MetricDefinitionInput } from "@/lib/metric-definition-schema";
 import { savedMetricsOf, type SavedMetric } from "@/lib/saved-metrics";
 import type { WorkspaceScope } from "@/lib/auth-guard";
@@ -47,13 +62,41 @@ export type MetricDefinitionHistoryEntry = {
 export type MetricsWorkspace = WorkspaceScope;
 
 const STARTER_METRICS: Record<StarterMetricKey, { name: string; unit: MetricUnit; howCounted: string }> = {
-  conversion: { name: "Conversion rate", unit: "percent", howCounted: "Share of people who start the step and finish it, within the measurement window." },
-  adoption: { name: "Feature adoption rate", unit: "percent", howCounted: "Share of active users who use the feature at least once within the measurement window." },
-  error: { name: "User error rate", unit: "percent", howCounted: "Share of people who hit an error while doing the task, within the measurement window." },
-  support: { name: "Support contact rate", unit: "percent", howCounted: "Share of users who contact support about this area, within the measurement window." },
-  csat: { name: "Customer satisfaction", unit: "percent", howCounted: "Share of survey responses that rate their experience as satisfied." },
-  duration: { name: "Median time to convert", unit: "seconds", howCounted: "Median time from starting the step to finishing it." },
-  events: { name: "Action count", unit: "count", howCounted: "Number of times people take the action within the measurement window." },
+  conversion: {
+    name: "Conversion rate",
+    unit: "percent",
+    howCounted: "Share of people who start the step and finish it, within the measurement window.",
+  },
+  adoption: {
+    name: "Feature adoption rate",
+    unit: "percent",
+    howCounted: "Share of active users who use the feature at least once within the measurement window.",
+  },
+  error: {
+    name: "User error rate",
+    unit: "percent",
+    howCounted: "Share of people who hit an error while doing the task, within the measurement window.",
+  },
+  support: {
+    name: "Support contact rate",
+    unit: "percent",
+    howCounted: "Share of users who contact support about this area, within the measurement window.",
+  },
+  csat: {
+    name: "Customer satisfaction",
+    unit: "percent",
+    howCounted: "Share of survey responses that rate their experience as satisfied.",
+  },
+  duration: {
+    name: "Median time to convert",
+    unit: "seconds",
+    howCounted: "Median time from starting the step to finishing it.",
+  },
+  events: {
+    name: "Action count",
+    unit: "count",
+    howCounted: "Number of times people take the action within the measurement window.",
+  },
 };
 
 const definitionColumns = {
@@ -71,15 +114,23 @@ const definitionColumns = {
 };
 
 /** What history keeps of a definition, before and after a change. */
-function snapshotOf(definition: Pick<MetricDefinition, "name" | "unit" | "link" | "howCounted" | "archivedAt" | "mergedIntoId">) {
+function snapshotOf(
+  definition: Pick<MetricDefinition, "name" | "unit" | "link" | "howCounted" | "archivedAt" | "mergedIntoId">,
+) {
   return {
-    name: definition.name, unit: definition.unit, link: definition.link, howCounted: definition.howCounted,
-    archivedAt: definition.archivedAt?.toISOString() ?? null, mergedIntoId: definition.mergedIntoId,
+    name: definition.name,
+    unit: definition.unit,
+    link: definition.link,
+    howCounted: definition.howCounted,
+    archivedAt: definition.archivedAt?.toISOString() ?? null,
+    mergedIntoId: definition.mergedIntoId,
   };
 }
 
 function allDefinitions(orgId: string) {
-  return db.select(definitionColumns).from(metricDefinitions)
+  return db
+    .select(definitionColumns)
+    .from(metricDefinitions)
     .where(eq(metricDefinitions.orgId, orgId))
     .orderBy(asc(sql`lower(${metricDefinitions.name})`), asc(metricDefinitions.id));
 }
@@ -90,14 +141,23 @@ function allDefinitions(orgId: string) {
  */
 async function fillStarterMetrics(orgId: string, missing: StarterMetricKey[]) {
   await db.transaction(async (tx) => {
-    const added = await tx.insert(metricDefinitions)
+    const added = await tx
+      .insert(metricDefinitions)
       .values(missing.map((key) => ({ orgId, starterKey: key, createdBy: null, ...STARTER_METRICS[key] })))
       .onConflictDoNothing()
       .returning(definitionColumns);
     if (!added.length) return;
-    await tx.insert(metricDefinitionHistory).values(added.map((definition) => ({
-      orgId, definitionId: definition.id, revision: 1, kind: "created" as const, before: null, after: snapshotOf(definition), authorId: null,
-    })));
+    await tx.insert(metricDefinitionHistory).values(
+      added.map((definition) => ({
+        orgId,
+        definitionId: definition.id,
+        revision: 1,
+        kind: "created" as const,
+        before: null,
+        after: snapshotOf(definition),
+        authorId: null,
+      })),
+    );
   });
 }
 
@@ -105,11 +165,12 @@ async function fillStarterMetrics(orgId: string, missing: StarterMetricKey[]) {
  * A workspace's Metric definitions, by name. Active ones only (not archived, not merged away), unless
  * `includeArchived` asks for every definition. Fills the starter metrics the first time it is read.
  */
-export async function listMetricDefinitions(workspace: MetricsWorkspace, options: { includeArchived?: boolean } = {}): Promise<MetricDefinition[]> {
+export async function listMetricDefinitions(
+  workspace: MetricsWorkspace,
+  options: { includeArchived?: boolean } = {},
+): Promise<MetricDefinition[]> {
   const rows = await workspaceDefinitions(workspace.orgId);
-  return rows
-    .filter((row) => options.includeArchived || (!row.archivedAt && !row.mergedIntoId))
-    .map(definitionOf);
+  return rows.filter((row) => options.includeArchived || (!row.archivedAt && !row.mergedIntoId)).map(definitionOf);
 }
 
 /** Every definition of the workspace, merged and archived ones included, after filling any missing starter metrics. */
@@ -124,8 +185,16 @@ async function workspaceDefinitions(orgId: string) {
 
 function definitionOf(row: Awaited<ReturnType<typeof allDefinitions>>[number]): MetricDefinition {
   return {
-    id: row.id, name: row.name, unit: row.unit, link: row.link, howCounted: row.howCounted, archivedAt: row.archivedAt,
-    mergedIntoId: row.mergedIntoId, createdBy: row.createdBy, createdAt: row.createdAt, updatedAt: row.updatedAt,
+    id: row.id,
+    name: row.name,
+    unit: row.unit,
+    link: row.link,
+    howCounted: row.howCounted,
+    archivedAt: row.archivedAt,
+    mergedIntoId: row.mergedIntoId,
+    createdBy: row.createdBy,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
   };
 }
 
@@ -143,18 +212,30 @@ export type ResolvedSavedMetric = SavedMetric & {
  * resolves to the one it was merged into; an archived one still resolves. A typed metric the migration never saw
  * (only in a browser draft) resolves to null.
  */
-export async function resolveSavedMetrics(workspace: MetricsWorkspace, impacts: readonly unknown[]): Promise<ResolvedSavedMetric[][]> {
+export async function resolveSavedMetrics(
+  workspace: MetricsWorkspace,
+  impacts: readonly unknown[],
+): Promise<ResolvedSavedMetric[][]> {
   return (await resolveWith(workspace, impacts)).resolved;
 }
 
 type DefinitionRow = Awaited<ReturnType<typeof allDefinitions>>[number];
 
 /** resolveSavedMetrics, also handing back the workspace's definitions it read (filled with the starters). */
-async function resolveWith(workspace: MetricsWorkspace, impacts: readonly unknown[], rowsRead?: Promise<DefinitionRow[]>): Promise<{ resolved: ResolvedSavedMetric[][]; rows: DefinitionRow[] }> {
+async function resolveWith(
+  workspace: MetricsWorkspace,
+  impacts: readonly unknown[],
+  rowsRead?: Promise<DefinitionRow[]>,
+): Promise<{ resolved: ResolvedSavedMetric[][]; rows: DefinitionRow[] }> {
   const found = impacts.map(savedMetricsOf);
   const refs = found.flat().map((metric) => metric.ref);
   if (!refs.length) return { resolved: found.map(() => []), rows: rowsRead ? await rowsRead : [] };
-  const lookups = refs.map((ref, index) => ({ i: index, builtin_key: ref.kind === "builtin" ? ref.key : null, typed_name: ref.kind === "typed" ? ref.name : null, unit: ref.unit }));
+  const lookups = refs.map((ref, index) => ({
+    i: index,
+    builtin_key: ref.kind === "builtin" ? ref.key : null,
+    typed_name: ref.kind === "typed" ? ref.name : null,
+    unit: ref.unit,
+  }));
   const [rows, aliases] = await Promise.all([
     rowsRead ?? workspaceDefinitions(workspace.orgId),
     db.execute<{ i: number; definition_id: string }>(sql`
@@ -170,26 +251,48 @@ async function resolveWith(workspace: MetricsWorkspace, impacts: readonly unknow
     return row ? definitionOf(row) : null;
   };
   let index = 0;
-  const resolved = found.map((metrics) => metrics.map((metric) => {
-    const ref = metric.ref;
-    // A v5 reference (#198) names its definition; only this workspace's resolve.
-    if (ref.kind === "definition") { index++; return { ...metric, definition: current(ref.id) }; }
-    const starter = ref.kind === "builtin" && ref.unit === STARTER_METRICS[ref.key].unit ? rows.find((row) => row.starterKey === ref.key)?.id : undefined;
-    return { ...metric, definition: current(mapped.get(index++) ?? starter) };
-  }));
+  const resolved = found.map((metrics) =>
+    metrics.map((metric) => {
+      const ref = metric.ref;
+      // A v5 reference (#198) names its definition; only this workspace's resolve.
+      if (ref.kind === "definition") {
+        index++;
+        return { ...metric, definition: current(ref.id) };
+      }
+      const starter =
+        ref.kind === "builtin" && ref.unit === STARTER_METRICS[ref.key].unit
+          ? rows.find((row) => row.starterKey === ref.key)?.id
+          : undefined;
+      return { ...metric, definition: current(mapped.get(index++) ?? starter) };
+    }),
+  );
   return { resolved, rows };
 }
 
 const isActive = (row: Pick<DefinitionRow, "archivedAt" | "mergedIntoId">) => !row.archivedAt && !row.mergedIntoId;
-const choiceOf = (row: Pick<DefinitionRow, "id" | "name" | "unit" | "link" | "howCounted" | "archivedAt" | "mergedIntoId">): MetricChoice =>
-  ({ id: row.id, name: row.name, unit: row.unit, link: row.link, howCounted: row.howCounted, archived: !isActive(row) });
+const choiceOf = (
+  row: Pick<DefinitionRow, "id" | "name" | "unit" | "link" | "howCounted" | "archivedAt" | "mergedIntoId">,
+): MetricChoice => ({
+  id: row.id,
+  name: row.name,
+  unit: row.unit,
+  link: row.link,
+  howCounted: row.howCounted,
+  archived: !isActive(row),
+});
 
 /** The v5 definition references in a saved prediction, with their positions (0 the main metric, then guardrails). */
 function definitionRefs(impact: unknown) {
-  return savedMetricsOf(impact).flatMap((metric) => metric.ref.kind === "definition" ? [{ ...metric, id: metric.ref.id, unit: metric.ref.unit }] : []);
+  return savedMetricsOf(impact).flatMap((metric) =>
+    metric.ref.kind === "definition" ? [{ ...metric, id: metric.ref.id, unit: metric.ref.unit }] : [],
+  );
 }
 
-const idArray = (ids: string[]) => sql`array[${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)}]`;
+const idArray = (ids: string[]) =>
+  sql`array[${sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )}]`;
 
 /**
  * What the prediction picker offers (#198): the workspace's active definitions, by name, plus any definition the
@@ -197,13 +300,21 @@ const idArray = (ids: string[]) => sql`array[${sql.join(ids.map((id) => sql`${id
  * since (marked `archived`). `saved` is, by position (0 the main metric, then guardrails), the definition each of its
  * metrics resolves to now, so an older plan can move onto v5 when it is edited.
  */
-export async function predictionMetricChoices(workspace: MetricsWorkspace, impact: unknown): Promise<{ metrics: MetricChoice[]; saved: (MetricChoice | null)[] }> {
-  const { resolved: [metrics], rows } = await resolveWith(workspace, [impact], workspaceDefinitions(workspace.orgId));
+export async function predictionMetricChoices(
+  workspace: MetricsWorkspace,
+  impact: unknown,
+): Promise<{ metrics: MetricChoice[]; saved: (MetricChoice | null)[] }> {
+  const {
+    resolved: [metrics],
+    rows,
+  } = await resolveWith(workspace, [impact], workspaceDefinitions(workspace.orgId));
   const named = new Set(definitionRefs(impact).map((ref) => ref.id));
   const saved: (MetricChoice | null)[] = [];
   for (const metric of metrics) saved[metric.position] = metric.definition ? choiceOf(metric.definition) : null;
   return {
-    metrics: rows.filter((row) => isActive(row) || named.has(row.id) || metrics.some((metric) => metric.definition?.id === row.id)).map(choiceOf),
+    metrics: rows
+      .filter((row) => isActive(row) || named.has(row.id) || metrics.some((metric) => metric.definition?.id === row.id))
+      .map(choiceOf),
     saved: Array.from({ length: saved.length }, (_, position) => saved[position] ?? null),
   };
 }
@@ -213,8 +324,13 @@ export async function predictionMetricChoices(workspace: MetricsWorkspace, impac
  * saved on the Request. Request pages show these; Request history keeps the copy saved with the prediction.
  * One statement, and none when nothing is named.
  */
-export async function currentMetricNames(workspace: MetricsWorkspace, impacts: readonly unknown[]): Promise<Record<string, string>> {
-  const ids = [...new Set(impacts.flatMap((impact) => definitionRefs(impact).map((ref) => ref.id)))].filter((id) => isUuid(id));
+export async function currentMetricNames(
+  workspace: MetricsWorkspace,
+  impacts: readonly unknown[],
+): Promise<Record<string, string>> {
+  const ids = [...new Set(impacts.flatMap((impact) => definitionRefs(impact).map((ref) => ref.id)))].filter((id) =>
+    isUuid(id),
+  );
   if (!ids.length) return {};
   const rows = await db.execute<{ id: string; name: string }>(sql`
     with recursive chain(id, at, hops) as (
@@ -238,7 +354,10 @@ export async function currentMetricNames(workspace: MetricsWorkspace, impacts: r
  */
 export function savedMetricNameMatches(workspace: MetricsWorkspace, query: string, impact: SQLWrapper): SQL {
   const org = workspace.orgId;
-  const starterUnit = sql`case s.key ${sql.join(STARTER_METRIC_KEYS.map((key) => sql`when ${key} then ${STARTER_METRICS[key].unit}`), sql` `)} end`;
+  const starterUnit = sql`case s.key ${sql.join(
+    STARTER_METRIC_KEYS.map((key) => sql`when ${key} then ${STARTER_METRICS[key].unit}`),
+    sql` `,
+  )} end`;
   const array = (value: SQL) => sql`case when jsonb_typeof(${value}) = 'array' then ${value} else '[]'::jsonb end`;
   return sql`exists (
     with recursive matched(id) as (
@@ -281,32 +400,57 @@ const NOT_PICKABLE = "A metric on this goal isn’t in this workspace’s Metric
  * already names it. Typed metrics are refused unless the Request already saved that exact one. Returns the prediction
  * with each definition's name copied as it is now, or as the Request saved it before, so the copy is the library's.
  */
-export async function checkPredictionMetrics(workspace: MetricsWorkspace, impact: unknown, stored: unknown = null): Promise<PredictionCheck> {
-  const typedBefore = new Set(savedMetricsOf(stored).flatMap(({ ref }) => ref.kind === "typed" ? [JSON.stringify([ref.name, ref.unit])] : []));
-  const typedNow = savedMetricsOf(impact).flatMap(({ ref }) => ref.kind === "typed" && !typedBefore.has(JSON.stringify([ref.name, ref.unit])) ? [ref] : []);
+export async function checkPredictionMetrics(
+  workspace: MetricsWorkspace,
+  impact: unknown,
+  stored: unknown = null,
+): Promise<PredictionCheck> {
+  const typedBefore = new Set(
+    savedMetricsOf(stored).flatMap(({ ref }) => (ref.kind === "typed" ? [JSON.stringify([ref.name, ref.unit])] : [])),
+  );
+  const typedNow = savedMetricsOf(impact).flatMap(({ ref }) =>
+    ref.kind === "typed" && !typedBefore.has(JSON.stringify([ref.name, ref.unit])) ? [ref] : [],
+  );
   if (typedNow.length) {
     // The older Metric and Verified result formats save the name of a metric picked from the library, not a reference.
-    const legacy = typeof impact === "object" && impact !== null && ["metric", "verification"].includes(String((impact as { kind?: unknown }).kind));
+    const legacy =
+      typeof impact === "object" &&
+      impact !== null &&
+      ["metric", "verification"].includes(String((impact as { kind?: unknown }).kind));
     const active = legacy ? (await workspaceDefinitions(workspace.orgId)).filter(isActive) : [];
-    const sameName = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
-    const unitKey = (unit: string) => unit.trim() === "%" ? "percent" : unit.trim().toLowerCase();
+    const sameName = (a: string, b: string) =>
+      a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
+    const unitKey = (unit: string) => (unit.trim() === "%" ? "percent" : unit.trim().toLowerCase());
     if (!typedNow.every((ref) => active.some((row) => sameName(row.name, ref.name) && row.unit === unitKey(ref.unit))))
       return { error: "Pick each metric from the Metrics library." };
   }
   const refs = definitionRefs(impact);
   if (!refs.length) return { impact };
   if (refs.some((ref) => !isUuid(ref.id))) return { error: NOT_PICKABLE };
-  const rows = await db.select(definitionColumns).from(metricDefinitions)
-    .where(and(eq(metricDefinitions.orgId, workspace.orgId), sql`${metricDefinitions.id} = any(${idArray(refs.map((ref) => ref.id))})`));
+  const rows = await db
+    .select(definitionColumns)
+    .from(metricDefinitions)
+    .where(
+      and(
+        eq(metricDefinitions.orgId, workspace.orgId),
+        sql`${metricDefinitions.id} = any(${idArray(refs.map((ref) => ref.id))})`,
+      ),
+    );
   const byId = new Map(rows.map((row) => [row.id, row]));
   const savedNames = new Map(definitionRefs(stored).map((ref) => [ref.id, ref.savedName]));
   for (const ref of refs) {
     const row = byId.get(ref.id);
     if (!row) return { error: NOT_PICKABLE };
-    if (!isActive(row) && !savedNames.has(row.id)) return { error: row.mergedIntoId
-      ? `“${row.name}” was merged into another metric, so it can’t be picked for a new goal. Pick that one instead.`
-      : `“${row.name}” is archived, so it can’t be picked for a new goal. Pick another metric.` };
-    if (row.unit !== ref.unit) return { error: `“${row.name}” is counted in ${metricUnitName(row.unit).toLowerCase()} now. Pick it again and enter the numbers in that unit.` };
+    if (!isActive(row) && !savedNames.has(row.id))
+      return {
+        error: row.mergedIntoId
+          ? `“${row.name}” was merged into another metric, so it can’t be picked for a new goal. Pick that one instead.`
+          : `“${row.name}” is archived, so it can’t be picked for a new goal. Pick another metric.`,
+      };
+    if (row.unit !== ref.unit)
+      return {
+        error: `“${row.name}” is counted in ${metricUnitName(row.unit).toLowerCase()} now. Pick it again and enter the numbers in that unit.`,
+      };
   }
   const copy = (metric: unknown) => {
     if (!metric || typeof metric !== "object" || (metric as { key?: unknown }).key !== "definition") return metric;
@@ -347,27 +491,39 @@ export async function metricDefinitionUnitLocked(workspace: MetricsWorkspace, id
 }
 
 /** One of the workspace's definitions, archived and merged ones included; null for any other id. */
-export async function readMetricDefinition(workspace: MetricsWorkspace, definitionId: string): Promise<MetricDefinition | null> {
+export async function readMetricDefinition(
+  workspace: MetricsWorkspace,
+  definitionId: string,
+): Promise<MetricDefinition | null> {
   if (!isUuid(definitionId)) return null;
-  const [row] = await db.select(definitionColumns).from(metricDefinitions)
+  const [row] = await db
+    .select(definitionColumns)
+    .from(metricDefinitions)
     .where(and(eq(metricDefinitions.orgId, workspace.orgId), eq(metricDefinitions.id, definitionId)));
   return row ? definitionOf(row) : null;
 }
 
 /** A definition's history, oldest first, with each author's profile name. Empty for an id that isn't one of this workspace's definitions. */
-export async function readMetricDefinitionHistory(workspace: MetricsWorkspace, definitionId: string): Promise<MetricDefinitionHistoryEntry[]> {
+export async function readMetricDefinitionHistory(
+  workspace: MetricsWorkspace,
+  definitionId: string,
+): Promise<MetricDefinitionHistoryEntry[]> {
   if (!isUuid(definitionId)) return [];
-  return db.select({
-    revision: metricDefinitionHistory.revision,
-    kind: metricDefinitionHistory.kind,
-    before: metricDefinitionHistory.before,
-    after: metricDefinitionHistory.after,
-    authorId: metricDefinitionHistory.authorId,
-    authorName: profiles.fullName,
-    createdAt: metricDefinitionHistory.createdAt,
-  }).from(metricDefinitionHistory)
+  return db
+    .select({
+      revision: metricDefinitionHistory.revision,
+      kind: metricDefinitionHistory.kind,
+      before: metricDefinitionHistory.before,
+      after: metricDefinitionHistory.after,
+      authorId: metricDefinitionHistory.authorId,
+      authorName: profiles.fullName,
+      createdAt: metricDefinitionHistory.createdAt,
+    })
+    .from(metricDefinitionHistory)
     .leftJoin(profiles, eq(profiles.id, metricDefinitionHistory.authorId))
-    .where(and(eq(metricDefinitionHistory.orgId, workspace.orgId), eq(metricDefinitionHistory.definitionId, definitionId)))
+    .where(
+      and(eq(metricDefinitionHistory.orgId, workspace.orgId), eq(metricDefinitionHistory.definitionId, definitionId)),
+    )
     .orderBy(asc(metricDefinitionHistory.revision));
 }
 
@@ -380,36 +536,67 @@ export type MetricMergeRecord = { keptId: string; keptName: string; mergedId: st
  * Keeps one change in a definition's history: the next revision for that definition, in the caller's
  * transaction, so the change and its record are saved together or not at all.
  */
-async function recordHistory(tx: LibraryTx, entry: {
-  orgId: string; definitionId: string; kind: MetricDefinitionHistoryKind; before: Snapshot | null; after: Snapshot & { merge?: MetricMergeRecord }; authorId: string;
-}) {
-  const [latest] = await tx.select({ revision: max(metricDefinitionHistory.revision) }).from(metricDefinitionHistory)
-    .where(and(eq(metricDefinitionHistory.orgId, entry.orgId), eq(metricDefinitionHistory.definitionId, entry.definitionId)));
+async function recordHistory(
+  tx: LibraryTx,
+  entry: {
+    orgId: string;
+    definitionId: string;
+    kind: MetricDefinitionHistoryKind;
+    before: Snapshot | null;
+    after: Snapshot & { merge?: MetricMergeRecord };
+    authorId: string;
+  },
+) {
+  const [latest] = await tx
+    .select({ revision: max(metricDefinitionHistory.revision) })
+    .from(metricDefinitionHistory)
+    .where(
+      and(eq(metricDefinitionHistory.orgId, entry.orgId), eq(metricDefinitionHistory.definitionId, entry.definitionId)),
+    );
   await tx.insert(metricDefinitionHistory).values({ ...entry, revision: Number(latest?.revision ?? 0) + 1 });
 }
 
 /** A change the library refuses, with the sentence to show the person. Nothing was saved. */
-export type MetricsLibraryRefusal = { error: string; /** The field the refusal is about, when there is one. */ field?: "name" | "unit" | "howCounted" };
+export type MetricsLibraryRefusal = {
+  error: string /** The field the refusal is about, when there is one. */;
+  field?: "name" | "unit" | "howCounted";
+};
 
 class Refused extends Error {
-  constructor(message: string, readonly field?: "name" | "unit" | "howCounted") { super(message); }
+  constructor(
+    message: string,
+    readonly field?: "name" | "unit" | "howCounted",
+  ) {
+    super(message);
+  }
 }
 
-const nameTaken = (name: string) => new Refused(`A metric called “${name}” already exists. Use that one, or choose another name.`, "name");
+const nameTaken = (name: string) =>
+  new Refused(`A metric called “${name}” already exists. Use that one, or choose another name.`, "name");
 
 /** An active definition (not archived, not merged away) with this name, ignoring case; optionally not `except`. */
 async function activeNamed(tx: LibraryTx, orgId: string, name: string, except?: string) {
-  const [row] = await tx.select({ id: metricDefinitions.id, name: metricDefinitions.name }).from(metricDefinitions).where(and(
-    eq(metricDefinitions.orgId, orgId), isNull(metricDefinitions.archivedAt), isNull(metricDefinitions.mergedIntoId),
-    sql`lower(${metricDefinitions.name}) = lower(${name})`, except ? ne(metricDefinitions.id, except) : undefined,
-  )).limit(1);
+  const [row] = await tx
+    .select({ id: metricDefinitions.id, name: metricDefinitions.name })
+    .from(metricDefinitions)
+    .where(
+      and(
+        eq(metricDefinitions.orgId, orgId),
+        isNull(metricDefinitions.archivedAt),
+        isNull(metricDefinitions.mergedIntoId),
+        sql`lower(${metricDefinitions.name}) = lower(${name})`,
+        except ? ne(metricDefinitions.id, except) : undefined,
+      ),
+    )
+    .limit(1);
   return row;
 }
 
 /** Postgres refused a second active definition with the same name (two saves at once). */
 function isActiveNameClash(error: unknown) {
   for (let cause = error; cause && typeof cause === "object"; cause = (cause as { cause?: unknown }).cause) {
-    if ((cause as { constraint_name?: string }).constraint_name === "metric_definitions_active_name_unique") return true;
+    if ((cause as { constraint_name?: string }).constraint_name === "metric_definitions_active_name_unique")
+      return true;
   }
   return false;
 }
@@ -426,12 +613,26 @@ async function change<T>(name: string | null, work: (tx: LibraryTx) => Promise<T
 }
 
 /** Adds a definition to the workspace's library, recorded as created by `authorId`. */
-export async function addMetricDefinition(workspace: MetricsWorkspace, authorId: string, input: MetricDefinitionInput): Promise<{ id: string } | MetricsLibraryRefusal> {
+export async function addMetricDefinition(
+  workspace: MetricsWorkspace,
+  authorId: string,
+  input: MetricDefinitionInput,
+): Promise<{ id: string } | MetricsLibraryRefusal> {
   return change(input.name, async (tx) => {
     const taken = await activeNamed(tx, workspace.orgId, input.name);
     if (taken) throw nameTaken(taken.name);
-    const [added] = await tx.insert(metricDefinitions).values({ orgId: workspace.orgId, createdBy: authorId, ...input }).returning(definitionColumns);
-    await recordHistory(tx, { orgId: workspace.orgId, definitionId: added.id, kind: "created", before: null, after: snapshotOf(added), authorId });
+    const [added] = await tx
+      .insert(metricDefinitions)
+      .values({ orgId: workspace.orgId, createdBy: authorId, ...input })
+      .returning(definitionColumns);
+    await recordHistory(tx, {
+      orgId: workspace.orgId,
+      definitionId: added.id,
+      kind: "created",
+      before: null,
+      after: snapshotOf(added),
+      authorId,
+    });
     return { id: added.id };
   });
 }
@@ -442,7 +643,9 @@ export async function addMetricDefinition(workspace: MetricsWorkspace, authorId:
  */
 async function activeChoiceNamed(orgId: string, name: string): Promise<MetricChoice | null> {
   const plain = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
-  const row = (await workspaceDefinitions(orgId)).find((definition) => isActive(definition) && plain(definition.name) === plain(name));
+  const row = (await workspaceDefinitions(orgId)).find(
+    (definition) => isActive(definition) && plain(definition.name) === plain(name),
+  );
   return row ? choiceOf(row) : null;
 }
 
@@ -451,12 +654,32 @@ async function activeChoiceNamed(orgId: string, name: string): Promise<MetricCho
  * add. If an active definition already has that name (ignoring case and extra spaces), nothing is added and that
  * one comes back as `existing`, to be offered instead.
  */
-export async function addOrOfferMetricDefinition(workspace: MetricsWorkspace, authorId: string, input: { name: string; unit: MetricUnit; howCounted?: string | null }): Promise<{ metric: MetricChoice; existing: boolean }> {
+export async function addOrOfferMetricDefinition(
+  workspace: MetricsWorkspace,
+  authorId: string,
+  input: { name: string; unit: MetricUnit; howCounted?: string | null },
+): Promise<{ metric: MetricChoice; existing: boolean }> {
   const name = input.name.trim().replace(/\s+/g, " ");
   const offered = await activeChoiceNamed(workspace.orgId, name);
   if (offered) return { metric: offered, existing: true };
-  const added = await addMetricDefinition(workspace, authorId, { name, unit: input.unit, link: null, howCounted: input.howCounted ?? null });
-  if ("id" in added) return { metric: { id: added.id, name, unit: input.unit, link: null, howCounted: input.howCounted ?? null, archived: false }, existing: false };
+  const added = await addMetricDefinition(workspace, authorId, {
+    name,
+    unit: input.unit,
+    link: null,
+    howCounted: input.howCounted ?? null,
+  });
+  if ("id" in added)
+    return {
+      metric: {
+        id: added.id,
+        name,
+        unit: input.unit,
+        link: null,
+        howCounted: input.howCounted ?? null,
+        archived: false,
+      },
+      existing: false,
+    };
   // Someone added the same name a moment ago.
   const raced = await activeChoiceNamed(workspace.orgId, name);
   if (raced) return { metric: raced, existing: true };
@@ -465,16 +688,21 @@ export async function addOrOfferMetricDefinition(workspace: MetricsWorkspace, au
 
 const NOT_HERE = "That metric isn’t in this workspace.";
 /** Why a definition's unit can't change (#198). */
-export const UNIT_LOCKED = "The unit can’t change because a Request uses this metric. A metric in another unit needs a new definition.";
+export const UNIT_LOCKED =
+  "The unit can’t change because a Request uses this metric. A metric in another unit needs a new definition.";
 const MERGED = "This metric was merged into another one, so it can’t be changed.";
 /** #318: a saved definition is read-only; a metric without one can be given one once. */
-export const DEFINITION_KEPT = "This metric’s definition is saved and can’t change. To measure something different, create a new metric.";
+export const DEFINITION_KEPT =
+  "This metric’s definition is saved and can’t change. To measure something different, create a new metric.";
 
 /** The definition, locked for the rest of the transaction; refuses an id that isn't one of this workspace's. */
 async function lockedDefinition(tx: LibraryTx, orgId: string, id: string) {
   if (!isUuid(id)) throw new Refused(NOT_HERE);
-  const [row] = await tx.select(definitionColumns).from(metricDefinitions)
-    .where(and(eq(metricDefinitions.orgId, orgId), eq(metricDefinitions.id, id))).for("update");
+  const [row] = await tx
+    .select(definitionColumns)
+    .from(metricDefinitions)
+    .where(and(eq(metricDefinitions.orgId, orgId), eq(metricDefinitions.id, id)))
+    .for("update");
   if (!row) throw new Refused(NOT_HERE);
   return row;
 }
@@ -485,21 +713,38 @@ const sameSnapshot = (a: Snapshot, b: Snapshot) => JSON.stringify(a) === JSON.st
  * Changes a definition's name, unit, link and how-it's-counted line, recorded with the before and after.
  * A change that changes nothing records nothing. The unit is locked once any Request uses the definition (#198).
  */
-export async function editMetricDefinition(workspace: MetricsWorkspace, authorId: string, id: string, input: MetricDefinitionInput): Promise<{ changed: boolean } | MetricsLibraryRefusal> {
+export async function editMetricDefinition(
+  workspace: MetricsWorkspace,
+  authorId: string,
+  id: string,
+  input: MetricDefinitionInput,
+): Promise<{ changed: boolean } | MetricsLibraryRefusal> {
   return change(input.name, async (tx) => {
     const current = await lockedDefinition(tx, workspace.orgId, id);
     if (current.mergedIntoId) throw new Refused(MERGED);
-    if (current.howCounted !== null && input.howCounted !== current.howCounted) throw new Refused(DEFINITION_KEPT, "howCounted");
+    if (current.howCounted !== null && input.howCounted !== current.howCounted)
+      throw new Refused(DEFINITION_KEPT, "howCounted");
     const before = snapshotOf(current);
     if (sameSnapshot(before, snapshotOf({ ...current, ...input }))) return { changed: false };
-    if (input.unit !== current.unit && await definitionInUse(tx, workspace.orgId, id)) throw new Refused(UNIT_LOCKED, "unit");
+    if (input.unit !== current.unit && (await definitionInUse(tx, workspace.orgId, id)))
+      throw new Refused(UNIT_LOCKED, "unit");
     if (!current.archivedAt) {
       const taken = await activeNamed(tx, workspace.orgId, input.name, id);
       if (taken) throw nameTaken(taken.name);
     }
-    const [edited] = await tx.update(metricDefinitions).set(input)
-      .where(and(eq(metricDefinitions.orgId, workspace.orgId), eq(metricDefinitions.id, id))).returning(definitionColumns);
-    await recordHistory(tx, { orgId: workspace.orgId, definitionId: id, kind: "edited", before, after: snapshotOf(edited), authorId });
+    const [edited] = await tx
+      .update(metricDefinitions)
+      .set(input)
+      .where(and(eq(metricDefinitions.orgId, workspace.orgId), eq(metricDefinitions.id, id)))
+      .returning(definitionColumns);
+    await recordHistory(tx, {
+      orgId: workspace.orgId,
+      definitionId: id,
+      kind: "edited",
+      before,
+      after: snapshotOf(edited),
+      authorId,
+    });
     return { changed: true };
   });
 }
@@ -508,14 +753,28 @@ export async function editMetricDefinition(workspace: MetricsWorkspace, authorId
  * Archives a definition: it stops being offered for new predictions, and stays on every Request that
  * already uses it (and still adds up there). Archiving an archived definition changes nothing.
  */
-export async function archiveMetricDefinition(workspace: MetricsWorkspace, authorId: string, id: string): Promise<{ changed: boolean } | MetricsLibraryRefusal> {
+export async function archiveMetricDefinition(
+  workspace: MetricsWorkspace,
+  authorId: string,
+  id: string,
+): Promise<{ changed: boolean } | MetricsLibraryRefusal> {
   return change(null, async (tx) => {
     const current = await lockedDefinition(tx, workspace.orgId, id);
     if (current.mergedIntoId) throw new Refused(MERGED);
     if (current.archivedAt) return { changed: false };
-    const [archived] = await tx.update(metricDefinitions).set({ archivedAt: sql`now()` })
-      .where(and(eq(metricDefinitions.orgId, workspace.orgId), eq(metricDefinitions.id, id))).returning(definitionColumns);
-    await recordHistory(tx, { orgId: workspace.orgId, definitionId: id, kind: "archived", before: snapshotOf(current), after: snapshotOf(archived), authorId });
+    const [archived] = await tx
+      .update(metricDefinitions)
+      .set({ archivedAt: sql`now()` })
+      .where(and(eq(metricDefinitions.orgId, workspace.orgId), eq(metricDefinitions.id, id)))
+      .returning(definitionColumns);
+    await recordHistory(tx, {
+      orgId: workspace.orgId,
+      definitionId: id,
+      kind: "archived",
+      before: snapshotOf(current),
+      after: snapshotOf(archived),
+      authorId,
+    });
     return { changed: true };
   });
 }
@@ -527,41 +786,88 @@ export async function archiveMetricDefinition(workspace: MetricsWorkspace, autho
  * rewritten). Both histories record the merge. There is no unmerge: a merged-away definition can't be merged again
  * or kept. An archived definition can be merged away, or kept.
  */
-export async function mergeMetricDefinitions(workspace: MetricsWorkspace, authorId: string, ids: { keptId: string; mergedId: string }): Promise<{ changed: true } | MetricsLibraryRefusal> {
+export async function mergeMetricDefinitions(
+  workspace: MetricsWorkspace,
+  authorId: string,
+  ids: { keptId: string; mergedId: string },
+): Promise<{ changed: true } | MetricsLibraryRefusal> {
   return change(null, async (tx) => {
     if (!isUuid(ids.keptId) || !isUuid(ids.mergedId)) throw new Refused(NOT_HERE);
-    if (ids.keptId.toLowerCase() === ids.mergedId.toLowerCase()) throw new Refused("Choose two different metrics to merge.");
+    if (ids.keptId.toLowerCase() === ids.mergedId.toLowerCase())
+      throw new Refused("Choose two different metrics to merge.");
     // Lock both in a fixed order, so two merges of the same pair at once can't deadlock.
     const locked = new Map<string, DefinitionRow>();
     for (const id of [ids.keptId, ids.mergedId].sort()) locked.set(id, await lockedDefinition(tx, workspace.orgId, id));
-    const kept = locked.get(ids.keptId)!, merged = locked.get(ids.mergedId)!;
-    for (const row of [merged, kept]) if (row.mergedIntoId) throw new Refused(`“${row.name}” was already merged into another metric. Merges can’t be undone.`);
+    const kept = locked.get(ids.keptId)!,
+      merged = locked.get(ids.mergedId)!;
+    for (const row of [merged, kept])
+      if (row.mergedIntoId)
+        throw new Refused(`“${row.name}” was already merged into another metric. Merges can’t be undone.`);
     if (kept.unit !== merged.unit) {
       const unit = (row: DefinitionRow) => metricUnitName(row.unit).toLowerCase();
-      throw new Refused(`“${merged.name}” is counted in ${unit(merged)} and “${kept.name}” in ${unit(kept)}. Only metrics with the same unit can be merged.`);
+      throw new Refused(
+        `“${merged.name}” is counted in ${unit(merged)} and “${kept.name}” in ${unit(kept)}. Only metrics with the same unit can be merged.`,
+      );
     }
-    const merge: MetricMergeRecord = { keptId: kept.id, keptName: kept.name, mergedId: merged.id, mergedName: merged.name };
-    const [away] = await tx.update(metricDefinitions).set({ mergedIntoId: kept.id })
-      .where(and(eq(metricDefinitions.orgId, workspace.orgId), eq(metricDefinitions.id, merged.id))).returning(definitionColumns);
-    await recordHistory(tx, { orgId: workspace.orgId, definitionId: merged.id, kind: "merged_away", before: snapshotOf(merged), after: { ...snapshotOf(away), merge }, authorId });
-    await recordHistory(tx, { orgId: workspace.orgId, definitionId: kept.id, kind: "merged_into", before: snapshotOf(kept), after: { ...snapshotOf(kept), merge }, authorId });
+    const merge: MetricMergeRecord = {
+      keptId: kept.id,
+      keptName: kept.name,
+      mergedId: merged.id,
+      mergedName: merged.name,
+    };
+    const [away] = await tx
+      .update(metricDefinitions)
+      .set({ mergedIntoId: kept.id })
+      .where(and(eq(metricDefinitions.orgId, workspace.orgId), eq(metricDefinitions.id, merged.id)))
+      .returning(definitionColumns);
+    await recordHistory(tx, {
+      orgId: workspace.orgId,
+      definitionId: merged.id,
+      kind: "merged_away",
+      before: snapshotOf(merged),
+      after: { ...snapshotOf(away), merge },
+      authorId,
+    });
+    await recordHistory(tx, {
+      orgId: workspace.orgId,
+      definitionId: kept.id,
+      kind: "merged_into",
+      before: snapshotOf(kept),
+      after: { ...snapshotOf(kept), merge },
+      authorId,
+    });
     return { changed: true as const };
   });
 }
 
 /** Restores an archived definition, unless an active definition has taken its name since. */
-export async function restoreMetricDefinition(workspace: MetricsWorkspace, authorId: string, id: string): Promise<{ changed: boolean } | MetricsLibraryRefusal> {
+export async function restoreMetricDefinition(
+  workspace: MetricsWorkspace,
+  authorId: string,
+  id: string,
+): Promise<{ changed: boolean } | MetricsLibraryRefusal> {
   return change(null, async (tx) => {
     const current = await lockedDefinition(tx, workspace.orgId, id);
     if (current.mergedIntoId) throw new Refused(MERGED);
     if (!current.archivedAt) return { changed: false };
-    const clash = (name: string) => new Refused(`An active metric is already called “${name}”. Rename this one or that one first.`);
+    const clash = (name: string) =>
+      new Refused(`An active metric is already called “${name}”. Rename this one or that one first.`);
     const taken = await activeNamed(tx, workspace.orgId, current.name, id);
     if (taken) throw clash(taken.name);
     try {
-      const [restored] = await tx.update(metricDefinitions).set({ archivedAt: null })
-        .where(and(eq(metricDefinitions.orgId, workspace.orgId), eq(metricDefinitions.id, id))).returning(definitionColumns);
-      await recordHistory(tx, { orgId: workspace.orgId, definitionId: id, kind: "restored", before: snapshotOf(current), after: snapshotOf(restored), authorId });
+      const [restored] = await tx
+        .update(metricDefinitions)
+        .set({ archivedAt: null })
+        .where(and(eq(metricDefinitions.orgId, workspace.orgId), eq(metricDefinitions.id, id)))
+        .returning(definitionColumns);
+      await recordHistory(tx, {
+        orgId: workspace.orgId,
+        definitionId: id,
+        kind: "restored",
+        before: snapshotOf(current),
+        after: snapshotOf(restored),
+        authorId,
+      });
     } catch (error) {
       if (isActiveNameClash(error)) throw clash(current.name);
       throw error;

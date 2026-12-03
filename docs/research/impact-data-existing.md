@@ -8,21 +8,22 @@ Note on range: the ticket asked for 0028–0030. Migration `0031_simple_request_
 
 ## Short answer
 
-| Data | Stored today? | Where (column) | Notes |
-|---|---|---|---|
-| Expected impact | Yes | `requests.expected_impact` (0016, 0021, 0022, 0027) | Current value only. Overwritten on edit. No revision history. |
-| Release date | Yes (after release) | `requests.release_state.release.exposureDate` (0029) | Null until someone records a release. |
-| Measurement due date | Yes (after release) | `requests.release_state.release.dueDate` (0029) | Stored as a UTC date. "Days remaining / overdue" is calculated at read time, not stored. |
-| Actual result | Yes (after measured closure) | `requests.outcome_closure` (0030) | Holds a copy of the agreed expectation, the actual, guardrail actuals, evidence and observation period. |
-| Exception with reason | Yes (after an exception closure) | `requests.exception_closure` (0028 shape, extended 0030, codes narrowed 0031) | Holds the reason code and free-text reason. |
-| Correction history (outcome) | Yes | `requests.closure_corrections` (0030) | Append-only array. Enforced by SQL trigger. |
-| Correction history (release) | Yes | `requests.release_state.history` (0029) | Append-only. Covers corrections, voids and transfers. |
-| Correction history (expected impact) | No | n/a | Edits overwrite the value. Nothing keeps earlier predictions. |
-| Related Requests | Partly | `requests.follow_up_of` (0030) | Follow-up links only. Replacement links were dropped in 0031. |
+| Data                                 | Stored today?                    | Where (column)                                                                | Notes                                                                                                   |
+| ------------------------------------ | -------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Expected impact                      | Yes                              | `requests.expected_impact` (0016, 0021, 0022, 0027)                           | Current value only. Overwritten on edit. No revision history.                                           |
+| Release date                         | Yes (after release)              | `requests.release_state.release.exposureDate` (0029)                          | Null until someone records a release.                                                                   |
+| Measurement due date                 | Yes (after release)              | `requests.release_state.release.dueDate` (0029)                               | Stored as a UTC date. "Days remaining / overdue" is calculated at read time, not stored.                |
+| Actual result                        | Yes (after measured closure)     | `requests.outcome_closure` (0030)                                             | Holds a copy of the agreed expectation, the actual, guardrail actuals, evidence and observation period. |
+| Exception with reason                | Yes (after an exception closure) | `requests.exception_closure` (0028 shape, extended 0030, codes narrowed 0031) | Holds the reason code and free-text reason.                                                             |
+| Correction history (outcome)         | Yes                              | `requests.closure_corrections` (0030)                                         | Append-only array. Enforced by SQL trigger.                                                             |
+| Correction history (release)         | Yes                              | `requests.release_state.history` (0029)                                       | Append-only. Covers corrections, voids and transfers.                                                   |
+| Correction history (expected impact) | No                               | n/a                                                                           | Edits overwrite the value. Nothing keeps earlier predictions.                                           |
+| Related Requests                     | Partly                           | `requests.follow_up_of` (0030)                                                | Follow-up links only. Replacement links were dropped in 0031.                                           |
 
 ## What is stored today
 
 ### Expected impact
+
 - Column: `requests.expected_impact jsonb` (migration 0016; Drizzle `src/db/schema/requests.ts` line 57, typed as `ExpectedImpact`).
 - Shapes (`src/lib/request-impact.ts`, `expectedImpactSchema`):
   - `metric`: metric name, baseline, target, unit, source, review days, optional guardrail, optional extras.
@@ -33,6 +34,7 @@ Note on range: the ticket asked for 0028–0030. Migration `0031_simple_request_
 - Editing an Open Request's expected impact resets reviews (0031 `reset_reviews_on_edit`). It does not keep the old value.
 
 ### Release date and measurement due date
+
 - Column: `requests.release_state jsonb` (migration 0029; `requests.ts` line 41, typed as `ReleaseState`).
 - Current release fact (`src/lib/request-release.ts`, `ReleaseFact`): `exposureDate`, `audience`, `evidence`, `dueDate`, `startDate`, `windowKind` (`fixed` or `relative`).
 - Due date rules (`releaseWindow`): a fixed window uses the agreed end date. A relative window adds the agreed review days to the exposure date, in UTC. The result is stored as `dueDate`.
@@ -41,11 +43,13 @@ Note on range: the ticket asked for 0028–0030. Migration `0031_simple_request_
 - SQL guards (0029 `protect_release_history`): history cannot be edited or deleted, a release needs an appended event, and released work must stay `done`.
 
 ### Actual result (measured closure)
+
 - Column: `requests.outcome_closure jsonb` (migration 0030; `request-outcome.ts` `OutcomeClosure`, version 1).
 - Stores: `expected` (a copy of the agreed expectation at closure), `release` (copy), `primary` (numeric actual with unit, or pass/fail), `guardrails` (each with its agreed limit and its actual), `evidence`, `observedFrom` / `observedTo`, owner, actor, close time, operation key.
 - Only the current owner can close, and only from the UTC due date (plan `2026-10-21-outcome-closure.md`; SQL checks in 0030).
 
 ### Exception with reason
+
 - Column: `requests.exception_closure jsonb`, validated by `valid_agreement_exception`.
 - Current codes (migration 0031 and `request-outcome.ts` `EXCEPTION_REASONS`): `rolled_back`, `cannot_measure`, `other`.
 - The 2026-10-21 outcome-closure plan lists four codes (`cancelled`, `rolled_back`, `measurement_unavailable`, `inconclusive`). That list is superseded by 0031 and the code.
@@ -53,6 +57,7 @@ Note on range: the ticket asked for 0028–0030. Migration `0031_simple_request_
 - Old `superseded` exceptions were converted to Open by 0031.
 
 ### Correction history
+
 - Closure corrections: `requests.closure_corrections jsonb NOT NULL DEFAULT '[]'` (0030). Each entry has field, correction, reason, actor, time and revision.
   - Measured closures can correct: actual, guardrails, evidence, observation period.
   - Exception closures can correct: reason only.
@@ -61,6 +66,7 @@ Note on range: the ticket asked for 0028–0030. Migration `0031_simple_request_
 - Agreement and review events: table `request_agreement_events` (0028, kept by 0031). Its use for review answers was not checked in detail.
 
 ### Related Requests
+
 - Column: `requests.follow_up_of uuid` (0030), with a same-workspace foreign key, an index, and a check that a Request cannot follow itself.
 - Immutable once set (0031 `protect_request_closure`).
 - Multiple follow-ups per original are allowed (plan). Reverse lookup (original to its follow-ups) is a query on this column, not a stored link.
@@ -84,6 +90,7 @@ Note on range: the ticket asked for 0028–0030. Migration `0031_simple_request_
 ## Is #60 live in production?
 
 No. Evidence:
+
 - **Code:** commit `d2e259f` ("feat: close Requests with actual impact or a reasoned exception (#60)", 2026-10-21) is on `origin/main` and on this branch.
 - **Database:** `docs/SESSION-STATE.md`, section "October 21 — staging 0028 → 0030 applied": 0028–0030 were applied to **staging** only. It says "Production is untouched" and "any production migration" is still not done.
 - **Migration 0031** (the simplification) is unapplied everywhere (`docs/SESSION-STATE.md`, #74 section).

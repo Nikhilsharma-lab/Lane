@@ -4,12 +4,20 @@ const boundary = vi.hoisted(() => ({ limit: vi.fn(), initialize: vi.fn(), slidin
 vi.mock("@upstash/ratelimit", () => ({
   Ratelimit: class {
     static slidingWindow = boundary.slidingWindow;
-    constructor() { boundary.initialize(); }
+    constructor() {
+      boundary.initialize();
+    }
     limit = boundary.limit;
   },
 }));
 vi.mock("@upstash/redis", () => ({ Redis: class {} }));
-const allowed = () => ({ success: true, limit: 5, remaining: 4, reset: Date.now() + 60_000, pending: Promise.resolve() });
+const allowed = () => ({
+  success: true,
+  limit: 5,
+  remaining: 4,
+  reset: Date.now() + 60_000,
+  pending: Promise.resolve(),
+});
 beforeEach(() => {
   vi.resetModules();
   boundary.limit.mockReset();
@@ -20,7 +28,10 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
-afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 describe("checkAiRateLimit", () => {
   it("allows only a successful check and scopes it to the session user", async () => {
@@ -39,7 +50,14 @@ describe("checkAiRateLimit", () => {
     expect(result.retryAfterMs).toBeLessThanOrEqual(30_000);
   });
   it("rejects the SDK's fail-open timeout response even though success is true", async () => {
-    boundary.limit.mockResolvedValue({ success: true, limit: 0, remaining: 0, reset: 0, pending: Promise.resolve(), reason: "timeout" });
+    boundary.limit.mockResolvedValue({
+      success: true,
+      limit: 0,
+      remaining: 0,
+      reset: 0,
+      pending: Promise.resolve(),
+      reason: "timeout",
+    });
     const { checkAiRateLimit } = await import("./rate-limit");
     expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
   });
@@ -56,7 +74,9 @@ describe("checkAiRateLimit", () => {
     expect(boundary.limit).not.toHaveBeenCalled();
   });
   it("returns a recoverable outage when limiter initialization fails", async () => {
-    boundary.initialize.mockImplementation(() => { throw new Error("INVALID_CONFIG"); });
+    boundary.initialize.mockImplementation(() => {
+      throw new Error("INVALID_CONFIG");
+    });
     const { checkAiRateLimit } = await import("./rate-limit");
     expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
     expect(boundary.limit).not.toHaveBeenCalled();

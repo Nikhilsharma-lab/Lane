@@ -2,7 +2,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { cleanupTestWorkspace, seedTestRequest } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
-import { commandPalette as palette, paletteOption as option, runPaletteCommand as run } from "./helpers/command-palette";
+import {
+  commandPalette as palette,
+  paletteOption as option,
+  runPaletteCommand as run,
+} from "./helpers/command-palette";
 
 // #268 (Build 4 of #256): ⌘K you can trust, the Jump to… bar, key hints and the shortcuts dialog. Walk findings
 // A11 (broken), A12, A13, A14, A124 and A125 from docs/walks/2026-10-26-screen-walk/A1-app-frame.md, driven as a
@@ -15,21 +19,31 @@ const messages = (page: Page) => page.getByRole("region", { name: "Messages (Alt
 
 /** React has hydrated the shell, so the page's own keys are listening. */
 async function hydrated(page: Page) {
-  await page.waitForFunction(() => {
-    const main = document.querySelector("#lane-main");
-    return Boolean(main && Object.keys(main).some(key => key.startsWith("__reactFiber")));
-  }, undefined, { timeout: 60_000 });
+  await page.waitForFunction(
+    () => {
+      const main = document.querySelector("#lane-main");
+      return Boolean(main && Object.keys(main).some((key) => key.startsWith("__reactFiber")));
+    },
+    undefined,
+    { timeout: 60_000 },
+  );
 }
 
 async function inViewport(page: Page, locator: Locator) {
   const box = await locator.boundingBox();
   const viewport = page.viewportSize()!;
-  return Boolean(box && box.y >= 0 && box.x >= 0 && box.y + box.height <= viewport.height + 0.5 && box.x + box.width <= viewport.width + 0.5);
+  return Boolean(
+    box &&
+      box.y >= 0 &&
+      box.x >= 0 &&
+      box.y + box.height <= viewport.height + 0.5 &&
+      box.x + box.width <= viewport.width + 0.5,
+  );
 }
 
 /** The shortcuts dialog's list: its scrolling body, how far it scrolls and the fade at its bottom edge, in px. */
 async function shortcutsBody(dialog: Locator) {
-  return dialog.evaluate(node => {
+  return dialog.evaluate((node) => {
     const body = node.lastElementChild as HTMLElement;
     const fade = parseFloat(getComputedStyle(body).getPropertyValue("--shortcuts-fade")) || 0;
     return { overflow: body.scrollHeight - body.clientHeight, fade, mask: getComputedStyle(body).maskImage };
@@ -38,21 +52,28 @@ async function shortcutsBody(dialog: Locator) {
 
 /** The ⌘K palette's list: how far it scrolls and the fade at its bottom edge, in px. */
 async function paletteList(page: Page) {
-  return palette(page).locator('[role="listbox"]').evaluate(node => {
-    const fade = parseFloat(getComputedStyle(node).getPropertyValue("--palette-fade")) || 0;
-    return { overflow: node.scrollHeight - node.clientHeight, fade, mask: getComputedStyle(node).maskImage };
-  });
+  return palette(page)
+    .locator('[role="listbox"]')
+    .evaluate((node) => {
+      const fade = parseFloat(getComputedStyle(node).getPropertyValue("--palette-fade")) || 0;
+      return { overflow: node.scrollHeight - node.clientHeight, fade, mask: getComputedStyle(node).maskImage };
+    });
 }
 
 /** Space between each label and the next one in the same list, in px: equal whether a label takes one line or two (A125). */
 async function rowGaps(dialog: Locator) {
-  return dialog.locator("dl").evaluateAll(lists => lists.flatMap(list => {
-    const labels = [...list.querySelectorAll("dt")].map(label => label.getBoundingClientRect());
-    return labels.slice(1).map((label, index) => Math.round(label.top - labels[index].bottom));
-  }));
+  return dialog.locator("dl").evaluateAll((lists) =>
+    lists.flatMap((list) => {
+      const labels = [...list.querySelectorAll("dt")].map((label) => label.getBoundingClientRect());
+      return labels.slice(1).map((label, index) => Math.round(label.top - labels[index].bottom));
+    }),
+  );
 }
 
-test("⌘K stays open through a page change, keeps what is typed, finds Impact, confirms copies, and the frame shows its keys", async ({ page, context }, testInfo) => {
+test("⌘K stays open through a page change, keeps what is typed, finds Impact, confirms copies, and the frame shows its keys", async ({
+  page,
+  context,
+}, testInfo) => {
   test.setTimeout(900_000);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const owner = await createTestUser("palette-trust-owner");
@@ -64,8 +85,8 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
     await test.step("A12: letters typed while the palette's code is still loading are kept, and C, / and J fire nothing", async () => {
       // Every script asked for after the page is drawn arrives late, the palette's own included (it is never in the first load).
       let slow = false;
-      await page.route("**/_next/static/chunks/**", async route => {
-        if (slow) await new Promise(resolve => setTimeout(resolve, 1_500));
+      await page.route("**/_next/static/chunks/**", async (route) => {
+        if (slow) await new Promise((resolve) => setTimeout(resolve, 1_500));
         await route.continue().catch(() => undefined);
       });
       await page.goto("/");
@@ -94,13 +115,21 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
     await test.step("A11: ⌘K pressed while a page is on its way stays open when it lands, focused, with the text", async () => {
       // Impact's page, read-ahead included, waits until released, so the click below starts a page change that hasn't landed.
       let release!: () => void;
-      const held = new Promise<void>(resolve => { release = resolve; });
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
       const impact = (url: URL) => url.pathname === "/impact";
-      await page.route(impact, async route => { await held; await route.continue().catch(() => undefined); });
+      await page.route(impact, async (route) => {
+        await held;
+        await route.continue().catch(() => undefined);
+      });
       await page.goto("/");
       await expect(page.getByText("Palette trust request").first()).toBeVisible();
       await hydrated(page);
-      await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Impact", exact: true }).click();
+      await page
+        .getByRole("navigation", { name: "Primary navigation" })
+        .getByRole("link", { name: "Impact", exact: true })
+        .click();
       await page.keyboard.press("Meta+k");
       await expect(field(page)).toBeFocused();
       await page.keyboard.type("inb");
@@ -129,7 +158,9 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
       await expect(field(page)).toBeFocused();
       await page.keyboard.type("imp");
       // Something other than the palette moves the page on (a push, as a redirect after an action makes).
-      await page.evaluate(() => { (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push("/inbox"); });
+      await page.evaluate(() => {
+        (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push("/inbox");
+      });
       await expect(palette(page)).toBeHidden();
       await expect(page).toHaveURL(/\/inbox$/);
       await expect(page.getByRole("heading", { level: 1, name: "Inbox", includeHidden: true })).toBeAttached();
@@ -151,7 +182,11 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
       await hydrated(page);
       await page.waitForLoadState("networkidle");
       const loads: string[] = [];
-      page.on("request", ahead => { const url = new URL(ahead.url()); if (url.pathname === "/settings/profile" && url.searchParams.get("section") === "members") loads.push(ahead.url()); });
+      page.on("request", (ahead) => {
+        const url = new URL(ahead.url());
+        if (url.pathname === "/settings/profile" && url.searchParams.get("section") === "members")
+          loads.push(ahead.url());
+      });
       await page.locator("#lane-main").focus();
       await page.keyboard.press("Meta+k");
       await expect(field(page)).toBeFocused();
@@ -170,7 +205,9 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
       await run(page, "Copy link");
       await expect(messages(page).getByText("Link copied", { exact: true })).toBeVisible();
       await expect(page.getByText("Link copied.", { exact: true }).first()).toBeAttached();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(`/requests/${request.id}`, page.url()).href);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        new URL(`/requests/${request.id}`, page.url()).href,
+      );
       await run(page, "Copy code");
       await expect(messages(page).getByText("Code copied", { exact: true })).toBeVisible();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^[A-Z]+-\d+$/);
@@ -179,7 +216,8 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
     await test.step("the palette keeps Change priority…, the current Request's entries and several keys per entry", async () => {
       await page.locator("#lane-main").focus();
       await page.keyboard.press("Meta+k");
-      for (const name of ["Pick up", "Change priority…", "Copy link", "Copy code"]) await expect(option(page, name)).toBeAttached();
+      for (const name of ["Pick up", "Change priority…", "Copy link", "Copy code"])
+        await expect(option(page, name)).toBeAttached();
       await expect(option(page, "New Request").locator("kbd")).toHaveText(["C"]);
       await expect(option(page, "Keyboard shortcuts").locator("kbd")).toHaveText(["?"]);
       await page.keyboard.press("Escape");
@@ -193,7 +231,10 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
       const bar = jumpBar(page);
       await expect(bar).toBeVisible();
       await expect(bar.locator("kbd")).toHaveText([/^(⌘|Ctrl)$/, "K"]);
-      await testInfo.attach("jump-bar-1440", { body: await page.locator("#lane-sidebar").screenshot(), contentType: "image/png" });
+      await testInfo.attach("jump-bar-1440", {
+        body: await page.locator("#lane-sidebar").screenshot(),
+        contentType: "image/png",
+      });
       await bar.click();
       await expect(field(page)).toBeFocused();
       await page.keyboard.type("imp");
@@ -242,7 +283,10 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
       const tipShowing = async () => {
         // From off the sidebar, so the pointer arrives on New Request afresh and its tip opens.
         await page.mouse.move(900, 600);
-        await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "New Request" }).hover();
+        await page
+          .getByRole("navigation", { name: "Primary navigation" })
+          .getByRole("link", { name: "New Request" })
+          .hover();
         await expect(page.getByRole("tooltip")).toHaveCount(1);
         await page.locator("#lane-main").focus();
       };
@@ -287,10 +331,15 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
         await hydrated(page);
         await page.evaluate(() => {
           const w = window as unknown as { __shortcutsFirstFrame?: Promise<string[]> };
-          w.__shortcutsFirstFrame = new Promise(resolve => {
+          w.__shortcutsFirstFrame = new Promise((resolve) => {
             const check = () => {
-              const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find(node => node.textContent?.includes("Keyboard shortcuts"));
-              if (!dialog) { requestAnimationFrame(check); return; }
+              const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find((node) =>
+                node.textContent?.includes("Keyboard shortcuts"),
+              );
+              if (!dialog) {
+                requestAnimationFrame(check);
+                return;
+              }
               const overlay = dialog.previousElementSibling as HTMLElement | null;
               resolve([getComputedStyle(dialog).opacity, overlay ? getComputedStyle(overlay).opacity : "1"]);
             };
@@ -301,14 +350,23 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
         await page.keyboard.press("?");
         const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts", exact: true });
         await expect(dialog).toBeVisible();
-        expect(await page.evaluate(() => (window as unknown as { __shortcutsFirstFrame: Promise<string[]> }).__shortcutsFirstFrame)).toEqual(["1", "1"]);
+        expect(
+          await page.evaluate(
+            () => (window as unknown as { __shortcutsFirstFrame: Promise<string[]> }).__shortcutsFirstFrame,
+          ),
+        ).toEqual(["1", "1"]);
         const gaps = await rowGaps(dialog);
-        expect(Math.max(...gaps) - Math.min(...gaps), `row gaps at ${width}px: ${gaps.join(", ")}`).toBeLessThanOrEqual(1);
+        expect(Math.max(...gaps) - Math.min(...gaps), `row gaps at ${width}px: ${gaps.join(", ")}`).toBeLessThanOrEqual(
+          1,
+        );
         // A 900px-tall desktop window holds the whole list, as before Build 4: nothing scrolls, nothing is cut.
         const body = await shortcutsBody(dialog);
         expect(body.overflow, `the list fits at ${width}x900`).toBeLessThanOrEqual(0);
         expect(body.fade, "no fade when nothing is below").toBe(0);
-        expect(await inViewport(page, dialog.getByText("Request actions", { exact: true })), "the last row in view").toBe(true);
+        expect(
+          await inViewport(page, dialog.getByText("Request actions", { exact: true })),
+          "the last row in view",
+        ).toBe(true);
         await testInfo.attach(`shortcuts-${width}`, { body: await page.screenshot(), contentType: "image/png" });
         await page.keyboard.press("Escape");
         await expect(dialog).toBeHidden();
@@ -331,8 +389,13 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
       expect(top.mask, "the bottom edge is masked").toContain("gradient");
       expect(top.fade, "rows fade out at the cut edge").toBeGreaterThan(16);
       await testInfo.attach("shortcuts-1440x640-top", { body: await page.screenshot(), contentType: "image/png" });
-      await dialog.evaluate(node => { const body = node.lastElementChild as HTMLElement; body.scrollTop = body.scrollHeight; });
-      await expect.poll(async () => (await shortcutsBody(dialog)).fade, { message: "the fade goes once the end is reached" }).toBe(0);
+      await dialog.evaluate((node) => {
+        const body = node.lastElementChild as HTMLElement;
+        body.scrollTop = body.scrollHeight;
+      });
+      await expect
+        .poll(async () => (await shortcutsBody(dialog)).fade, { message: "the fade goes once the end is reached" })
+        .toBe(0);
       await expect(dialog.getByText("Request actions", { exact: true })).toBeInViewport({ ratio: 1 });
       await testInfo.attach("shortcuts-1440x640-end", { body: await page.screenshot(), contentType: "image/png" });
       await page.keyboard.press("Escape");
@@ -341,7 +404,10 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
     });
 
     await test.step("Fix round 5: ⌘K's cut list fades at its bottom edge, light and dark, reduced motion too, and the highlight clears the fade", async () => {
-      for (const [colorScheme, reducedMotion] of [["light", "no-preference"], ["dark", "reduce"]] as const) {
+      for (const [colorScheme, reducedMotion] of [
+        ["light", "no-preference"],
+        ["dark", "reduce"],
+      ] as const) {
         await page.emulateMedia({ colorScheme, reducedMotion });
         await page.goto("/");
         await expect(page.getByText("Palette trust request").first()).toBeVisible();
@@ -358,16 +424,25 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
         // Walking down with the keys keeps the highlighted row clear of the fade.
         const rows = await palette(page).getByRole("option").count();
         for (let index = 0; index < Math.min(rows - 2, 12); index++) await field(page).press("ArrowDown");
-        const clear = await palette(page).evaluate(node => {
-          const list = node.querySelector<HTMLElement>('[role="listbox"]')!, row = list.querySelector<HTMLElement>('[aria-selected="true"]')!;
+        const clear = await palette(page).evaluate((node) => {
+          const list = node.querySelector<HTMLElement>('[role="listbox"]')!,
+            row = list.querySelector<HTMLElement>('[aria-selected="true"]')!;
           const fade = parseFloat(getComputedStyle(list).getPropertyValue("--palette-fade")) || 0;
           return list.getBoundingClientRect().bottom - fade - row.getBoundingClientRect().bottom;
         });
         expect(clear, "the highlighted row sits above the fade").toBeGreaterThanOrEqual(-0.5);
-        await palette(page).locator('[role="listbox"]').evaluate(node => { node.scrollTop = node.scrollHeight; });
-        await expect.poll(async () => (await paletteList(page)).fade, { message: "the fade goes once the end is reached" }).toBe(0);
+        await palette(page)
+          .locator('[role="listbox"]')
+          .evaluate((node) => {
+            node.scrollTop = node.scrollHeight;
+          });
+        await expect
+          .poll(async () => (await paletteList(page)).fade, { message: "the fade goes once the end is reached" })
+          .toBe(0);
         await field(page).fill("impact");
-        await expect.poll(async () => (await paletteList(page)).fade, { message: "a list that fits has no fade" }).toBe(0);
+        await expect
+          .poll(async () => (await paletteList(page)).fade, { message: "a list that fits has no fade" })
+          .toBe(0);
         await page.keyboard.press("Escape");
         await expect(palette(page)).toBeHidden();
       }
@@ -387,10 +462,13 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
       await page.waitForTimeout(800);
       const title = dialog.getByRole("heading", { name: "Keyboard shortcuts" });
       const close = dialog.getByRole("button", { name: /^Close/ });
-      const scrolled = await dialog.evaluate(node => {
+      const scrolled = await dialog.evaluate((node) => {
         let moved = false;
         for (const element of [node, ...node.querySelectorAll<HTMLElement>("*")]) {
-          if (element.scrollHeight > element.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(element).overflowY)) {
+          if (
+            element.scrollHeight > element.clientHeight + 1 &&
+            /auto|scroll/.test(getComputedStyle(element).overflowY)
+          ) {
             element.scrollTop = element.scrollHeight;
             moved ||= element.scrollTop > 0;
           }

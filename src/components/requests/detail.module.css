@@ -1,134 +1,473 @@
 /* Plan item 2.5: Request detail. One reading column of about 720px and a 280px property panel,
  * chosen by the content's width (a container query), not the viewport: at 1024px with the sidebar
  * open the content is about 770px, so the panel gives way to the state line. Tokens only. */
-.root { display: flex; min-width: 0; min-height: 0; flex: 1; flex-direction: column; }
-.body { min-height: 0; flex: 1; overflow-y: auto; container: detail / inline-size; }
-.layout { display: grid; grid-template-columns: minmax(0, calc(var(--space-1) * 180)); justify-content: center; align-items: start; column-gap: var(--space-10); }
-.main { display: flex; min-width: 0; flex-direction: column; gap: var(--space-4); overflow-wrap: anywhere; }
+.root {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  container: detail / inline-size;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, calc(var(--space-1) * 180));
+  justify-content: center;
+  align-items: start;
+  column-gap: var(--space-10);
+}
+.main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
 /* Sections read as one column: a quiet rule between them, none under the title. */
-.main > section { padding-top: var(--space-4); border-top: var(--border-width) solid var(--border-subtle); }
-.main > header + section { padding-top: 0; border-top: 0; }
-.root[data-detail-peek] .main > section:first-child { padding-top: 0; border-top: 0; }
-.root[data-detail-peek] .main { gap: 0; }
-.root[data-detail-peek] .main > section { padding-top: 0; border-top: 0; }
-.panel { display: none; }
+.main > section {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.main > header + section {
+  padding-top: 0;
+  border-top: 0;
+}
+.root[data-detail-peek] .main > section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.root[data-detail-peek] .main {
+  gap: 0;
+}
+.root[data-detail-peek] .main > section {
+  padding-top: 0;
+  border-top: 0;
+}
+.panel {
+  display: none;
+}
 
 /* Title and the narrow-width state line. */
-.titleBlock { display: grid; justify-items: start; gap: var(--space-3); }
-.title { margin: 0; color: var(--foreground); font-size: var(--text-lg); font-weight: var(--weight-medium); line-height: var(--leading-body); }
+.titleBlock {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.title {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-body);
+}
 /* Reuse the intake's secondary Arc buttons, with an explicit Properties entry point. */
-.compactProperties { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); max-width: 100%; }
-.titleBlock .stateLine { max-width: 100%; justify-content: flex-start; }
-.compactProperties .propertyButton { margin: 0; }
-.compactProperties .propertyValue { align-items: center; font-size: var(--text-sm); line-height: var(--leading-body); }
+.compactProperties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+.titleBlock .stateLine {
+  max-width: 100%;
+  justify-content: flex-start;
+}
+.compactProperties .propertyButton {
+  margin: 0;
+}
+.compactProperties .propertyValue {
+  align-items: center;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
 
 /* Problem, its disclosures and the other sections. */
-.section { display: grid; min-width: 0; gap: var(--space-3); }
-.sectionHeader { display: flex; align-items: baseline; gap: var(--space-2); }
-.sectionHeading { margin: 0; color: var(--foreground); font-size: var(--text-base); font-weight: var(--weight-medium); }
-.sectionCount, .muted { color: var(--text-secondary); font-size: var(--text-sm); }
-.muted { margin: 0; }
-.description { margin: 0; color: var(--foreground); font-size: var(--text-sm); line-height: var(--leading-body); white-space: pre-wrap; }
+.section {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+}
+.sectionHeader {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.sectionHeading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+.sectionCount,
+.muted {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.muted {
+  margin: 0;
+}
+.description {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+}
 /* #281 (B22): a long description shows about ten lines until Show more; the fold snaps. */
-.description[data-folded] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; line-clamp: 10; overflow: hidden; }
-.foldButton { justify-self: start; }
-.disclosure { min-width: 0; }
-.disclosure > summary { width: fit-content; min-height: var(--control-height-sm); padding-block: var(--space-2); border-radius: var(--radius-control); color: var(--text-secondary); cursor: pointer; }
-.disclosure > summary :is(h3, h4) { display: inline; margin: 0; font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); }
-@media (hover: hover) and (pointer: fine) { .disclosure > summary:hover { color: var(--foreground); } }
-.disclosure[open] > summary { color: var(--foreground); }
-.disclosureBody { display: grid; gap: var(--space-4); padding-block: var(--space-2) var(--space-1); }
-.block { display: grid; gap: var(--space-2); }
-.blockHeading { margin: 0; color: var(--foreground); font-size: var(--text-sm); font-weight: var(--weight-medium); }
-.secondaryText { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); white-space: pre-wrap; }
-.context { display: grid; gap: var(--space-4); margin: 0; }
-.context dt { font-size: var(--text-sm); font-weight: var(--weight-medium); }
-.context dd { margin: var(--space-1) 0 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-body); white-space: pre-wrap; }
-.files { margin: 0; padding: 0; list-style: none; }
-.files > li + li { border-top: var(--border-width) solid var(--border-subtle); }
-.fileName { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
-.fileMeta { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+.description[data-folded] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 10;
+  line-clamp: 10;
+  overflow: hidden;
+}
+.foldButton {
+  justify-self: start;
+}
+.disclosure {
+  min-width: 0;
+}
+.disclosure > summary {
+  width: fit-content;
+  min-height: var(--control-height-sm);
+  padding-block: var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.disclosure > summary :is(h3, h4) {
+  display: inline;
+  margin: 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+@media (hover: hover) and (pointer: fine) {
+  .disclosure > summary:hover {
+    color: var(--foreground);
+  }
+}
+.disclosure[open] > summary {
+  color: var(--foreground);
+}
+.disclosureBody {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-2) var(--space-1);
+}
+.block {
+  display: grid;
+  gap: var(--space-2);
+}
+.blockHeading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.secondaryText {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+}
+.context {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+.context dt {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.context dd {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+}
+.files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.files > li + li {
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.fileName {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+.fileMeta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
 
 /* Conversation. */
 
 /* The property panel: rows at least 32px, labels in the secondary text colour at 13px. Values wrap
  * (a long Project or submitter name stays readable); padding centres one line in the row, so a
  * value's first line stays level with its label. */
-.properties { display: grid; gap: var(--space-3); }
-.propertyGroup { display: grid; margin: 0; }
-.propertyGroup + .propertyGroup { padding-top: var(--space-3); border-top: var(--border-width) solid var(--border-subtle); }
-.propertyRow { --property-row: calc(var(--space-1) * 8); --property-line: calc(var(--text-sm) * var(--leading-body)); display: grid; grid-template-columns: calc(var(--space-1) * 22) minmax(0, 1fr); align-items: start; gap: var(--space-2); }
-.propertyRow > dt, .propertyRow > dd { min-height: var(--property-row); padding-block: calc((var(--property-row) - var(--property-line)) / 2); font-size: var(--text-sm); line-height: var(--leading-body); }
-.propertyRow > dt { color: var(--text-secondary); }
-.propertyRow > dd { display: flex; min-width: 0; margin: 0; align-items: flex-start; color: var(--foreground); }
+.properties {
+  display: grid;
+  gap: var(--space-3);
+}
+.propertyGroup {
+  display: grid;
+  margin: 0;
+}
+.propertyGroup + .propertyGroup {
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.propertyRow {
+  --property-row: calc(var(--space-1) * 8);
+  --property-line: calc(var(--text-sm) * var(--leading-body));
+  display: grid;
+  grid-template-columns: calc(var(--space-1) * 22) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.propertyRow > dt,
+.propertyRow > dd {
+  min-height: var(--property-row);
+  padding-block: calc((var(--property-row) - var(--property-line)) / 2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.propertyRow > dt {
+  color: var(--text-secondary);
+}
+.propertyRow > dd {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  align-items: flex-start;
+  color: var(--foreground);
+}
 /* #133: Status with its due tag beside it, wrapping under it when the panel is narrow. */
-.propertyRow > dd[data-detail-status] { flex-wrap: wrap; column-gap: var(--space-2); }
-.propertyValue { display: inline-flex; min-width: 0; align-items: flex-start; gap: var(--space-2); }
-.propertyIcon { display: inline-flex; height: var(--property-line); flex: none; align-items: center; }
-.propertyText { min-width: 0; overflow-wrap: anywhere; }
-.propertyTruncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.propertyMuted { color: var(--text-secondary); }
+.propertyRow > dd[data-detail-status] {
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+}
+.propertyValue {
+  display: inline-flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.propertyIcon {
+  display: inline-flex;
+  height: var(--property-line);
+  flex: none;
+  align-items: center;
+}
+.propertyText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.propertyTruncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.propertyMuted {
+  color: var(--text-secondary);
+}
 /* The quiet trigger keeps the value's place: the glyph sits where the read-only glyph would, and
  * the negative block margin lets the full-height button sit in the row's one line. */
-.propertyButton { max-width: 100%; justify-content: flex-start; margin-block: calc((var(--property-line) - var(--control-height-sm)) / 2); }
-.avatar { width: calc(var(--space-1) * 5); height: calc(var(--space-1) * 5); flex: none; }
-.priorityGlyph { display: inline-flex; flex: none; color: var(--foreground); }
-.sheet .properties { padding-bottom: var(--space-4); }
+.propertyButton {
+  max-width: 100%;
+  justify-content: flex-start;
+  margin-block: calc((var(--property-line) - var(--control-height-sm)) / 2);
+}
+.avatar {
+  width: calc(var(--space-1) * 5);
+  height: calc(var(--space-1) * 5);
+  flex: none;
+}
+.priorityGlyph {
+  display: inline-flex;
+  flex: none;
+  color: var(--foreground);
+}
+.sheet .properties {
+  padding-bottom: var(--space-4);
+}
 @media (pointer: coarse) {
-  .propertyRow { --property-row: var(--size-inner-xlarge); }
-  .propertyButton, .stateLine { min-height: var(--size-inner-xlarge); }
-  .propertyButton { margin-block: calc((var(--property-line) - var(--size-inner-xlarge)) / 2); }
+  .propertyRow {
+    --property-row: var(--size-inner-xlarge);
+  }
+  .propertyButton,
+  .stateLine {
+    min-height: var(--size-inner-xlarge);
+  }
+  .propertyButton {
+    margin-block: calc((var(--property-line) - var(--size-inner-xlarge)) / 2);
+  }
 }
 
 /* The strip: icon buttons, the sequence and which tools each width shows. */
-.iconButton { min-width: var(--control-height-sm); padding-inline: 0; }
-.desktopTools, .sequence { display: flex; align-items: center; gap: var(--space-1); }
-.sequence { gap: 0; }
-.counter { padding-inline: var(--space-2); color: var(--text-secondary); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.kbd { margin-inline-start: var(--space-3); }
-.back, .phoneOnly { display: none; }
-.editIcon { display: none; }
-@container request-peek (max-width: 640px) {
-  .editTrigger { min-width: var(--control-height-sm); padding-inline: 0; }
-  .editIcon { display: block; }
-  .editLabel { display: none; }
+.iconButton {
+  min-width: var(--control-height-sm);
+  padding-inline: 0;
 }
-.peekBody { padding: var(--space-4) var(--space-6) var(--space-6); }
-.peekBody > header { margin-block-end: var(--space-6); }
+.desktopTools,
+.sequence {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.sequence {
+  gap: 0;
+}
+.counter {
+  padding-inline: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kbd {
+  margin-inline-start: var(--space-3);
+}
+.back,
+.phoneOnly {
+  display: none;
+}
+.editIcon {
+  display: none;
+}
+@container request-peek (max-width: 640px) {
+  .editTrigger {
+    min-width: var(--control-height-sm);
+    padding-inline: 0;
+  }
+  .editIcon {
+    display: block;
+  }
+  .editLabel {
+    display: none;
+  }
+}
+.peekBody {
+  padding: var(--space-4) var(--space-6) var(--space-6);
+}
+.peekBody > header {
+  margin-block-end: var(--space-6);
+}
 @container request-peek (max-width: 480px) {
-  .peekBody { padding-inline: var(--space-4); }
+  .peekBody {
+    padding-inline: var(--space-4);
+  }
 }
 @media (max-width: 640px) {
-  .back { display: inline-flex; }
-  .phoneOnly { display: contents; }
+  .back {
+    display: inline-flex;
+  }
+  .phoneOnly {
+    display: contents;
+  }
   /* The tools box goes only when the desktop tools are all it holds: Edit Request shares it and stays on phones. */
-  .desktopTools, :global([data-slot="page-strip"]) div:has(> .desktopTools:only-child) { display: none; }
+  .desktopTools,
+  :global([data-slot="page-strip"]) div:has(> .desktopTools:only-child) {
+    display: none;
+  }
   /* Edit Request folds to its icon, so the code, the action and More actions keep their room. */
-  .editTrigger { min-width: var(--control-height-sm); padding-inline: 0; }
-  .editIcon { display: block; }
-  .editLabel { display: none; }
+  .editTrigger {
+    min-width: var(--control-height-sm);
+    padding-inline: 0;
+  }
+  .editIcon {
+    display: block;
+  }
+  .editLabel {
+    display: none;
+  }
 }
 
 /* #281 (B29): on a touch screen Back, Copy, the sequence, More actions, Edit and Delete are 44px to tap. After the
    width rules above, so it wins; the strip is 44px, so it doesn't grow. */
-@media (pointer: coarse) { .iconButton, .editTrigger { min-width: var(--size-inner-xlarge); min-height: var(--size-inner-xlarge); } }
+@media (pointer: coarse) {
+  .iconButton,
+  .editTrigger {
+    min-width: var(--size-inner-xlarge);
+    min-height: var(--size-inner-xlarge);
+  }
+}
 
 /* The skeleton draws the loaded page's boxes. */
-.skeletonLine { display: flex; width: 60%; height: calc(var(--text-lg) * var(--leading-body)); align-items: center; }
-.skeletonBlocks { display: grid; gap: var(--space-6); }
-.skeletonStateLine { width: calc(var(--space-1) * 48); height: var(--control-height-sm); }
-.skeletonHeading { width: calc(var(--space-1) * 28); }
-.skeletonComposer { height: var(--control-height-lg); border: var(--border-width) solid var(--border-subtle); border-radius: var(--radius-panel); }
-.skeletonRow { display: grid; grid-template-columns: calc(var(--space-1) * 22) minmax(0, 1fr); min-height: calc(var(--space-1) * 8); align-items: center; gap: var(--space-2); }
-@media (pointer: coarse) { .skeletonRow { min-height: calc(var(--space-1) * 11); } }
-@container detail (min-width: 920px) { .skeletonStateLine { display: none; } }
+.skeletonLine {
+  display: flex;
+  width: 60%;
+  height: calc(var(--text-lg) * var(--leading-body));
+  align-items: center;
+}
+.skeletonBlocks {
+  display: grid;
+  gap: var(--space-6);
+}
+.skeletonStateLine {
+  width: calc(var(--space-1) * 48);
+  height: var(--control-height-sm);
+}
+.skeletonHeading {
+  width: calc(var(--space-1) * 28);
+}
+.skeletonComposer {
+  height: var(--control-height-lg);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+}
+.skeletonRow {
+  display: grid;
+  grid-template-columns: calc(var(--space-1) * 22) minmax(0, 1fr);
+  min-height: calc(var(--space-1) * 8);
+  align-items: center;
+  gap: var(--space-2);
+}
+@media (pointer: coarse) {
+  .skeletonRow {
+    min-height: calc(var(--space-1) * 11);
+  }
+}
+@container detail (min-width: 920px) {
+  .skeletonStateLine {
+    display: none;
+  }
+}
 
 /* From 920px of content width the panel shows and the state line gives way. Last, so it wins over the base rules above.
    920, not 960, since Build 4's 16rem sidebar (A112): a 1280px window leaves the Request 934px, and keeps its panel. */
 @container detail (min-width: 920px) {
-  .layout { grid-template-columns: minmax(0, calc(var(--space-1) * 180)) calc(var(--space-1) * 70); }
+  .layout {
+    grid-template-columns: minmax(0, calc(var(--space-1) * 180)) calc(var(--space-1) * 70);
+  }
   /* Sticky offsets count from the scroll container's padding, which already holds the column's top space. */
-  .panel { position: sticky; top: 0; display: block; min-width: 0; }
-  .compactProperties { display: none; }
+  .panel {
+    position: sticky;
+    top: 0;
+    display: block;
+    min-width: 0;
+  }
+  .compactProperties {
+    display: none;
+  }
 }
-.dialogActions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-block-start: var(--space-4); }
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}

@@ -46,8 +46,21 @@ export function localServerUrl(): string {
 /** Runs a pg tool on the local server with this checkout's test credentials and no inherited PG* setting. */
 function localTool(tool: "psql" | "pg_restore" | "pg_dump", args: string[], input?: string): Buffer {
   const url = serverUrl("postgres");
-  const env = { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV, PGPASSWORD: decodeURIComponent(url.password), PGPASSFILE: path.join(tmpdir(), "lane-no-pgpass") };
-  const connection = ["--host", url.hostname, "--port", url.port || "5432", "--username", decodeURIComponent(url.username), "--no-password"];
+  const env = {
+    PATH: process.env.PATH,
+    NODE_ENV: process.env.NODE_ENV,
+    PGPASSWORD: decodeURIComponent(url.password),
+    PGPASSFILE: path.join(tmpdir(), "lane-no-pgpass"),
+  };
+  const connection = [
+    "--host",
+    url.hostname,
+    "--port",
+    url.port || "5432",
+    "--username",
+    decodeURIComponent(url.username),
+    "--no-password",
+  ];
   return execFileSync(tool, [...connection, ...args], { env, input, stdio: ["pipe", "pipe", "pipe"] });
 }
 
@@ -82,12 +95,22 @@ function newScratchDatabase(): string {
  * stands before the cutover applies Better Auth, with the same fixtures.
  */
 function buildBefore0055(database: string): void {
-  const psql = (args: string[], input?: string) => localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], input);
+  const psql = (args: string[], input?: string) =>
+    localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], input);
   psql(["--dbname", "postgres", "-c", `create database "${database}" template template0`]);
-  psql(["--dbname", database, "-c", "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF; IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; END $$"]);
-  psql(["--dbname", database], buildLocalBaseline(readFileSync(path.resolve(__dirname, "../../src/db/baseline.sql"), "utf8")));
+  psql([
+    "--dbname",
+    database,
+    "-c",
+    "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF; IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; END $$",
+  ]);
+  psql(
+    ["--dbname", database],
+    buildLocalBaseline(readFileSync(path.resolve(__dirname, "../../src/db/baseline.sql"), "utf8")),
+  );
   psql(["--dbname", database, "-c", "DROP EVENT TRIGGER IF EXISTS ensure_rls"]);
-  for (const file of migrationPlan().filter((file) => !path.basename(file).startsWith("0055_"))) psql(["--dbname", database, "-f", file]);
+  for (const file of migrationPlan().filter((file) => !path.basename(file).startsWith("0055_")))
+    psql(["--dbname", database, "-f", file]);
 }
 
 /**
@@ -101,15 +124,16 @@ export async function makeScratch(options: { before0055?: boolean } = {}): Promi
   try {
     if (options.before0055) buildBefore0055(database);
     // A template copy needs nobody else on lane_test; an earlier test file's pool may take a moment to close.
-    else for (let attempt = 0; ; attempt++) {
-      try {
-        await admin.unsafe(`create database "${database}" template "${template}"`);
-        break;
-      } catch (error) {
-        if (attempt >= 20 || !/being accessed by other users/.test(String(error))) throw error;
-        await new Promise((resolve) => setTimeout(resolve, 250));
+    else
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await admin.unsafe(`create database "${database}" template "${template}"`);
+          break;
+        } catch (error) {
+          if (attempt >= 20 || !/being accessed by other users/.test(String(error))) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
       }
-    }
   } finally {
     await admin.end();
   }
@@ -144,8 +168,12 @@ export type Owner = Readonly<{
  */
 export async function handToOwner(scratch: Scratch): Promise<Owner> {
   const role = scratch.database;
-  const psql = (database: string, command: string) => localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", database, "-c", command]);
-  psql("postgres", `create role "${role}" login nosuperuser nocreatedb nocreaterole noinherit password '${MADE_UP_PASSWORD}'`);
+  const psql = (database: string, command: string) =>
+    localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", database, "-c", command]);
+  psql(
+    "postgres",
+    `create role "${role}" login nosuperuser nocreatedb nocreaterole noinherit password '${MADE_UP_PASSWORD}'`,
+  );
   psql(scratch.database, `grant usage on schema public to "${role}"`);
   psql(
     scratch.database,
@@ -210,11 +238,15 @@ export function makeGnupg(): Gnupg {
   return {
     env: { GNUPGHOME: home, LANE_CUTOVER_PASSPHRASE_FILE: passphraseFile },
     gpg: (args) =>
-      execFileSync("gpg", ["--batch", "--pinentry-mode", "loopback", "--passphrase-file", passphraseFile, "--no-symkey-cache", ...args], {
-        env,
-        stdio: ["ignore", "pipe", "pipe"],
-        maxBuffer: 1 << 28,
-      }),
+      execFileSync(
+        "gpg",
+        ["--batch", "--pinentry-mode", "loopback", "--passphrase-file", passphraseFile, "--no-symkey-cache", ...args],
+        {
+          env,
+          stdio: ["ignore", "pipe", "pipe"],
+          maxBuffer: 1 << 28,
+        },
+      ),
     close: () => {
       try {
         execFileSync("gpgconf", ["--kill", "gpg-agent"], { env, stdio: "ignore" });
@@ -260,7 +292,10 @@ export function sealExport(exportFolder: string, opened: string, gnupg: Gnupg): 
   gnupg.gpg(["--symmetric", "--cipher-algo", "AES256", "--output", archive, tar]);
   rmSync(path.dirname(opened), { recursive: true, force: true });
   const bytes = readFileSync(archive);
-  writeFileSync(path.join(exportFolder, "manifest.json"), JSON.stringify({ ...inside, archive: { ...beside.archive, sha256: sha256(bytes), bytes: bytes.length } }, null, 2));
+  writeFileSync(
+    path.join(exportFolder, "manifest.json"),
+    JSON.stringify({ ...inside, archive: { ...beside.archive, sha256: sha256(bytes), bytes: bytes.length } }, null, 2),
+  );
 }
 
 /**
@@ -271,7 +306,16 @@ export async function rewriteDump(dumpFile: string, change: (sql: Scratch["sql"]
   const database = newScratchDatabase();
   const url = serverUrl(database);
   try {
-    localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", "postgres", "-c", `create database "${database}" template template0`]);
+    localTool("psql", [
+      "-X",
+      "-q",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "--dbname",
+      "postgres",
+      "-c",
+      `create database "${database}" template template0`,
+    ]);
     // The dump makes public itself.
     localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", database, "-c", "drop schema public"]);
     localTool("pg_restore", ["--no-owner", "--no-acl", "--exit-on-error", "--dbname", database, dumpFile]);
@@ -327,7 +371,13 @@ export type KitRun = Readonly<{ code: number | null; stdout: string; stderr: str
  */
 export function runKit(
   args: string[],
-  options: { dir: string; clipboard?: string[]; atPrompt?: (index: number) => "terminate" | void; killWhen?: RegExp; env?: Readonly<Record<string, string>> },
+  options: {
+    dir: string;
+    clipboard?: string[];
+    atPrompt?: (index: number) => "terminate" | void;
+    killWhen?: RegExp;
+    env?: Readonly<Record<string, string>>;
+  },
 ): Promise<KitRun> {
   const clipboardDir = mkdtempSync(path.join(tmpdir(), "lane-cutover-clipboard-"));
   const clipboardFile = path.join(clipboardDir, "clipboard");
@@ -335,7 +385,13 @@ export function runKit(
   const queue = [...(options.clipboard ?? [])];
   const child: ChildProcessWithoutNullStreams = spawn(process.execPath, [KIT, ...args, "--dir", options.dir], {
     cwd: path.resolve(__dirname, "../.."),
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: process.env.NODE_ENV, ...options.env, LANE_CUTOVER_CLIPBOARD: clipboardFile },
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      NODE_ENV: process.env.NODE_ENV,
+      ...options.env,
+      LANE_CUTOVER_CLIPBOARD: clipboardFile,
+    },
     stdio: ["pipe", "pipe", "pipe"],
   });
   let stdout = "";
@@ -376,7 +432,11 @@ export function runKit(
 /** Every line of a target's step log, parsed. */
 export function stepLog(dir: string, environment: string): Record<string, unknown>[] {
   try {
-    return readFileSync(path.join(dir, environment, "steps.log"), "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
+    return readFileSync(path.join(dir, environment, "steps.log"), "utf8")
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;

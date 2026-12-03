@@ -8,18 +8,28 @@ import { emptyingWindow } from "../window.mts";
 
 export const emptyBucketCommand: Command = {
   name: "empty-bucket",
-  usage: "empty-bucket <staging|production|rehearsal> [--folder <lane_rehearsal_… folder>]   (after empty; rerun until it reports 0)",
+  usage:
+    "empty-bucket <staging|production|rehearsal> [--folder <lane_rehearsal_… folder>]   (after empty; rerun until it reports 0)",
   environments: 1,
   bucket: true,
   async run({ targets: [target], environment, workingFolder, print, logStep, stop }) {
     const window = emptyingWindow(workingFolder, environment);
-    if (!window.open) return stop([window.problem], "Empty bucket: stop. Nothing was removed.", { ...(window.found ? { export: window.found.name } : {}), detail: "outside the window" });
+    if (!window.open)
+      return stop([window.problem], "Empty bucket: stop. Nothing was removed.", {
+        ...(window.found ? { export: window.found.name } : {}),
+        detail: "outside the window",
+      });
     print(`Removing every file in ${target.bucket!.description}, ${REMOVE_BATCH} at a time.`);
     const { found, removed, left, failures } = await emptyBucket(target.bucket!);
     for (const failure of failures) print(`STOP: ${failure}`);
     print(`Files left in ${BUCKET}: ${left}`);
     const result = left === 0 ? "ok" : "stop";
-    logStep({ result, export: window.found.name, counts: { found, removed, left }, ...(left ? { detail: `${left} files left` } : {}) });
+    logStep({
+      result,
+      export: window.found.name,
+      counts: { found, removed, left },
+      ...(left ? { detail: `${left} files left` } : {}),
+    });
     print(
       result === "ok"
         ? `Empty bucket: ok. ${BUCKET} holds 0 files; the bucket and its settings are as they were. Next: promote the Better Auth build, then check-zero ${environment}.`

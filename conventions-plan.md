@@ -4,9 +4,9 @@ Stop reinventing solved plumbing. This maps established conventions (primarily P
 Linear / Asana / Jira) onto Lane's scope, so Code follows a known pattern instead of improvising nav, roles,
 and settings each time.
 
-**The one filter, applied to every line below: copy the pattern, not the payload.** The *grammar* of how a
-thing works transfers; the *contents* stay Lane's (Requests, not Cycles/Modules/Views; one workspace, not
-many). Anything that is a *permission or visibility* concept is treated as a decision, not a copy.
+**The one filter, applied to every line below: copy the pattern, not the payload.** The _grammar_ of how a
+thing works transfers; the _contents_ stay Lane's (Requests, not Cycles/Modules/Views; one workspace, not
+many). Anything that is a _permission or visibility_ concept is treated as a decision, not a copy.
 
 ---
 
@@ -40,14 +40,14 @@ tier, membership/invitation tables, or Plane's integer permission model.
 
 **Permission matrix (by role):**
 
-| Existing Lane action | Admin | Member | Guest |
-|---|:---:|:---:|:---:|
-| Submit a request (through the gate) | ✓ | ✓ | ✓ |
-| See the full board | ✓ | ✓ | ✗ (own only) |
-| Pick up / mark done | ✓ | ✓ | ✗ |
-| Comment | ✓ | ✓ | own requests only |
-| Access Members | ✓ | ✓ | ✗ |
-| Manage invitations / memberships / organization roles | Clerk-authorized controls | Clerk restrictions | ✗ |
+| Existing Lane action                                  |           Admin           |       Member       |       Guest       |
+| ----------------------------------------------------- | :-----------------------: | :----------------: | :---------------: |
+| Submit a request (through the gate)                   |             ✓             |         ✓          |         ✓         |
+| See the full board                                    |             ✓             |         ✓          |   ✗ (own only)    |
+| Pick up / mark done                                   |             ✓             |         ✓          |         ✗         |
+| Comment                                               |             ✓             |         ✓          | own requests only |
+| Access Members                                        |             ✓             |         ✓          |         ✗         |
+| Manage invitations / memberships / organization roles | Clerk-authorized controls | Clerk restrictions |         ✗         |
 
 Admin and Member share the board; functional labels do not gate it. Guest has the restricted experience in
 Section 6. Production guest invitations require Clerk Enhanced B2B; until approved, production invitations
@@ -78,7 +78,7 @@ and the relevant Plane source before any change; release status stays in `lane-r
 (`apps/web/ce/components/sidebar/app-switcher.tsx`): workspace switcher at the top, top-level apps as icons
 (Projects / Wiki / AI), Settings pinned at the bottom. Tier 2 is a **contextual panel** for the selected app
 (`extended-sidebar.tsx` / `project-navigation-root.tsx`) holding that app's own nav with collapsible groups.
-The rail switches *apps*; the panel navigates *within* one.
+The rail switches _apps_; the panel navigates _within_ one.
 
 **Lane adaptation:** Requests is the only committed application. A two-tier shell is reference terrain for
 an explicitly selected future second application, not authority to build a suite now.
@@ -145,7 +145,7 @@ flows. Clerk creates, emails, tracks, resends, revokes, and accepts invitations 
 membership. Lane validates its own return routing and authorization after acceptance. Do not implement local
 invitation records, a second acceptance service, or a Resend invitation sender from Plane's reference shape.
 
-Plane *sends* invite emails (`workspace_invitation_task` + templates). Lane's retired local/Resend flow was
+Plane _sends_ invite emails (`workspace_invitation_task` + templates). Lane's retired local/Resend flow was
 live-verified on staging and production on 2026-07-14, including delivery and acceptance. That is historical
 evidence only, not verification of Clerk invitations or authority to restore the retired flow. The current
 Clerk cutover plan records the hosted-return and production checks still required.

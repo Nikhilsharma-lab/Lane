@@ -29,7 +29,9 @@ async function open(page: Page, path: string): Promise<Seen> {
   return { header: (await response!.allHeaders())["server-timing"] ?? null, timing };
 }
 
-test(`a signed-in page's response ${switchOn ? "carries" : "leaves out"} the server timing steps, and never anyone's data`, async ({ page }) => {
+test(`a signed-in page's response ${switchOn ? "carries" : "leaves out"} the server timing steps, and never anyone's data`, async ({
+  page,
+}) => {
   test.setTimeout(240_000);
   const user = await createTestUser("server-timing");
   const personName = "Timing Check PM";
@@ -40,7 +42,11 @@ test(`a signed-in page's response ${switchOn ? "carries" : "leaves out"} the ser
     const { id: requestId } = await seedTestRequest(user.id, title);
     const secrets = [requestId, orgId, user.id, user.email, personName, workspaceName, title, "lane-e2e"];
 
-    const pages: [string, string][] = [["/", "Requests list"], [`/requests/${requestId}`, "Request page"], ["/settings/profile", "Settings: Profile"]];
+    const pages: [string, string][] = [
+      ["/", "Requests list"],
+      [`/requests/${requestId}`, "Request page"],
+      ["/settings/profile", "Settings: Profile"],
+    ];
     for (const [path, route] of pages) {
       const seen = await open(page, path);
       if (!switchOn) {
@@ -49,23 +55,32 @@ test(`a signed-in page's response ${switchOn ? "carries" : "leaves out"} the ser
         continue;
       }
       expect(seen.header, `${path} has a Server-Timing header`).not.toBeNull();
-      const names = seen.timing.map(entry => entry.name);
+      const names = seen.timing.map((entry) => entry.name);
       // The session checks, the workspace lookup and the render are on every signed-in page's critical path.
-      for (const step of ["proxy", "session", "workspace", "render"]) expect(names, `${path} times ${step}`).toContain(step);
-      expect(seen.timing.find(entry => entry.name === "route")?.description, `${path} names its route pattern`).toBe(route);
+      for (const step of ["proxy", "session", "workspace", "render"])
+        expect(names, `${path} times ${step}`).toContain(step);
+      expect(seen.timing.find((entry) => entry.name === "route")?.description, `${path} names its route pattern`).toBe(
+        route,
+      );
       for (const entry of seen.timing) {
         expect(STEP_NAMES, `${path}: ${entry.name} is a known step`).toContain(entry.name);
-        expect(entry.description === "" || ROUTE_NAMES.includes(entry.description), `${path}: "${entry.description}" is a route pattern`).toBe(true);
+        expect(
+          entry.description === "" || ROUTE_NAMES.includes(entry.description),
+          `${path}: "${entry.description}" is a route pattern`,
+        ).toBe(true);
         expect(entry.duration, `${path}: ${entry.name} has a duration`).toBeGreaterThanOrEqual(0);
       }
       for (const secret of secrets) expect(seen.header, `${path}'s header holds no ${secret}`).not.toContain(secret);
     }
 
     // The Request preview's read route, as the list's preview calls it.
-    const preview = await page.evaluate(async ([id, org]) => {
-      const response = await fetch(`/api/requests/${id}?org=${org}`);
-      return { status: response.status, header: response.headers.get("server-timing") };
-    }, [requestId, orgId]);
+    const preview = await page.evaluate(
+      async ([id, org]) => {
+        const response = await fetch(`/api/requests/${id}?org=${org}`);
+        return { status: response.status, header: response.headers.get("server-timing") };
+      },
+      [requestId, orgId],
+    );
     expect(preview.status).toBe(200);
     if (!switchOn) {
       expect(preview.header, "the preview's read has no Server-Timing header").toBeNull();
@@ -73,7 +88,8 @@ test(`a signed-in page's response ${switchOn ? "carries" : "leaves out"} the ser
       expect(preview.header).toContain('route;desc="Request preview"');
       expect(preview.header).toMatch(/session;dur=[\d.]+/);
       expect(preview.header).toMatch(/data;dur=[\d.]+/);
-      for (const secret of secrets) expect(preview.header, `the preview's header holds no ${secret}`).not.toContain(secret);
+      for (const secret of secrets)
+        expect(preview.header, `the preview's header holds no ${secret}`).not.toContain(secret);
     }
   } finally {
     await cleanupTestWorkspace(user.id);

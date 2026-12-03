@@ -10,7 +10,9 @@
 /* Base type: body copy at the normal weight on the page canvas; headings at semibold with Lane's
    heading sizes. Plumbing only: every value is a theme file name. */
 @layer base {
-  * { border-color: var(--border); }
+  * {
+    border-color: var(--border);
+  }
   body {
     background: var(--background);
     color: var(--foreground);
@@ -22,14 +24,49 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); font-weight: var(--weight-semibold); }
-  h1 { scroll-margin-top: calc(var(--spacing) * 20); font-size: var(--text-2xl); line-height: var(--text-2xl--line-height); letter-spacing: var(--tracking-display); }
-  h2 { scroll-margin-top: calc(var(--spacing) * 20); font-size: var(--text-xl); line-height: var(--text-xl--line-height); }
-  h3 { scroll-margin-top: calc(var(--spacing) * 20); font-size: var(--text-base); line-height: var(--text-base--line-height); }
-  h4, h5 { scroll-margin-top: calc(var(--spacing) * 20); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
-  h6 { scroll-margin-top: calc(var(--spacing) * 20); font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
-  small { font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
-  strong { font-weight: var(--weight-medium); }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: var(--weight-semibold);
+  }
+  h1 {
+    scroll-margin-top: calc(var(--spacing) * 20);
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+    letter-spacing: var(--tracking-display);
+  }
+  h2 {
+    scroll-margin-top: calc(var(--spacing) * 20);
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+  }
+  h3 {
+    scroll-margin-top: calc(var(--spacing) * 20);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+  h4,
+  h5 {
+    scroll-margin-top: calc(var(--spacing) * 20);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+  h6 {
+    scroll-margin-top: calc(var(--spacing) * 20);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+  small {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+  strong {
+    font-weight: var(--weight-medium);
+  }
 }
 
 /* #262: Lane's one reduced-motion rule, CSS half: every animation and transition finishes at once. Zero, not a
@@ -38,7 +75,9 @@
    Zero-length animations still fire animationend, which Radix waits for. Delays are kept, so a placeholder
    still waits its 0.15s before appearing. The Motion half is src/components/motion/reduced-motion.tsx. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     animation-duration: 0s !important;
     animation-iteration-count: 1 !important;
@@ -50,23 +89,32 @@
    <kbd>, Arc's own and Lane's KeyCap (src/components/keyboard/key-caps.tsx); hints written around a key
    hide their whole sentence on touch screens themselves. */
 @media (pointer: coarse) {
-  kbd { display: none !important; }
+  kbd {
+    display: none !important;
+  }
 }
 
 /* #262 (polish bar §5): a row or link that opted in with data-pressable keeps the pressed wash from the
    click until the next page arrives (src/components/loading/loading-feel-listeners.ts). The one rule for
    every pressable row and link; :root lifts it over their own hover styles, since the pointer is still
    resting on what it clicked. */
-:root [data-pressable][data-pressed] { background-color: var(--interaction-pressed); }
+:root [data-pressable][data-pressed] {
+  background-color: var(--interaction-pressed);
+}
 
 /* #277 (C2-12): while "Is it live?" is open, Lane's messages step aside, so the Marked Done toast never covers it on a
    phone. The toast keeps its place in the stack: Not yet brings it back with its Undo and a fresh 10 seconds, and a
    saved release turns it into "Release recorded" (src/components/requests/is-it-live-prompt.tsx). */
-:root:has([data-is-it-live]) [data-toast-stack] li { visibility: hidden; }
+:root:has([data-is-it-live]) [data-toast-stack] li {
+  visibility: hidden;
+}
 
 /* #281 (B30): on a phone, while a popup or bottom panel is open, Lane's messages move to the top of the screen, so one
    never covers it; they go back to the bottom when it closes. The stack is found by Arc toast-stack's
    `data-toast-stack`, at Lane's phone width (640px, as the strip's). */
 @media (max-width: 640px) {
-  :root:has(:is([role="dialog"], [role="alertdialog"])[data-state="open"]) [data-toast-stack] { top: calc(env(safe-area-inset-top, 0px) + var(--space-4)); bottom: auto; }
+  :root:has(:is([role="dialog"], [role="alertdialog"])[data-state="open"]) [data-toast-stack] {
+    top: calc(env(safe-area-inset-top, 0px) + var(--space-4));
+    bottom: auto;
+  }
 }

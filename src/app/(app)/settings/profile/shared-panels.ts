@@ -13,7 +13,10 @@ import { workspaceRowsPanel } from "./workspace-rows-panel";
  * rather than one after another. `slack`, `checkout` and `googleError` are how a return from Slack, from the payment provider's checkout or from connecting
  * Google went (Settings → Profile only).
  */
-export async function sharedPanels(workspace: WorkspaceContext, returns: { slack?: string; checkout?: string; googleError?: string } = {}): Promise<SharedPanels> {
+export async function sharedPanels(
+  workspace: WorkspaceContext,
+  returns: { slack?: string; checkout?: string; googleError?: string } = {},
+): Promise<SharedPanels> {
   const [account, delivery, slack, billing, workspaceRows] = await Promise.all([
     timed("data", () => accountPanels(workspace, returns.googleError)),
     timed("data", () => inboxDeliveryPanel(workspace)),

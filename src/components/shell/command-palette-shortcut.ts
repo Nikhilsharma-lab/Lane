@@ -4,23 +4,33 @@
  * it lives apart from the list keys (command-palette-keys.ts).
  */
 export type ShortcutKey = {
-  key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean
-  repeat: boolean; isComposing: boolean; defaultPrevented: boolean
-}
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  repeat: boolean;
+  isComposing: boolean;
+  defaultPrevented: boolean;
+};
 
 /**
  * ⌘K or Ctrl+K. Closed, it respects the shared guards (isTypingTarget,
  * overlayOpen). Open, the palette's own field is a combobox and its own
  * dialog an overlay, so the guards are skipped and the key closes it.
  */
-export function paletteShortcut(event: ShortcutKey, state: { open: boolean; typing: boolean; overlay: boolean }): "open" | "close" | null {
-  if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return null
-  if (event.repeat || event.isComposing || event.defaultPrevented) return null
-  if (state.open) return "close"
-  return state.typing || state.overlay ? null : "open"
+export function paletteShortcut(
+  event: ShortcutKey,
+  state: { open: boolean; typing: boolean; overlay: boolean },
+): "open" | "close" | null {
+  if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey)
+    return null;
+  if (event.repeat || event.isComposing || event.defaultPrevented) return null;
+  if (state.open) return "close";
+  return state.typing || state.overlay ? null : "open";
 }
 
-export type TypeaheadCommand = { type: "type"; text: string } | { type: "close" }
+export type TypeaheadCommand = { type: "type"; text: string } | { type: "close" };
 
 /**
  * #268 (A12): a key pressed after ⌘K and before the palette's field has focus (its code may still be loading).
@@ -29,10 +39,10 @@ export type TypeaheadCommand = { type: "type"; text: string } | { type: "close" 
  * underneath. Chords (⌘K, ⌘V) and a composing input method are left to their own handlers.
  */
 export function typeaheadKey(event: ShortcutKey, text: string): TypeaheadCommand | null {
-  if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return null
-  if (event.key === "Escape") return { type: "close" }
-  if (event.key === "Backspace") return { type: "type", text: text.slice(0, -1) }
-  return { type: "type", text: [...event.key].length === 1 ? text + event.key : text }
+  if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return null;
+  if (event.key === "Escape") return { type: "close" };
+  if (event.key === "Backspace") return { type: "type", text: text.slice(0, -1) };
+  return { type: "type", text: [...event.key].length === 1 ? text + event.key : text };
 }
 
 /**
@@ -41,5 +51,5 @@ export function typeaheadKey(event: ShortcutKey, text: string): TypeaheadCommand
  * panel closes, so a ⌘K pressed in that moment opened a palette the step then closed.
  */
 export function paletteClosesOnHistoryStep(addressWhenOpened: string, addressNow: string): boolean {
-  return addressNow !== addressWhenOpened
+  return addressNow !== addressWhenOpened;
 }

@@ -28,7 +28,10 @@ const day = (at: Date | null) => at && zoneFreeDay(at);
  * is enforced, a paying workspace sees its plan, seats and invoices, then Free Requests; any other, Free Requests
  * first.
  */
-export async function billingPanel(workspace: Pick<WorkspaceContext, "orgId" | "role">, checkout?: string): Promise<ReactNode> {
+export async function billingPanel(
+  workspace: Pick<WorkspaceContext, "orgId" | "role">,
+  checkout?: string,
+): Promise<ReactNode> {
   if (workspace.role !== "admin") return undefined;
   const enforced = billingEnforced();
   // #265: the roster for the seats is asked first, so it runs alongside the reads below, not after them.
@@ -40,13 +43,25 @@ export async function billingPanel(workspace: Pick<WorkspaceContext, "orgId" | "
   // The provider's pages are offered whenever there is a provider, so a workspace that pays can always change or stop.
   const pages: PlanPages = provider ? { card: plan.customer, plan: plan.subscription } : "unavailable";
   const endsOn = day(plan.endsAt);
-  const card = <BillingForm key="plan" orgId={workspace.orgId} planState={plan.planState} period={plan.period} checkout={availability}
-    founding={{ offered: plan.founding.offered, endsOn: day(plan.founding.endsAt) }} endsOn={endsOn} pages={pages}
-    result={RESULTS.find((known) => known === checkout)} />;
+  const card = (
+    <BillingForm
+      key="plan"
+      orgId={workspace.orgId}
+      planState={plan.planState}
+      period={plan.period}
+      checkout={availability}
+      founding={{ offered: plan.founding.offered, endsOn: day(plan.founding.endsAt) }}
+      endsOn={endsOn}
+      pages={pages}
+      result={RESULTS.find((known) => known === checkout)}
+    />
+  );
   const freeRequests = <FreeRequestsCard key="free" planState={planState} free={free} enforced={enforced} />;
   if (!seats) return [<Alert key="pilot" tone="info" role="note" title={BILLING_PILOT_LINE} />, card, freeRequests];
-  const account = <Suspense key="account" fallback={<Placeholder label="Loading seats and invoices…" lines={4} />}>
-    <BillingAccount orgId={workspace.orgId} planState={plan.planState} endsOn={endsOn} seats={seats} />
-  </Suspense>;
+  const account = (
+    <Suspense key="account" fallback={<Placeholder label="Loading seats and invoices…" lines={4} />}>
+      <BillingAccount orgId={workspace.orgId} planState={plan.planState} endsOn={endsOn} seats={seats} />
+    </Suspense>
+  );
   return planState === "paying" ? [card, account, freeRequests] : [freeRequests, card, account];
 }

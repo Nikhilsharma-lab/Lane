@@ -23,9 +23,11 @@ export type SavedMetric = {
 };
 
 type Fields = Record<string, unknown>;
-const isObject = (value: unknown): value is Fields => typeof value === "object" && value !== null && !Array.isArray(value);
+const isObject = (value: unknown): value is Fields =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 const text = (value: unknown) => (typeof value === "string" ? value : "");
-const isStarterKey = (key: unknown): key is StarterMetricKey => (STARTER_METRIC_KEYS as readonly unknown[]).includes(key);
+const isStarterKey = (key: unknown): key is StarterMetricKey =>
+  (STARTER_METRIC_KEYS as readonly unknown[]).includes(key);
 
 function planMetric(metric: unknown, position: number): SavedMetric | null {
   if (!isObject(metric) || !text(metric.unit).trim()) return null;
@@ -33,10 +35,19 @@ function planMetric(metric: unknown, position: number): SavedMetric | null {
   const unit = text(metric.unit);
   if (metric.key === "definition") {
     if (!text(metric.definitionId)) return null;
-    return { role, position, savedName: text(metric.name).trim(), ref: { kind: "definition", id: text(metric.definitionId), unit } };
+    return {
+      role,
+      position,
+      savedName: text(metric.name).trim(),
+      ref: { kind: "definition", id: text(metric.definitionId), unit },
+    };
   }
   if (isStarterKey(metric.key)) {
-    const savedName = measurementMetricLabel({ key: metric.key, name: text(metric.name), unit: unit as MeasurementUnit });
+    const savedName = measurementMetricLabel({
+      key: metric.key,
+      name: text(metric.name),
+      unit: unit as MeasurementUnit,
+    });
     return { role, position, savedName, ref: { kind: "builtin", key: metric.key, unit } };
   }
   const name = text(metric.name);
@@ -46,7 +57,12 @@ function planMetric(metric: unknown, position: number): SavedMetric | null {
 
 function typedMetric(name: unknown, unit: unknown, position: number): SavedMetric | null {
   if (!text(name).trim() || !text(unit).trim()) return null;
-  return { role: position === 0 ? "primary" : "guardrail", position, savedName: text(name).trim(), ref: { kind: "typed", name: text(name), unit: text(unit) } };
+  return {
+    role: position === 0 ? "primary" : "guardrail",
+    position,
+    savedName: text(name).trim(),
+    ref: { kind: "typed", name: text(name), unit: text(unit) },
+  };
 }
 
 /** Every metric one saved Expected impact (current, draft, older revision or a closure's `expected`) names. */
@@ -55,12 +71,15 @@ export function savedMetricsOf(impact: unknown): SavedMetric[] {
   const found: (SavedMetric | null)[] = [];
   if (impact.kind === "measurement") {
     found.push(planMetric(impact.primary, 0));
-    if (Array.isArray(impact.guardrails)) impact.guardrails.forEach((guardrail, index) => found.push(planMetric(guardrail, index + 1)));
+    if (Array.isArray(impact.guardrails))
+      impact.guardrails.forEach((guardrail, index) => found.push(planMetric(guardrail, index + 1)));
   } else if (impact.kind === "metric" || impact.kind === "verification") {
     if (impact.kind === "metric") found.push(typedMetric(impact.metric, impact.unit, 0));
     if (isObject(impact.guardrail)) found.push(typedMetric(impact.guardrail.metric, impact.guardrail.unit, 1));
     if (Array.isArray(impact.additionalGuardrails))
-      impact.additionalGuardrails.forEach((guardrail, index) => found.push(isObject(guardrail) ? typedMetric(guardrail.metric, guardrail.unit, index + 2) : null));
+      impact.additionalGuardrails.forEach((guardrail, index) =>
+        found.push(isObject(guardrail) ? typedMetric(guardrail.metric, guardrail.unit, index + 2) : null),
+      );
   }
   return found.filter((metric): metric is SavedMetric => metric !== null);
 }

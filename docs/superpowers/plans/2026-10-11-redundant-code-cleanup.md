@@ -37,11 +37,11 @@ Existing selection stories still mocked single-Request actions and an unused ser
 
 Actual before/after store source was transpiled with the same TypeScript settings and run in one Node process. Eleven alternating samples, 20,000 applications per sample, 10,000 warmup iterations, 200 rows, with explicit GC between samples. These are the CPU cost of applying the pending-change overlay, not page latency or frame timing.
 
-| Operation | Before median | After median | Reduction |
-| --- | ---: | ---: | ---: |
-| No pending work | 8.136 microseconds | 0.037 microseconds | 99.5% |
-| One pending change | 9.116 microseconds | 4.738 microseconds | 48.0% |
-| Newly created Request inserted | 9.325 microseconds | 6.261 microseconds | 32.9% |
+| Operation                      |      Before median |       After median | Reduction |
+| ------------------------------ | -----------------: | -----------------: | --------: |
+| No pending work                | 8.136 microseconds | 0.037 microseconds |     99.5% |
+| One pending change             | 9.116 microseconds | 4.738 microseconds |     48.0% |
+| Newly created Request inserted | 9.325 microseconds | 6.261 microseconds |     32.9% |
 
 Absolute savings are 3–8 microseconds per application. The memoized UI does not necessarily call this function on every render. This is not evidence of a perceptible or app-wide percentage gain.
 

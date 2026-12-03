@@ -1,16 +1,16 @@
-import type { ReactNode } from "react"
-import { canChange } from "@/lib/request-access-rules"
-import { pickupRequester } from "@/lib/request-lifecycle"
-import { CommentForm } from "@/app/(app)/requests/[id]/comment-form"
-import { AttachmentDownload } from "@/app/(app)/requests/[id]/attachment-download"
-import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons"
-import { EditRequest } from "@/app/(app)/requests/[id]/edit-request"
-import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request"
-import { closureLabel } from "@/lib/request-outcome"
-import { RequestTimeline } from "./request-timeline"
-import { GuestSubmissionNotice } from "./guest-submission-notice"
-import { SameProblemSection } from "./same-problem-section"
-import { RequestDetailView, type RequestAttachment, type RequestComment, type RequestDetail } from "./detail-view"
+import type { ReactNode } from "react";
+import { canChange } from "@/lib/request-access-rules";
+import { pickupRequester } from "@/lib/request-lifecycle";
+import { CommentForm } from "@/app/(app)/requests/[id]/comment-form";
+import { AttachmentDownload } from "@/app/(app)/requests/[id]/attachment-download";
+import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons";
+import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
+import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
+import { closureLabel } from "@/lib/request-outcome";
+import { RequestTimeline } from "./request-timeline";
+import { GuestSubmissionNotice } from "./guest-submission-notice";
+import { SameProblemSection } from "./same-problem-section";
+import { RequestDetailView, type RequestAttachment, type RequestComment, type RequestDetail } from "./detail-view";
 
 /**
  * Plan items 2.5 and 2.12: one Request's detail with its islands, shared by
@@ -20,35 +20,144 @@ import { RequestDetailView, type RequestAttachment, type RequestComment, type Re
  * for a guest, and the journey timeline (#134), so the peek shows exactly
  * what the page shows. Reviews never block pickup.
  */
-export function RequestDetailPane({ orgId, currentUserId, viewerName, isAdmin, readOnly = false, peekStrip, ...props }: {
-  request: RequestDetail; comments: RequestComment[]; attachments: RequestAttachment[];
-  returnHref: string; orgId: string; isGuest: boolean; currentUserId: string; viewerName: string; isAdmin: boolean;
+export function RequestDetailPane({
+  orgId,
+  currentUserId,
+  viewerName,
+  isAdmin,
+  readOnly = false,
+  peekStrip,
+  ...props
+}: {
+  request: RequestDetail;
+  comments: RequestComment[];
+  attachments: RequestAttachment[];
+  returnHref: string;
+  orgId: string;
+  isGuest: boolean;
+  currentUserId: string;
+  viewerName: string;
+  isAdmin: boolean;
   /** A Viewer (#210): the Request reads in full, with no move, edit, delete, comment box or journey action. */
   readOnly?: boolean;
   /** The peek's strip, in place of the page's (plan item 2.12). */
   peekStrip?: (slots: { action?: ReactNode; editAction?: ReactNode }) => ReactNode;
 }) {
-  const { request, isGuest } = props
-  const pickupBlockedReason = request.pickupBlockedReason ?? null
+  const { request, isGuest } = props;
+  const pickupBlockedReason = request.pickupBlockedReason ?? null;
   // Whoever can edit the plan is told what to fix; anyone else is told who can (as in the list).
-  const changes = canChange({ userId: currentUserId, role: readOnly ? "viewer" : isAdmin ? "admin" : "member" }, request)
+  const changes = canChange(
+    { userId: currentUserId, role: readOnly ? "viewer" : isAdmin ? "admin" : "member" },
+    request,
+  );
   // #212: who filed a Guest submission and who took it on; the Member who took it on is asked for its prediction.
-  const reader = { userId: currentUserId, role: readOnly ? "viewer" as const : isGuest ? "guest" as const : isAdmin ? "admin" as const : "member" as const }
-  const guestSubmission = request.guestSubmission ? <GuestSubmissionNotice requestId={request.id} orgId={orgId} revision={request.agreementRevision ?? 0} view={request.guestSubmission} reader={reader}
-    hasPrediction={Boolean(request.expectedImpact || request.noMeasurableImpactReason)}
-    writePrediction={request.status === "open" && changes ? {
-      offered: <EditRequest key="offered" request={request} orgId={orgId} draftOwnerId={currentUserId} writePrediction={{ open: false }} />,
-      asked: <EditRequest key="asked" request={request} orgId={orgId} draftOwnerId={currentUserId} writePrediction={{ open: true }} />,
-    } : null} /> : undefined
-  const requester = pickupRequester({ guestSubmission: request.guestSubmission?.state ?? null, creatorName: request.creatorName, takenOnByName: request.guestSubmission?.takenOnByName ?? null }, changes)
-  const closure = closureLabel(request)
-  return <RequestDetailView {...props} orgId={orgId} viewer={{ id: currentUserId, name: viewerName, isAdmin, readOnly }} peekStrip={peekStrip}
-    requestPanels={<RequestTimeline key={request.id} request={request} orgId={orgId} isGuest={isGuest} readOnly={readOnly} reader={reader} />}
-    relatedRequests={!isGuest && <SameProblemSection key={`iterations-${request.id}`} requestId={request.id} requestNumber={request.requestNumber} orgId={orgId} canLink={!readOnly} />}
-    lifecycleActions={request.agreementBlocked ? <a href="#journey">{closure ?? "Closed"}</a> : <LifecycleButtons requestId={request.id} status={request.status} context={{ orgId }} isGuest={isGuest} pickupBlockedReason={pickupBlockedReason} pickupRequester={requester} />}
-    guestSubmission={guestSubmission}
-    editRequest={request.status === "open" && changes ? <><EditRequest request={request} orgId={orgId} draftOwnerId={currentUserId} withoutPrediction={isGuest} /><DeleteRequest requestId={request.id} title={request.title} orgId={orgId} /></> : undefined}
-    commentForm={readOnly ? null : <CommentForm requestId={request.id} context={{ orgId }} />}
-    attachmentAction={attachment => <AttachmentDownload attachmentId={attachment.id} fileName={attachment.fileName} context={{ orgId }} />}
-  />
+  const reader = {
+    userId: currentUserId,
+    role: readOnly
+      ? ("viewer" as const)
+      : isGuest
+        ? ("guest" as const)
+        : isAdmin
+          ? ("admin" as const)
+          : ("member" as const),
+  };
+  const guestSubmission = request.guestSubmission ? (
+    <GuestSubmissionNotice
+      requestId={request.id}
+      orgId={orgId}
+      revision={request.agreementRevision ?? 0}
+      view={request.guestSubmission}
+      reader={reader}
+      hasPrediction={Boolean(request.expectedImpact || request.noMeasurableImpactReason)}
+      writePrediction={
+        request.status === "open" && changes
+          ? {
+              offered: (
+                <EditRequest
+                  key="offered"
+                  request={request}
+                  orgId={orgId}
+                  draftOwnerId={currentUserId}
+                  writePrediction={{ open: false }}
+                />
+              ),
+              asked: (
+                <EditRequest
+                  key="asked"
+                  request={request}
+                  orgId={orgId}
+                  draftOwnerId={currentUserId}
+                  writePrediction={{ open: true }}
+                />
+              ),
+            }
+          : null
+      }
+    />
+  ) : undefined;
+  const requester = pickupRequester(
+    {
+      guestSubmission: request.guestSubmission?.state ?? null,
+      creatorName: request.creatorName,
+      takenOnByName: request.guestSubmission?.takenOnByName ?? null,
+    },
+    changes,
+  );
+  const closure = closureLabel(request);
+  return (
+    <RequestDetailView
+      {...props}
+      orgId={orgId}
+      viewer={{ id: currentUserId, name: viewerName, isAdmin, readOnly }}
+      peekStrip={peekStrip}
+      requestPanels={
+        <RequestTimeline
+          key={request.id}
+          request={request}
+          orgId={orgId}
+          isGuest={isGuest}
+          readOnly={readOnly}
+          reader={reader}
+        />
+      }
+      relatedRequests={
+        !isGuest && (
+          <SameProblemSection
+            key={`iterations-${request.id}`}
+            requestId={request.id}
+            requestNumber={request.requestNumber}
+            orgId={orgId}
+            canLink={!readOnly}
+          />
+        )
+      }
+      lifecycleActions={
+        request.agreementBlocked ? (
+          <a href="#journey">{closure ?? "Closed"}</a>
+        ) : (
+          <LifecycleButtons
+            requestId={request.id}
+            status={request.status}
+            context={{ orgId }}
+            isGuest={isGuest}
+            pickupBlockedReason={pickupBlockedReason}
+            pickupRequester={requester}
+          />
+        )
+      }
+      guestSubmission={guestSubmission}
+      editRequest={
+        request.status === "open" && changes ? (
+          <>
+            <EditRequest request={request} orgId={orgId} draftOwnerId={currentUserId} withoutPrediction={isGuest} />
+            <DeleteRequest requestId={request.id} title={request.title} orgId={orgId} />
+          </>
+        ) : undefined
+      }
+      commentForm={readOnly ? null : <CommentForm requestId={request.id} context={{ orgId }} />}
+      attachmentAction={(attachment) => (
+        <AttachmentDownload attachmentId={attachment.id} fileName={attachment.fileName} context={{ orgId }} />
+      )}
+    />
+  );
 }

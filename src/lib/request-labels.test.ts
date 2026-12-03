@@ -13,7 +13,10 @@ describe("Request labels", () => {
     expect(labelRequestType(["custom-id"])).toBeNull();
   });
   it("normalizes names and rejects empty names and unsupported colours", () => {
-    expect(labelInputSchema.parse({ name: "  Customer   feedback  ", colour: "green" })).toEqual({ name: "Customer feedback", colour: "green" });
+    expect(labelInputSchema.parse({ name: "  Customer   feedback  ", colour: "green" })).toEqual({
+      name: "Customer feedback",
+      colour: "green",
+    });
     expect(labelInputSchema.safeParse({ name: " ", colour: "green" }).success).toBe(false);
     expect(labelInputSchema.safeParse({ name: "Feedback", colour: "arbitrary-css" }).success).toBe(false);
   });

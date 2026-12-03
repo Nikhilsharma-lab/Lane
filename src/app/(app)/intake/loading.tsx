@@ -10,15 +10,25 @@ import { Placeholder } from "@/components/loading/placeholder";
 // line (its one status), one line of description and the New Request pill.
 // Everything after the status is decorative.
 export default function IntakeLoading() {
-  return <>
-    <PageStrip title="New Request" heading />
-    <Placeholder><div data-skeleton="intake" aria-busy="true" className={launcher.launcher}>
-      <div className={styles.launcherState}>
-        <span aria-hidden="true" className={styles.launcherGlyph}><span /></span>
-        <div className={styles.launcherTitle}><Skeleton label="Loading New Request" lines={1} /></div>
-        <span aria-hidden="true" className={styles.launcherDescription}><span className={styles.launcherLine} /></span>
-        <span aria-hidden="true" className={styles.launcherButton} />
-      </div>
-    </div></Placeholder>
-  </>;
+  return (
+    <>
+      <PageStrip title="New Request" heading />
+      <Placeholder>
+        <div data-skeleton="intake" aria-busy="true" className={launcher.launcher}>
+          <div className={styles.launcherState}>
+            <span aria-hidden="true" className={styles.launcherGlyph}>
+              <span />
+            </span>
+            <div className={styles.launcherTitle}>
+              <Skeleton label="Loading New Request" lines={1} />
+            </div>
+            <span aria-hidden="true" className={styles.launcherDescription}>
+              <span className={styles.launcherLine} />
+            </span>
+            <span aria-hidden="true" className={styles.launcherButton} />
+          </div>
+        </div>
+      </Placeholder>
+    </>
+  );
 }

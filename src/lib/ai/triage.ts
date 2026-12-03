@@ -1,11 +1,4 @@
-import {
-  APICallError,
-  generateText,
-  type LanguageModel,
-  NoObjectGeneratedError,
-  Output,
-  RetryError,
-} from "ai";
+import { APICallError, generateText, type LanguageModel, NoObjectGeneratedError, Output, RetryError } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import * as z from "zod";
 import { refineFraming } from "@/lib/request-framing";
@@ -25,39 +18,30 @@ const GENERATED_TEXT_MAX = 2_000;
  * of guessing in the browser.
  */
 const modelTriageSchema = z.object({
-    classification: z
-      .enum(["problem", "solution", "hybrid"])
-      .describe(
-        "problem = need without a prescribed solution; solution = prescribed answer without a clear need; hybrid = both."
-      ),
-    reframedProblem: z
-      .string()
-      .min(10)
-      .max(GENERATED_TEXT_MAX)
-      .nullable()
-      .describe(
-        "A concise underlying problem for solution or hybrid. Null for problem."
-      ),
-    extractedSolution: z
-      .string()
-      .min(1)
-      .max(GENERATED_TEXT_MAX)
-      .nullable()
-      .describe(
-        "The requester's proposed solution for hybrid. Null for problem and solution."
-      ),
-  });
+  classification: z
+    .enum(["problem", "solution", "hybrid"])
+    .describe(
+      "problem = need without a prescribed solution; solution = prescribed answer without a clear need; hybrid = both.",
+    ),
+  reframedProblem: z
+    .string()
+    .min(10)
+    .max(GENERATED_TEXT_MAX)
+    .nullable()
+    .describe("A concise underlying problem for solution or hybrid. Null for problem."),
+  extractedSolution: z
+    .string()
+    .min(1)
+    .max(GENERATED_TEXT_MAX)
+    .nullable()
+    .describe("The requester's proposed solution for hybrid. Null for problem and solution."),
+});
 
 const triageSchema = modelTriageSchema.superRefine(refineFraming);
 
 export type TriageResult = z.infer<typeof triageSchema>;
 type ModelTriageResult = z.infer<typeof modelTriageSchema>;
-export type TriageFailureKind =
-  | "timeout"
-  | "rate_limited"
-  | "malformed"
-  | "network"
-  | "provider";
+export type TriageFailureKind = "timeout" | "rate_limited" | "malformed" | "network" | "provider";
 
 const TRIAGE_TIMEOUT_MS = 15_000;
 
@@ -80,9 +64,7 @@ function escapeXml(value: string): string {
  * unnecessary model rewrite is safe to discard. Solution and hybrid results
  * still pass the strict cross-field contract without repair or guessing.
  */
-export function normalizeTriageOutput(
-  output: ModelTriageResult
-): TriageResult {
+export function normalizeTriageOutput(output: ModelTriageResult): TriageResult {
   return triageSchema.parse(
     output.classification === "problem"
       ? {
@@ -90,7 +72,7 @@ export function normalizeTriageOutput(
           reframedProblem: null,
           extractedSolution: null,
         }
-      : output
+      : output,
   );
 }
 
@@ -141,10 +123,14 @@ export function createTriage({ model, timeoutMs }: { model: LanguageModel; timeo
 /** The gate's check: Claude Haiku 4.5, abandoned after 15 seconds. */
 export const triageRequest = createTriage({ model: anthropic("claude-haiku-4-5"), timeoutMs: TRIAGE_TIMEOUT_MS });
 
-async function runTriage(model: LanguageModel, timeoutMs: number, input: {
-  title: string;
-  description: string;
-}): Promise<TriageResult> {
+async function runTriage(
+  model: LanguageModel,
+  timeoutMs: number,
+  input: {
+    title: string;
+    description: string;
+  },
+): Promise<TriageResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 

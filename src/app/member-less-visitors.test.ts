@@ -10,7 +10,11 @@ import type { Session } from "@/lib/session";
 import { AppProviders } from "@/test/app-providers";
 
 const visit = vi.hoisted(() => ({ session: null as Session | null, address: "/" }));
-vi.mock("@/lib/session", async (original) => ({ ...(await original<typeof import("@/lib/session")>()), readSession: async () => visit.session, readWorkspaceLeft: async () => null }));
+vi.mock("@/lib/session", async (original) => ({
+  ...(await original<typeof import("@/lib/session")>()),
+  readSession: async () => visit.session,
+  readWorkspaceLeft: async () => null,
+}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ [RETURN_ADDRESS_HEADER]: visit.address }) }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -26,16 +30,41 @@ const params = Promise.resolve({ id: REQUEST });
 const ADDRESSES: [name: string, address: string, open: () => Promise<unknown>][] = [
   ["the app layout", "/projects?x=1", async () => (await import("./(app)/layout")).default({ children: null })],
   ["the Requests list", "/?status=open", async () => (await import("./(app)/requests-workspace")).RequestsWorkspace()],
-  ["a Request", `/requests/${REQUEST}?view=board`, async () => (await import("./(app)/request-detail-workspace")).RequestDetailWorkspace({ selectedRequestId: REQUEST })],
+  [
+    "a Request",
+    `/requests/${REQUEST}?view=board`,
+    async () =>
+      (await import("./(app)/request-detail-workspace")).RequestDetailWorkspace({ selectedRequestId: REQUEST }),
+  ],
   ["Intake", "/intake?from=inbox", async () => (await import("./(app)/intake/page")).default()],
-  ["the Inbox", `/inbox?item=${REQUEST}`, async () => (await import("./(app)/inbox/page")).default({ searchParams: search })],
+  [
+    "the Inbox",
+    `/inbox?item=${REQUEST}`,
+    async () => (await import("./(app)/inbox/page")).default({ searchParams: search }),
+  ],
   ["Impact", "/impact?tab=report", async () => (await import("./(app)/impact/page")).default({ searchParams: search })],
-  ["Settings: Profile", "/settings/profile?section=members", async () => (await import("./(app)/settings/profile/page")).default({ searchParams: search })],
+  [
+    "Settings: Profile",
+    "/settings/profile?section=members",
+    async () => (await import("./(app)/settings/profile/page")).default({ searchParams: search }),
+  ],
   ["Settings: Members", "/settings/members", async () => (await import("./(app)/settings/members/page")).default()],
-  ["Settings: Metrics", "/settings/metrics?show=archived", async () => (await import("./(app)/settings/metrics/(library)/page")).default({ searchParams: search })],
-  ["Settings: a Metric", `/settings/metrics/${REQUEST}`, async () => (await import("./(app)/settings/metrics/[id]/page")).default({ params, searchParams: search })],
+  [
+    "Settings: Metrics",
+    "/settings/metrics?show=archived",
+    async () => (await import("./(app)/settings/metrics/(library)/page")).default({ searchParams: search }),
+  ],
+  [
+    "Settings: a Metric",
+    `/settings/metrics/${REQUEST}`,
+    async () => (await import("./(app)/settings/metrics/[id]/page")).default({ params, searchParams: search }),
+  ],
 ];
-const ONBOARDING: (typeof ADDRESSES)[number] = ["Onboarding", "/onboarding", async () => (await import("./(auth)/onboarding/page")).default({ searchParams: search })];
+const ONBOARDING: (typeof ADDRESSES)[number] = [
+  "Onboarding",
+  "/onboarding",
+  async () => (await import("./(auth)/onboarding/page")).default({ searchParams: search }),
+];
 
 /** Where opening it redirects to, or what it renders. */
 async function redirectOf(open: () => Promise<unknown>) {
@@ -51,10 +80,13 @@ async function redirectOf(open: () => Promise<unknown>) {
 beforeEach(() => Object.assign(visit, { session: null, address: "/" }));
 
 describe("someone signed out", () => {
-  it.each([...ADDRESSES, ONBOARDING])("goes from %s to sign in, and back to it afterwards", async (_name, address, open) => {
-    visit.address = address;
-    expect(await redirectOf(open)).toBe(`/login?redirect_url=${encodeURIComponent(address)}`);
-  });
+  it.each([...ADDRESSES, ONBOARDING])(
+    "goes from %s to sign in, and back to it afterwards",
+    async (_name, address, open) => {
+      visit.address = address;
+      expect(await redirectOf(open)).toBe(`/login?redirect_url=${encodeURIComponent(address)}`);
+    },
+  );
 
   it.each(["https://x", "//x", "/\\x"])("never gets an unsafe return address: %s", async (address) => {
     visit.address = address;
@@ -66,7 +98,9 @@ describe.each<[string, Session]>([
   ["someone signed in with no workspace", { userId: "user_memberless", orgId: null, role: null }],
   ["someone signed in whose role Lane doesn't know", { userId: "user_memberless", orgId: "org_test_a", role: null }],
 ])("%s", (_who, session) => {
-  beforeEach(() => { visit.session = session; });
+  beforeEach(() => {
+    visit.session = session;
+  });
 
   it.each(ADDRESSES)("goes from %s to Onboarding", async (_name, address, open) => {
     visit.address = address;
@@ -82,7 +116,10 @@ describe.each<[string, Session]>([
 });
 
 describe("an address no page answers", () => {
-  const shown = async () => renderToStaticMarkup(createElement(AppProviders, null, await (await import("./not-found")).default({ params: Promise.resolve({}) })));
+  const shown = async () =>
+    renderToStaticMarkup(
+      createElement(AppProviders, null, await (await import("./not-found")).default({ params: Promise.resolve({}) })),
+    );
 
   it("offers Sign in to someone signed out, and Go to Lane to someone signed in with no workspace", async () => {
     expect(await shown()).toMatch(/<a\b[^>]*href="\/login"[^>]*>Sign in<\/a>/);

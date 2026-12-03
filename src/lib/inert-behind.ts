@@ -9,39 +9,49 @@
  * Use it as the menu content's ref: `<Content ref={inertBehind}>`. Several open layers count, so closing one never
  * frees what another still holds; an element that was inert already is left as it was.
  */
-const held = new Map<Element, number>()
+const held = new Map<Element, number>();
 
 export function inertBehind(layer: HTMLElement | null): (() => void) | undefined {
-  if (!layer?.isConnected) return
-  const body = layer.ownerDocument.body
-  const stops = new Set<Element>([layer, ...body.querySelectorAll("[aria-live], script")])
-  const keep = new Set<Element>()
-  for (const target of stops) for (let node: Element | null = target; node && node !== body && !keep.has(node); node = node.parentElement) keep.add(node)
-  const made: Element[] = []
+  if (!layer?.isConnected) return;
+  const body = layer.ownerDocument.body;
+  const stops = new Set<Element>([layer, ...body.querySelectorAll("[aria-live], script")]);
+  const keep = new Set<Element>();
+  for (const target of stops)
+    for (let node: Element | null = target; node && node !== body && !keep.has(node); node = node.parentElement)
+      keep.add(node);
+  const made: Element[] = [];
   const walk = (parent: Element) => {
     for (const child of parent.children) {
-      if (stops.has(child)) continue
-      if (keep.has(child)) { walk(child); continue }
-      const count = held.get(child) ?? 0
-      if (!count && child.hasAttribute("inert")) continue
-      held.set(child, count + 1)
-      if (!count) child.setAttribute("inert", "")
-      made.push(child)
+      if (stops.has(child)) continue;
+      if (keep.has(child)) {
+        walk(child);
+        continue;
+      }
+      const count = held.get(child) ?? 0;
+      if (!count && child.hasAttribute("inert")) continue;
+      held.set(child, count + 1);
+      if (!count) child.setAttribute("inert", "");
+      made.push(child);
     }
-  }
-  walk(body)
-  let released = false
+  };
+  walk(body);
+  let released = false;
   const release = () => {
-    if (released) return
-    released = true
-    closing.disconnect()
+    if (released) return;
+    released = true;
+    closing.disconnect();
     for (const child of made) {
-      const count = (held.get(child) ?? 1) - 1
-      if (count) held.set(child, count)
-      else { held.delete(child); child.removeAttribute("inert") }
+      const count = (held.get(child) ?? 1) - 1;
+      if (count) held.set(child, count);
+      else {
+        held.delete(child);
+        child.removeAttribute("inert");
+      }
     }
-  }
-  const closing = new MutationObserver(() => { if (layer.dataset.state && layer.dataset.state !== "open") release() })
-  closing.observe(layer, { attributes: true, attributeFilter: ["data-state"] })
-  return release
+  };
+  const closing = new MutationObserver(() => {
+    if (layer.dataset.state && layer.dataset.state !== "open") release();
+  });
+  closing.observe(layer, { attributes: true, attributeFilter: ["data-state"] });
+  return release;
 }

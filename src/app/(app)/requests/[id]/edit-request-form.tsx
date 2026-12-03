@@ -5,8 +5,23 @@ import type { RequestDetail } from "@/components/requests/detail-view";
 
 /** New and Edit share all controls, review presentation and upload recovery.
  * The editor selects the existing guarded save action for an existing Request. */
-export default function EditRequestForm({ request, orgId, draftOwnerId, onSaved, onBusyChange, registerCloseAttempt, withoutPrediction = false, saveLabel, saveInBackground, refused }: {
-  request: RequestDetail; orgId: string; draftOwnerId: string; onSaved: () => void; onBusyChange: (busy: boolean) => void;
+export default function EditRequestForm({
+  request,
+  orgId,
+  draftOwnerId,
+  onSaved,
+  onBusyChange,
+  registerCloseAttempt,
+  withoutPrediction = false,
+  saveLabel,
+  saveInBackground,
+  refused,
+}: {
+  request: RequestDetail;
+  orgId: string;
+  draftOwnerId: string;
+  onSaved: () => void;
+  onBusyChange: (busy: boolean) => void;
   /** #212: a Guest edits their waiting submission without a prediction. */
   withoutPrediction?: boolean;
   registerCloseAttempt?: RegisterIntakeCloseAttempt;
@@ -16,6 +31,14 @@ export default function EditRequestForm({ request, orgId, draftOwnerId, onSaved,
   saveInBackground: (save: BackgroundSave) => void;
   refused: RefusedSave | null;
 }) {
-  return <RequestEditor context={{ orgId }} draftOwnerId={draftOwnerId}
-    editing={{ request, onSaved, saveLabel, backLabel: "Back to editing", saveInBackground, refused }} onBusyChange={onBusyChange} registerCloseAttempt={registerCloseAttempt} withoutPrediction={withoutPrediction} />;
+  return (
+    <RequestEditor
+      context={{ orgId }}
+      draftOwnerId={draftOwnerId}
+      editing={{ request, onSaved, saveLabel, backLabel: "Back to editing", saveInBackground, refused }}
+      onBusyChange={onBusyChange}
+      registerCloseAttempt={registerCloseAttempt}
+      withoutPrediction={withoutPrediction}
+    />
+  );
 }

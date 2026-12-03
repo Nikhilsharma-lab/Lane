@@ -4,7 +4,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ORG = "org_no_measurable_impact";
 const USER = "user_no_measurable_impact";
-const metric = { kind: "metric", metric: "Signup completion", baseline: null, target: 70, unit: "%", source: "Signup funnel", reviewAfterDays: 30 };
+const metric = {
+  kind: "metric",
+  metric: "Signup completion",
+  baseline: null,
+  target: 70,
+  unit: "%",
+  source: "Signup funnel",
+  reviewAfterDays: 30,
+};
 const reason = "Design-system token rename with no user-facing change";
 let connection: ReturnType<typeof postgres>;
 
@@ -61,24 +69,36 @@ describe("No measurable impact in Expected impact history", () => {
   it("records the choice and its reason as revision 1 when the Request is created", async () => {
     const [row] = await insertRequest(null, reason);
     const [revision] = await revisionsOf(row.id);
-    expect(revision).toMatchObject({ revision: 1, expected_impact: null, no_measurable_impact_reason: reason, author_id: USER, recorded_as: "created" });
+    expect(revision).toMatchObject({
+      revision: 1,
+      expected_impact: null,
+      no_measurable_impact_reason: reason,
+      author_id: USER,
+      recorded_as: "created",
+    });
   });
 
   it("refuses a revision that records neither a measured plan nor the choice", async () => {
     const [row] = await insertRequest(metric, null);
-    await expect(connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,no_measurable_impact_reason,author_id,recorded_as) values (${ORG},${row.id},2,null,null,${USER},'revised')`).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,no_measurable_impact_reason,author_id,recorded_as) values (${ORG},${row.id},2,null,null,${USER},'revised')`,
+    ).rejects.toMatchObject({ code: "23514" });
   });
 
   it("refuses a revision that records both a measured plan and the choice", async () => {
     const [row] = await insertRequest(metric, null);
-    await expect(connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,no_measurable_impact_reason,author_id,recorded_as) values (${ORG},${row.id},2,${connection.json(metric)}::jsonb,${reason},${USER},'revised')`).rejects.toMatchObject({ code: "23514" });
+    await expect(
+      connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,no_measurable_impact_reason,author_id,recorded_as) values (${ORG},${row.id},2,${connection.json(metric)}::jsonb,${reason},${USER},'revised')`,
+    ).rejects.toMatchObject({ code: "23514" });
   });
 
   it("accepts a revision that records the choice, and keeps the earlier plan readable", async () => {
     const [row] = await insertRequest(metric, null);
     await connection`insert into request_expected_impact_revisions (org_id,request_id,revision,expected_impact,no_measurable_impact_reason,author_id,recorded_as) values (${ORG},${row.id},2,null,${reason},${USER},'revised')`;
     const rows = await revisionsOf(row.id);
-    expect(rows.map((item) => [item.revision, item.expected_impact === null, item.no_measurable_impact_reason])).toEqual([
+    expect(
+      rows.map((item) => [item.revision, item.expected_impact === null, item.no_measurable_impact_reason]),
+    ).toEqual([
       [1, false, null],
       [2, true, reason],
     ]);

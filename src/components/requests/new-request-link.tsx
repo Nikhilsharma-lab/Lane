@@ -8,7 +8,13 @@ import { projectIdOrNull } from "@/lib/request-constants";
 import { parseRequestProjectFilter } from "@/lib/request-workspace";
 
 /** Keeps direct/new-tab navigation working while ordinary activation opens Intake in context. */
-export function NewRequestLink({ onClick, onPointerEnter, onFocus, guided, ...props }: Omit<ComponentProps<typeof Link>, "href"> & {
+export function NewRequestLink({
+  onClick,
+  onPointerEnter,
+  onFocus,
+  guided,
+  ...props
+}: Omit<ComponentProps<typeof Link>, "href"> & {
   /** #217: the first-run guide's link opens a composer that explains each step. */
   guided?: boolean;
 }) {
@@ -22,11 +28,27 @@ export function NewRequestLink({ onClick, onPointerEnter, onFocus, guided, ...pr
       href={href}
       aria-haspopup={composer ? "dialog" : undefined}
       aria-keyshortcuts={composer ? "C" : undefined}
-      onPointerEnter={(event) => { onPointerEnter?.(event); composer?.preload(); }}
-      onFocus={(event) => { onFocus?.(event); composer?.preload(); }}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event);
+        composer?.preload();
+      }}
+      onFocus={(event) => {
+        onFocus?.(event);
+        composer?.preload();
+      }}
       onClick={(event) => {
         onClick?.(event);
-        if (!composer || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (props.target && props.target !== "_self")) return;
+        if (
+          !composer ||
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          (props.target && props.target !== "_self")
+        )
+          return;
         event.preventDefault();
         composer.openComposer(event.currentTarget, guided ? { guided } : undefined);
       }}

@@ -66,7 +66,9 @@ export default function RootLayout({
         <WebVitals />
         {/* Decision 8.13 (leftover plan L3): Speed Insights field metrics from app.uselane.app only, so
             staging, previews, local builds and tests send nothing. */}
-        {reportsSpeedInsights({ VERCEL_ENV: process.env.VERCEL_ENV, NEXT_PUBLIC_APP_URL: appUrl }) ? <SpeedInsights /> : null}
+        {reportsSpeedInsights({ VERCEL_ENV: process.env.VERCEL_ENV, NEXT_PUBLIC_APP_URL: appUrl }) ? (
+          <SpeedInsights />
+        ) : null}
         {/* #266: Motion's renderer, animations and gestures come with every page; the (app) layout adds layout and drag. */}
         <MotionFeatures>
           <ThemeProvider>

@@ -1,36 +1,36 @@
-"use client"
+"use client";
 
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react"
-import { requestCodeOrNull } from "@/lib/request-code"
-import { canEditRequest } from "@/lib/request-lifecycle"
-import type { CurrentRequest } from "./current-request"
-import type { RequestDetail } from "./detail-view"
-import { usePublishOpenRequest } from "./list-view-state"
-import { usePendingRow } from "./pending-mutations-provider"
-import { useRequestNavigation } from "./request-navigation"
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { requestCodeOrNull } from "@/lib/request-code";
+import { canEditRequest } from "@/lib/request-lifecycle";
+import type { CurrentRequest } from "./current-request";
+import type { RequestDetail } from "./detail-view";
+import { usePublishOpenRequest } from "./list-view-state";
+import { usePendingRow } from "./pending-mutations-provider";
+import { useRequestNavigation } from "./request-navigation";
 
 /** Who is reading. `readOnly` is a Viewer (#210): they read everything and are offered nothing that changes it. */
-export type DetailViewer = { id: string; name: string; isAdmin?: boolean; readOnly?: boolean }
+export type DetailViewer = { id: string; name: string; isAdmin?: boolean; readOnly?: boolean };
 
 export type DetailRequestValue = {
   /** The server row through the pending-mutation overlay: a move or a priority shows in the same frame. */
-  request: RequestDetail
-  viewer: DetailViewer
-  orgId: string
-  isGuest: boolean
+  request: RequestDetail;
+  viewer: DetailViewer;
+  orgId: string;
+  isGuest: boolean;
   /** Shown in the list's peek rather than as the full Request page. */
-  peek: boolean
+  peek: boolean;
   /** The saved code (LAN-12), or null for an unnumbered Request. */
-  code: string | null
+  code: string | null;
   /** What toasts and the polite region call this Request: its code, else its title. */
-  name: string
+  name: string;
   /** Section forms the viewer opened (Ask for review, Withdraw, Respond). While any is open the strip hides its action. */
-  formsOpen: number
-  reportForm: (open: boolean) => void
-}
+  formsOpen: number;
+  reportForm: (open: boolean) => void;
+};
 
-const DetailRequestContext = createContext<DetailRequestValue | null>(null)
-DetailRequestContext.displayName = "DetailRequest"
+const DetailRequestContext = createContext<DetailRequestValue | null>(null);
+DetailRequestContext.displayName = "DetailRequest";
 
 /**
  * On arrival (this page mounts once; it is keyed by Request id): when the
@@ -39,24 +39,24 @@ DetailRequestContext.displayName = "DetailRequest"
  * in the sequence. A deep link or a reload moves nothing.
  */
 function useArrival(id: string, focus: (button: "previous" | "next" | null) => void, enabled = true) {
-  const navigation = useRequestNavigation()
+  const navigation = useRequestNavigation();
   useLayoutEffect(() => {
-    if (enabled) navigation.arrive(id, focus)
+    if (enabled) navigation.arrive(id, focus);
     // Only on arrival; a stale page cannot consume another Request's intent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, []);
 }
 
 /** Request unavailable reached with J or K, or from the list: its heading takes focus, as a title would, and the flags clear. */
 export function DetailArrivalReset({ requestId }: { requestId?: string }) {
   useArrival(requestId ?? "", () => {
-    const heading = document.querySelector<HTMLElement>('[data-slot="page-strip"] h1')
-    if (!heading) return
+    const heading = document.querySelector<HTMLElement>('[data-slot="page-strip"] h1');
+    if (!heading) return;
     // Not in the tab order; focusable only so the arrival can be read out.
-    heading.tabIndex = -1
-    heading.focus({ preventScroll: true })
-  })
-  return null
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  });
+  return null;
 }
 
 /**
@@ -69,51 +69,88 @@ export function DetailArrivalReset({ requestId }: { requestId?: string }) {
  * 2.12) passes `arrival={false}`: focus stays on the list's row, and the
  * page's J and K sequence is left as it was.
  */
-export function DetailRequestProvider({ request: serverRequest, viewer, orgId, isGuest, arrival = true, children }: {
-  request: RequestDetail
-  viewer: DetailViewer
-  orgId: string
-  isGuest: boolean
-  arrival?: boolean
-  children: ReactNode
+export function DetailRequestProvider({
+  request: serverRequest,
+  viewer,
+  orgId,
+  isGuest,
+  arrival = true,
+  children,
+}: {
+  request: RequestDetail;
+  viewer: DetailViewer;
+  orgId: string;
+  isGuest: boolean;
+  arrival?: boolean;
+  children: ReactNode;
 }) {
-  const request = usePendingRow(serverRequest)
-  const [formsOpen, setFormsOpen] = useState(0)
-  const reportForm = useCallback((open: boolean) => setFormsOpen(count => Math.max(0, count + (open ? 1 : -1))), [])
-  const code = requestCodeOrNull(serverRequest.requestNumber)
-  const name = code ?? (serverRequest.reframedProblem ?? serverRequest.title)
+  const request = usePendingRow(serverRequest);
+  const [formsOpen, setFormsOpen] = useState(0);
+  const reportForm = useCallback((open: boolean) => setFormsOpen((count) => Math.max(0, count + (open ? 1 : -1))), []);
+  const code = requestCodeOrNull(serverRequest.requestNumber);
+  const name = code ?? serverRequest.reframedProblem ?? serverRequest.title;
 
-  useArrival(request.id, button => {
-    // J or K from the previous or next button keeps focus on that button; every other arrival reads the new title.
-    const target = button ? document.querySelector<HTMLElement>(`[data-detail-sequence="${button}"]:not(:disabled)`) : null
-    ;(target ?? document.getElementById("request-title"))?.focus({ preventScroll: true })
-  }, arrival)
+  useArrival(
+    request.id,
+    (button) => {
+      // J or K from the previous or next button keeps focus on that button; every other arrival reads the new title.
+      const target = button
+        ? document.querySelector<HTMLElement>(`[data-detail-sequence="${button}"]:not(:disabled)`)
+        : null;
+      (target ?? document.getElementById("request-title"))?.focus({ preventScroll: true });
+    },
+    arrival,
+  );
 
   // #103: the shell's current Request, with the same edit and pickup rules as the panel and the strip's button.
-  const { id, status, priority, createdBy, takenOnBy, agreementBlocked, reviewState, pickupBlockedReason } = request
-  const source = arrival ? "page" : "peek"
-  const current = useMemo<CurrentRequest>(() => ({
-    id, code, name, status, priority, source,
-    canEdit: canEditRequest({ status, createdBy, takenOnBy }, viewer),
-    agreementBlocked: agreementBlocked ?? false, reviewState: reviewState ?? null,
-    pickupBlockedReason: pickupBlockedReason ?? null,
-  }), [id, code, name, status, priority, source, viewer, createdBy, takenOnBy, agreementBlocked, reviewState, pickupBlockedReason])
-  usePublishOpenRequest(current)
+  const { id, status, priority, createdBy, takenOnBy, agreementBlocked, reviewState, pickupBlockedReason } = request;
+  const source = arrival ? "page" : "peek";
+  const current = useMemo<CurrentRequest>(
+    () => ({
+      id,
+      code,
+      name,
+      status,
+      priority,
+      source,
+      canEdit: canEditRequest({ status, createdBy, takenOnBy }, viewer),
+      agreementBlocked: agreementBlocked ?? false,
+      reviewState: reviewState ?? null,
+      pickupBlockedReason: pickupBlockedReason ?? null,
+    }),
+    [
+      id,
+      code,
+      name,
+      status,
+      priority,
+      source,
+      viewer,
+      createdBy,
+      takenOnBy,
+      agreementBlocked,
+      reviewState,
+      pickupBlockedReason,
+    ],
+  );
+  usePublishOpenRequest(current);
 
-  const peek = !arrival
-  const value = useMemo<DetailRequestValue>(() => ({ request, viewer, orgId, isGuest, peek, code, name, formsOpen, reportForm }),
-    [request, viewer, orgId, isGuest, peek, code, name, formsOpen, reportForm])
-  return <DetailRequestContext.Provider value={value}>{children}</DetailRequestContext.Provider>
+  const peek = !arrival;
+  const value = useMemo<DetailRequestValue>(
+    () => ({ request, viewer, orgId, isGuest, peek, code, name, formsOpen, reportForm }),
+    [request, viewer, orgId, isGuest, peek, code, name, formsOpen, reportForm],
+  );
+  return <DetailRequestContext.Provider value={value}>{children}</DetailRequestContext.Provider>;
 }
 
 /** The Request detail this component sits in. Throws outside DetailRequestProvider. */
 export function useDetailRequest(): DetailRequestValue {
-  const value = useContext(DetailRequestContext)
-  if (!value) throw new Error("useDetailRequest must be used inside DetailRequestProvider")
-  return value
+  const value = useContext(DetailRequestContext);
+  if (!value) throw new Error("useDetailRequest must be used inside DetailRequestProvider");
+  return value;
 }
 
 /** Null outside Request detail (a standalone fixture), where nothing reports open forms. */
 export function useOptionalDetailRequest() {
-  return useContext(DetailRequestContext)
+  return useContext(DetailRequestContext);
 }

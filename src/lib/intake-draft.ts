@@ -55,12 +55,16 @@ const triageDraftSchema = z
 
 /** Reviewers picked on the compose step and the question they are sent. The server checks every rule again on create. */
 const reviewersDraftSchema = z.object({
-  people: z.array(z.object({
-    nominee: reviewerIdentitySchema,
-    name: z.string().max(320),
-    email: z.string().max(320),
-    role: z.string().max(100).optional(),
-  })).max(MAX_REVIEWERS),
+  people: z
+    .array(
+      z.object({
+        nominee: reviewerIdentitySchema,
+        name: z.string().max(320),
+        email: z.string().max(320),
+        role: z.string().max(100).optional(),
+      }),
+    )
+    .max(MAX_REVIEWERS),
   question: z.string().max(REVIEW_NOTE_MAX),
 });
 export type ReviewersDraft = z.infer<typeof reviewersDraftSchema>;
@@ -70,10 +74,13 @@ const intakeDraftSchema = z.object({
   savedAt: z.number().int().nonnegative(),
   source: sourceSchema,
   previousProblem: z.string().max(DESCRIPTION_MAX).default(""),
-  previousProblemSource: z.object({
-    title: z.string().max(TITLE_MAX),
-    description: z.string().max(DESCRIPTION_MAX),
-  }).nullable().optional(),
+  previousProblemSource: z
+    .object({
+      title: z.string().max(TITLE_MAX),
+      description: z.string().max(DESCRIPTION_MAX),
+    })
+    .nullable()
+    .optional(),
   review: z
     .object({
       triage: triageDraftSchema,
@@ -84,10 +91,13 @@ const intakeDraftSchema = z.object({
   // Older drafts have none; unreadable picks are dropped without losing the text.
   reviewers: reviewersDraftSchema.optional().catch(undefined),
   // #280: an Edit Request's reworded saved framing, so a refused save reopens with it.
-  framing: z.object({
-    reframedProblem: z.string().max(DESCRIPTION_MAX).nullable(),
-    extractedSolution: z.string().max(DESCRIPTION_MAX).nullable(),
-  }).optional().catch(undefined),
+  framing: z
+    .object({
+      reframedProblem: z.string().max(DESCRIPTION_MAX).nullable(),
+      extractedSolution: z.string().max(DESCRIPTION_MAX).nullable(),
+    })
+    .optional()
+    .catch(undefined),
 });
 
 export type IntakeDraft = {
@@ -106,11 +116,7 @@ export type IntakeDraft = {
   framing?: { reframedProblem: string | null; extractedSolution: string | null };
 };
 
-export function readIntakeDraft(
-  storage: DraftStorage,
-  scope: string,
-  now = Date.now()
-): IntakeDraft | null {
+export function readIntakeDraft(storage: DraftStorage, scope: string, now = Date.now()): IntakeDraft | null {
   const key = intakeDraftStorageKey(scope);
 
   try {
@@ -142,7 +148,7 @@ export function writeIntakeDraft(
   storage: DraftStorage,
   scope: string,
   draft: Omit<IntakeDraft, "version" | "savedAt">,
-  now = Date.now()
+  now = Date.now(),
 ): boolean {
   const key = intakeDraftStorageKey(scope);
   // The default unit is not user work. An open guardrail pane, an added
@@ -173,7 +179,7 @@ export function writeIntakeDraft(
         version: INTAKE_DRAFT_VERSION,
         savedAt: now,
         ...draft,
-      } satisfies IntakeDraft)
+      } satisfies IntakeDraft),
     );
     return true;
   } catch {
@@ -181,10 +187,7 @@ export function writeIntakeDraft(
   }
 }
 
-export function clearIntakeDraft(
-  storage: DraftStorage,
-  scope: string
-): void {
+export function clearIntakeDraft(storage: DraftStorage, scope: string): void {
   try {
     storage.removeItem(intakeDraftStorageKey(scope));
   } catch {

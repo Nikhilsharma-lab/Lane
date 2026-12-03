@@ -4,9 +4,15 @@ import { describe, expect, it } from "vitest";
 import { MetricDefinitionForm } from "./metric-definition-form";
 
 // #198: once a Request uses a definition, the edit form shows its unit but doesn't offer to change it.
-const render = (unitLocked: boolean) => renderToStaticMarkup(createElement(MetricDefinitionForm, {
-  initial: { name: "Signups", unit: "count", link: "", howCounted: "" }, submitLabel: "Save changes", unitLocked, onSubmit: async () => ({ ok: true as const }),
-}));
+const render = (unitLocked: boolean) =>
+  renderToStaticMarkup(
+    createElement(MetricDefinitionForm, {
+      initial: { name: "Signups", unit: "count", link: "", howCounted: "" },
+      submitLabel: "Save changes",
+      unitLocked,
+      onSubmit: async () => ({ ok: true as const }),
+    }),
+  );
 
 describe("The definition form's unit", () => {
   it("can be chosen while no Request uses the definition", () => {
@@ -24,10 +30,18 @@ describe("The definition form's unit", () => {
 
 describe("existing measurement notes", () => {
   it("keeps the saved explanation visible without offering a calculation editor", () => {
-    const html = renderToStaticMarkup(createElement(MetricDefinitionForm, {
-      initial: { name: "Checkout conversion", unit: "percent", link: "", howCounted: "Completed checkouts divided by checkout starts." },
-      submitLabel: "Save changes", onSubmit: async () => ({ ok: true as const }),
-    }));
+    const html = renderToStaticMarkup(
+      createElement(MetricDefinitionForm, {
+        initial: {
+          name: "Checkout conversion",
+          unit: "percent",
+          link: "",
+          howCounted: "Completed checkouts divided by checkout starts.",
+        },
+        submitLabel: "Save changes",
+        onSubmit: async () => ({ ok: true as const }),
+      }),
+    );
     expect(html).toContain("Completed checkouts divided by checkout starts.");
     expect(html).not.toContain("<textarea");
   });

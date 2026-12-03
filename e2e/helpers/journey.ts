@@ -5,20 +5,17 @@ import { IS_IT_LIVE_COPY } from "../../src/components/requests/is-it-live";
 // Request page's timeline (#134) and the row's due tag (#133).
 
 /** The "Is it live?" question, asked after a successful single-Request Mark Done. */
-export const isItLivePrompt = (page: Page) =>
-  page.getByRole("dialog", { name: IS_IT_LIVE_COPY.title, exact: true });
+export const isItLivePrompt = (page: Page) => page.getByRole("dialog", { name: IS_IT_LIVE_COPY.title, exact: true });
 
 /** The prompt's release step, after "Yes, record release". */
 export const isItLiveRelease = (page: Page) =>
   page.getByRole("dialog", { name: IS_IT_LIVE_COPY.releaseTitle, exact: true });
 
 /** A Journey action's popup (#277), titled with the action's name. */
-export const journeyPopup = (page: Page, title: string) =>
-  page.getByRole("dialog", { name: title, exact: true });
+export const journeyPopup = (page: Page, title: string) => page.getByRole("dialog", { name: title, exact: true });
 
 /** The Request page's timeline: Open → In progress → Done → Measuring → Closed. */
-export const journey = (page: Page) =>
-  page.getByRole("region", { name: "Journey", exact: true });
+export const journey = (page: Page) => page.getByRole("region", { name: "Journey", exact: true });
 
 /** One timeline step, by its label and state ("current step", "finished", "not reached yet", "skipped"). */
 export const journeyStep = (page: Page, label: string, state: string) =>
@@ -41,7 +38,9 @@ export async function answerIsItLive(page: Page, answer: "not yet" | "yes") {
 export async function recordReleaseInPrompt(page: Page, evidence: string) {
   const form = isItLiveRelease(page);
   // #277: the release date starts as today, in the browser's own zone.
-  const today = await page.evaluate(() => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date()));
+  const today = await page.evaluate(() =>
+    new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date()),
+  );
   await expect(form.getByRole("button", { name: "Release date", exact: true })).toContainText(today);
   await expect(form.getByText(IS_IT_LIVE_COPY.endsUndo, { exact: true })).toBeVisible();
   // The helper's measured plan (current 62%) requires the value before release, in its unit; it starts there.
@@ -71,4 +70,3 @@ export async function pickEarliestReleaseDay(page: Page, form: Locator) {
   await page.keyboard.press("Enter");
   await expect(calendar).toHaveCount(0);
 }
-

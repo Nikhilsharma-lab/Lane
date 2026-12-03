@@ -5,5 +5,7 @@ import type { Page } from "@playwright/test";
  * later frame; until then the page can hold two copies of it, one hidden, and a locator meets both.
  */
 export async function streamedIn(page: Page): Promise<void> {
-  await page.waitForFunction(() => document.readyState !== "loading" && !document.querySelector('div[hidden][id^="S:"]'));
+  await page.waitForFunction(
+    () => document.readyState !== "loading" && !document.querySelector('div[hidden][id^="S:"]'),
+  );
 }

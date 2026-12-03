@@ -10,8 +10,12 @@ export type DeliveryChannel = "email" | "slack" | "off";
 export const deliveryPreferences = pgTable(
   "delivery_preferences",
   {
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-    userId: text("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     channel: text("channel").$type<DeliveryChannel>().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -30,7 +34,9 @@ export const deliveryLog = pgTable(
   "delivery_log",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    orgId: text("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull(),
     requestId: uuid("request_id").notNull(),
     itemKey: text("item_key").notNull(),
@@ -40,7 +46,11 @@ export const deliveryLog = pgTable(
   },
   (t) => [
     unique("delivery_log_once").on(t.orgId, t.userId, t.itemKey),
-    foreignKey({ name: "delivery_log_request_fk", columns: [t.orgId, t.requestId], foreignColumns: [requests.orgId, requests.id] }).onDelete("cascade"),
+    foreignKey({
+      name: "delivery_log_request_fk",
+      columns: [t.orgId, t.requestId],
+      foreignColumns: [requests.orgId, requests.id],
+    }).onDelete("cascade"),
     index("delivery_log_request_idx").on(t.orgId, t.requestId),
     check("delivery_log_item_key_check", sql`char_length(${t.itemKey}) between 1 and 300`),
     check("delivery_log_channel_check", sql`${t.channel} in ('email', 'slack')`),

@@ -21,20 +21,60 @@ afterAll(async () => {
   await connection?.end();
 });
 
-const release = { exposureDate: "2026-08-10", audience: "all", evidence: "Release log", dueDate: "2026-09-09", startDate: "2026-08-10", windowKind: "relative" };
+const release = {
+  exposureDate: "2026-08-10",
+  audience: "all",
+  evidence: "Release log",
+  dueDate: "2026-09-09",
+  startDate: "2026-08-10",
+  windowKind: "relative",
+};
 const measured = (over: Record<string, unknown> = {}) => ({
-  version: 1, kind: "measured", actorId: USER, ownerId: USER, closedAt: "2026-09-10T00:00:00.000Z", operationId: randomUUID(), fingerprint,
-  expected: { kind: "verification", result: "Keyboard checkout works", source: "Checklist", reviewAfterDays: 14 }, release,
-  primary: { kind: "pass_fail", passed: true }, guardrails: [], evidence: "Checklist run", observedFrom: "2026-08-10", observedTo: "2026-09-09", revision: 1, ...over,
+  version: 1,
+  kind: "measured",
+  actorId: USER,
+  ownerId: USER,
+  closedAt: "2026-09-10T00:00:00.000Z",
+  operationId: randomUUID(),
+  fingerprint,
+  expected: { kind: "verification", result: "Keyboard checkout works", source: "Checklist", reviewAfterDays: 14 },
+  release,
+  primary: { kind: "pass_fail", passed: true },
+  guardrails: [],
+  evidence: "Checklist run",
+  observedFrom: "2026-08-10",
+  observedTo: "2026-09-09",
+  revision: 1,
+  ...over,
 });
 const exception = (over: Record<string, unknown> = {}) => ({
-  version: 1, kind: "exception", reasonCode: "rolled_back", reason: "Broke Safari", actorId: USER, ownerId: USER, closedAt: "2026-09-10T00:00:00.000Z",
-  operationId: randomUUID(), fingerprint, release, revision: 1, ...over,
+  version: 1,
+  kind: "exception",
+  reasonCode: "rolled_back",
+  reason: "Broke Safari",
+  actorId: USER,
+  ownerId: USER,
+  closedAt: "2026-09-10T00:00:00.000Z",
+  operationId: randomUUID(),
+  fingerprint,
+  release,
+  revision: 1,
+  ...over,
 });
-const correction = (field: string, text: string, revision: number) => ({ operationId: randomUUID(), fingerprint, actorId: USER, at: "2026-09-12T00:00:00.000Z", field, correction: text, reason: "Clearer wording", revision });
+const correction = (field: string, text: string, revision: number) => ({
+  operationId: randomUUID(),
+  fingerprint,
+  actorId: USER,
+  at: "2026-09-12T00:00:00.000Z",
+  field,
+  correction: text,
+  reason: "Clearer wording",
+  revision,
+});
 
 async function startedRequest() {
-  const [row] = await connection`insert into requests (org_id,title,description,created_by,status) values (${ORG},'Learned','Fixture',${USER},'done') returning id`;
+  const [row] =
+    await connection`insert into requests (org_id,title,description,created_by,status) values (${ORG},'Learned','Fixture',${USER},'done') returning id`;
   return row.id as string;
 }
 const close = (id: string, column: "outcome_closure" | "exception_closure", value: unknown) =>
@@ -56,8 +96,12 @@ describe("What we learned on a closure", () => {
 
   it("refuses a blank, padded, multi-line, too long or non-text lesson", async () => {
     for (const learned of ["", "  ", " padded", "two\nlines", "carriage\rreturn", "x".repeat(281), 42, null]) {
-      await expect(close(await startedRequest(), "outcome_closure", measured({ learned }))).rejects.toMatchObject({ code: "23514" });
-      await expect(close(await startedRequest(), "exception_closure", exception({ learned }))).rejects.toMatchObject({ code: "23514" });
+      await expect(close(await startedRequest(), "outcome_closure", measured({ learned }))).rejects.toMatchObject({
+        code: "23514",
+      });
+      await expect(close(await startedRequest(), "exception_closure", exception({ learned }))).rejects.toMatchObject({
+        code: "23514",
+      });
     }
     await close(await startedRequest(), "outcome_closure", measured({ learned: "x".repeat(280) }));
   });
@@ -65,17 +109,27 @@ describe("What we learned on a closure", () => {
   it("can't be rewritten in place once closed", async () => {
     const id = await startedRequest();
     await close(id, "outcome_closure", measured({ learned: "First wording" }));
-    await expect(connection`update requests set outcome_closure = jsonb_set(outcome_closure, '{learned}', '"Rewritten"') where id = ${id}`).rejects.toThrow(/immutable/);
-    await expect(connection`update requests set outcome_closure = outcome_closure - 'learned' where id = ${id}`).rejects.toThrow(/immutable/);
+    await expect(
+      connection`update requests set outcome_closure = jsonb_set(outcome_closure, '{learned}', '"Rewritten"') where id = ${id}`,
+    ).rejects.toThrow(/immutable/);
+    await expect(
+      connection`update requests set outcome_closure = outcome_closure - 'learned' where id = ${id}`,
+    ).rejects.toThrow(/immutable/);
   });
 
   it("changes only through an appended one-line Correction, keeping the original", async () => {
     const id = await startedRequest();
     await close(id, "outcome_closure", measured({ learned: "First wording" }));
     await connection`update requests set closure_corrections = ${connection.json([correction("learned", "Better wording", 2)])}, agreement_revision = 2 where id = ${id}`;
-    const [row] = await connection`select outcome_closure->>'learned' as learned, closure_corrections from requests where id = ${id}`;
-    expect(row).toMatchObject({ learned: "First wording", closure_corrections: [{ field: "learned", correction: "Better wording" }] });
+    const [row] =
+      await connection`select outcome_closure->>'learned' as learned, closure_corrections from requests where id = ${id}`;
+    expect(row).toMatchObject({
+      learned: "First wording",
+      closure_corrections: [{ field: "learned", correction: "Better wording" }],
+    });
     for (const text of ["two\nlines", "x".repeat(281)])
-      await expect(connection`update requests set closure_corrections = ${connection.json([...row.closure_corrections, correction("learned", text, 3)])}, agreement_revision = 3 where id = ${id}`).rejects.toMatchObject({ code: "23514" });
+      await expect(
+        connection`update requests set closure_corrections = ${connection.json([...row.closure_corrections, correction("learned", text, 3)])}, agreement_revision = 3 where id = ${id}`,
+      ).rejects.toMatchObject({ code: "23514" });
   });
 });

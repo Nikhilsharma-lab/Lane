@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  MAX_ATTACHMENT_BYTES,
-  validateAttachmentMetadata,
-  validateAttachmentSelection,
-} from "./request-attachments";
+import { MAX_ATTACHMENT_BYTES, validateAttachmentMetadata, validateAttachmentSelection } from "./request-attachments";
 
 describe("Request attachment validation", () => {
   it("accepts an approved PRD and keeps its original filename", () => {
@@ -13,7 +9,7 @@ describe("Request attachment validation", () => {
         fileName: "Customer trust PRD.pdf",
         mimeType: "application/pdf",
         sizeBytes: 2_400_000,
-      })
+      }),
     ).toEqual({
       valid: true,
       metadata: {
@@ -30,21 +26,21 @@ describe("Request attachment validation", () => {
         fileName: "research.pdf",
         mimeType: "text/html",
         sizeBytes: 100,
-      }).valid
+      }).valid,
     ).toBe(false);
     expect(
       validateAttachmentMetadata({
         fileName: "installer.exe",
         mimeType: "application/octet-stream",
         sizeBytes: 100,
-      }).valid
+      }).valid,
     ).toBe(false);
     expect(
       validateAttachmentMetadata({
         fileName: "large.pdf",
         mimeType: "application/pdf",
         sizeBytes: MAX_ATTACHMENT_BYTES + 1,
-      }).valid
+      }).valid,
     ).toBe(false);
   });
 
@@ -57,8 +53,6 @@ describe("Request attachment validation", () => {
     expect(validateAttachmentSelection(Array(5).fill(file))).toEqual({
       valid: true,
     });
-    expect(validateAttachmentSelection(Array(6).fill(file)).valid).toBe(
-      false
-    );
+    expect(validateAttachmentSelection(Array(6).fill(file)).valid).toBe(false);
   });
 });

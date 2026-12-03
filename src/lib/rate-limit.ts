@@ -8,9 +8,7 @@ type RateLimitResult =
 let ratelimit: Ratelimit | undefined;
 const unavailable: RateLimitResult = { allowed: false, reason: "unavailable", retryAfterMs: 0 };
 
-export async function checkAiRateLimit(
-  userId: string
-): Promise<RateLimitResult> {
+export async function checkAiRateLimit(userId: string): Promise<RateLimitResult> {
   try {
     if (!ratelimit) {
       // Initialization can reject malformed configuration too. Keep that failure

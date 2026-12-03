@@ -31,15 +31,18 @@ Not in scope: a peek from search, notifications or Projects; previous/next insid
 ## 3. Files
 
 ### 3.1 Read path
+
 - **New** `src/app/api/requests/[id]/route.ts`: `GET`. 401/400/403 from `authorizeReadRoute`. 404 `{ error }` when the loader returns null (missing, another workspace's, or a guest's non-own Request: same answer, no existence leak, as `detail-view.tsx:76-80`). 500 with a kind-only log, as `done/route.ts:17-19`. Dates serialise as ISO strings.
 - `src/app/api/read-routes.test.ts`: add cases for member, guest-own, guest-other (404), other-org (404), wrong `org` (403) and signed out (401). Same seeding pattern (`:38-60`).
 
 ### 3.2 One detail pane for page and peek
+
 - `src/app/(app)/requests-workspace.tsx:15-29` `RequestDetailPane` moves to **new** `src/components/requests/request-detail-pane.tsx` (no directive). The server page and the client peek render the same islands with the same rules: pickup readiness, the requester name, Edit Request only for an Open Request's creator or an admin, and no lifecycle action for guests (`detail-view.tsx:104`). It is imported from the page (server) and from the peek (client, on demand).
 - `src/components/requests/detail-view.tsx:92-104`: an optional `peek` prop `{ strip: ReactNode }`. When it is set, it replaces `DetailStrip`, the title is an `h2` (the list page keeps its own `h1`), and the root carries `data-detail-peek`. The full page renders exactly as before.
 - `src/components/requests/detail-context.tsx:76-95`: `DetailRequestProvider` takes `arrival={false}` for the peek, which skips `useArrival` (`:43-54`). The peek never moves focus on mount and never settles the full page's J/K sequence. Detail's J/K (`detail-sequence.tsx:68-84`) is not mounted in the peek, because the peek strip has no `DetailSequence`.
 
 ### 3.3 The peek
+
 - **New** `src/components/requests/request-peek.tsx` (client, the panel, in the list bundle): the overlay viewport and panel, the motion, Esc, the availability query, the row menu's opener context, and the on-demand import of the content.
 - **New** `src/components/requests/request-peek-content.tsx` (client, a `React.lazy` chunk, preloaded when a grid row takes focus): fetches the detail with an `AbortController`, keeps an in-memory cache by id for the open list, renders the skeleton (`detail-skeleton.tsx`) while loading and "Request unavailable" on a 404. Then it renders the shared pane with the peek strip: the code, Copy link, Open full page and Close preview.
 - **Staying in step with the row.** The list's server row for the peeked id comes in as a prop. (a) Its status, priority, assignedTo, assigneeName and assigneeAvatarUrl are laid over the fetched detail before `applyOne`. When an action's revalidated list lands, the overlay clears its patch (`pending-mutations-provider.tsx:137-155`) and the peek reads the same fresh values as the row, so nothing reverts. (b) A new server row object for that id (a revalidation) refetches the detail in the background. (c) `addComment` revalidates only `/requests/[id]` (`actions.ts:410`), so a confirmed pending comment the fetched comments do not list also triggers one refetch. Until then `commentsFor` shows it as sent (`pending-mutations-provider.tsx:172-186`).
@@ -48,6 +51,7 @@ Not in scope: a peek from search, notifications or Projects; previous/next insid
 - **Width:** `min(calc(var(--sb-spacing) * 140), calc(100% - var(--space-6)))`. At this width the detail container query (`detail.module.css:113-118`) shows the state line and Properties drawer instead of the side panel, as at narrow detail widths.
 
 ### 3.4 List wiring
+
 - `src/components/requests/request-grid-keys.ts:12, 40-58`: a `"peek"` grid command for Space (plain, no repeat).
 - `src/components/requests/use-request-grid.ts`: an optional `onPeek(key)` option, called for `"peek"` on a Request row. The hook returns `activeKey`, so the peek follows the active row and not the fallback tab stop: a Request that leaves the view after an action stays in the peek. In `pageKey` (`:162-174`), J/K pressed inside the open peek move from the active row, instead of only focusing the tab stop.
 - `src/components/requests/tasks/data-table.tsx`: peek state (open, id), the availability media query, and `RequestPeek` inside `.listAndSummary` next to the summary (`:201-234`). It is closed by Esc and on a page or view change that leaves no active Request row. "Open full page" records the sequence the way `captureOpen` does (`:119-126`).
@@ -55,14 +59,17 @@ Not in scope: a peek from search, notifications or Projects; previous/next insid
 - `src/app/(app)/requests-overview.tsx` and `requests-workspace.tsx:52-64`: pass `viewer` (`{ id, name, isAdmin }`, already read for the page) down to the list for the pane. No new query.
 
 ### 3.5 Keyboard map (kept small for L4)
+
 - `src/lib/keyboard-shortcuts.ts:25-37`: one "Requests list" entry `{ keys: ["Space"], label: "Preview the Request" }`, a new `"preview"` scope group "Request preview" with Esc ("Close the preview"), and `ROW_MENU_HINTS.peek = "Space"`. The clash test (`src/lib/keyboard-shortcuts.test.ts`) covers it.
 
 ### 3.6 Docs
+
 - `DEFERRED.md:214-226`: the entry becomes built (2026-10-21, Nikhil's "build all", plan L5).
-- `2026-10-10-mvp-launch-linear.md:478-482`: 2.12's heading gets "*(Request peek built 2026-10-21; waiting on Nikhil's sign-off)*".
+- `2026-10-10-mvp-launch-linear.md:478-482`: 2.12's heading gets "_(Request peek built 2026-10-21; waiting on Nikhil's sign-off)_".
 - `docs/design-system/page-quality.md`: a 2.12 Request peek row.
 
 ## 4. Verification
+
 - Stories (new `src/stories/request-peek.stories.tsx`, on `LinearRequestsFixture` with a stubbed fetch, as `notifications.stories.tsx:45-57`):
   - Space opens, focus stays on the row.
   - J/K move the peek.
@@ -74,5 +81,5 @@ Not in scope: a peek from search, notifications or Projects; previous/next insid
 - Unit tests: the route (§3.1), the grid command, and the shortcut map.
 - Checks: typecheck, lint, design:check, `pnpm test`, test:ui and `pnpm build`. Storybook for the requests, detail and peek files plus the full suite at 1440/light and 390/dark, and reduced motion for the touched files. Any failure is checked against `origin/main`.
 - Bundle per route against a same-version build of `origin/main`, within +2 KB on "/". The content chunk loads on demand.
-  *Built:* the preview first measured +2,953 B on "/" and `/requests/[id]`. PR #67 merged with that re-baseline and a waiver. The cause was not the preview: one server module (`requests-workspace.tsx`) served both routes, and a server module registers a client reference for every client module it imports. So the detail islands were in the list's first load, and the preview's lazy chunk split their chunk. The follow-up gives `/requests/[id]` its own module (`request-detail-workspace.tsx`). "/" ends 8.3 KB and `/requests/[id]` 26.8 KB smaller than before the preview, and the baseline is tightened.
+  _Built:_ the preview first measured +2,953 B on "/" and `/requests/[id]`. PR #67 merged with that re-baseline and a waiver. The cause was not the preview: one server module (`requests-workspace.tsx`) served both routes, and a server module registers a client reference for every client module it imports. So the detail islands were in the list's first load, and the preview's lazy chunk split their chunk. The follow-up gives `/requests/[id]` its own module (`request-detail-workspace.tsx`). "/" ends 8.3 KB and `/requests/[id]` 26.8 KB smaller than before the preview, and the baseline is tightened.
 - The Impeccable detector on the changed UI files, an independent review, and the page-quality row.

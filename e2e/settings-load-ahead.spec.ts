@@ -14,12 +14,14 @@ import { addTestMember } from "./helpers/workspaces";
 /** What the browser asks for that could be a member list: another site, Better Auth's workspace calls, a page's data or an action. */
 const askedFor = (page: Page) => {
   const seen: string[] = [];
-  page.on("request", request => {
+  page.on("request", (request) => {
     const url = new URL(request.url());
     const otherSite = url.origin !== new URL(page.url()).origin && url.protocol.startsWith("http");
     const authCall = url.pathname.startsWith("/api/auth/organization/");
     // The links' reading ahead is of other pages; a read of Settings' own data isn't prefetched in place.
-    const pageData = url.pathname.startsWith("/settings/") && (request.method() === "POST" || (url.searchParams.has("_rsc") && !request.headers()["next-router-prefetch"]));
+    const pageData =
+      url.pathname.startsWith("/settings/") &&
+      (request.method() === "POST" || (url.searchParams.has("_rsc") && !request.headers()["next-router-prefetch"]));
     if (otherSite || authCall || pageData) seen.push(`${request.method()} ${request.url()}`);
   });
   return seen;
@@ -35,13 +37,20 @@ async function settled(page: Page) {
 const CODE = /\/_next\/static\/chunks\//;
 const memberName = "Marguerite Okonkwo-Fairweather";
 
-test("the browser asks for no member list, Members' code loads once it is shown and stays for the visit, and changes still refresh the list", async ({ page }) => {
+test("the browser asks for no member list, Members' code loads once it is shown and stays for the visit, and changes still refresh the list", async ({
+  page,
+}) => {
   test.setTimeout(900_000);
   const admin = await createTestUser("settings-load-ahead-admin");
   let member: TestUser | undefined;
 
   try {
-    const orgId = await provisionTestWorkspace({ userId: admin.id, email: admin.email, name: "Lane E2E", workspaceName: `Lane E2E Settings load ahead ${Date.now()}` });
+    const orgId = await provisionTestWorkspace({
+      userId: admin.id,
+      email: admin.email,
+      name: "Lane E2E",
+      workspaceName: `Lane E2E Settings load ahead ${Date.now()}`,
+    });
     member = await createTestUser("settings-load-ahead-member");
     await addTestMember(orgId, member.id, "member");
     const sql = e2eDatabase();
@@ -81,8 +90,14 @@ test("the browser asks for no member list, Members' code loads once it is shown 
       await settled(page);
       const code: string[] = [];
       let release!: () => void;
-      const held = new Promise<void>(resolve => { release = resolve; });
-      const hold = async (route: Route) => { code.push(route.request().url()); await held; await route.continue(); };
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const hold = async (route: Route) => {
+        code.push(route.request().url());
+        await held;
+        await route.continue();
+      };
       await page.route(CODE, hold);
       await membersNav.click();
       await expect(page.getByRole("status", { name: "Loading people…" })).toBeVisible();
@@ -115,7 +130,9 @@ test("the browser asks for no member list, Members' code loads once it is shown 
       await expect(pending.getByText(invitee)).toBeVisible();
 
       await pending.getByRole("button", { name: `Revoke the invitation for ${invitee}` }).click();
-      await expect(page.getByRole("status").filter({ hasText: `The invitation for ${invitee} was revoked.` })).toBeVisible();
+      await expect(
+        page.getByRole("status").filter({ hasText: `The invitation for ${invitee} was revoked.` }),
+      ).toBeVisible();
       await expect(pending.getByText(invitee)).toHaveCount(0);
 
       await people.getByRole("combobox", { name: `Role for ${memberName}: Member` }).click();

@@ -16,7 +16,11 @@ const ADMIN = "slack_connect_admin";
 const MEMBER = "slack_connect_member";
 const APP = "https://lane.example.test";
 const TOKEN = "xoxb-7777-8888-connectedtoken";
-const session = vi.hoisted(() => ({ userId: "slack_connect_admin" as string | null, orgId: "org_slack_connect", role: "admin" }));
+const session = vi.hoisted(() => ({
+  userId: "slack_connect_admin" as string | null,
+  orgId: "org_slack_connect",
+  role: "admin",
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => (session.userId ? { ...session } : null) }));
 
@@ -25,7 +29,13 @@ requireTestDatabase(process.env.DATABASE_URL);
 const connection = postgres(url.toString(), { max: 1, prepare: false, onnotice: () => {} });
 
 /** What the stubbed Slack has been asked, and what it answers to the code exchange. */
-const slack = { calls: [] as { url: string; body: string; headers: HeadersInit | undefined }[], exchange: { ok: true, token_type: "bot", access_token: TOKEN, team: { id: "T0ACME", name: "Acme Slack" } } as Record<string, unknown> };
+const slack = {
+  calls: [] as { url: string; body: string; headers: HeadersInit | undefined }[],
+  exchange: { ok: true, token_type: "bot", access_token: TOKEN, team: { id: "T0ACME", name: "Acme Slack" } } as Record<
+    string,
+    unknown
+  >,
+};
 const switchOn = () => {
   vi.stubEnv("LANE_SLACK_DELIVERY", "1");
   vi.stubEnv("SLACK_CLIENT_ID", "111.222");
@@ -43,7 +53,11 @@ beforeEach(() => {
   slack.calls = [];
   vi.stubGlobal("fetch", async (target: string, init: RequestInit = {}) => {
     slack.calls.push({ url: String(target), body: String(init.body ?? ""), headers: init.headers });
-    const answer = String(target).endsWith("/oauth.v2.access") ? slack.exchange : String(target).endsWith("/auth.revoke") ? { ok: true, revoked: true } : { ok: false, error: "unknown_method" };
+    const answer = String(target).endsWith("/oauth.v2.access")
+      ? slack.exchange
+      : String(target).endsWith("/auth.revoke")
+        ? { ok: true, revoked: true }
+        : { ok: false, error: "unknown_method" };
     return new Response(JSON.stringify(answer), { status: 200 });
   });
   switchOn();
@@ -72,7 +86,8 @@ const landing = (response: Response) => {
   const to = new URL(response.headers.get("location")!);
   return `${to.pathname}?${to.searchParams}`;
 };
-const stateOf = (result: Awaited<ReturnType<typeof start>>) => new URL((result as { url: string }).url).searchParams.get("state")!;
+const stateOf = (result: Awaited<ReturnType<typeof start>>) =>
+  new URL((result as { url: string }).url).searchParams.get("state")!;
 const connected = async (orgId = ORG) => (await import("@/lib/slack-connection")).readSlackConnection(orgId);
 /** The Admin goes out to Slack, approves, and comes back. */
 async function connectAsAdmin() {
@@ -97,7 +112,10 @@ describe("connecting Slack", () => {
     expect(landing(response)).toBe("/settings/profile?section=slack&slack=connected");
     expect(await connected()).toMatchObject({ teamName: "Acme Slack", connectedByName: "Ada Admin" });
     expect(await connected(OTHER)).toBeNull();
-    expect(Object.fromEntries(new URLSearchParams(slack.calls[0].body))).toMatchObject({ code: "c0de", redirect_uri: `${APP}/api/slack/callback` });
+    expect(Object.fromEntries(new URLSearchParams(slack.calls[0].body))).toMatchObject({
+      code: "c0de",
+      redirect_uri: `${APP}/api/slack/callback`,
+    });
   });
 
   it("stores the token encrypted: the saved row never holds Slack's token", async () => {
@@ -112,7 +130,9 @@ describe("connecting Slack", () => {
     await connectAsAdmin();
     slack.exchange = { ...slack.exchange, team: { id: "T0NEW", name: "New Slack" } };
     await connectAsAdmin();
-    expect(await connection`select team_id from slack_connections where org_id = ${ORG}`).toEqual([{ team_id: "T0NEW" }]);
+    expect(await connection`select team_id from slack_connections where org_id = ${ORG}`).toEqual([
+      { team_id: "T0NEW" },
+    ]);
     slack.exchange = { ...slack.exchange, team: { id: "T0ACME", name: "Acme Slack" } };
   });
 
@@ -139,8 +159,12 @@ describe("connecting Slack", () => {
 
   it("says what happened when the Admin cancels on Slack, the link is stale, or Slack refuses the code", async () => {
     const state = stateOf(await start());
-    expect(landing(await callback({ error: "access_denied", state }))).toBe("/settings/profile?section=slack&slack=cancelled");
-    expect(landing(await callback({ code: "c0de", state: "forged.state" }))).toBe("/settings/profile?section=slack&slack=expired");
+    expect(landing(await callback({ error: "access_denied", state }))).toBe(
+      "/settings/profile?section=slack&slack=cancelled",
+    );
+    expect(landing(await callback({ code: "c0de", state: "forged.state" }))).toBe(
+      "/settings/profile?section=slack&slack=expired",
+    );
     expect(landing(await callback({ code: "c0de" }))).toBe("/settings/profile?section=slack&slack=expired");
     slack.exchange = { ok: false, error: "invalid_code" };
     expect(landing(await callback({ code: "c0de", state }))).toBe("/settings/profile?section=slack&slack=failed");
@@ -151,7 +175,9 @@ describe("connecting Slack", () => {
   it("degrades cleanly while Slack is switched off: no install link, no callback, no Slack traffic", async () => {
     vi.unstubAllEnvs();
     expect(await start()).toEqual({ error: "Slack isn’t available in Lane yet." });
-    expect(landing(await callback({ code: "c0de", state: "anything.at-all" }))).toBe("/settings/profile?section=slack&slack=unavailable");
+    expect(landing(await callback({ code: "c0de", state: "anything.at-all" }))).toBe(
+      "/settings/profile?section=slack&slack=unavailable",
+    );
     expect(await connected()).toBeNull();
     expect(slack.calls).toEqual([]);
   });
@@ -163,7 +189,9 @@ describe("disconnecting Slack", () => {
     slack.calls = [];
     expect(await disconnect()).toEqual({ success: true });
     expect(await connected()).toBeNull();
-    expect(slack.calls.map(c => [c.url, c.headers])).toEqual([["https://slack.com/api/auth.revoke", expect.objectContaining({ Authorization: `Bearer ${TOKEN}` })]]);
+    expect(slack.calls.map((c) => [c.url, c.headers])).toEqual([
+      ["https://slack.com/api/auth.revoke", expect.objectContaining({ Authorization: `Bearer ${TOKEN}` })],
+    ]);
   });
 
   it("refuses a Member and a Guest, and leaves Slack connected", async () => {
@@ -190,11 +218,14 @@ describe("the Slack DM choice", () => {
     Object.assign(session, as);
     return (await import("./delivery-actions")).updateDeliveryPreference({ channel }, { orgId: ORG });
   };
-  const state = async () => (await import("@/lib/delivery-preferences")).readDeliveryState({ orgId: ORG, userId: MEMBER });
+  const state = async () =>
+    (await import("@/lib/delivery-preferences")).readDeliveryState({ orgId: ORG, userId: MEMBER });
 
   it("is not offered, and can't be chosen, while Slack is not connected", async () => {
     expect(await state()).toEqual({ choice: "email", slackOffered: false, choseSlack: false });
-    expect(await choose("slack")).toEqual({ error: "Slack isn’t connected to this workspace. Choose Email or Off, or ask an Admin to connect Slack." });
+    expect(await choose("slack")).toEqual({
+      error: "Slack isn’t connected to this workspace. Choose Email or Off, or ask an Admin to connect Slack.",
+    });
     expect(await connection`select 1 from delivery_preferences where org_id = ${ORG}`).toEqual([]);
   });
 

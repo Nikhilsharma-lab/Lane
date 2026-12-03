@@ -10,10 +10,16 @@ const css = (file: string) => readFileSync(join(process.cwd(), "src/components/r
 const declarations = (source: string, selector: string) => {
   const block = new RegExp(`(?:^|\\n)${selector.replace(".", "\\.")}\\s*\\{([^}]*)\\}`).exec(source)?.[1];
   if (block === undefined) throw new Error(`${selector} not found`);
-  return Object.fromEntries(block.split(";").map(line => line.trim()).filter(Boolean).map(line => {
-    const at = line.indexOf(":");
-    return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
-  }));
+  return Object.fromEntries(
+    block
+      .split(";")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const at = line.indexOf(":");
+        return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+      }),
+  );
 };
 
 describe("a picker row", () => {
@@ -25,7 +31,9 @@ describe("a picker row", () => {
 
   it("lets a reviewer's email wrap inside the row rather than past it", () => {
     const pickers = css("request-property-pickers.module.css");
-    expect(pickers).toMatch(/\.projectOption \.optionContent > span \{[^}]*white-space: normal;[^}]*overflow-wrap: anywhere;/);
+    expect(pickers).toMatch(
+      /\.projectOption \.optionContent > span \{[^}]*white-space: normal;[^}]*overflow-wrap: anywhere;/,
+    );
     expect(declarations(pickers, ".optionDetails")).toMatchObject({ display: "grid", "min-width": "0" });
   });
 });

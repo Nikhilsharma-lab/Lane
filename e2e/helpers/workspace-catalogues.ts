@@ -5,8 +5,10 @@ import { nextActionResponse } from "./action-response";
 import { readTestSession } from "./test-user";
 
 export const catalogueSurfaces = [
-  { width: 1440, colorScheme: "light" }, { width: 1440, colorScheme: "dark" },
-  { width: 390, colorScheme: "light" }, { width: 390, colorScheme: "dark" },
+  { width: 1440, colorScheme: "light" },
+  { width: 1440, colorScheme: "dark" },
+  { width: 390, colorScheme: "light" },
+  { width: 390, colorScheme: "dark" },
 ] as const;
 export type CatalogueFixture = { project: ProjectOption; workspaceLabel: RequestLabel; projectLabel: RequestLabel };
 type Kind = "project" | "workspaceLabel" | "projectLabel";
@@ -25,9 +27,16 @@ function matchesCreate(request: Request, orgId: string, name: string, projectId?
   if (request.method() !== "POST" || !request.headers()["next-action"]) return false;
   try {
     const args: unknown = JSON.parse(request.postData() ?? "null");
-    return Array.isArray(args) && args.length === 2 && args[0]?.name === name && args[1]?.orgId === orgId &&
-      (projectId === undefined ? !("colour" in args[0]) : args[0]?.projectId === projectId);
-  } catch { return false; }
+    return (
+      Array.isArray(args) &&
+      args.length === 2 &&
+      args[0]?.name === name &&
+      args[1]?.orgId === orgId &&
+      (projectId === undefined ? !("colour" in args[0]) : args[0]?.projectId === projectId)
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** Read only the real action's saved entry; never log Flight bodies or headers. */
@@ -38,7 +47,9 @@ function savedEntry<T>(body: string, key: "project" | "label"): T {
     try {
       const value = JSON.parse(match[1]);
       if (value?.success === true && value[key]?.id) return value[key] as T;
-    } catch { /* Flight can include non-JSON model lines. */ }
+    } catch {
+      /* Flight can include non-JSON model lines. */
+    }
   }
   throw new Error(`The real ${key} creation response did not contain a saved entry; inspect before any retry.`);
 }
@@ -55,7 +66,9 @@ async function abortCreate(page: Page, match: (request: Request) => boolean, sub
   try {
     await submit();
     await expect.poll(() => count).toBe(1);
-  } finally { await page.unroute(pattern, handler); }
+  } finally {
+    await page.unroute(pattern, handler);
+  }
   return { outgoingCreates: count, abortedBeforeDispatch: true };
 }
 
@@ -63,11 +76,13 @@ export async function openCatalogueDraft(page: Page, orgId: string) {
   await page.goto("/intake");
   expect((await readTestSession(page))?.orgId).toBe(orgId);
   // #285 (C23): /intake's launcher reads New Request, like every other way to start one.
-  const start = page.getByRole("region", { name: "Start a Request" }).getByRole("link", { name: "New Request", exact: true });
+  const start = page
+    .getByRole("region", { name: "Start a Request" })
+    .getByRole("link", { name: "New Request", exact: true });
   await expect(composer(page).or(start)).toBeVisible();
   // The composer's idle preload marks a hydrated page: before it, the link loads /intake again instead of opening it.
   await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 60_000 });
-  if (!await composer(page).isVisible()) await start.click();
+  if (!(await composer(page).isVisible())) await start.click();
   await composer(page).getByRole("textbox", { name: "Request title", exact: true }).fill(draftTitle);
 }
 
@@ -79,7 +94,13 @@ export async function selectCatalogueProject(page: Page, name: string) {
   await expect(projects(page)).toBeHidden();
 }
 
-export async function createCatalogueProject(page: Page, orgId: string, name: string, recorder: CatalogueRecorder, capture: Capture) {
+export async function createCatalogueProject(
+  page: Page,
+  orgId: string,
+  name: string,
+  recorder: CatalogueRecorder,
+  capture: Capture,
+) {
   await composer(page).locator("#intake-project").press("Enter");
   await projects(page).getByRole("button", { name: "New Project", exact: true }).press("Enter");
   const field = projects(page).getByRole("textbox", { name: "Project name", exact: true });
@@ -87,10 +108,12 @@ export async function createCatalogueProject(page: Page, orgId: string, name: st
   await field.fill(name);
   const submit = () => projects(page).getByRole("button", { name: "Create Project", exact: true }).press("Enter");
   await recorder.pending("project", name, null);
-  const failure = await abortCreate(page, request => matchesCreate(request, orgId, name), submit);
+  const failure = await abortCreate(page, (request) => matchesCreate(request, orgId, name), submit);
   await recorder.aborted("project", name);
   await expect(projects(page).getByRole("alert")).toBeVisible();
-  await expect(field).toHaveAccessibleDescription("Project couldn’t be created. Try again; your Request is still here.");
+  await expect(field).toHaveAccessibleDescription(
+    "Project couldn’t be created. Try again; your Request is still here.",
+  );
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(field).toHaveValue(name);
   await expect(field).toBeFocused();
@@ -98,7 +121,7 @@ export async function createCatalogueProject(page: Page, orgId: string, name: st
   await capture("project-create-failure-draft-kept");
 
   await recorder.pending("project", name, null);
-  const response = await nextActionResponse(page, request => matchesCreate(request, orgId, name));
+  const response = await nextActionResponse(page, (request) => matchesCreate(request, orgId, name));
   await submit();
   const result = await response.delivered();
   expect(result.ok).toBe(true);
@@ -109,7 +132,9 @@ export async function createCatalogueProject(page: Page, orgId: string, name: st
   await expect(composer(page).getByRole("button", { name: `Project: ${name}`, exact: true })).toBeVisible();
   const sidebarProject = page.locator("#lane-sidebar a").filter({ hasText: name });
   await expect(sidebarProject).toHaveCount(1);
-  expect(new URL((await sidebarProject.getAttribute("href"))!, page.url()).searchParams.get("project")).toBe(project.id);
+  expect(new URL((await sidebarProject.getAttribute("href"))!, page.url()).searchParams.get("project")).toBe(
+    project.id,
+  );
   await capture("project-create-retry-saved");
   return { project, failure };
 }
@@ -120,19 +145,33 @@ async function labelColourStep(page: Page, name: string, scope: string) {
   const field = labels(page).getByRole("searchbox", { name: "Search labels", exact: true });
   await expect(field).toBeFocused();
   await field.fill(name);
-  await labels(page).getByRole("button", { name: `Create new label: “${name}”`, exact: true }).press("Enter");
-  await page.getByRole("dialog", { name: "Label scope", exact: true }).getByRole("button", { name: scope, exact: true }).press("Enter");
+  await labels(page)
+    .getByRole("button", { name: `Create new label: “${name}”`, exact: true })
+    .press("Enter");
+  await page
+    .getByRole("dialog", { name: "Label scope", exact: true })
+    .getByRole("button", { name: scope, exact: true })
+    .press("Enter");
   return page.getByRole("dialog", { name: "Label colour", exact: true });
 }
 
-export async function createCatalogueLabel(page: Page, orgId: string, name: string, project: ProjectOption | null, recorder: CatalogueRecorder, capture: Capture, failFirst = false) {
-  const kind = project ? "projectLabel" : "workspaceLabel", projectId = project?.id ?? null;
+export async function createCatalogueLabel(
+  page: Page,
+  orgId: string,
+  name: string,
+  project: ProjectOption | null,
+  recorder: CatalogueRecorder,
+  capture: Capture,
+  failFirst = false,
+) {
+  const kind = project ? "projectLabel" : "workspaceLabel",
+    projectId = project?.id ?? null;
   const colour = await labelColourStep(page, name, project?.name ?? "Workspace");
   const submit = () => colour.getByRole("button", { name: "Blue", exact: true }).press("Enter");
   let failure: { outgoingCreates: number; abortedBeforeDispatch: boolean } | undefined;
   if (failFirst) {
     await recorder.pending(kind, name, projectId);
-    failure = await abortCreate(page, request => matchesCreate(request, orgId, name, projectId), submit);
+    failure = await abortCreate(page, (request) => matchesCreate(request, orgId, name, projectId), submit);
     await recorder.aborted(kind, name);
     await expect(colour.getByRole("alert")).toHaveText("The label couldn’t be created. Try again.");
     await expect(colour.getByText(`Pick a colour for “${name}”`, { exact: true })).toBeVisible();
@@ -140,7 +179,7 @@ export async function createCatalogueLabel(page: Page, orgId: string, name: stri
     await capture("label-create-failure-draft-kept");
   }
   await recorder.pending(kind, name, projectId);
-  const response = await nextActionResponse(page, request => matchesCreate(request, orgId, name, projectId));
+  const response = await nextActionResponse(page, (request) => matchesCreate(request, orgId, name, projectId));
   await submit();
   const result = await response.delivered();
   expect(result.ok).toBe(true);
@@ -164,28 +203,40 @@ export async function verifyCataloguePickers(page: Page, orgId: string, fixture:
   const scoped = labels(page).getByRole("checkbox", { name: fixture.projectLabel.name, exact: true });
   await expect(workspace).toHaveCount(1);
   await expect(scoped).toHaveCount(1);
-  await workspace.focus(); await workspace.press("Space");
-  await scoped.focus(); await scoped.press("Space");
-  await expect(workspace).toBeChecked(); await expect(scoped).toBeChecked();
+  await workspace.focus();
+  await workspace.press("Space");
+  await scoped.focus();
+  await scoped.press("Space");
+  await expect(workspace).toBeChecked();
+  await expect(scoped).toBeChecked();
   await capture("labels-selected-in-project");
-  await page.keyboard.press("Escape"); await expect(labels(page)).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(labels(page)).toBeHidden();
   await selectCatalogueProject(page, "No Project");
   await composer(page).locator("#intake-request-labels").press("Enter");
   await expect(scoped).toBeChecked();
   await expect(labels(page).getByText("Other Project, remove to save", { exact: true })).toBeVisible();
-  await scoped.focus(); await scoped.press("Space");
+  await scoped.focus();
+  await scoped.press("Space");
   await expect(scoped).toHaveCount(0);
   await expect(workspace).toBeChecked();
   await capture("project-label-hidden-after-removal");
-  await page.keyboard.press("Escape"); await expect(labels(page)).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(labels(page)).toBeHidden();
   await selectCatalogueProject(page, fixture.project.name);
   await composer(page).locator("#intake-request-labels").press("Enter");
-  await expect(scoped).toHaveCount(1); await expect(scoped).not.toBeChecked();
+  await expect(scoped).toHaveCount(1);
+  await expect(scoped).not.toBeChecked();
   await expect(workspace).toBeChecked();
-  for (const name of ["Bug", "Improvement", "New feature"]) await expect(labels(page).getByRole("checkbox", { name, exact: true })).toHaveCount(1);
-  await page.keyboard.press("Escape"); await expect(labels(page)).toBeHidden();
+  for (const name of ["Bug", "Improvement", "New feature"])
+    await expect(labels(page).getByRole("checkbox", { name, exact: true })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(labels(page)).toBeHidden();
   await expect(composer(page).getByRole("textbox", { name: "Request title", exact: true })).toHaveValue(draftTitle);
-  const geometry = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  const geometry = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth,
+  }));
   expect(geometry.content).toBeLessThanOrEqual(geometry.viewport);
   await capture("catalogue-controls-and-draft-kept");
 }

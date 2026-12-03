@@ -1,9 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-  createReviewTeam,
-  createRequestThroughIntake,
-  addReviewerThroughUI,
-} from "./helpers/reviewers";
+import { createReviewTeam, createRequestThroughIntake, addReviewerThroughUI } from "./helpers/reviewers";
 
 test("a reviewer added while creating raises a concern; pickup confirms, then goes ahead; the list is read-only after; an unwanted Request is deleted before pickup", async ({
   browser,
@@ -19,11 +15,9 @@ test("a reviewer added while creating raises a concern; pickup confirms, then go
           await participant.emulateMedia({ colorScheme });
         }
         // #78: the developer is asked while the Request is created; the designer from detail.
-        const request = await createRequestThroughIntake(
-          team,
-          `${width} ${colorScheme}: checkout recovery`,
-          { reviewers: ["Review Developer"] },
-        );
+        const request = await createRequestThroughIntake(team, `${width} ${colorScheme}: checkout recovery`, {
+          reviewers: ["Review Developer"],
+        });
         const path = `/requests/${request.id}`;
         const created = page.getByRole("region", { name: "Reviewers", exact: true });
         await expect(created.getByRole("listitem").filter({ hasText: "Review Developer" })).toContainText("Waiting");
@@ -45,7 +39,9 @@ test("a reviewer added while creating raises a concern; pickup confirms, then go
         await designer.goto(path);
         const designerPanel = designer.getByRole("region", { name: "Reviewers", exact: true });
         await designerPanel.getByRole("button", { name: "Looks good", exact: true }).click();
-        await expect(designerPanel.getByRole("listitem").filter({ hasText: "Review Designer" })).toContainText("Looks good");
+        await expect(designerPanel.getByRole("listitem").filter({ hasText: "Review Designer" })).toContainText(
+          "Looks good",
+        );
 
         // Reviews never block pickup: the picker sees the open concern first, then picks up anyway.
         await page.goto(path);
@@ -82,14 +78,15 @@ test("a reviewer added while creating raises a concern; pickup confirms, then go
         await page.goto(`/requests/${unwanted.id}`);
         await page.getByRole("button", { name: "Delete Request" }).click();
         // The confirming button is the dialog's own; its place in the page differs on a phone.
-        await page.getByRole("dialog", { name: "Delete this Request?", exact: true }).getByRole("button", { name: "Delete Request", exact: true }).click();
+        await page
+          .getByRole("dialog", { name: "Delete this Request?", exact: true })
+          .getByRole("button", { name: "Delete Request", exact: true })
+          .click();
         await page.waitForURL((url) => url.pathname === "/");
         await page.goto(`/requests/${unwanted.id}`);
         await expect(page.getByText(/can’t be opened|unavailable/i).first()).toBeVisible();
 
-        expect(
-          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-        ).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await page.goto(path);
         await testInfo.attach(`${width}-${colorScheme}`, {
           body: await page.screenshot({ fullPage: true }),

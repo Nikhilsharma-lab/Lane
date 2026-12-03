@@ -7,7 +7,8 @@ import { expect, test as base, type Page } from "@playwright/test";
  * none to tell them apart by. A deployment's own proxy overwrites the header.
  */
 export const test = base.extend({
-  extraHTTPHeaders: async ({}, provide) => provide({ "x-vercel-forwarded-for": `198.18.${randomInt(256)}.${randomInt(1, 255)}` }),
+  extraHTTPHeaders: async ({}, provide) =>
+    provide({ "x-vercel-forwarded-for": `198.18.${randomInt(256)}.${randomInt(1, 255)}` }),
 });
 
 /** Opens a page and waits until its form answers a press. */
@@ -26,7 +27,9 @@ export async function formReady(page: Page) {
 
 /** Waits for Turnstile's token. Its test key always passes, but not at once, and each call that sends a token spends it. */
 export async function passHumanCheck(page: Page) {
-  await expect(page.locator('[data-turnstile] input[name="cf-turnstile-response"]')).not.toHaveValue("", { timeout: 30_000 });
+  await expect(page.locator('[data-turnstile] input[name="cf-turnstile-response"]')).not.toHaveValue("", {
+    timeout: 30_000,
+  });
 }
 
 /** Types a code into the code boxes. */

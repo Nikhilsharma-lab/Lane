@@ -15,9 +15,19 @@ import { provisionAndSignIn } from "./helpers/auth";
  */
 
 const goal = (current: number | null) => ({
-  kind: "measurement", version: 4,
+  kind: "measurement",
+  version: 4,
   primary: { key: "conversion", name: "", unit: "percent", current, target: 80, noBaseline: false, check: "" },
-  measurement: { audience: "all", audienceName: "", platform: "all", platformName: "", windowDays: 30, exactDates: false, startDate: "", endDate: "" },
+  measurement: {
+    audience: "all",
+    audienceName: "",
+    platform: "all",
+    platformName: "",
+    windowDays: 30,
+    exactDates: false,
+    startDate: "",
+    endDate: "",
+  },
   guardrails: [],
 });
 
@@ -30,13 +40,20 @@ async function seedRequest(orgId: string, userId: string, title: string, current
     const id = randomUUID();
     await sql`INSERT INTO requests ${sql({ id, org_id: orgId, title, description: "Returning customers give up when checkout asks for their card again.", created_by: userId, expected_impact: sql.json(goal(current)) })}`;
     return id;
-  } finally { await sql.end(); }
+  } finally {
+    await sql.end();
+  }
 }
 
 /** The compiled id of one of the moves in the app this checkout's Playwright config launched. */
 async function moveActionId(exportedName: "pickUpRequest" | "markDone") {
-  const manifest: { node: Record<string, { filename?: string; exportedName?: string }> } = JSON.parse(await readFile(runningActionManifestPath(), "utf8"));
-  const [id] = Object.entries(manifest.node).find(([, item]) => item.filename === "src/app/(app)/requests/[id]/actions.ts" && item.exportedName === exportedName) ?? [];
+  const manifest: { node: Record<string, { filename?: string; exportedName?: string }> } = JSON.parse(
+    await readFile(runningActionManifestPath(), "utf8"),
+  );
+  const [id] =
+    Object.entries(manifest.node).find(
+      ([, item]) => item.filename === "src/app/(app)/requests/[id]/actions.ts" && item.exportedName === exportedName,
+    ) ?? [];
   if (!id) throw new Error(`No compiled ${exportedName}`);
   return id;
 }
@@ -50,8 +67,9 @@ async function holdNextAction(page: Page, requestId: string, move: "pickUpReques
   const seen = Promise.withResolvers<void>();
   const failed = Promise.withResolvers<void>();
   let count = 0;
-  await page.route(path, async route => {
-    if (route.request().method() !== "POST" || route.request().headers()["next-action"] !== action) return route.fallback();
+  await page.route(path, async (route) => {
+    if (route.request().method() !== "POST" || route.request().headers()["next-action"] !== action)
+      return route.fallback();
     count++;
     if (count > 1) return route.fallback();
     seen.resolve();
@@ -60,7 +78,14 @@ async function holdNextAction(page: Page, requestId: string, move: "pickUpReques
     failed.resolve();
   });
   // Its route stays, passing everything on: taking a route off can lose a request the page sends that moment (helpers/action-response.ts). After a refusal the page refreshes at once, and a lost refresh holds back the next move.
-  return { seen: seen.promise, count: () => count, async release() { released.resolve(); await failed.promise; } };
+  return {
+    seen: seen.promise,
+    count: () => count,
+    async release() {
+      released.resolve();
+      await failed.promise;
+    },
+  };
 }
 
 /**
@@ -68,23 +93,32 @@ async function holdNextAction(page: Page, requestId: string, move: "pickUpReques
  * showed first: the next button's label and its busy and unavailable states, or nothing.
  */
 async function pressAndWatch(page: Page, from: string) {
-  return strip(page).evaluate((slot, from) => new Promise<{ ms: number; next: string | null; busy: string | null; disabled: string | null }>(resolve => {
-    const button = [...slot.querySelectorAll("button")].find(item => item.textContent?.trim() === from)!;
-    const host = slot.closest('[data-slot="page-strip"]')!;
-    let start = 0;
-    const read = () => {
-      const shown = host.querySelector<HTMLButtonElement>('[data-slot="request-lifecycle-actions"] button');
-      if (shown?.textContent?.trim() === from) return false;
-      observer.disconnect();
-      resolve({ ms: performance.now() - start, next: shown?.textContent?.trim() ?? null, busy: shown?.getAttribute("aria-busy") ?? null, disabled: shown?.getAttribute("aria-disabled") ?? null });
-      return true;
-    };
-    const observer = new MutationObserver(read);
-    observer.observe(host, { subtree: true, childList: true, characterData: true, attributes: true });
-    start = performance.now();
-    button.click();
-    read();
-  }), from);
+  return strip(page).evaluate(
+    (slot, from) =>
+      new Promise<{ ms: number; next: string | null; busy: string | null; disabled: string | null }>((resolve) => {
+        const button = [...slot.querySelectorAll("button")].find((item) => item.textContent?.trim() === from)!;
+        const host = slot.closest('[data-slot="page-strip"]')!;
+        let start = 0;
+        const read = () => {
+          const shown = host.querySelector<HTMLButtonElement>('[data-slot="request-lifecycle-actions"] button');
+          if (shown?.textContent?.trim() === from) return false;
+          observer.disconnect();
+          resolve({
+            ms: performance.now() - start,
+            next: shown?.textContent?.trim() ?? null,
+            busy: shown?.getAttribute("aria-busy") ?? null,
+            disabled: shown?.getAttribute("aria-disabled") ?? null,
+          });
+          return true;
+        };
+        const observer = new MutationObserver(read);
+        observer.observe(host, { subtree: true, childList: true, characterData: true, attributes: true });
+        start = performance.now();
+        button.click();
+        read();
+      }),
+    from,
+  );
 }
 
 test("a greyed Pick up says why in the strip, not only on hover (B19)", async ({ page }, info) => {
@@ -99,20 +133,33 @@ test("a greyed Pick up says why in the strip, not only on hover (B19)", async ({
       await page.goto(`/requests/${id}`);
       const reason = strip(page).getByText("Add the current value before picking up this Request.", { exact: true });
       await expect(reason).toBeVisible();
-      expect((await reason.boundingBox())?.width ?? 0, `the reason is laid out as text at ${width}px`).toBeGreaterThan(40);
+      expect((await reason.boundingBox())?.width ?? 0, `the reason is laid out as text at ${width}px`).toBeGreaterThan(
+        40,
+      );
       // On a phone the reason stands alone in the slot; wider, it sits beside a greyed Pick up.
       if (width > 640) await expect(strip(page).getByRole("button", { name: "Pick up", exact: true })).toBeDisabled();
       else await expect(strip(page).getByRole("button", { name: "Pick up", exact: true })).toBeHidden();
       // Nothing in the strip is pushed past the screen's edge.
-      const edge = await page.locator('[data-slot="page-strip"]').first().evaluate(element => ({ scroll: element.scrollWidth, client: element.clientWidth }));
+      const edge = await page
+        .locator('[data-slot="page-strip"]')
+        .first()
+        .evaluate((element) => ({ scroll: element.scrollWidth, client: element.clientWidth }));
       expect(edge.scroll, `the strip fits at ${width}px`).toBeLessThanOrEqual(edge.client + 1);
       // The Request's code stays whole beside it.
       const code = page.locator('[data-slot="page-strip"] li[aria-current="page"] > *').first();
-      expect(await code.evaluate(element => element.scrollWidth <= element.clientWidth + 1), `the code is whole at ${width}px`).toBe(true);
+      expect(
+        await code.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
+        `the code is whole at ${width}px`,
+      ).toBe(true);
       await page.screenshot({ path: info.outputPath(`strip-reason-${width}.png`) });
     }
   } finally {
-    if (user) try { await cleanupTestWorkspace(user.id); } finally { await deleteTestUser(user.id); }
+    if (user)
+      try {
+        await cleanupTestWorkspace(user.id);
+      } finally {
+        await deleteTestUser(user.id);
+      }
   }
 });
 
@@ -139,7 +186,9 @@ test("Pick up and Mark Done show the next state at once and roll back on a refus
     // The double-submit guard: pressing the new Mark Done sends nothing.
     const markDoneId = await moveActionId("markDone");
     let doneSent = 0;
-    const watchDone = (request: import("@playwright/test").Request) => { if (request.method() === "POST" && request.headers()["next-action"] === markDoneId) doneSent++; };
+    const watchDone = (request: import("@playwright/test").Request) => {
+      if (request.method() === "POST" && request.headers()["next-action"] === markDoneId) doneSent++;
+    };
     page.on("request", watchDone);
     await markDone.evaluate((button: HTMLButtonElement) => button.click());
     await page.waitForTimeout(300);
@@ -172,6 +221,11 @@ test("Pick up and Mark Done show the next state at once and roll back on a refus
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.locator("[data-detail-panel] [data-detail-status]")).toHaveAttribute("data-status", "done");
   } finally {
-    if (user) try { await cleanupTestWorkspace(user.id); } finally { await deleteTestUser(user.id); }
+    if (user)
+      try {
+        await cleanupTestWorkspace(user.id);
+      } finally {
+        await deleteTestUser(user.id);
+      }
   }
 });

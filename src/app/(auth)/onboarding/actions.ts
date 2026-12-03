@@ -31,7 +31,9 @@ export async function createWorkspace(name: string): Promise<DoorAnswer<{ first:
   const session = await readSession();
   if (!session) return { ok: false, code: "UNAUTHORIZED" };
 
-  const created = await askAuthServer((api, asCaller) => api.createOrganization({ ...asCaller, body: { name: read.name, slug: randomUUID() } }));
+  const created = await askAuthServer((api, asCaller) =>
+    api.createOrganization({ ...asCaller, body: { name: read.name, slug: randomUUID() } }),
+  );
   if (!created.ok) return created;
   // The new workspace, which Better Auth made the session's.
   const orgId = created.data.id;
@@ -44,7 +46,10 @@ export async function createWorkspace(name: string): Promise<DoorAnswer<{ first:
     });
     return { ok: true, data };
   } catch (error) {
-    console.error("[onboarding] workspace not finished, removed:", error instanceof Error ? error.name : "unknown error");
+    console.error(
+      "[onboarding] workspace not finished, removed:",
+      error instanceof Error ? error.name : "unknown error",
+    );
     await db.delete(workspaces).where(eq(workspaces.id, orgId));
     return { ok: false };
   }
@@ -61,7 +66,10 @@ export async function saveOnboardingRole(data: { role: string }) {
     return { error: "Create or join a workspace before choosing your role.", needsWorkspace: true as const };
   }
 
-  await db.update(profiles).set({ role: parsed.data.role, updatedAt: new Date() }).where(eq(profiles.id, session.userId));
+  await db
+    .update(profiles)
+    .set({ role: parsed.data.role, updatedAt: new Date() })
+    .where(eq(profiles.id, session.userId));
 
   // Plan item 2.2: the saved role and the welcome arrive in one response.
   // Signing in soft-navigates to /, whose layout redirects here, and with

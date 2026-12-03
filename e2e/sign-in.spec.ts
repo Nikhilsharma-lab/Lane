@@ -17,7 +17,12 @@ const SIGN_IN_THEN_RETURN = `/login?${new URLSearchParams({ redirect_url: RETURN
 async function withPerson(label: string, run: (user: TestUser) => Promise<void>) {
   const user = await createTestUser(label);
   try {
-    await provisionTestWorkspace({ userId: user.id, email: user.email, name: "Lane E2E", workspaceName: `Lane E2E ${label}` });
+    await provisionTestWorkspace({
+      userId: user.id,
+      email: user.email,
+      name: "Lane E2E",
+      workspaceName: `Lane E2E ${label}`,
+    });
     await seedTestRequest(user.id, REQUEST);
     await run(user);
   } finally {
@@ -79,27 +84,42 @@ test("a person signs in with an emailed code and lands on the page they were sen
   });
 });
 
-test("Continue with Google leaves for Google with Lane's addresses, and Google's error lands on its line", async ({ page, context, baseURL }) => {
+test("Continue with Google leaves for Google with Lane's addresses, and Google's error lands on its line", async ({
+  page,
+  context,
+  baseURL,
+}) => {
   // Stands in for Google, so no test contacts it: it answers as Google does for a person who cancels.
   const left: URL[] = [];
   await context.route(/^https:\/\/([^/]+\.)?google(apis)?\.com\//, (route) => {
     const address = new URL(route.request().url());
     left.push(address);
     const back = `${address.searchParams.get("redirect_uri")}?${new URLSearchParams({ error: "access_denied", state: address.searchParams.get("state") ?? "" })}`;
-    return route.fulfill({ contentType: "text/html", body: `<title>Google</title><a href="${back.replaceAll("&", "&amp;")}">Cancel</a>` });
+    return route.fulfill({
+      contentType: "text/html",
+      body: `<title>Google</title><a href="${back.replaceAll("&", "&amp;")}">Cancel</a>`,
+    });
   });
 
   await openForm(page, SIGN_IN_THEN_RETURN);
   const asked = page.waitForRequest("/api/auth/sign-in/social");
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  expect((await asked).postDataJSON()).toMatchObject({ provider: "google", callbackURL: RETURN_ADDRESS, errorCallbackURL: SIGN_IN_THEN_RETURN });
+  expect((await asked).postDataJSON()).toMatchObject({
+    provider: "google",
+    callbackURL: RETURN_ADDRESS,
+    errorCallbackURL: SIGN_IN_THEN_RETURN,
+  });
 
   await expect(page).toHaveTitle("Google");
-  expect(left.map(({ origin, pathname }) => origin + pathname)).toEqual(["https://accounts.google.com/o/oauth2/v2/auth"]);
+  expect(left.map(({ origin, pathname }) => origin + pathname)).toEqual([
+    "https://accounts.google.com/o/oauth2/v2/auth",
+  ]);
   expect(left[0].searchParams.get("redirect_uri")).toBe(`${baseURL}/api/auth/callback/google`);
 
   await page.getByRole("link", { name: "Cancel" }).click();
-  await expect(page.getByText("Google sign-in didn’t finish. Try again, or use your email.", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Google sign-in didn’t finish. Try again, or use your email.", { exact: true }),
+  ).toBeVisible();
   const { pathname, searchParams } = new URL(page.url());
   expect(pathname).toBe("/login");
   expect(Object.fromEntries(searchParams)).toEqual({ redirect_url: RETURN_ADDRESS, error: "access_denied" });
@@ -113,7 +133,9 @@ test("a wrong password shows its line on the password", async ({ page }) => {
     await password(page).fill("not-their-password");
     await signIn(page).click();
 
-    await expect(password(page)).toHaveAccessibleDescription("That email and password don’t match. Try again, or email yourself a code.");
+    await expect(password(page)).toHaveAccessibleDescription(
+      "That email and password don’t match. Try again, or email yourself a code.",
+    );
     await expect(password(page)).toBeFocused();
     await expect(page).toHaveURL("/login");
     expect(await readTestSession(page)).toBeNull();
@@ -162,13 +184,18 @@ test("on a phone, the signed-out forms fit the screen and focusing a field doesn
     ] as const) {
       await openForm(page, address);
       for (const label of fields) {
-        const size = await page.getByLabel(label, { exact: true }).evaluate((field) => parseFloat(getComputedStyle(field).fontSize));
+        const size = await page
+          .getByLabel(label, { exact: true })
+          .evaluate((field) => parseFloat(getComputedStyle(field).fontSize));
         expect(size, `${label} on ${address}`).toBeGreaterThanOrEqual(16);
       }
       expect(await page.evaluate(() => document.scrollingElement!.scrollWidth), address).toBe(390);
     }
     await openForm(page, "/login");
-    expect((await page.getByRole("link", { name: "Forgot password?" }).boundingBox())!.height, "a finger's target").toBeGreaterThanOrEqual(24);
+    expect(
+      (await page.getByRole("link", { name: "Forgot password?" }).boundingBox())!.height,
+      "a finger's target",
+    ).toBeGreaterThanOrEqual(24);
   } finally {
     await context.close();
   }

@@ -16,8 +16,10 @@ const group = (page: Page, label: string) => page.getByRole("rowgroup", { name: 
 const groupRows = (page: Page, label: string) => group(page, label).locator('[role="row"][data-request-id]');
 const header = (page: Page, key: string) => page.locator(`[data-grid-row="g:status:${key}"]`);
 const more = (page: Page, key: string) => page.locator(`[data-grid-row="m:status:${key}"]`);
-const focusedRow = (page: Page) => page.evaluate(() => document.activeElement?.closest<HTMLElement>("[data-grid-row]")?.dataset.gridRow ?? null);
-const ids = (page: Page, label: string) => groupRows(page, label).evaluateAll(rows => rows.map(row => row.getAttribute("data-request-id")));
+const focusedRow = (page: Page) =>
+  page.evaluate(() => document.activeElement?.closest<HTMLElement>("[data-grid-row]")?.dataset.gridRow ?? null);
+const ids = (page: Page, label: string) =>
+  groupRows(page, label).evaluateAll((rows) => rows.map((row) => row.getAttribute("data-request-id")));
 
 type Seeded = { open: string[]; inProgress: string[]; done: string[] };
 
@@ -26,22 +28,42 @@ async function seedList(orgId: string, userId: string): Promise<Seeded> {
   const sql = e2eDatabase();
   const seeded: Seeded = { open: [], inProgress: [], done: [] };
   const rows: Record<string, unknown>[] = [];
-  const add = (into: string[], status: "open" | "in_progress" | "done", count: number, label: string, offset: number) => {
+  const add = (
+    into: string[],
+    status: "open" | "in_progress" | "done",
+    count: number,
+    label: string,
+    offset: number,
+  ) => {
     for (let index = 1; index <= count; index++) {
       const id = randomUUID();
       into.push(id);
-      rows.push({ id, org_id: orgId, title: `${label} ${String(index).padStart(2, "0")}`, description: "Seeded by request-list-show-more.spec.ts", status, created_by: userId,
-        assigned_to: status === "open" ? null : userId, created_at: new Date(Date.now() - (offset + index) * 60_000) });
+      rows.push({
+        id,
+        org_id: orgId,
+        title: `${label} ${String(index).padStart(2, "0")}`,
+        description: "Seeded by request-list-show-more.spec.ts",
+        status,
+        created_by: userId,
+        assigned_to: status === "open" ? null : userId,
+        created_at: new Date(Date.now() - (offset + index) * 60_000),
+      });
     }
   };
   add(seeded.open, "open", 30, "Open seeded", 0);
   add(seeded.inProgress, "in_progress", 3, "Started seeded", 100);
   add(seeded.done, "done", 60, "Finished seeded", 200);
-  try { await sql`INSERT INTO requests ${sql(rows)}`; } finally { await sql.end(); }
+  try {
+    await sql`INSERT INTO requests ${sql(rows)}`;
+  } finally {
+    await sql.end();
+  }
   return seeded;
 }
 
-test("each status group shows 25 with its own Show more, full counts and J/K from Request to Request (A212, A221)", async ({ page }, testInfo) => {
+test("each status group shows 25 with its own Show more, full counts and J/K from Request to Request (A212, A221)", async ({
+  page,
+}, testInfo) => {
   test.setTimeout(600_000);
   let owner: TestUser | undefined;
   try {
@@ -49,7 +71,9 @@ test("each status group shows 25 with its own Show more, full counts and J/K fro
     const orgId = await provisionAndSignIn(page, owner, { name: "Show More Owner", workspaceName: "Show more" });
     const seeded = await seedList(orgId, owner.id);
     const olderReads: string[] = [];
-    page.on("request", request => { if (new URL(request.url()).pathname === "/api/requests/done") olderReads.push(request.url()); });
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/requests/done") olderReads.push(request.url());
+    });
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
@@ -58,7 +82,11 @@ test("each status group shows 25 with its own Show more, full counts and J/K fro
     // Full counts, never "N of M"; the Done header counts the 60, not the 50 loaded. Empty statuses are left out.
     const headers = grid(page).locator('[role="row"][aria-level="1"]');
     await expect(headers).toHaveCount(3);
-    expect(await headers.evaluateAll(rows => rows.map(row => row.getAttribute("aria-label")))).toEqual(["Open, 30 Requests", "In progress, 3 Requests", "Done, 60 Requests"]);
+    expect(await headers.evaluateAll((rows) => rows.map((row) => row.getAttribute("aria-label")))).toEqual([
+      "Open, 30 Requests",
+      "In progress, 3 Requests",
+      "Done, 60 Requests",
+    ]);
     await expect(grid(page)).not.toContainText(/\d+ of \d+/);
     await expect(header(page, "measuring")).toHaveCount(0);
     await expect(header(page, "closed")).toHaveCount(0);
@@ -135,7 +163,9 @@ test("each status group shows 25 with its own Show more, full counts and J/K fro
     expect(olderReads).toEqual([]);
     await expect(more(page, "done")).toBeVisible();
     // …then reads its older Requests from the server, under its own status.
-    const read = page.waitForResponse(response => new URL(response.url()).pathname === "/api/requests/done" && response.ok());
+    const read = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/requests/done" && response.ok(),
+    );
     await more(page, "done").getByRole("button", { name: "Show more", exact: true }).click();
     const response = await read;
     expect(new URL(response.url()).searchParams.get("status")).toBe("done");
@@ -144,12 +174,17 @@ test("each status group shows 25 with its own Show more, full counts and J/K fro
     await expect(more(page, "done")).toHaveCount(0);
     await expect(header(page, "done")).toHaveAttribute("aria-label", "Done, 60 Requests");
     expect(olderReads).toHaveLength(1);
-    await testInfo.attach("groups-shown-in-full", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+    await testInfo.attach("groups-shown-in-full", {
+      body: await page.screenshot({ fullPage: true }),
+      contentType: "image/png",
+    });
 
     // #275: a reload shows the same list. The address keeps how far Done was expanded, and the group reads its older
     // Requests again until it holds them all, with no Show more left over.
-    await expect(page).toHaveURL(url => url.searchParams.getAll("shown").includes("done.75"));
-    const reread = page.waitForResponse(response => new URL(response.url()).pathname === "/api/requests/done" && response.ok());
+    await expect(page).toHaveURL((url) => url.searchParams.getAll("shown").includes("done.75"));
+    const reread = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/requests/done" && response.ok(),
+    );
     await page.reload();
     expect(new URL((await reread).url()).searchParams.get("status")).toBe("done");
     await expect(groupRows(page, "Done")).toHaveCount(60);
@@ -168,6 +203,9 @@ test("each status group shows 25 with its own Show more, full counts and J/K fro
     await grid(page).getByRole("button", { name: "Show more", exact: true }).click();
     await expect(flat).toHaveCount(50);
   } finally {
-    if (owner) { await cleanupTestWorkspace(owner.id); await deleteTestUser(owner.id); }
+    if (owner) {
+      await cleanupTestWorkspace(owner.id);
+      await deleteTestUser(owner.id);
+    }
   }
 });

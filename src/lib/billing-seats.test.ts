@@ -15,20 +15,38 @@ import { recordingPaymentProvider } from "./payment-provider";
 const roster = vi.hoisted(() => ({ down: false }));
 vi.mock("./workspace-roster", async (original) => {
   const real = await original<typeof import("./workspace-roster")>();
-  return { ...real, workspaceRoster: async (orgId: string) => { if (roster.down) throw new Error("The members can't be read"); return real.workspaceRoster(orgId); } };
+  return {
+    ...real,
+    workspaceRoster: async (orgId: string) => {
+      if (roster.down) throw new Error("The members can't be read");
+      return real.workspaceRoster(orgId);
+    },
+  };
 });
 
 const PREFIX = "org_billing_seats_";
-const [COUNTED, FREE, PAYING, SMALL, OFF, FAILS, DUE] = ["counted", "free", "paying", "small", "off", "fails", "due"].map((name) => PREFIX + name);
+const [COUNTED, FREE, PAYING, SMALL, OFF, FAILS, DUE] = [
+  "counted",
+  "free",
+  "paying",
+  "small",
+  "off",
+  "fails",
+  "due",
+].map((name) => PREFIX + name);
 const url = new URL(process.env.DATABASE_URL!);
 requireTestDatabase(process.env.DATABASE_URL);
 const connection = postgres(url.toString(), { max: 1, prepare: false, onnotice: () => {} });
 
 beforeAll(async () => {
-  for (const id of [COUNTED, FREE, PAYING, SMALL, OFF, FAILS, DUE]) await connection`insert into organizations(id,name,slug) values (${id},'Seats',${id})`;
+  for (const id of [COUNTED, FREE, PAYING, SMALL, OFF, FAILS, DUE])
+    await connection`insert into organizations(id,name,slug) values (${id},'Seats',${id})`;
 });
 beforeEach(() => vi.stubEnv("LANE_BILLING_ENFORCED", "1"));
-afterEach(() => { vi.unstubAllEnvs(); roster.down = false; });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  roster.down = false;
+});
 afterAll(async () => {
   // Paying here holds founding places; deleting the workspaces frees them for billing-payment.test.ts.
   await connection`delete from organizations where id like ${PREFIX + "%"}`;
@@ -47,7 +65,11 @@ const team = (orgId: string, admins: number, members: number, others: string[] =
 async function pay(orgId: string, provider = recordingPaymentProvider()) {
   const { readSeats, recordPaymentEvent, startCheckout } = await billing();
   const { paid } = await readSeats({ orgId });
-  const started = await startCheckout({ orgId }, { period: "monthly", seats: paid, email: "admin@seats.test", origin: "https://lane.test" }, provider);
+  const started = await startCheckout(
+    { orgId },
+    { period: "monthly", seats: paid, email: "admin@seats.test", origin: "https://lane.test" },
+    provider,
+  );
   if (!started.ok) throw Error(started.error);
   const reading = await provider.readEvent(provider.complete(), provider.headers(), new Date());
   if (!reading.ok || !reading.event) throw Error("No event");
@@ -58,7 +80,11 @@ async function pay(orgId: string, provider = recordingPaymentProvider()) {
 describe("counting seats", () => {
   it("counts Admins and Members as paid seats, and Guests and Viewers as free", async () => {
     await team(COUNTED, 2, 3, ["guest", "viewer", "viewer"]);
-    expect(await (await billing()).readSeats({ orgId: COUNTED })).toEqual({ adminsAndMembers: 5, paid: 5, billed: null });
+    expect(await (await billing()).readSeats({ orgId: COUNTED })).toEqual({
+      adminsAndMembers: 5,
+      paid: 5,
+      billed: null,
+    });
   });
 
   it("gives no seat to a role Lane doesn't know", async () => {
@@ -88,8 +114,14 @@ describe("following membership changes", () => {
     const { followSeatChanges, readSeats } = await billing();
     const provider = recordingPaymentProvider();
     const at = new Date("2026-11-10T09:00:00Z");
-    expect(await followSeatChanges({ orgId: PAYING }, { provider, now: at })).toEqual({ kind: "added", from: 4, to: 5 });
-    expect(provider.seatChanges).toEqual([{ subscriptionId: expect.stringContaining(PAYING), seats: 5, charge: "part_month_now", at }]);
+    expect(await followSeatChanges({ orgId: PAYING }, { provider, now: at })).toEqual({
+      kind: "added",
+      from: 4,
+      to: 5,
+    });
+    expect(provider.seatChanges).toEqual([
+      { subscriptionId: expect.stringContaining(PAYING), seats: 5, charge: "part_month_now", at },
+    ]);
     expect(await readSeats({ orgId: PAYING })).toMatchObject({ paid: 5, billed: 5 });
     expect(await followSeatChanges({ orgId: PAYING }, { provider })).toEqual({ kind: "unchanged", seats: 5 });
     expect(provider.seatChanges).toHaveLength(1);
@@ -139,10 +171,14 @@ describe("following membership changes", () => {
     await pay(FAILS);
     await team(FAILS, 2, 2);
     const { followSeatChanges, readSeats } = await billing();
-    expect(await followSeatChanges({ orgId: FAILS }, { provider: recordingPaymentProvider({ failSeatChanges: true }) })).toEqual({ kind: "failed" });
+    expect(
+      await followSeatChanges({ orgId: FAILS }, { provider: recordingPaymentProvider({ failSeatChanges: true }) }),
+    ).toEqual({ kind: "failed" });
     expect((await readSeats({ orgId: FAILS })).billed).toBe(3);
     roster.down = true;
-    expect(await followSeatChanges({ orgId: FAILS }, { provider: recordingPaymentProvider() })).toEqual({ kind: "failed" });
+    expect(await followSeatChanges({ orgId: FAILS }, { provider: recordingPaymentProvider() })).toEqual({
+      kind: "failed",
+    });
     roster.down = false;
     const provider = recordingPaymentProvider();
     expect(await followSeatChanges({ orgId: FAILS }, { provider })).toEqual({ kind: "added", from: 3, to: 4 });
@@ -156,13 +192,29 @@ describe("following membership changes", () => {
     const { followSeatChanges } = await billing();
     const provider = recordingPaymentProvider();
     const start = new Date(Date.now() + 60_000);
-    expect(await followSeatChanges({ orgId: DUE }, { provider, now: start, onlyIfDue: true })).toEqual({ kind: "added", from: 3, to: 4 });
+    expect(await followSeatChanges({ orgId: DUE }, { provider, now: start, onlyIfDue: true })).toEqual({
+      kind: "added",
+      from: 3,
+      to: 4,
+    });
     await team(DUE, 1, 4);
-    expect(await followSeatChanges({ orgId: DUE }, { provider, now: new Date(start.getTime() + 5 * 60_000), onlyIfDue: true })).toEqual({ kind: "not_due" });
+    expect(
+      await followSeatChanges(
+        { orgId: DUE },
+        { provider, now: new Date(start.getTime() + 5 * 60_000), onlyIfDue: true },
+      ),
+    ).toEqual({ kind: "not_due" });
     expect(provider.seatChanges).toHaveLength(1);
-    expect(await followSeatChanges({ orgId: DUE }, { provider, now: new Date(start.getTime() + 11 * 60_000), onlyIfDue: true })).toEqual({ kind: "added", from: 4, to: 5 });
+    expect(
+      await followSeatChanges(
+        { orgId: DUE },
+        { provider, now: new Date(start.getTime() + 11 * 60_000), onlyIfDue: true },
+      ),
+    ).toEqual({ kind: "added", from: 4, to: 5 });
     // A change Lane makes itself is followed straight away.
     await team(DUE, 1, 5);
-    expect(await followSeatChanges({ orgId: DUE }, { provider, now: new Date(start.getTime() + 12 * 60_000) })).toEqual({ kind: "added", from: 5, to: 6 });
+    expect(await followSeatChanges({ orgId: DUE }, { provider, now: new Date(start.getTime() + 12 * 60_000) })).toEqual(
+      { kind: "added", from: 5, to: 6 },
+    );
   });
 });

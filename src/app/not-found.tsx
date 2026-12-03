@@ -37,7 +37,9 @@ async function visitor() {
 export default async function NotFound(props: { params?: Promise<unknown> }) {
   if (!("params" in props)) return <MissingPageNoWorkspace signedIn={false} />;
   const shown = await visitor();
-  return shown && shown !== "signed-in"
-    ? <LazyMissingInFrame {...shown} />
-    : <MissingPageNoWorkspace signedIn={shown === "signed-in"} />;
+  return shown && shown !== "signed-in" ? (
+    <LazyMissingInFrame {...shown} />
+  ) : (
+    <MissingPageNoWorkspace signedIn={shown === "signed-in"} />
+  );
 }

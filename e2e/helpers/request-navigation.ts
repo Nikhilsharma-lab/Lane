@@ -2,18 +2,22 @@ import { expect, type APIResponse, type Locator, type Page, type Request, type R
 import { commandPalette, runPaletteCommand } from "./command-palette";
 
 export const navigationSurfaces = [
-  { width: 1440, colorScheme: "light" }, { width: 1440, colorScheme: "dark" },
-  { width: 390, colorScheme: "light" }, { width: 390, colorScheme: "dark" },
+  { width: 1440, colorScheme: "light" },
+  { width: 1440, colorScheme: "dark" },
+  { width: 390, colorScheme: "light" },
+  { width: 390, colorScheme: "dark" },
 ] as const;
 export type NavigationRequest = { id: string; title: string; code: string };
 export type NavigationFixture = {
-  filter: string; requests: NavigationRequest[];
+  filter: string;
+  requests: NavigationRequest[];
   project: { id: string; name: string };
 };
 type Capture = (name: string) => Promise<void>;
 const rows = (page: Page) => page.locator('[role="row"][data-request-id]:visible');
 const requestRow = (page: Page, id: string) => rows(page).filter({ has: page.locator(`a[href^="/requests/${id}"]`) });
-const showMore = (page: Page) => page.locator("[data-request-grid]").getByRole("button", { name: "Show more", exact: true });
+const showMore = (page: Page) =>
+  page.locator("[data-request-grid]").getByRole("button", { name: "Show more", exact: true });
 /** Every list row, shown or behind a phone drawer that makes the page inert. */
 const listRows = (page: Page) => page.locator('[data-request-grid] [role="row"][data-request-id]');
 const search = (page: Page) => page.getByRole("combobox", { name: "Search workspace", exact: true });
@@ -22,7 +26,9 @@ function isProjectCreate(request: Request, name: string, orgId: string) {
   try {
     const args: unknown = JSON.parse(request.postData() ?? "null");
     return Array.isArray(args) && args.length === 2 && args[0]?.name === name && args[1]?.orgId === orgId;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 export async function openNavigation(page: Page) {
@@ -33,7 +39,9 @@ export async function openNavigation(page: Page) {
     await expand.click();
     // The peek may put focus on its first control on the next frame (use-sidebar-peek.ts); let that frame pass before
     // focusing a link in it, as a person's next key would.
-    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
   }
   const navigation = page.getByRole("navigation", { name: "Primary navigation", exact: true });
   await expect(navigation).toBeVisible();
@@ -43,22 +51,30 @@ export async function openNavigation(page: Page) {
 export async function chooseSidebarProject(page: Page, name: string) {
   const link = (await openNavigation(page)).getByRole("link", { name, exact: true });
   const peek = page.locator("#lane-sidebar[data-peeking]");
-  const peeked = await peek.count() > 0;
+  const peeked = (await peek.count()) > 0;
   // Chosen by keyboard, so the pointer leaves the expand control it opened the peek with. Left on it, the control drawn
   // again under it as the list changes reopens the peek on hover, and a press beside an open peek only closes it (A15).
-  if (peeked) { const size = page.viewportSize()!; await page.mouse.move(size.width - 2, size.height - 2); }
+  if (peeked) {
+    const size = page.viewportSize()!;
+    await page.mouse.move(size.width - 2, size.height - 2);
+  }
   await link.focus();
   await expect(link).toBeFocused();
   await link.press("Enter");
   if (peeked) await expect(peek).toHaveCount(0);
 }
 
-export async function createNavigationProject(page: Page, name: string, orgId?: string, confirmed?: (project: { id: string; name: string }) => Promise<void>) {
+export async function createNavigationProject(
+  page: Page,
+  name: string,
+  orgId?: string,
+  confirmed?: (project: { id: string; name: string }) => Promise<void>,
+) {
   await page.goto("/");
   await openNavigation(page);
   await page.getByRole("button", { name: "New Project", exact: true }).click();
   await page.getByRole("textbox", { name: "Project name", exact: true }).fill(name);
-  const hold = orgId ? await holdResponse(page, request => isProjectCreate(request, name, orgId)) : undefined;
+  const hold = orgId ? await holdResponse(page, (request) => isProjectCreate(request, name, orgId)) : undefined;
   try {
     await page.getByRole("button", { name: "Create Project", exact: true }).press("Enter");
     if (hold) {
@@ -66,13 +82,15 @@ export async function createNavigationProject(page: Page, name: string, orgId?: 
       expect(body).toContain('"success":true');
       expect(body).toContain('"project":');
       await chooseSidebarProject(page, "No Project");
-      await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("project") === "none");
+      await expect(page).toHaveURL((url) => url.pathname === "/" && url.searchParams.get("project") === "none");
       await runPaletteCommand(page, "Search workspace");
       await search(page).fill("Keep this newer search focused");
       await expect(search(page)).toBeFocused();
       await hold.deliver();
     }
-    const link = page.getByRole("navigation", { name: "Primary navigation", exact: true }).getByRole("link", { name, exact: true });
+    const link = page
+      .getByRole("navigation", { name: "Primary navigation", exact: true })
+      .getByRole("link", { name, exact: true });
     await expect(link).toBeVisible();
     const id = new URL((await link.getAttribute("href"))!, page.url()).searchParams.get("project");
     expect(id).toMatch(/^[\da-f-]{36}$/);
@@ -80,16 +98,24 @@ export async function createNavigationProject(page: Page, name: string, orgId?: 
     // Preserve confirmed fixture identity even if a later UI assertion fails.
     await confirmed?.(project);
     if (hold) {
-      await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("project") === "none");
+      await expect(page).toHaveURL((url) => url.pathname === "/" && url.searchParams.get("project") === "none");
       await expect(search(page)).toHaveValue("Keep this newer search focused");
       await expect(search(page)).toBeFocused();
     }
     return project;
-  } finally { await hold?.stop(); }
+  } finally {
+    await hold?.stop();
+  }
 }
 
 /** Abort the real outgoing action before dispatch. No fake error response or saved record. */
-export async function verifyProjectCreateFailure(page: Page, project: { id: string; name: string }, orgId: string, supersede: boolean, capture: Capture) {
+export async function verifyProjectCreateFailure(
+  page: Page,
+  project: { id: string; name: string },
+  orgId: string,
+  supersede: boolean,
+  capture: Capture,
+) {
   await page.goto("/");
   await openNavigation(page);
   await page.getByRole("button", { name: "New Project", exact: true }).click();
@@ -122,7 +148,7 @@ export async function verifyProjectCreateFailure(page: Page, project: { id: stri
     await expect(field).toHaveAttribute("aria-invalid", "true");
     expect(count, "Transport failure must not automatically retry the uncertain action").toBe(1);
     if (supersede) {
-      await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("project") === "none");
+      await expect(page).toHaveURL((url) => url.pathname === "/" && url.searchParams.get("project") === "none");
       await expect(search(page)).toHaveValue("Keep newer focus after failed create");
       await expect(search(page)).toBeFocused();
       await capture("failed-create-preserves-newer-focus");
@@ -134,13 +160,25 @@ export async function verifyProjectCreateFailure(page: Page, project: { id: stri
       await expect(page.getByRole("button", { name: "New Project", exact: true })).toBeFocused();
       await capture("failed-create-escape-recovery");
     }
-    return { projectId: project.id, outgoingCreateActions: count, abortedBeforeServerDispatch: true, syntheticResponse: false, superseded: supersede };
-  } finally { abort.resolve(); await page.unroute(pattern, handler); }
+    return {
+      projectId: project.id,
+      outgoingCreateActions: count,
+      abortedBeforeServerDispatch: true,
+      syntheticResponse: false,
+      superseded: supersede,
+    };
+  } finally {
+    abort.resolve();
+    await page.unroute(pattern, handler);
+  }
 }
 
 async function setDisplay(page: Page) {
   await page.getByRole("button", { name: "Display", exact: true }).click();
-  for (const [label, value] of [["Group by", "No grouping"], ["Order by", "Title A–Z"]]) {
+  for (const [label, value] of [
+    ["Group by", "No grouping"],
+    ["Order by", "Title A–Z"],
+  ]) {
     await page.getByRole("combobox", { name: label, exact: true }).click();
     await page.getByRole("option", { name: value, exact: true }).click();
     // A closing option list still owns Escape until it has gone, as a person's next key would find.
@@ -176,7 +214,7 @@ export async function prepareNavigationList(page: Page, fixture: NavigationFixtu
   await setDisplay(page);
   await expect(rows(page)).toHaveCount(25);
   await expect(showMore(page)).toHaveCount(1);
-  return rows(page).evaluateAll(elements => elements.map(element => element.getAttribute("data-request-id")));
+  return rows(page).evaluateAll((elements) => elements.map((element) => element.getAttribute("data-request-id")));
 }
 
 /** Show more under the ungrouped list brings in the 26th Request and has nothing more to show. */
@@ -196,9 +234,13 @@ export async function verifyProjectReselection(page: Page, fixture: NavigationFi
     else await runPaletteCommand(page, "No Project", "Project", "Control+k");
     // Reselecting the Project puts the list back to its first 25.
     await expect(showMore(page)).toHaveCount(1);
-    await expect.poll(() => rows(page).evaluateAll(elements => elements.map(element => element.getAttribute("data-request-id")))).toEqual(firstPage);
+    await expect
+      .poll(() =>
+        rows(page).evaluateAll((elements) => elements.map((element) => element.getAttribute("data-request-id"))),
+      )
+      .toEqual(firstPage);
     await expectKeptControls(page, fixture);
-    await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("project") === "none");
+    await expect(page).toHaveURL((url) => url.pathname === "/" && url.searchParams.get("project") === "none");
     expect(await page.evaluate(() => history.length)).toBe(historyLength);
     await capture(`${source}-reselected`);
   }
@@ -214,7 +256,7 @@ export async function verifyDetailHistoryAndSearch(page: Page, fixture: Navigati
   const historyLength = await page.evaluate(() => history.length);
   await row.focus();
   await row.press("Enter");
-  await expect(page).toHaveURL(url => url.pathname === `/requests/${id}`);
+  await expect(page).toHaveURL((url) => url.pathname === `/requests/${id}`);
   await expect(page.locator("#request-title")).toBeFocused();
   expect(await page.evaluate(() => history.length)).toBe(historyLength + 1);
   // The same sequence exists on phones, where its buttons are visually folded.
@@ -225,7 +267,7 @@ export async function verifyDetailHistoryAndSearch(page: Page, fixture: Navigati
   await expect(page).toHaveURL(new URL(nextHref!, page.url()).href);
   await expect(page.locator("#request-title")).toBeFocused();
   await page.keyboard.press("k");
-  await expect(page).toHaveURL(url => url.pathname === `/requests/${id}`);
+  await expect(page).toHaveURL((url) => url.pathname === `/requests/${id}`);
   await expect(page.locator("#request-title")).toBeFocused();
   expect(await page.evaluate(() => history.length)).toBe(historyLength + 1);
   await page.goBack();
@@ -235,17 +277,17 @@ export async function verifyDetailHistoryAndSearch(page: Page, fixture: Navigati
   await expect(rows(page)).toHaveCount(fixture.requests.length);
   await expectKeptControls(page, fixture);
   await page.goForward();
-  await expect(page).toHaveURL(url => url.pathname === `/requests/${id}`);
+  await expect(page).toHaveURL((url) => url.pathname === `/requests/${id}`);
   await expect(page.locator("#request-title")).toBeVisible();
   await page.goBack();
   await expect(requestRow(page, id)).toBeFocused();
 
-  const target = fixture.requests.find(request => request.id !== id)!;
+  const target = fixture.requests.find((request) => request.id !== id)!;
   await runPaletteCommand(page, "Search workspace");
   await expect(search(page)).toBeFocused();
   await search(page).fill(target.code);
   await search(page).press("Enter");
-  await expect(page).toHaveURL(url => url.pathname === `/requests/${target.id}`);
+  await expect(page).toHaveURL((url) => url.pathname === `/requests/${target.id}`);
   await expect(page.locator("#request-title")).toContainText(target.title);
   await expect(page.locator("#request-title")).toBeFocused();
   await expect(page.getByRole("group", { name: /Request \d+ of \d+ in the list/ })).toHaveCount(0);
@@ -257,7 +299,7 @@ export async function verifyDetailHistoryAndSearch(page: Page, fixture: Navigati
 
 /** Real new tabs/windows: neither dispatchEvent nor window.open stands in for a link click. */
 async function nativeClicks(page: Page, link: Locator, target: (url: URL) => boolean, kept: () => Promise<void>) {
-  const modifier = await page.evaluate(() => /Mac/i.test(navigator.platform) ? "Meta" : "Control");
+  const modifier = await page.evaluate(() => (/Mac/i.test(navigator.platform) ? "Meta" : "Control"));
   for (const click of [{ modifiers: [modifier] }, { modifiers: ["Shift"] }, { button: "middle" }] as const) {
     await link.focus();
     const originalUrl = page.url();
@@ -265,8 +307,11 @@ async function nativeClicks(page: Page, link: Locator, target: (url: URL) => boo
     const opened = page.context().waitForEvent("page");
     await link.click(click.button ? { button: click.button } : { modifiers: [...click.modifiers] });
     const child = await opened;
-    try { await expect(child).toHaveURL(target); }
-    finally { await child.close(); }
+    try {
+      await expect(child).toHaveURL(target);
+    } finally {
+      await child.close();
+    }
     await page.bringToFront();
     await expect(page).toHaveURL(originalUrl);
     expect(await page.evaluate(() => history.length)).toBe(historyLength);
@@ -280,11 +325,16 @@ export async function verifyNativeNavigation(page: Page, fixture: NavigationFixt
   await showMoreRequests(page, fixture);
   const navigation = await openNavigation(page);
   const project = navigation.getByRole("link", { name: fixture.project.name, exact: true });
-  await nativeClicks(page, project, url => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id, async () => {
-    await expect(navigation).toBeVisible();
-    // The page beneath a phone drawer is inert, but how far its list was shown stays intact.
-    await expect(listRows(page)).toHaveCount(fixture.requests.length);
-  });
+  await nativeClicks(
+    page,
+    project,
+    (url) => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id,
+    async () => {
+      await expect(navigation).toBeVisible();
+      // The page beneath a phone drawer is inert, but how far its list was shown stays intact.
+      await expect(listRows(page)).toHaveCount(fixture.requests.length);
+    },
+  );
   const close = page.getByRole("button", { name: "Close sidebar", exact: true });
   if (await close.isVisible()) await close.click();
   await runPaletteCommand(page, "Search workspace");
@@ -296,14 +346,19 @@ export async function verifyNativeNavigation(page: Page, fixture: NavigationFixt
   await expect(option).toHaveCount(1);
   await option.click();
   const open = page.getByRole("link", { name: "Open Request", exact: true }).filter({ visible: true });
-  await nativeClicks(page, open, url => url.pathname === `/requests/${target.id}`, async () => {
-    await expect(open).toBeVisible();
-    // The phone preview modal hides this retained list from accessibility.
-    await expect(page.locator('[role="listbox"][aria-label="Search matches"]')).toBeAttached();
-  });
+  await nativeClicks(
+    page,
+    open,
+    (url) => url.pathname === `/requests/${target.id}`,
+    async () => {
+      await expect(open).toBeVisible();
+      // The phone preview modal hides this retained list from accessibility.
+      await expect(page.locator('[role="listbox"][aria-label="Search matches"]')).toBeAttached();
+    },
+  );
   await capture("native-search-preserved");
   await open.press("Enter");
-  await expect(page).toHaveURL(url => url.pathname === `/requests/${target.id}`);
+  await expect(page).toHaveURL((url) => url.pathname === `/requests/${target.id}`);
   await expect(page.locator("#request-title")).toBeFocused();
   await expect(page.getByRole("dialog", { name: "Result preview", exact: true })).toBeHidden();
 
@@ -320,12 +375,12 @@ export async function verifySearchProjectReturn(page: Page, fixture: NavigationF
   await search(page).press("ArrowDown");
   await expect(matches).toBeFocused();
   await matches.press("Control+Enter");
-  await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id);
+  await expect(page).toHaveURL((url) => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id);
   await expect(search(page)).toBeHidden();
   await capture("search-project-arrival");
   await chooseSidebarProject(page, "No Project");
   await expectKeptControls(page, fixture);
-  await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("project") === "none");
+  await expect(page).toHaveURL((url) => url.pathname === "/" && url.searchParams.get("project") === "none");
   await capture("newer-sidebar-project-kept");
 }
 
@@ -345,8 +400,11 @@ async function holdResponse(page: Page, match: (request: Request) => boolean) {
       response = await route.fetch();
       await delivery.promise;
       await route.fulfill({ response });
-    } catch (failure) { error = failure; }
-    finally { finished = true; }
+    } catch (failure) {
+      error = failure;
+    } finally {
+      finished = true;
+    }
   };
   await page.route(pattern, handler);
   return {
@@ -363,23 +421,38 @@ async function holdResponse(page: Page, match: (request: Request) => boolean) {
       await page.waitForTimeout(300);
     },
     // Its route stays, passing everything on: taking a route off can lose a request the page sends that moment (helpers/action-response.ts).
-    async stop() { delivery.resolve(); },
+    async stop() {
+      delivery.resolve();
+    },
   };
 }
 
-export async function verifyPendingNavigation(page: Page, fixture: NavigationFixture, openRequest: NavigationRequest, orgId: string, capture: Capture) {
+export async function verifyPendingNavigation(
+  page: Page,
+  fixture: NavigationFixture,
+  openRequest: NavigationRequest,
+  orgId: string,
+  capture: Capture,
+) {
   await page.goto("/?project=none");
   const row = requestRow(page, openRequest.id);
   await expect(row).toBeVisible();
   const priority = row.getByRole("button", { name: /^Priority:/ });
-  const chosen = await priority.getAttribute("aria-label") === "Priority: High" ? "Low" : "High";
-  const hold = await holdResponse(page, request => {
+  const chosen = (await priority.getAttribute("aria-label")) === "Priority: High" ? "Low" : "High";
+  const hold = await holdResponse(page, (request) => {
     if (request.method() !== "POST" || !request.headers()["next-action"]) return false;
     try {
       const args: unknown = JSON.parse(request.postData() ?? "null");
-      return Array.isArray(args) && args.length === 3 && args[0] === openRequest.id && args[1] === chosen.toLowerCase() &&
-        args[2]?.orgId === orgId;
-    } catch { return false; }
+      return (
+        Array.isArray(args) &&
+        args.length === 3 &&
+        args[0] === openRequest.id &&
+        args[1] === chosen.toLowerCase() &&
+        args[2]?.orgId === orgId
+      );
+    } catch {
+      return false;
+    }
   });
   try {
     await priority.click();
@@ -390,12 +463,20 @@ export async function verifyPendingNavigation(page: Page, fixture: NavigationFix
     await expect(row.getByRole("button", { name: `Priority: ${chosen}`, exact: true })).toBeVisible();
     const originalUrl = page.url();
     await chooseSidebarProject(page, fixture.project.name);
-    await expect(page.getByRole("heading", { name: "No matching Requests", exact: true }).or(page.getByRole("heading", { name: "No Requests in this Project yet", exact: true }))).toBeVisible();
+    await expect(
+      page
+        .getByRole("heading", { name: "No matching Requests", exact: true })
+        .or(page.getByRole("heading", { name: "No Requests in this Project yet", exact: true })),
+    ).toBeVisible();
     await expect(page).toHaveURL(originalUrl);
     await capture("pending-url-held");
     await hold.deliver();
-    await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id);
-  } finally { await hold.stop(); }
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id,
+    );
+  } finally {
+    await hold.stop();
+  }
 }
 
 export async function verifySupersededSearch(page: Page, fixture: NavigationFixture, capture: Capture) {
@@ -405,7 +486,7 @@ export async function verifySupersededSearch(page: Page, fixture: NavigationFixt
   await expect(page.locator("#request-title")).toContainText(fixture.requests[1].title);
   await runPaletteCommand(page, "Search workspace");
   const target = fixture.requests[0];
-  const hold = await holdResponse(page, request => {
+  const hold = await holdResponse(page, (request) => {
     const url = new URL(request.url());
     return request.method() === "GET" && url.pathname === "/api/search" && url.searchParams.get("q") === target.code;
   });
@@ -414,17 +495,23 @@ export async function verifySupersededSearch(page: Page, fixture: NavigationFixt
     await search(page).press("Enter");
     expect(await hold.received()).toContain(target.id);
     await chooseSidebarProject(page, fixture.project.name);
-    await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id);
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id,
+    );
     await page.locator("#lane-main").focus();
     await page.keyboard.press("Meta+k");
     const field = commandPalette(page).getByRole("combobox", { name: "Find an action or place" });
     await expect(field).toBeFocused();
     await field.fill("All Requests");
     await hold.deliver({ allowCanceled: true });
-    await expect(page).toHaveURL(url => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id);
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/" && url.searchParams.get("project") === fixture.project.id,
+    );
     await expect(field).toHaveValue("All Requests");
     await expect(field).toBeFocused();
     await capture("superseded-search");
     await field.press("Escape");
-  } finally { await hold.stop(); }
+  } finally {
+    await hold.stop();
+  }
 }

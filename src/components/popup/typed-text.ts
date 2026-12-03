@@ -11,26 +11,31 @@
  */
 
 /** The fields a person types text into. `focus.ts` starts a popup on the first of them, too. */
-export const TEXT_FIELDS = "textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=range]):not([type=color])"
+export const TEXT_FIELDS =
+  "textarea, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=range]):not([type=color])";
 
-type Field = HTMLInputElement | HTMLTextAreaElement
-const before = new WeakMap<Field, string>()
+type Field = HTMLInputElement | HTMLTextAreaElement;
+const before = new WeakMap<Field, string>();
 
 function isField(target: EventTarget | null): target is Field {
-  return (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.matches(TEXT_FIELDS)
+  return (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.matches(TEXT_FIELDS);
 }
 
 if (typeof document !== "undefined") {
-  document.addEventListener("beforeinput", event => {
-    if (isField(event.target) && !before.has(event.target)) before.set(event.target, event.target.value)
-  }, true)
+  document.addEventListener(
+    "beforeinput",
+    (event) => {
+      if (isField(event.target) && !before.has(event.target)) before.set(event.target, event.target.value);
+    },
+    true,
+  );
 }
 
 /** True when a text field inside `container` holds text the person typed and hasn't saved. */
 export function hasTypedText(container: Element | null | undefined) {
-  if (!container) return false
-  return Array.from(container.querySelectorAll<Field>(TEXT_FIELDS)).some(field => {
-    const first = before.get(field)
-    return first !== undefined && field.value !== first && field.value.trim() !== ""
-  })
+  if (!container) return false;
+  return Array.from(container.querySelectorAll<Field>(TEXT_FIELDS)).some((field) => {
+    const first = before.get(field);
+    return first !== undefined && field.value !== first && field.value.trim() !== "";
+  });
 }

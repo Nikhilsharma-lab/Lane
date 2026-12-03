@@ -3,10 +3,31 @@ import "server-only";
 import { and, count, eq, gt, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 
 import { db, freeRequestAllowances, profiles, workspaceBilling, workspaces } from "@/db";
-import { FOUNDING_DISCOUNT, foundingDiscountFor, foundingEndsAt, paidSeats, type BillingPeriod } from "./billing-plan-rules";
+import {
+  FOUNDING_DISCOUNT,
+  foundingDiscountFor,
+  foundingEndsAt,
+  paidSeats,
+  type BillingPeriod,
+} from "./billing-plan-rules";
 import { billingEnforced } from "./feature-switches";
-import { PLAN_FLOWS, paymentProvider, type BillingAccount, type CheckoutRequest, type PaymentEvent, type PaymentProvider, type PortalFlow } from "./payment-provider";
-import { allowanceKeyOf, creationBlock, freeRequestsOf, type FreeRequests, type FreeRequestsState, type PlanState } from "./free-request-rules";
+import {
+  PLAN_FLOWS,
+  paymentProvider,
+  type BillingAccount,
+  type CheckoutRequest,
+  type PaymentEvent,
+  type PaymentProvider,
+  type PortalFlow,
+} from "./payment-provider";
+import {
+  allowanceKeyOf,
+  creationBlock,
+  freeRequestsOf,
+  type FreeRequests,
+  type FreeRequestsState,
+  type PlanState,
+} from "./free-request-rules";
 import { afterResponse } from "./after-response";
 import type { WorkspaceScope } from "./auth-guard";
 import type { RequestTx } from "./request-change-store";
@@ -35,7 +56,11 @@ type Exec = typeof db | RequestTx;
  */
 async function stateOf(exec: Exec, orgId: string): Promise<FreeRequestsState> {
   const [row] = await exec
-    .select({ planState: workspaceBilling.planState, used: workspaceBilling.freeRequestsUsed, key: workspaceBilling.allowanceKey })
+    .select({
+      planState: workspaceBilling.planState,
+      used: workspaceBilling.freeRequestsUsed,
+      key: workspaceBilling.allowanceKey,
+    })
     .from(workspaceBilling)
     .where(eq(workspaceBilling.orgId, orgId));
   if (!row) return { planState: "free", used: 0, allowance: null };
@@ -50,7 +75,9 @@ async function stateOf(exec: Exec, orgId: string): Promise<FreeRequestsState> {
 /** The kind and domain a stored allowance key names (a personal one is a whole address). */
 function allowanceOfKey(key: string, usedElsewhere: number): FreeRequestsState["allowance"] {
   const at = key.indexOf("@");
-  return at < 0 ? { kind: "company_domain", domain: key, usedElsewhere } : { kind: "personal_email", domain: key.slice(at + 1), usedElsewhere };
+  return at < 0
+    ? { kind: "company_domain", domain: key, usedElsewhere }
+    : { kind: "personal_email", domain: key.slice(at + 1), usedElsewhere };
 }
 
 export type WorkspaceFreeRequests = { planState: PlanState; free: FreeRequests };
@@ -77,18 +104,34 @@ export async function claimFreeRequests(ws: Workspace, creatorEmail: string | nu
   if (!allowance) return;
   await exec.transaction(async (tx) => {
     await tx.insert(workspaceBilling).values({ orgId: ws.orgId }).onConflictDoNothing();
-    const [row] = await tx.select({ held: workspaceBilling.holdsAllowance }).from(workspaceBilling).where(eq(workspaceBilling.orgId, ws.orgId)).for("update");
+    const [row] = await tx
+      .select({ held: workspaceBilling.holdsAllowance })
+      .from(workspaceBilling)
+      .where(eq(workspaceBilling.orgId, ws.orgId))
+      .for("update");
     if (row?.held !== null) return;
-    await tx.insert(freeRequestAllowances).values({ allowanceKey: allowance.key, kind: allowance.kind, orgId: ws.orgId }).onConflictDoNothing();
-    const [holder] = await tx.select({ orgId: freeRequestAllowances.orgId }).from(freeRequestAllowances).where(eq(freeRequestAllowances.allowanceKey, allowance.key));
-    await tx.update(workspaceBilling).set({ allowanceKey: allowance.key, holdsAllowance: holder?.orgId === ws.orgId }).where(eq(workspaceBilling.orgId, ws.orgId));
+    await tx
+      .insert(freeRequestAllowances)
+      .values({ allowanceKey: allowance.key, kind: allowance.kind, orgId: ws.orgId })
+      .onConflictDoNothing();
+    const [holder] = await tx
+      .select({ orgId: freeRequestAllowances.orgId })
+      .from(freeRequestAllowances)
+      .where(eq(freeRequestAllowances.allowanceKey, allowance.key));
+    await tx
+      .update(workspaceBilling)
+      .set({ allowanceKey: allowance.key, holdsAllowance: holder?.orgId === ws.orgId })
+      .where(eq(workspaceBilling.orgId, ws.orgId));
   });
 }
 
 /** The email of the workspace's creator (`organizations.owner_id`), or null when either isn't known. */
 async function creatorEmailOf(exec: Exec, ws: Workspace): Promise<string | null> {
-  const [creator] = await exec.select({ email: profiles.email }).from(workspaces)
-    .innerJoin(profiles, eq(profiles.id, workspaces.ownerUserId)).where(eq(workspaces.id, ws.orgId));
+  const [creator] = await exec
+    .select({ email: profiles.email })
+    .from(workspaces)
+    .innerJoin(profiles, eq(profiles.id, workspaces.ownerUserId))
+    .where(eq(workspaces.id, ws.orgId));
   return creator?.email ?? null;
 }
 
@@ -106,7 +149,10 @@ export async function decideFreeRequests(ws: Workspace): Promise<void> {
     if (await freeRequestsDecided(ws)) return;
     await claimFreeRequests(ws, await creatorEmailOf(db, ws));
   } catch (error) {
-    console.error("[billing] Free Requests allowance not decided:", error instanceof Error ? error.message : "unknown error");
+    console.error(
+      "[billing] Free Requests allowance not decided:",
+      error instanceof Error ? error.message : "unknown error",
+    );
   }
 }
 
@@ -125,14 +171,20 @@ export type WorkspacePlan = {
 };
 
 /** The one lock every founding place is given under; migration 0047's trigger takes it too. */
-const lockFoundingPlaces = (tx: RequestTx) => tx.execute(sql`select pg_advisory_xact_lock(hashtext('lane_founding_places'))`);
+const lockFoundingPlaces = (tx: RequestTx) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext('lane_founding_places'))`);
 
 /** Founding places held by other workspaces: paid with the discount, or in a checkout that is still open. */
 async function foundingPlacesTaken(exec: Exec, orgId: string): Promise<number> {
   const [row] = await exec
     .select({ taken: count() })
     .from(workspaceBilling)
-    .where(and(ne(workspaceBilling.orgId, orgId), or(isNotNull(workspaceBilling.foundingStartsAt), gt(workspaceBilling.foundingReservedUntil, sql`now()`))));
+    .where(
+      and(
+        ne(workspaceBilling.orgId, orgId),
+        or(isNotNull(workspaceBilling.foundingStartsAt), gt(workspaceBilling.foundingReservedUntil, sql`now()`)),
+      ),
+    );
   return row?.taken ?? 0;
 }
 
@@ -140,13 +192,19 @@ async function foundingPlacesTaken(exec: Exec, orgId: string): Promise<number> {
 export async function readPlan(ws: Workspace, now = new Date()): Promise<WorkspacePlan> {
   const [row] = await db
     .select({
-      planState: workspaceBilling.planState, period: workspaceBilling.billingPeriod, foundingStartsAt: workspaceBilling.foundingStartsAt,
-      endsAt: workspaceBilling.planEndsAt, customerId: workspaceBilling.providerCustomerId, subscriptionId: workspaceBilling.providerSubscriptionId,
+      planState: workspaceBilling.planState,
+      period: workspaceBilling.billingPeriod,
+      foundingStartsAt: workspaceBilling.foundingStartsAt,
+      endsAt: workspaceBilling.planEndsAt,
+      customerId: workspaceBilling.providerCustomerId,
+      subscriptionId: workspaceBilling.providerSubscriptionId,
     })
     .from(workspaceBilling)
     .where(eq(workspaceBilling.orgId, ws.orgId));
   const startsAt = row?.foundingStartsAt ?? null;
-  const offered = startsAt ? foundingDiscountFor(startsAt, now) !== null : (await foundingPlacesTaken(db, ws.orgId)) < FOUNDING_DISCOUNT.workspaces;
+  const offered = startsAt
+    ? foundingDiscountFor(startsAt, now) !== null
+    : (await foundingPlacesTaken(db, ws.orgId)) < FOUNDING_DISCOUNT.workspaces;
   return {
     planState: row?.planState ?? "free",
     period: row?.period ?? null,
@@ -181,7 +239,12 @@ export async function startCheckout(
   const decided = await db.transaction(async (tx) => {
     await tx.insert(workspaceBilling).values({ orgId: ws.orgId }).onConflictDoNothing();
     const [row] = await tx
-      .select({ planState: workspaceBilling.planState, customerId: workspaceBilling.providerCustomerId, subscriptionId: workspaceBilling.providerSubscriptionId, foundingStartsAt: workspaceBilling.foundingStartsAt })
+      .select({
+        planState: workspaceBilling.planState,
+        customerId: workspaceBilling.providerCustomerId,
+        subscriptionId: workspaceBilling.providerSubscriptionId,
+        foundingStartsAt: workspaceBilling.foundingStartsAt,
+      })
       .from(workspaceBilling)
       .where(eq(workspaceBilling.orgId, ws.orgId))
       .for("update");
@@ -193,7 +256,10 @@ export async function startCheckout(
     else {
       await lockFoundingPlaces(tx);
       if ((await foundingPlacesTaken(tx, ws.orgId)) < FOUNDING_DISCOUNT.workspaces) {
-        await tx.update(workspaceBilling).set({ foundingReservedUntil: new Date(expiresAt.getTime() + FOUNDING_PLACE_GRACE_MS) }).where(eq(workspaceBilling.orgId, ws.orgId));
+        await tx
+          .update(workspaceBilling)
+          .set({ foundingReservedUntil: new Date(expiresAt.getTime() + FOUNDING_PLACE_GRACE_MS) })
+          .where(eq(workspaceBilling.orgId, ws.orgId));
         discount = foundingDiscountFor(null, now);
       }
     }
@@ -214,7 +280,11 @@ export async function startCheckout(
   });
   if (started.ok) return { ok: true, url: started.url };
   console.error("[billing] checkout not started:", started.reason);
-  if (decided.reserved) await db.update(workspaceBilling).set({ foundingReservedUntil: null }).where(and(eq(workspaceBilling.orgId, ws.orgId), isNull(workspaceBilling.foundingStartsAt)));
+  if (decided.reserved)
+    await db
+      .update(workspaceBilling)
+      .set({ foundingReservedUntil: null })
+      .where(and(eq(workspaceBilling.orgId, ws.orgId), isNull(workspaceBilling.foundingStartsAt)));
   return { ok: false, error: CHECKOUT_FAILED };
 }
 
@@ -224,7 +294,10 @@ export const BILLING_PAGE_FAILED = "Couldn’t open the billing page. Try again.
 
 async function providerIds(ws: Workspace) {
   const [row] = await db
-    .select({ customerId: workspaceBilling.providerCustomerId, subscriptionId: workspaceBilling.providerSubscriptionId })
+    .select({
+      customerId: workspaceBilling.providerCustomerId,
+      subscriptionId: workspaceBilling.providerSubscriptionId,
+    })
     .from(workspaceBilling)
     .where(eq(workspaceBilling.orgId, ws.orgId));
   return { customerId: row?.customerId ?? null, subscriptionId: row?.subscriptionId ?? null };
@@ -244,7 +317,12 @@ export async function openBillingPage(
   const { customerId, subscriptionId } = await providerIds(ws);
   if (!customerId) return { ok: false, error: NOTHING_PAID_YET };
   if (!subscriptionId && PLAN_FLOWS.includes(input.flow)) return { ok: false, error: NO_PLAN_TO_CHANGE };
-  const opened = await provider.openPortal({ customerId, subscriptionId, flow: input.flow, returnUrl: `${input.origin}/settings/profile?section=billing` });
+  const opened = await provider.openPortal({
+    customerId,
+    subscriptionId,
+    flow: input.flow,
+    returnUrl: `${input.origin}/settings/profile?section=billing`,
+  });
   if (opened.ok) return { ok: true, url: opened.url };
   console.error("[billing] billing page not opened:", opened.reason);
   return { ok: false, error: BILLING_PAGE_FAILED };
@@ -279,7 +357,11 @@ export async function recordPaymentEvent(event: PaymentEvent): Promise<void> {
     }
     await tx.insert(workspaceBilling).values({ orgId: event.orgId }).onConflictDoNothing();
     const [row] = await tx
-      .select({ planState: workspaceBilling.planState, subscriptionId: workspaceBilling.providerSubscriptionId, foundingStartsAt: workspaceBilling.foundingStartsAt })
+      .select({
+        planState: workspaceBilling.planState,
+        subscriptionId: workspaceBilling.providerSubscriptionId,
+        foundingStartsAt: workspaceBilling.foundingStartsAt,
+      })
       .from(workspaceBilling)
       .where(eq(workspaceBilling.orgId, event.orgId))
       .for("update");
@@ -302,14 +384,23 @@ export async function recordPaymentEvent(event: PaymentEvent): Promise<void> {
         // Its own savepoint: the payment is recorded even if the place was somehow lost (refused past the 50th).
         await tx.transaction(async (place) => {
           await lockFoundingPlaces(place);
-          await place.update(workspaceBilling).set({ foundingStartsAt: sql`now()` }).where(eq(workspaceBilling.orgId, event.orgId));
+          await place
+            .update(workspaceBilling)
+            .set({ foundingStartsAt: sql`now()` })
+            .where(eq(workspaceBilling.orgId, event.orgId));
         });
       } catch (error) {
-        console.error("[billing] founding discount paid for without a place:", error instanceof Error ? error.message : "unknown error");
+        console.error(
+          "[billing] founding discount paid for without a place:",
+          error instanceof Error ? error.message : "unknown error",
+        );
       }
     }
     // The checkout is over: a founding place is now kept by the start above, or not at all.
-    await tx.update(workspaceBilling).set({ foundingReservedUntil: null }).where(eq(workspaceBilling.orgId, event.orgId));
+    await tx
+      .update(workspaceBilling)
+      .set({ foundingReservedUntil: null })
+      .where(eq(workspaceBilling.orgId, event.orgId));
   });
 }
 
@@ -354,9 +445,12 @@ export async function newRequestBlock(ws: Workspace, tx?: RequestTx): Promise<st
   if (!billingEnforced()) return null;
   if (tx) {
     await tx.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, ws.orgId)).for("update");
-    await tx.select({ key: freeRequestAllowances.allowanceKey }).from(freeRequestAllowances)
+    await tx
+      .select({ key: freeRequestAllowances.allowanceKey })
+      .from(freeRequestAllowances)
       .innerJoin(workspaceBilling, eq(workspaceBilling.allowanceKey, freeRequestAllowances.allowanceKey))
-      .where(eq(workspaceBilling.orgId, ws.orgId)).for("update", { of: freeRequestAllowances });
+      .where(eq(workspaceBilling.orgId, ws.orgId))
+      .for("update", { of: freeRequestAllowances });
   } else await decideFreeRequests(ws);
   return creationBlock(await stateOf(tx ?? db, ws.orgId), { enforced: true });
 }
@@ -374,7 +468,10 @@ export type WorkspaceSeats = {
 export async function readSeats(ws: Workspace): Promise<WorkspaceSeats> {
   const [people, [row]] = await Promise.all([
     workspaceRoster(ws.orgId),
-    db.select({ billed: workspaceBilling.billedSeats }).from(workspaceBilling).where(eq(workspaceBilling.orgId, ws.orgId)),
+    db
+      .select({ billed: workspaceBilling.billedSeats })
+      .from(workspaceBilling)
+      .where(eq(workspaceBilling.orgId, ws.orgId)),
   ]);
   return { adminsAndMembers: people.length, paid: paidSeats(people.length), billed: row?.billed ?? null };
 }
@@ -399,12 +496,23 @@ const SEAT_CHECK_EVERY_MS = 10 * 60 * 1000;
  */
 export async function followSeatChanges(
   ws: Workspace,
-  { provider = paymentProvider(), now = new Date(), onlyIfDue = false }: { provider?: PaymentProvider | null; now?: Date; onlyIfDue?: boolean } = {},
+  {
+    provider = paymentProvider(),
+    now = new Date(),
+    onlyIfDue = false,
+  }: { provider?: PaymentProvider | null; now?: Date; onlyIfDue?: boolean } = {},
 ): Promise<SeatsFollowed> {
   if (!billingEnforced()) return { kind: "off" };
   try {
-    const paying = and(eq(workspaceBilling.orgId, ws.orgId), eq(workspaceBilling.planState, "paying"), isNotNull(workspaceBilling.providerSubscriptionId));
-    const due = or(isNull(workspaceBilling.seatsCheckedAt), lt(workspaceBilling.seatsCheckedAt, new Date(now.getTime() - SEAT_CHECK_EVERY_MS)));
+    const paying = and(
+      eq(workspaceBilling.orgId, ws.orgId),
+      eq(workspaceBilling.planState, "paying"),
+      isNotNull(workspaceBilling.providerSubscriptionId),
+    );
+    const due = or(
+      isNull(workspaceBilling.seatsCheckedAt),
+      lt(workspaceBilling.seatsCheckedAt, new Date(now.getTime() - SEAT_CHECK_EVERY_MS)),
+    );
     const columns = { subscriptionId: workspaceBilling.providerSubscriptionId, billed: workspaceBilling.billedSeats };
     // A due check claims its turn in the same statement, so many page views at once count once.
     const [row] = onlyIfDue
@@ -417,14 +525,25 @@ export async function followSeatChanges(
     }
 
     const seats = paidSeats((await workspaceRoster(ws.orgId)).length);
-    const record = () => db.update(workspaceBilling).set({ billedSeats: seats, seatsCheckedAt: now }).where(eq(workspaceBilling.orgId, ws.orgId));
+    const record = () =>
+      db
+        .update(workspaceBilling)
+        .set({ billedSeats: seats, seatsCheckedAt: now })
+        .where(eq(workspaceBilling.orgId, ws.orgId));
     if (row.billed === seats) {
       await record();
       return { kind: "unchanged", seats };
     }
     // Seats Lane didn't know it bills (a payment reported without them) are set for the next bill, with nothing charged now.
     const added = row.billed !== null && seats > row.billed;
-    const changed = provider ? await provider.changeSeats({ subscriptionId: row.subscriptionId, seats, charge: added ? "part_month_now" : "next_bill", at: now }) : null;
+    const changed = provider
+      ? await provider.changeSeats({
+          subscriptionId: row.subscriptionId,
+          seats,
+          charge: added ? "part_month_now" : "next_bill",
+          at: now,
+        })
+      : null;
     if (!changed?.ok) {
       console.error("[billing] seats not changed:", changed?.reason ?? "no payment provider");
       return { kind: "failed" };

@@ -9,7 +9,17 @@ import { extractTar } from "./archive.mts";
 import type { Target } from "./command.mts";
 import { readOnly, totalRows } from "./database.mts";
 import { emptyBucket, emptyTables } from "./emptying.mts";
-import { DUMP, fileDifferences, fileSha256, FILES, MANIFEST, readTables, tableDifferences, type FoundExport, type Manifest } from "./exports.mts";
+import {
+  DUMP,
+  fileDifferences,
+  fileSha256,
+  FILES,
+  MANIFEST,
+  readTables,
+  tableDifferences,
+  type FoundExport,
+  type Manifest,
+} from "./exports.mts";
 import { decrypt } from "./gpg.mts";
 import { pgConnection, runTool } from "./tools.mts";
 
@@ -32,10 +42,13 @@ export async function openArchive(found: FoundExport, opened: string): Promise<s
   // The manifest beside the archive is the one packed inside it, plus the archive's own checksum.
   const recorded = Object.fromEntries(Object.entries(record).filter(([key]) => key !== "archive"));
   const packed = JSON.parse(readFileSync(path.join(opened, MANIFEST), "utf8"));
-  if (JSON.stringify(packed) !== JSON.stringify(recorded)) problems.push("The manifest inside the archive isn't the one beside it. Export again.");
+  if (JSON.stringify(packed) !== JSON.stringify(recorded))
+    problems.push("The manifest inside the archive isn't the one beside it. Export again.");
   const expected = [MANIFEST, DUMP, ...record.files.map((file) => `${FILES}/${file.path}`)].sort();
-  if (JSON.stringify(names) !== JSON.stringify(expected)) problems.push(`The archive holds ${names.length} entries; its manifest lists ${expected.length}. Export again.`);
-  if ((await fileSha256(path.join(opened, DUMP))) !== record.dump.sha256) problems.push("The dump's SHA256 isn't the one in the manifest. Export again.");
+  if (JSON.stringify(names) !== JSON.stringify(expected))
+    problems.push(`The archive holds ${names.length} entries; its manifest lists ${expected.length}. Export again.`);
+  if ((await fileSha256(path.join(opened, DUMP))) !== record.dump.sha256)
+    problems.push("The dump's SHA256 isn't the one in the manifest. Export again.");
   return problems;
 }
 
@@ -43,7 +56,10 @@ export async function openArchive(found: FoundExport, opened: string): Promise<s
  * Every table's rows and newest timestamps, and every file's path, size, type and SHA256 (downloaded again), against
  * the manifest. A table the export doesn't have counts only if it holds rows.
  */
-export async function checkAgainstManifest({ target, manifest }: Pick<Rollback, "target" | "manifest">): Promise<string[]> {
+export async function checkAgainstManifest({
+  target,
+  manifest,
+}: Pick<Rollback, "target" | "manifest">): Promise<string[]> {
   const tables = await readOnly(target.database, readTables);
   const bucket = target.bucket!;
   const objects = [];
@@ -118,11 +134,26 @@ async function restoreRows(target: Target, opened: string, pgpassFile: string): 
   const rows = path.join(folder, "rows.sql");
   const load = path.join(folder, "load-rows.sql");
   try {
-    await runTool("pg_restore", ["--data-only", "--no-owner", "--no-acl", "--file", rows, path.join(opened, DUMP)], { env: pg.env });
+    await runTool("pg_restore", ["--data-only", "--no-owner", "--no-acl", "--file", rows, path.join(opened, DUMP)], {
+      env: pg.env,
+    });
     writeFileSync(load, LOAD_ROWS, { mode: 0o600 });
     await runTool(
       "psql",
-      [...pg.args, "--dbname", target.database.database, "-X", "-q", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-c", "SET LOCAL lock_timeout = '10s'", "-f", load],
+      [
+        ...pg.args,
+        "--dbname",
+        target.database.database,
+        "-X",
+        "-q",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "--single-transaction",
+        "-c",
+        "SET LOCAL lock_timeout = '10s'",
+        "-f",
+        load,
+      ],
       { env: pg.env },
     );
   } catch (error) {
@@ -150,11 +181,13 @@ export async function rollBack({ target, manifest, opened, pgpassFile, print }: 
   print(`Emptied ${Object.keys(before).length} tables in public (${totalRows(before)} rows) in one transaction.`);
   const bucket = target.bucket!;
   const emptied = await emptyBucket(bucket);
-  if (emptied.left) return [...emptied.failures, `${emptied.left} files are still in ${bucket.description}. Run restore again.`];
+  if (emptied.left)
+    return [...emptied.failures, `${emptied.left} files are still in ${bucket.description}. Run restore again.`];
   print(`Removed ${emptied.removed} files from ${bucket.description}.`);
   await restoreRows(target, opened, pgpassFile);
   print("Restored the export's rows into the schema as it stands.");
-  for (const file of manifest.files) await bucket.write(file.path, readFileSync(path.join(opened, FILES, file.path)), file.contentType);
+  for (const file of manifest.files)
+    await bucket.write(file.path, readFileSync(path.join(opened, FILES, file.path)), file.contentType);
   print(`Uploaded ${manifest.files.length} files under their paths and content types.`);
   return checkAgainstManifest({ target, manifest });
 }

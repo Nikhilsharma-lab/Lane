@@ -19,7 +19,13 @@ import { connect, inTransaction, readOnly, rowCounts } from "../database.mts";
 import { emptyBucket, emptyTables } from "../emptying.mts";
 import type { DatabaseTarget, Environment } from "../environments.mts";
 import { DUMP, FILES, latestExport, MANIFEST, rowsPerTable, type FoundExport } from "../exports.mts";
-import { applyBetterAuth, betterAuthMigrationSha256, caseDuplicateLines, hasBetterAuth, presentMigrations } from "../migrations.mts";
+import {
+  applyBetterAuth,
+  betterAuthMigrationSha256,
+  caseDuplicateLines,
+  hasBetterAuth,
+  presentMigrations,
+} from "../migrations.mts";
 import { checkAgainstManifest, openArchive, OWNER_CHECK, rollBack, type Rollback } from "../rollback.mts";
 import { forgetThrowaway, leftThrowaways, recordThrowaway } from "../throwaways.mts";
 import { listDump, pgConnection, runTool } from "../tools.mts";
@@ -44,9 +50,27 @@ async function restoreIntoCopy(copy: RehearsalCopy): Promise<string[]> {
   const dump = path.join(copy.opened, DUMP);
   const listFile = path.join(path.dirname(copy.opened), "restore.list");
   writeFileSync(listFile, (await listDump(dump, pg.env)).withoutPublicSchema, { mode: 0o600 });
-  await runTool("pg_restore", [...pg.args, "--dbname", copy.target.database.database, "--no-owner", "--no-acl", "--exit-on-error", "--use-list", listFile, dump], { env: pg.env });
+  await runTool(
+    "pg_restore",
+    [
+      ...pg.args,
+      "--dbname",
+      copy.target.database.database,
+      "--no-owner",
+      "--no-acl",
+      "--exit-on-error",
+      "--use-list",
+      listFile,
+      dump,
+    ],
+    { env: pg.env },
+  );
   for (const file of copy.manifest.files) {
-    await copy.target.bucket!.write(file.path, readFileSync(path.join(copy.opened, FILES, file.path)), file.contentType);
+    await copy.target.bucket!.write(
+      file.path,
+      readFileSync(path.join(copy.opened, FILES, file.path)),
+      file.contentType,
+    );
   }
   return [];
 }
@@ -59,16 +83,21 @@ async function emptyCopy(copy: RehearsalCopy): Promise<string[]> {
   const files = (await copy.target.bucket!.list()).length;
   return [
     ...failures,
-    ...Object.entries(tables).filter(([, rows]) => rows > 0).map(([table, rows]) => `${table} still holds ${rows} rows after emptying.`),
+    ...Object.entries(tables)
+      .filter(([, rows]) => rows > 0)
+      .map(([table, rows]) => `${table} still holds ${rows} rows after emptying.`),
     ...(files ? [`${files} files are still in the copy's folder after emptying.`] : []),
   ];
 }
 
 async function applyToCopy(copy: RehearsalCopy): Promise<string[]> {
   const outcome = await applyBetterAuth(copy.target.database, copy.pgpassFile);
-  if (outcome.outcome === "duplicates") return [...caseDuplicateLines(outcome.duplicates), `Run state ${copy.environment} and settle them first.`];
+  if (outcome.outcome === "duplicates")
+    return [...caseDuplicateLines(outcome.duplicates), `Run state ${copy.environment} and settle them first.`];
   if (outcome.outcome === "already there") copy.print("The export already has 0055.");
-  return (await readOnly(copy.target.database, hasBetterAuth)) ? [] : ["0055 ran, but the copy doesn't have everything 0055 creates."];
+  return (await readOnly(copy.target.database, hasBetterAuth))
+    ? []
+    : ["0055 ran, but the copy doesn't have everything 0055 creates."];
 }
 
 /**
@@ -78,7 +107,9 @@ async function applyToCopy(copy: RehearsalCopy): Promise<string[]> {
 async function handCopyToOwner(copy: RehearsalCopy): Promise<string[]> {
   const role = copy.owner.user;
   await inTransaction(copy.target.database, "read write", async (sql) => {
-    await sql.unsafe(`create role "${role}" login nosuperuser nocreatedb nocreaterole noinherit password '${copy.owner.password}'`);
+    await sql.unsafe(
+      `create role "${role}" login nosuperuser nocreatedb nocreaterole noinherit password '${copy.owner.password}'`,
+    );
     await sql.unsafe(`grant usage on schema public to "${role}"`);
     await sql.unsafe(`DO $$ DECLARE o record; BEGIN
       FOR o IN SELECT c.oid::regclass AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') LOOP
@@ -97,8 +128,12 @@ async function handCopyToOwner(copy: RehearsalCopy): Promise<string[]> {
   });
   copy.print(`Runbook 3.10's check, as ${role}: ${result}`);
   return [
-    ...(superuser ? [`${role} is a superuser, so the drill wouldn't show the restore works as Supabase's postgres.`] : []),
-    ...(/^tables \d+, not owned by you 0, functions you can't run 0$/.test(result) ? [] : [`Runbook 3.10's check didn't pass as ${role}, which owns the copy.`]),
+    ...(superuser
+      ? [`${role} is a superuser, so the drill wouldn't show the restore works as Supabase's postgres.`]
+      : []),
+    ...(/^tables \d+, not owned by you 0, functions you can't run 0$/.test(result)
+      ? []
+      : [`Runbook 3.10's check didn't pass as ${role}, which owns the copy.`]),
   ];
 }
 
@@ -110,10 +145,16 @@ const REHEARSAL_STAGES: readonly RehearsalStage[] = [
   // Every table's rows and newest timestamps, and every file's path, size, type and SHA256, against the manifest.
   { name: "Check the copy against the manifest", run: checkAgainstManifest },
   { name: "Apply 0055 to the copy", run: applyToCopy },
-  { name: "Rollback drill: hand the copy to a role that owns its tables and isn't a superuser, as Supabase's postgres", run: handCopyToOwner },
+  {
+    name: "Rollback drill: hand the copy to a role that owns its tables and isn't a superuser, as Supabase's postgres",
+    run: handCopyToOwner,
+  },
   { name: "Rollback drill: empty the copy", run: (copy) => emptyCopy(asOwner(copy)) },
   // The rollback `restore` runs, on the copy at 0055, as its owner, then the same check against the manifest.
-  { name: "Rollback drill: restore the export into the copy and check it again", run: (copy) => rollBack(asOwner(copy)) },
+  {
+    name: "Rollback drill: restore the export into the copy and check it again",
+    run: (copy) => rollBack(asOwner(copy)),
+  },
 ];
 
 /**
@@ -153,16 +194,32 @@ async function createCopy(server: DatabaseTarget, name: string): Promise<void> {
 
 export const rehearse: Command = {
   name: "rehearse",
-  usage: "rehearse <staging|production|rehearsal>   (restores that environment's latest export locally; asks for your local Postgres server)",
+  usage:
+    "rehearse <staging|production|rehearsal>   (restores that environment's latest export locally; asks for your local Postgres server)",
   environments: 1,
   bucket: false,
   connects: "local server",
-  async run({ environment, localServer, workingFolder, pgpassFile, privateFolder, atExit, print, logStep, stop: stopWith }) {
+  async run({
+    environment,
+    localServer,
+    workingFolder,
+    pgpassFile,
+    privateFolder,
+    atExit,
+    print,
+    logStep,
+    stop: stopWith,
+  }) {
     const server = localServer!;
     const stop = (problems: string[], detail: string, found?: FoundExport) =>
-      stopWith(problems, "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 until a rehearsal passes.", { ...(found ? { export: found.name } : {}), detail });
+      stopWith(
+        problems,
+        "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 until a rehearsal passes.",
+        { ...(found ? { export: found.name } : {}), detail },
+      );
     const found = latestExport(workingFolder, environment);
-    if (!found) return stop([`There is no export of ${environment} to rehearse. Run export ${environment} first.`], "no export");
+    if (!found)
+      return stop([`There is no export of ${environment} to rehearse. Run export ${environment} first.`], "no export");
     print(`Rehearsing ${found.name}.`);
     const records = path.join(workingFolder, COPY_RECORDS);
     await dropLeftCopies(records, server, print);
@@ -181,9 +238,16 @@ export const rehearse: Command = {
       let dropped = false;
       const dropCopy = () => {
         if (dropped) return;
-        execFileSync("dropdb", [...pg.args, "--maintenance-db", server.database, "--if-exists", "--force", name], { env: pg.env, stdio: "ignore" });
+        execFileSync("dropdb", [...pg.args, "--maintenance-db", server.database, "--if-exists", "--force", name], {
+          env: pg.env,
+          stdio: "ignore",
+        });
         // The drill's role owned objects only in the copy, so it drops once the copy has.
-        execFileSync("psql", [...pg.args, "--dbname", server.database, "-X", "-q", "-c", `drop role if exists "${name}"`], { env: pg.env, stdio: "ignore" });
+        execFileSync(
+          "psql",
+          [...pg.args, "--dbname", server.database, "-X", "-q", "-c", `drop role if exists "${name}"`],
+          { env: pg.env, stdio: "ignore" },
+        );
         forgetThrowaway(records, name);
         dropped = true;
       };
@@ -191,11 +255,21 @@ export const rehearse: Command = {
       const bucketFolder = path.join(workspace, "lane_rehearsal_bucket");
       mkdirSync(bucketFolder, { mode: 0o700 });
       // The drill's role signs in with a password made up for this run; its line joins the owner-only pgpass file.
-      const owner: DatabaseTarget = { ...server, database: name, user: name, password: randomBytes(24).toString("hex") };
+      const owner: DatabaseTarget = {
+        ...server,
+        database: name,
+        user: name,
+        password: randomBytes(24).toString("hex"),
+      };
       appendFileSync(pgpassFile, `${owner.host}:${owner.port}:${name}:${name}:${owner.password}\n`, { mode: 0o600 });
       const copy: RehearsalCopy = {
         environment,
-        target: { environment: "rehearsal", label: "the throwaway copy", database: { ...server, database: name }, bucket: folderBucket(bucketFolder) },
+        target: {
+          environment: "rehearsal",
+          label: "the throwaway copy",
+          database: { ...server, database: name },
+          bucket: folderBucket(bucketFolder),
+        },
         found,
         manifest: JSON.parse(readFileSync(path.join(opened, MANIFEST), "utf8")),
         opened,

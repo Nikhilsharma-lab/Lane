@@ -3,14 +3,31 @@ import "server-only";
 import { afterResponse } from "./after-response";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 
-import { db, deliveryLog, deliveryPreferences, organizations, profiles, requestAgreements, requests, type DeliveryChannel } from "@/db";
+import {
+  db,
+  deliveryLog,
+  deliveryPreferences,
+  organizations,
+  profiles,
+  requestAgreements,
+  requests,
+  type DeliveryChannel,
+} from "@/db";
 import type { MemberAuth, WorkspacePermission } from "./auth-guard";
 import { loadNeedsYou } from "./data/inbox";
 import { deliveryMessage, guestMessage } from "./delivery-message";
 import { emailPause, type EmailPause } from "./email-pause";
 import { appOrigin, emailDelivery, slackDelivery, type SlackDelivery } from "./feature-switches";
 import type { NeedsYouItem, NeedsYouKind } from "./inbox-read-model";
-import { idempotencyKeyOf, isResendRefusal, recordingMessenger, resendMessenger, slackMessenger, type Messenger, type SendResult } from "./messenger";
+import {
+  idempotencyKeyOf,
+  isResendRefusal,
+  recordingMessenger,
+  resendMessenger,
+  slackMessenger,
+  type Messenger,
+  type SendResult,
+} from "./messenger";
 import { slackTokenFor } from "./slack-connection";
 import { journeyStatusCondition, requesterColumn } from "./request-journey-sql";
 import { canContribute } from "./role-rules";
@@ -168,7 +185,15 @@ async function sendOne(run: Settled, { orgId, recipient, item, copyOf, slackDm }
   if (gate && (await gate.held())) return "held";
   const [claimed] = await db
     .insert(deliveryLog)
-    .values({ orgId, userId: recipient.userId, requestId: item.requestId, itemKey: item.key, channel, outcome: messenger.outcome, sentAt: run.now })
+    .values({
+      orgId,
+      userId: recipient.userId,
+      requestId: item.requestId,
+      itemKey: item.key,
+      channel,
+      outcome: messenger.outcome,
+      sentAt: run.now,
+    })
     .onConflictDoNothing()
     .returning({ id: deliveryLog.id });
   if (!claimed) return "already";
@@ -216,19 +241,34 @@ async function sendItems(
     }
     let result: OneSendResult | null = null;
     if (channel === "slack" && slackDm) {
-      result = await sendOne(run, { orgId, recipient, item, slackDm, copyOf: () => deliveryMessage(item, { appUrl: run.appUrl, workspaceName, channel: "slack" }) });
+      result = await sendOne(run, {
+        orgId,
+        recipient,
+        item,
+        slackDm,
+        copyOf: () => deliveryMessage(item, { appUrl: run.appUrl, workspaceName, channel: "slack" }),
+      });
       if (typeof result === "object" && !result.ok && result.useEmail) {
         console.error(`[inbox-delivery] Slack DM not possible, sending by email: ${result.reason}`);
         result = null;
       }
     }
-    result ??= await sendOne(run, { orgId, recipient, item, copyOf: () => deliveryMessage(item, { appUrl: run.appUrl, workspaceName, channel: "email" }) });
+    result ??= await sendOne(run, {
+      orgId,
+      recipient,
+      item,
+      copyOf: () => deliveryMessage(item, { appUrl: run.appUrl, workspaceName, channel: "email" }),
+    });
     tally(report, result, "send failed");
   }
 }
 
 /** The workspace's Slack DM messenger while Slack is connected; null otherwise, or when nobody chose Slack DM. */
-async function slackDmFor(orgId: string, channels: Map<string, DeliveryChannel>, run: DeliveryRun): Promise<Messenger | null> {
+async function slackDmFor(
+  orgId: string,
+  channels: Map<string, DeliveryChannel>,
+  run: DeliveryRun,
+): Promise<Messenger | null> {
   if (![...channels.values()].includes("slack")) return null;
   const token = await slackTokenFor(orgId, run.slack);
   return token ? run.slackMessenger(token) : null;
@@ -246,7 +286,13 @@ async function deliverInWorkspace(
   const recipients = await recipientsOf(orgId);
   const people = [...new Set(candidateIds)].flatMap((id) => recipients.get(id) ?? []);
   if (!people.length) return;
-  const [channels, workspaceName] = await Promise.all([channelsOf(orgId, people.map((p) => p.userId)), workspaceNameOf(orgId)]);
+  const [channels, workspaceName] = await Promise.all([
+    channelsOf(
+      orgId,
+      people.map((p) => p.userId),
+    ),
+    workspaceNameOf(orgId),
+  ]);
   const slackDm = await slackDmFor(orgId, channels, run);
   for (const person of people) {
     const auth: MemberAuth = { userId: person.userId, orgId, role: person.role };
@@ -259,19 +305,29 @@ async function deliverInWorkspace(
  * The action-caused items one Request now owes people (its Reviewers and its Requester), sent once each.
  * Safe to call after any change to the Request: only items not yet in the log go out.
  */
-export async function deliverRequestNeedsYou(target: { orgId: string; requestId: string }, run?: Partial<DeliveryRun>): Promise<DeliveryReport> {
+export async function deliverRequestNeedsYou(
+  target: { orgId: string; requestId: string },
+  run?: Partial<DeliveryRun>,
+): Promise<DeliveryReport> {
   const settled = runOf(run);
   const report: DeliveryReport = { sent: 0, skipped: 0, failed: 0 };
   const [row] = await db
     .select({ requester: requesterColumn, reviewers: requestAgreements.reviewers })
     .from(requests)
-    .leftJoin(requestAgreements, and(eq(requestAgreements.requestId, requests.id), eq(requestAgreements.orgId, requests.orgId)))
+    .leftJoin(
+      requestAgreements,
+      and(eq(requestAgreements.requestId, requests.id), eq(requestAgreements.orgId, requests.orgId)),
+    )
     .where(and(eq(requests.id, target.requestId), eq(requests.orgId, target.orgId)));
   if (!row) return report;
-  const reviewers = ((row.reviewers ?? []) as Reviewer[]).flatMap((r) => (r.nominee.kind === "member" ? [r.nominee.userId] : []));
+  const reviewers = ((row.reviewers ?? []) as Reviewer[]).flatMap((r) =>
+    r.nominee.kind === "member" ? [r.nominee.userId] : [],
+  );
   // Both action-caused kinds need a Reviewer: without one there is nothing to send and no roster to read.
   if (!reviewers.length) return report;
-  await deliverInWorkspace(target.orgId, [row.requester, ...reviewers], ACTION_KINDS, settled, report, { requestId: target.requestId });
+  await deliverInWorkspace(target.orgId, [row.requester, ...reviewers], ACTION_KINDS, settled, report, {
+    requestId: target.requestId,
+  });
   return report;
 }
 
@@ -305,32 +361,51 @@ export async function runDailyDelivery(run?: Partial<DeliveryRun>): Promise<Deli
  * and only while the Guest still belongs to the workspace as anything but a Viewer. Nothing else here ever
  * reaches a Guest: Needs-you items go to Admins and Members only.
  */
-export async function deliverGuestEmail(target: { orgId: string; requestId: string; kind: GuestEmailKind }, run?: Partial<DeliveryRun>): Promise<DeliveryReport> {
+export async function deliverGuestEmail(
+  target: { orgId: string; requestId: string; kind: GuestEmailKind },
+  run?: Partial<DeliveryRun>,
+): Promise<DeliveryReport> {
   const settled = runOf(run);
   const report: DeliveryReport = { sent: 0, skipped: 0, failed: 0 };
   const [row] = await db
     .select({
-      createdBy: requests.createdBy, guestSubmission: requests.guestSubmission, takenOnBy: requests.takenOnBy, takerName: profiles.fullName,
-      requestNumber: requests.requestNumber, title: requests.title, reframedProblem: requests.reframedProblem,
-      measured: sql<boolean>`${requests.outcomeClosure} is not null`, withoutResult: sql<boolean>`${requests.outcomeClosure} is null and ${requests.exceptionClosure} is not null`,
+      createdBy: requests.createdBy,
+      guestSubmission: requests.guestSubmission,
+      takenOnBy: requests.takenOnBy,
+      takerName: profiles.fullName,
+      requestNumber: requests.requestNumber,
+      title: requests.title,
+      reframedProblem: requests.reframedProblem,
+      measured: sql<boolean>`${requests.outcomeClosure} is not null`,
+      withoutResult: sql<boolean>`${requests.outcomeClosure} is null and ${requests.exceptionClosure} is not null`,
     })
     .from(requests)
     .leftJoin(profiles, eq(profiles.id, requests.takenOnBy))
     .where(and(eq(requests.id, target.requestId), eq(requests.orgId, target.orgId)));
   if (!row?.guestSubmission || !row.takenOnBy) return report;
-  const closure = row.measured ? "measured" as const : row.withoutResult ? "without_result" as const : null;
+  const closure = row.measured ? ("measured" as const) : row.withoutResult ? ("without_result" as const) : null;
   if (target.kind === "closed" && !closure) return report;
   const guest = await workspaceMember(target.orgId, row.createdBy);
   // A Guest made a Viewer since (or given a role Lane doesn't know) gets no Guest email.
   if (!guest || !canContribute(guest.role) || !guest.email) return report;
   const workspaceName = await workspaceNameOf(target.orgId);
-  const copy = () => guestMessage(
-    target.kind === "taken_on" ? { kind: "taken_on", takerName: row.takerName } : { kind: "closed", closure: closure! },
-    { requestId: target.requestId, requestNumber: row.requestNumber, title: row.title, reframedProblem: row.reframedProblem },
-    { appUrl: settled.appUrl, workspaceName },
-  );
+  const copy = () =>
+    guestMessage(
+      target.kind === "taken_on"
+        ? { kind: "taken_on", takerName: row.takerName }
+        : { kind: "closed", closure: closure! },
+      {
+        requestId: target.requestId,
+        requestNumber: row.requestNumber,
+        title: row.title,
+        reframedProblem: row.reframedProblem,
+      },
+      { appUrl: settled.appUrl, workspaceName },
+    );
   const result = await sendOne(settled, {
-    orgId: target.orgId, recipient: { userId: row.createdBy, email: guest.email }, item: { requestId: target.requestId, key: `guest_${target.kind}:${target.requestId}` },
+    orgId: target.orgId,
+    recipient: { userId: row.createdBy, email: guest.email },
+    item: { requestId: target.requestId, key: `guest_${target.kind}:${target.requestId}` },
     copyOf: copy,
   });
   tally(report, result, "Guest email failed");

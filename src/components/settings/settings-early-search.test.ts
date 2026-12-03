@@ -6,8 +6,13 @@ import { EARLY_SEARCH, takeEarlySearch } from "./settings-early-search-flag";
 
 /** #288 (D20): "/" pressed before Settings' code has run is kept and opens search once it has. */
 class FakeElement {
-  constructor(private readonly typing = false, readonly isContentEditable = false) {}
-  closest() { return this.typing ? this : null; }
+  constructor(
+    private readonly typing = false,
+    readonly isContentEditable = false,
+  ) {}
+  closest() {
+    return this.typing ? this : null;
+  }
 }
 const script = /<script>([\s\S]*)<\/script>/.exec(renderToStaticMarkup(createElement(SettingsEarlySearch)))?.[1] ?? "";
 
@@ -15,9 +20,28 @@ const script = /<script>([\s\S]*)<\/script>/.exec(renderToStaticMarkup(createEle
 function load() {
   const win: Record<string, unknown> = {};
   let listener: ((event: object) => void) | undefined;
-  new Function("window", "addEventListener", "Element", script)(win, (type: string, handler: (event: object) => void) => { if (type === "keydown") listener = handler; }, FakeElement);
-  const press = (key: string, extra: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; target: FakeElement }> = {}) => {
-    const event = { key, metaKey: false, ctrlKey: false, altKey: false, repeat: false, isComposing: false, target: new FakeElement(), preventDefault: vi.fn(), ...extra };
+  new Function("window", "addEventListener", "Element", script)(
+    win,
+    (type: string, handler: (event: object) => void) => {
+      if (type === "keydown") listener = handler;
+    },
+    FakeElement,
+  );
+  const press = (
+    key: string,
+    extra: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; target: FakeElement }> = {},
+  ) => {
+    const event = {
+      key,
+      metaKey: false,
+      ctrlKey: false,
+      altKey: false,
+      repeat: false,
+      isComposing: false,
+      target: new FakeElement(),
+      preventDefault: vi.fn(),
+      ...extra,
+    };
     listener?.(event);
     return event.preventDefault.mock.calls.length > 0;
   };
@@ -25,9 +49,11 @@ function load() {
 }
 
 describe("Settings' early search key", () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
-  it("notes \"/\" pressed on the page and keeps it from the page", () => {
+  it('notes "/" pressed on the page and keeps it from the page', () => {
     const { win, press } = load();
     expect(win[EARLY_SEARCH]).toBe(false);
     expect(press("/")).toBe(true);
@@ -57,7 +83,13 @@ describe("Settings' early search key", () => {
     const { win } = load();
     win[EARLY_SEARCH] = true;
     let added = 0;
-    new Function("window", "addEventListener", "Element", script)(win, () => { added++; }, FakeElement);
+    new Function("window", "addEventListener", "Element", script)(
+      win,
+      () => {
+        added++;
+      },
+      FakeElement,
+    );
     expect(added).toBe(0);
   });
 });

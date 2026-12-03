@@ -14,7 +14,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/ensure-workspace", () => ({ getWorkspace: async () => session.workspace }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  redirect: (to: string) => { throw new Error(`redirect:${to}`); },
+  redirect: (to: string) => {
+    throw new Error(`redirect:${to}`);
+  },
   usePathname: () => "/settings/metrics",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -24,7 +26,15 @@ vi.mock("../../profile/account-panels", () => ({ accountPanels: async () => ({})
 vi.mock("../../profile/profile-form", () => ({ ProfileForm: () => null }));
 vi.mock("../../profile/theme-preference", () => ({ ThemePreference: () => null }));
 
-const as = (role: WorkspaceContext["role"]): WorkspaceContext => ({ userId: `user_metrics_page_${role}`, orgId: ORG, role, profileRole: "pm", fullName: "Pat", email: "pat@example.test", workspaceName: "Metrics page" });
+const as = (role: WorkspaceContext["role"]): WorkspaceContext => ({
+  userId: `user_metrics_page_${role}`,
+  orgId: ORG,
+  role,
+  profileRole: "pm",
+  fullName: "Pat",
+  email: "pat@example.test",
+  workspaceName: "Metrics page",
+});
 const open = async (section?: string) => {
   const { default: MetricsPage } = await import("./page");
   return renderToStaticMarkup(await MetricsPage({ searchParams: Promise.resolve(section ? { section } : {}) }));
@@ -33,7 +43,10 @@ const openArchived = async () => {
   const { default: MetricsPage } = await import("./page");
   return renderToStaticMarkup(await MetricsPage({ searchParams: Promise.resolve({ show: "archived" }) }));
 };
-const visibleSections = (html: string) => [...html.matchAll(/<section id="settings-([\w-]+)"([^>]*)>/g)].filter(match => !match[2].includes("hidden")).map(match => match[1]);
+const visibleSections = (html: string) =>
+  [...html.matchAll(/<section id="settings-([\w-]+)"([^>]*)>/g)]
+    .filter((match) => !match[2].includes("hidden"))
+    .map((match) => match[1]);
 
 let connection: ReturnType<typeof postgres>;
 beforeAll(async () => {
@@ -48,21 +61,34 @@ afterAll(async () => {
   await connection`delete from profiles where id = 'user_metrics_page_archiver'`;
   await connection.end();
 });
-beforeEach(() => { session.workspace = as("member"); });
+beforeEach(() => {
+  session.workspace = as("member");
+});
 
 describe("Settings → Metrics", () => {
-  it.each(["member", "admin"] as const)("shows a %s the seven starter metrics with unit and how-it's-counted line", async (role) => {
-    session.workspace = as(role);
-    const html = await open();
-    expect(visibleSections(html)).toEqual(["metrics"]);
-    const names = [...html.matchAll(/<h4[^>]*><a[^>]*>([^<]*)<\/a><\/h4>/g)].map(match => match[1]);
-    expect(names).toEqual(["Action count", "Conversion rate", "Customer satisfaction", "Feature adoption rate", "Median time to convert", "Support contact rate", "User error rate"]);
-    expect(html).toMatch(/<span[^>]*>Percentage<\/span>/);
-    expect(html).toMatch(/<span[^>]*>Seconds<\/span>/);
-    expect(html).toMatch(/<span[^>]*>Count<\/span>/);
-    expect(html).toContain("Median time from starting the step to finishing it.");
-    expect(html).not.toContain("Add source");
-  });
+  it.each(["member", "admin"] as const)(
+    "shows a %s the seven starter metrics with unit and how-it's-counted line",
+    async (role) => {
+      session.workspace = as(role);
+      const html = await open();
+      expect(visibleSections(html)).toEqual(["metrics"]);
+      const names = [...html.matchAll(/<h4[^>]*><a[^>]*>([^<]*)<\/a><\/h4>/g)].map((match) => match[1]);
+      expect(names).toEqual([
+        "Action count",
+        "Conversion rate",
+        "Customer satisfaction",
+        "Feature adoption rate",
+        "Median time to convert",
+        "Support contact rate",
+        "User error rate",
+      ]);
+      expect(html).toMatch(/<span[^>]*>Percentage<\/span>/);
+      expect(html).toMatch(/<span[^>]*>Seconds<\/span>/);
+      expect(html).toMatch(/<span[^>]*>Count<\/span>/);
+      expect(html).toContain("Median time from starting the step to finishing it.");
+      expect(html).not.toContain("Add source");
+    },
+  );
 
   it("doesn't add the starter metrics again on a second visit", async () => {
     await open();
@@ -74,20 +100,25 @@ describe("Settings → Metrics", () => {
     expect(visibleSections(await open("profile"))).toEqual(["profile"]);
   });
 
-  it.each(["member", "admin"] as const)("offers a %s 'Add metric', and opens each definition from its name (#197)", async (role) => {
-    session.workspace = as(role);
-    const html = await open();
-    expect(html).toMatch(/<button[^>]*>[\s\S]*?Add metric[\s\S]*?<\/button>/);
-    expect(html).toMatch(/<h4[^>]*><a[^>]*href="\/settings\/metrics\/[0-9a-f-]{36}"[^>]*>Conversion rate<\/a><\/h4>/);
-    expect(html).not.toContain("Add source");
-  });
+  it.each(["member", "admin"] as const)(
+    "offers a %s 'Add metric', and opens each definition from its name (#197)",
+    async (role) => {
+      session.workspace = as(role);
+      const html = await open();
+      expect(html).toMatch(/<button[^>]*>[\s\S]*?Add metric[\s\S]*?<\/button>/);
+      expect(html).toMatch(/<h4[^>]*><a[^>]*href="\/settings\/metrics\/[0-9a-f-]{36}"[^>]*>Conversion rate<\/a><\/h4>/);
+      expect(html).not.toContain("Add source");
+    },
+  );
 
   it("keeps archived definitions behind the Archived filter (#197)", async () => {
     const { listMetricDefinitions, archiveMetricDefinition } = await import("@/lib/metrics-library");
     await connection`insert into profiles (id,full_name,email) values ('user_metrics_page_archiver','Archiver','archiver@example.test') on conflict do nothing`;
-    const action = (await listMetricDefinitions({ orgId: ORG })).find(definition => definition.name === "Action count")!;
+    const action = (await listMetricDefinitions({ orgId: ORG })).find(
+      (definition) => definition.name === "Action count",
+    )!;
     await archiveMetricDefinition({ orgId: ORG }, "user_metrics_page_archiver", action.id);
-    const names = (html: string) => [...html.matchAll(/<h4[^>]*>(?:<a[^>]*>)?([^<]*)/g)].map(match => match[1]);
+    const names = (html: string) => [...html.matchAll(/<h4[^>]*>(?:<a[^>]*>)?([^<]*)/g)].map((match) => match[1]);
     const shown = await open();
     expect(names(shown)).not.toContain("Action count");
     expect(names(shown)).toContain("Conversion rate");

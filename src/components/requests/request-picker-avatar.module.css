@@ -1,8 +1,18 @@
 /* Keep the Assignee target stable while Arc renders a photo or initials. */
-.trigger { min-width: var(--space-8); }
+.trigger {
+  min-width: var(--space-8);
+}
 /* Match the visible avatar, not its hit area. */
-.trigger .avatar, .unassigned { width: var(--request-avatar-size); height: var(--request-avatar-size); }
-.trigger .avatar { background: var(--request-property-background); color: var(--request-property-foreground); border-color: var(--request-property-border); }
+.trigger .avatar,
+.unassigned {
+  width: var(--request-avatar-size);
+  height: var(--request-avatar-size);
+}
+.trigger .avatar {
+  background: var(--request-property-background);
+  color: var(--request-property-foreground);
+  border-color: var(--request-property-border);
+}
 .unassigned {
   display: inline-grid;
   flex: 0 0 auto;
@@ -14,10 +24,26 @@
 }
 
 /* Stable identity colours (the theme file's avatar tones), only in the compact list. */
-.trigger .avatar[data-avatar-tone] { background: var(--picker-background, var(--avatar-tone-blue)); color: var(--foreground); }
-.trigger .avatar[data-avatar-tone="green"] { --picker-background: var(--avatar-tone-green); }
-.trigger .avatar[data-avatar-tone="violet"] { --picker-background: var(--avatar-tone-violet); }
-.trigger .avatar[data-avatar-tone="amber"] { --picker-background: var(--avatar-tone-amber); }
-.trigger .avatar[data-avatar-tone="coral"] { --picker-background: var(--avatar-tone-coral); }
-.trigger .avatar[data-avatar-tone="slate"] { --picker-background: var(--avatar-tone-slate); }
-:global([data-selected]) .trigger .avatar[data-avatar-tone] { background: var(--request-property-background); color: var(--request-property-foreground); }
+.trigger .avatar[data-avatar-tone] {
+  background: var(--picker-background, var(--avatar-tone-blue));
+  color: var(--foreground);
+}
+.trigger .avatar[data-avatar-tone="green"] {
+  --picker-background: var(--avatar-tone-green);
+}
+.trigger .avatar[data-avatar-tone="violet"] {
+  --picker-background: var(--avatar-tone-violet);
+}
+.trigger .avatar[data-avatar-tone="amber"] {
+  --picker-background: var(--avatar-tone-amber);
+}
+.trigger .avatar[data-avatar-tone="coral"] {
+  --picker-background: var(--avatar-tone-coral);
+}
+.trigger .avatar[data-avatar-tone="slate"] {
+  --picker-background: var(--avatar-tone-slate);
+}
+:global([data-selected]) .trigger .avatar[data-avatar-tone] {
+  background: var(--request-property-background);
+  color: var(--request-property-foreground);
+}

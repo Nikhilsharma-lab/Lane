@@ -17,11 +17,7 @@ export function intakeDraftStorageKey(scope: string): string {
 }
 
 /** A current draft of this version for the scope, without parsing its fields. Never throws. */
-export function hasIntakeDraft(
-  storage: Pick<Storage, "getItem">,
-  scope: string,
-  now = Date.now()
-): boolean {
+export function hasIntakeDraft(storage: Pick<Storage, "getItem">, scope: string, now = Date.now()): boolean {
   try {
     const raw = storage.getItem(intakeDraftStorageKey(scope));
     if (!raw) return false;

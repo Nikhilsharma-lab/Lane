@@ -10,7 +10,13 @@ import { provisionAndSignIn } from "./helpers/auth";
  * and the preview's open share one read: a Request is never read twice at once.
  */
 
-const TITLES = ["Preview ahead one", "Preview ahead two", "Preview ahead three", "Preview ahead four", "Preview ahead five"];
+const TITLES = [
+  "Preview ahead one",
+  "Preview ahead two",
+  "Preview ahead three",
+  "Preview ahead four",
+  "Preview ahead five",
+];
 const READ = /\/api\/requests\/([0-9a-f-]{36})\?/;
 const ROW = '[data-request-grid] [role="row"][data-request-id]';
 // Nothing being read can only be shown over a window: several times the 80 ms rest that starts a read.
@@ -21,7 +27,7 @@ type SkeletonWatch = Window & { sawPreviewSkeleton: string | false };
 /** Every Request read the page makes through the Request read route, in order. */
 function recordReads(page: Page) {
   const reads: string[] = [];
-  page.on("request", request => {
+  page.on("request", (request) => {
     const match = request.method() === "GET" ? READ.exec(request.url()) : null;
     if (match) reads.push(match[1]);
   });
@@ -30,7 +36,10 @@ function recordReads(page: Page) {
 
 /** Holds every Request read for `ms`, so a read is still in flight when the preview opens. Returns the undo. */
 async function slowReads(page: Page, ms: number) {
-  await page.route(READ, async route => { await new Promise(resolve => setTimeout(resolve, ms)); await route.continue(); });
+  await page.route(READ, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    await route.continue();
+  });
   return () => page.unroute(READ);
 }
 
@@ -65,7 +74,13 @@ async function watchOpening(page: Page) {
     (window as unknown as OpeningWatch).previewOpening = opening;
     performance.setResourceTimingBufferSize(2000);
     performance.clearResourceTimings();
-    addEventListener("click", () => { opening.clickAt = performance.now(); }, { capture: true, once: true });
+    addEventListener(
+      "click",
+      () => {
+        opening.clickAt = performance.now();
+      },
+      { capture: true, once: true },
+    );
     const check = () => {
       const panel = document.querySelector("[data-request-peek]");
       if (opening.clickAt === null || opening.contentAt !== null || !panel) return;
@@ -74,13 +89,19 @@ async function watchOpening(page: Page) {
     };
     new MutationObserver(check).observe(document.body, { subtree: true, childList: true, attributes: true });
   });
-  return () => page.evaluate(() => {
-    const { clickAt, contentAt, panelLoading } = (window as unknown as OpeningWatch).previewOpening;
-    const scripts = (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
-      .filter(entry => entry.initiatorType === "script" && entry.startTime >= (clickAt ?? Infinity) && entry.startTime <= (contentAt ?? Infinity))
-      .map(entry => new URL(entry.name).pathname);
-    return { shown: contentAt !== null, scripts, panelLoading };
-  });
+  return () =>
+    page.evaluate(() => {
+      const { clickAt, contentAt, panelLoading } = (window as unknown as OpeningWatch).previewOpening;
+      const scripts = (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+        .filter(
+          (entry) =>
+            entry.initiatorType === "script" &&
+            entry.startTime >= (clickAt ?? Infinity) &&
+            entry.startTime <= (contentAt ?? Infinity),
+        )
+        .map((entry) => new URL(entry.name).pathname);
+      return { shown: contentAt !== null, scripts, panelLoading };
+    });
 }
 
 /** Opens `path`, pointer out of the way, and waits until the app is live: the New Request composer's idle preload marks a hydrated page. */
@@ -103,7 +124,10 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
     await page.setViewportSize({ width: 1440, height: 1000 });
     // A cold dev server compiles sign-in on the first visit; give it that time once.
     await page.goto("/login", { waitUntil: "domcontentloaded", timeout: 120_000 });
-    const orgId = await provisionAndSignIn(page, user, { name: "Preview Ahead Test", workspaceName: "Preview Ahead Workspace" });
+    const orgId = await provisionAndSignIn(page, user, {
+      name: "Preview Ahead Test",
+      workspaceName: "Preview Ahead Workspace",
+    });
     await seedPreviewFixtures(user.id, TITLES);
     const reads = recordReads(page);
     const preview = page.getByRole("region", { name: "Request preview" });
@@ -112,11 +136,15 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       await openLive(page, "/");
       const rows = page.locator(ROW);
       await expect(rows).toHaveCount(TITLES.length);
-      const ids = await rows.evaluateAll(elements => elements.map(element => (element as HTMLElement).dataset.requestId!));
+      const ids = await rows.evaluateAll((elements) =>
+        elements.map((element) => (element as HTMLElement).dataset.requestId!),
+      );
       expect(reads).toEqual([]);
 
       const title = rows.nth(1).locator("a[data-request-title]");
-      const readAhead = page.waitForResponse(response => response.url().includes(`/api/requests/${ids[1]}?`), { timeout: 60_000 });
+      const readAhead = page.waitForResponse((response) => response.url().includes(`/api/requests/${ids[1]}?`), {
+        timeout: 60_000,
+      });
       await title.hover();
       await readAhead;
       await expect(page.locator("[data-request-peek]")).toHaveCount(0);
@@ -132,7 +160,9 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       const opening = await watchOpening(page);
       await title.click();
       await expect(preview).toHaveAttribute("data-request-id", ids[1]);
-      await expect(preview.getByRole("heading", { level: 2, name: (await title.textContent())!, exact: true })).toBeVisible();
+      await expect(
+        preview.getByRole("heading", { level: 2, name: (await title.textContent())!, exact: true }),
+      ).toBeVisible();
       expect(await sawSkeleton(page)).toBe(false);
       // #259: the rest loaded all of the preview's code, so the first opening on this page waits on no code.
       expect(await opening()).toEqual({ shown: true, scripts: [], panelLoading: false });
@@ -148,7 +178,9 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       const title = row.locator("a[data-request-title]");
       const code = row.locator("[data-request-code]");
       await code.click();
-      await expect(preview.getByRole("heading", { level: 2, name: (await title.textContent())!, exact: true })).toBeVisible();
+      await expect(
+        preview.getByRole("heading", { level: 2, name: (await title.textContent())!, exact: true }),
+      ).toBeVisible();
       const other = page.locator(ROW).nth(1);
       await other.locator("a[data-request-title]").click();
       await expect(preview).toHaveAttribute("data-request-id", (await other.getAttribute("data-request-id"))!);
@@ -166,17 +198,23 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       expect(paneBox).not.toBeNull();
       expect(listBox!.x + listBox!.width).toBeLessThanOrEqual(paneBox!.x);
       await preview.getByRole("tab", { name: /^Conversation/ }).click();
-      await preview.getByRole("textbox", { name: "Comment", exact: true }).fill("Keep this unsent draft while toggling the pane.");
+      await preview
+        .getByRole("textbox", { name: "Comment", exact: true })
+        .fill("Keep this unsent draft while toggling the pane.");
       await preview.getByRole("tab", { name: "Activity", exact: true }).click();
       await expect(preview.getByRole("tabpanel", { name: "Activity", exact: true })).toBeVisible();
       await preview.getByRole("tab", { name: /^Conversation/ }).click();
-      await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue("Keep this unsent draft while toggling the pane.");
+      await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue(
+        "Keep this unsent draft while toggling the pane.",
+      );
       await title.click();
       await expect(preview).toHaveCount(0);
       await expect(row).toBeFocused();
       await row.click({ position: { x: 2, y: 22 } });
       await preview.getByRole("tab", { name: /^Conversation/ }).click();
-      await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue("Keep this unsent draft while toggling the pane.");
+      await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue(
+        "Keep this unsent draft while toggling the pane.",
+      );
       await row.getByRole("checkbox").click();
       await expect(row).toHaveAttribute("aria-selected", "true");
       await expect(preview).toBeVisible();
@@ -223,12 +261,14 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       const undo = await slowReads(page, 1_500);
       try {
         reads.length = 0;
-        const readAhead = page.waitForRequest(request => request.url().includes(`/api/requests/${id}?`));
+        const readAhead = page.waitForRequest((request) => request.url().includes(`/api/requests/${id}?`));
         await title.hover();
         await readAhead;
         await title.click();
         await expect(preview).toHaveAttribute("data-request-id", id);
-        await expect(preview.getByRole("heading", { level: 2, name: (await title.textContent())!, exact: true })).toBeVisible({ timeout: 30_000 });
+        await expect(
+          preview.getByRole("heading", { level: 2, name: (await title.textContent())!, exact: true }),
+        ).toBeVisible({ timeout: 30_000 });
         expect(reads).toEqual([id]);
       } finally {
         await undo();
@@ -256,7 +296,7 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       reads.length = 0;
 
       const open = items.nth(2).locator("[data-inbox-open]");
-      const readAhead = page.waitForResponse(response => READ.test(response.url()), { timeout: 60_000 });
+      const readAhead = page.waitForResponse((response) => READ.test(response.url()), { timeout: 60_000 });
       await open.hover();
       const read = READ.exec((await readAhead).url())![1];
       await expect(page.locator("[data-request-peek]")).toHaveCount(0);
@@ -313,7 +353,9 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
       const href = (await item.getAttribute("data-request-href"))!;
       const pageReads: string[] = [];
-      page.on("request", request => { if (new URL(request.url()).pathname === href && request.headers()["rsc"] === "1") pageReads.push(request.url()); });
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === href && request.headers()["rsc"] === "1") pageReads.push(request.url());
+      });
       reads.length = 0;
       await page.waitForTimeout(NO_READ_WINDOW_MS);
       expect(pageReads).toEqual([]);
@@ -337,7 +379,11 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
     });
 
     await test.step("a touch screen does not load ahead", async () => {
-      const context = await browser.newContext({ viewport: { width: 1024, height: 900 }, hasTouch: true, isMobile: true });
+      const context = await browser.newContext({
+        viewport: { width: 1024, height: 900 },
+        hasTouch: true,
+        isMobile: true,
+      });
       try {
         const touch = await context.newPage();
         await signInTestUser(touch, user, orgId);

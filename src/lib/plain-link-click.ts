@@ -5,8 +5,9 @@
  * (src/components/loading/loading-feel-listeners.ts). Browser-only, tiny: it is on every page.
  */
 export function plainLinkClick(event: MouseEvent): HTMLAnchorElement | null {
-  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null
-  const link = (event.target as Element | null)?.closest?.("a[href]")
-  if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download") || (link.target && link.target !== "_self")) return null
-  return link
+  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  const link = (event.target as Element | null)?.closest?.("a[href]");
+  if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download") || (link.target && link.target !== "_self"))
+    return null;
+  return link;
 }

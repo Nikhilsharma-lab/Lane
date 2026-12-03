@@ -1,6 +1,6 @@
 # Lane — AGENTS.md
 
-> This file is one page on purpose. The last version was 250KB. That file *was* the over-scoping.
+> This file is one page on purpose. The last version was 250KB. That file _was_ the over-scoping.
 > If this file grows past one page, something has gone wrong.
 
 ## What Lane is
@@ -97,8 +97,8 @@ The confirmed Request success/readiness/outcome/follow-up contract supersedes th
 - [ ] Confirm deployed workspace isolation before anyone real signs up. Fresh Clerk-account board/detail
       and private attachment isolation passed on deployed staging (2026-09-24); production verification is pending.
 
-
 ## Roadmap & phases
+
 - **Current phase: MVP launch plan accepted 2026-10-10; Phases 0, 1a and 1b done; the creation-to-outcome sketch signed 2026-10-11; Phase 2 (page by page, starting with 2.0 app frame and states) is current.** The sequence, budgets and decisions are in `docs/superpowers/plans/2026-10-10-mvp-launch-linear.md`. Shipped since 2026-10-06: the Goal (then called Expected impact), saved Request codes (`0017`), Ask for review (`0018`, retired 2026-10-18: design reviews and decisions stay in Figma; Lane keeps design links only), saved priority (`0019`), the Linear visual system in production, and the Requests list polish.
   Current implementation is not the confirmed target pipeline. Release evidence remains in the cutover plan;
   operational gates and the alignment-first sequence live in `lane-roadmap.md` §3.

@@ -20,10 +20,18 @@ export function SignOutLink({ onSignOut }: { onSignOut: () => Promise<unknown> }
       setState("failed");
     }
   }
-  return <div className={styles.headerLink}>
-    <span role="status">{state === "failed" ? "Couldn’t sign out." : "Wrong account?"}</span>
-    <button type="button" className={clsx(styles.link, styles.textButton)} aria-disabled={state === "pending" || undefined} aria-busy={state === "pending" || undefined} onClick={() => void signOut()}>
-      {state === "failed" ? "Try again" : "Sign out"}
-    </button>
-  </div>;
+  return (
+    <div className={styles.headerLink}>
+      <span role="status">{state === "failed" ? "Couldn’t sign out." : "Wrong account?"}</span>
+      <button
+        type="button"
+        className={clsx(styles.link, styles.textButton)}
+        aria-disabled={state === "pending" || undefined}
+        aria-busy={state === "pending" || undefined}
+        onClick={() => void signOut()}
+      >
+        {state === "failed" ? "Try again" : "Sign out"}
+      </button>
+    </div>
+  );
 }
