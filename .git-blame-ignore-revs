@@ -1,0 +1,6 @@
+# Commits git blame skips: whole-repository reformats that change no behaviour.
+# GitHub reads this file on its own. Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the repository with Biome; CI checks formatting (#425). Squash-merged, so the CI check in
+# .github/workflows/test.yml and .lintstagedrc and the December 3 handoff in docs/SESSION-STATE.md are skipped too.
+eca1f311fc354e09463d9ff6d9001ee979d1208c
