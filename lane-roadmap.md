@@ -155,7 +155,7 @@ paid-launch gate.
 
 DEFERRED.md PRE-LAUNCH hard gate (8):
 
-- [x] Rate limiter → Upstash (in-memory leaks, resets on deploy) → RESOLVED (sliding window 10/60s, fail-open; 3ad18fa, merged e368edc)
+- [x] Rate limiter → Upstash (in-memory leaks, resets on deploy) → RESOLVED (sliding window 10/60s, fail-open; 3ad18fa, merged e368edc). Moved to Lane's Postgres on 2026-12-04 (migration 0056, 5/60s, fail closed) after the free Upstash database was archived
 - [x] N+1 queries on detail page → single JOIN query → RESOLVED (aliased self-joins + 6 forge tests; merge 879b484)
 - [ ] Board pagination → DEFERRED post-GTM 2026-07-12, exempt from the hard gate (main already has 200-cap + Done-25 with count affordance; cursor pagination is a scale problem invite-only launch won't hit; data-based trigger — ~120 active requests in any workspace — filed in DEFERRED.md)
 - [x] Date hydration mismatch (server/client locale divergence) → RESOLVED (en-US pinned, relative-time.ts:11 + invite-row.tsx:74; 5f9dee1/6f49888 — checkbox caught up 2026-07-12)

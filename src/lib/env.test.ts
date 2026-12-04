@@ -1,26 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  MissingEnvError,
-  PRODUCTION_ONLY_ENV_NAMES,
-  REQUIRED_ENV_NAMES,
-  assertServerEnv,
-  checkServerEnv,
-  reportServerEnv,
-} from "./env";
+import { MissingEnvError, REQUIRED_ENV_NAMES, assertServerEnv, checkServerEnv, reportServerEnv } from "./env";
 
 // Distinctive values so the "never logs values" assertions are meaningful.
 const SENTINEL = "SENTINEL_VALUE_MUST_NOT_LEAK";
 
 function completeEnv(): Record<string, string> {
   const env: Record<string, string> = {};
-  for (const name of [
-    ...REQUIRED_ENV_NAMES,
-    ...PRODUCTION_ONLY_ENV_NAMES,
-    "NEXT_PUBLIC_SENTRY_DSN",
-    "RESEND_API_KEY",
-    "LANE_AUTH_EMAIL_FROM",
-  ]) {
+  for (const name of [...REQUIRED_ENV_NAMES, "NEXT_PUBLIC_SENTRY_DSN", "RESEND_API_KEY", "LANE_AUTH_EMAIL_FROM"]) {
     env[name] = `${SENTINEL}_${name}`;
   }
   return env;
@@ -50,24 +37,9 @@ describe("checkServerEnv", () => {
     expect(check.missing).toEqual(["SUPABASE_SECRET_KEY", "DATABASE_URL", "TRIAGE_TOKEN_SECRET"]);
   });
 
-  it("does not require KV outside production", () => {
-    const env = completeEnv();
-    delete env.KV_REST_API_URL;
-    delete env.KV_REST_API_TOKEN;
-
-    expect(checkServerEnv({ env, vercelEnv: undefined }).ok).toBe(true);
-    expect(checkServerEnv({ env, vercelEnv: "preview" }).ok).toBe(true);
-    expect(checkServerEnv({ env, vercelEnv: "development" }).ok).toBe(true);
-  });
-
-  it("requires KV at production startup so AI review is available", () => {
-    const env = completeEnv();
-    delete env.KV_REST_API_URL;
-    env.KV_REST_API_TOKEN = "";
-
-    const check = checkServerEnv({ env, vercelEnv: "production" });
-    expect(check.ok).toBe(false);
-    expect(check.missing).toEqual(["KV_REST_API_URL", "KV_REST_API_TOKEN"]);
+  it("needs no Upstash name: the AI review limit lives in Lane's Postgres", () => {
+    for (const name of REQUIRED_ENV_NAMES) expect(name).not.toMatch(/^KV_/);
+    expect(checkServerEnv({ env: completeEnv(), vercelEnv: "production" }).ok).toBe(true);
   });
 
   it("warns, but does not fail, when NEXT_PUBLIC_SENTRY_DSN is missing in production", () => {
@@ -235,9 +207,9 @@ describe("checkServerEnv", () => {
   it("reads VERCEL_ENV from the env when not given explicitly", () => {
     const env = completeEnv();
     env.VERCEL_ENV = "production";
-    delete env.KV_REST_API_URL;
+    delete env.NEXT_PUBLIC_SENTRY_DSN;
 
-    expect(checkServerEnv({ env }).missing).toEqual(["KV_REST_API_URL"]);
+    expect(checkServerEnv({ env }).warnings).toEqual([expect.stringContaining("NEXT_PUBLIC_SENTRY_DSN")]);
   });
 });
 
@@ -279,7 +251,6 @@ describe("reportServerEnv", () => {
   it("warns once with the names outside production and does not throw", () => {
     const env = completeEnv();
     delete env.SUPABASE_SECRET_KEY;
-    delete env.KV_REST_API_URL;
     const log = { warn: vi.fn() };
 
     const check = reportServerEnv({ env, nodeEnv: "development", vercelEnv: undefined, log });

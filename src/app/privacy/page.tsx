@@ -143,9 +143,6 @@ export default function PrivacyPage() {
             receives only a 5-character prefix of the password’s hash.
           </li>
           <li>
-            <strong>Upstash:</strong> account-identifier-based rate limiting for AI checks.
-          </li>
-          <li>
             <strong>Anthropic:</strong> the title and description submitted to the Request AI check.
           </li>
           <li>

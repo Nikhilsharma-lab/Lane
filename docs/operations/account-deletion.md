@@ -56,15 +56,15 @@ Bucket `request-attachments` (private). Object path is `<org_id>/<request_id>/<a
 
 ### 1.4 Elsewhere, transient
 
-| Where                                                                     | What                                                                                   | Expires                                                                                                     |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `rate_limit` (Lane's database)                                            | sign-in limits keyed by IP address; code limits keyed by a SHA-256 of the address      | Better Auth clears old rows as it counts                                                                    |
-| `verification` (Lane's database)                                          | a Google connection in progress, with the address                                      | 10 minutes; it needs the session the procedure deletes, so it can't finish                                  |
-| Resend                                                                    | Lane's emails to the person (codes, invitations, Inbox)                                | Resend's retention for the plan; nothing to do                                                              |
-| Upstash Redis                                                             | rate-limit counter keyed `lane:ratelimit:ai:<user_id>` (`src/lib/rate-limit.ts:21-23`) | 60 seconds                                                                                                  |
-| Vercel                                                                    | request logs with IPs and paths                                                        | Vercel's log retention for the plan; nothing to do                                                          |
-| Anthropic                                                                 | Intake text sent through the AI gate (`src/lib/ai/triage.ts`)                          | per Anthropic's API data-retention terms at the time; check the current terms when writing the Privacy page |
-| Weekly `pg_dump` copies (`2026-10-10-production-cutover-runbook.md` 5.12) | a full copy of `public`                                                                | rotated: last four weekly dumps kept, so at most 28 days after the live deletion                            |
+| Where                                                                     | What                                                                              | Expires                                                                                                     |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `rate_limit` (Lane's database)                                            | sign-in limits keyed by IP address; code limits keyed by a SHA-256 of the address | Better Auth clears old rows as it counts                                                                    |
+| `verification` (Lane's database)                                          | a Google connection in progress, with the address                                 | 10 minutes; it needs the session the procedure deletes, so it can't finish                                  |
+| Resend                                                                    | Lane's emails to the person (codes, invitations, Inbox)                           | Resend's retention for the plan; nothing to do                                                              |
+| `ai_review_attempts` (Lane's database)                                    | the user id and time of each AI check (`src/lib/rate-limit.ts`)                   | 60 seconds; the first AI check after that, anyone's, deletes it                                             |
+| Vercel                                                                    | request logs with IPs and paths                                                   | Vercel's log retention for the plan; nothing to do                                                          |
+| Anthropic                                                                 | Intake text sent through the AI gate (`src/lib/ai/triage.ts`)                     | per Anthropic's API data-retention terms at the time; check the current terms when writing the Privacy page |
+| Weekly `pg_dump` copies (`2026-10-10-production-cutover-runbook.md` 5.12) | a full copy of `public`                                                           | rotated: last four weekly dumps kept, so at most 28 days after the live deletion                            |
 
 ---
 
@@ -424,7 +424,7 @@ Plain language, for the page the plan requires before any non-founder data (§6.
 - "We delete your sign-in methods, sessions, workspace memberships and pending invitations, and remove your name and email from Lane's profile record. Requests, comments and files you added to a workspace stay with that workspace and are shown as from a former member." (Adjust if section 6 changes the default.)
 - "Backup copies are kept for up to 28 days after deletion and then expire."
 - "Workspace admins can ask us to delete a whole workspace, including all its Requests and files."
-- List the processors: Supabase, Vercel, Resend, Cloudflare Turnstile, Google sign-in, Have I Been Pwned, Anthropic, Upstash, and the monitoring provider chosen under decision 8.13.
+- List the processors: Supabase, Vercel, Resend, Cloudflare Turnstile, Google sign-in, Have I Been Pwned, Anthropic, and the monitoring provider chosen under decision 8.13.
 
 The 3-working-day acknowledgement, 30-day target and 28-day maximum backup window were approved on 2026-10-20. The published privacy page is the current wording; these older examples are not stronger guarantees. Before executing a deletion, inventory every relevant local and off-machine copy and record its expiry deadline.
 

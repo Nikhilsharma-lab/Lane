@@ -63,7 +63,10 @@ not authorize implementing these unrelated deferrals.
   Upstash Redis sliding window — 10 req/60s per user, fail-open on Redis error or missing KV env
   (`Ratelimit.slidingWindow(10, "60 s")` + prefix `lane:ratelimit:ai`, `src/lib/rate-limit.ts:22-23`;
   fail-open `rate-limit.ts:29-31,42-45`). Mocked-Redis forge tests: `src/lib/rate-limit.test.ts` (3 tests).
-  Commits 3ad18fa, merged e368edc. — Day 2 #5.
+  Commits 3ad18fa, merged e368edc. — Day 2 #5. **Superseded 2026-12-04:** production's free Upstash database
+  was archived for inactivity, so the limit failed closed and nobody could review a Request. The limit (5 per 60 s
+  per person, fail closed) and the Inbox email pause now live in Lane's Postgres (migration 0056,
+  `ai_review_attempts` and `inbox_email_pause`); Upstash and the `KV_REST_API_*` names are gone from the app.
 - ~~**N+1 queries on the detail page** (request + creator + assignee as 3 serial round-trips). Collapse to one
   query with LEFT JOINs. Perf — bites as request counts grow.~~ RESOLVED: collapsed to one aliased self-join
   query — `alias(profiles, "creator")` / `alias(profiles, "assignee")` + two `leftJoin`s

@@ -22,7 +22,7 @@ export type EnvCheck = {
 
 export type EnvCheckOptions = {
   env?: Env;
-  /** Vercel's deployment target. "production" turns on the stricter rules. */
+  /** Vercel's deployment target. "production" adds the warnings only production needs. */
   vercelEnv?: string;
 };
 
@@ -46,23 +46,13 @@ const baseSchema = z.object({
   NEXT_PUBLIC_APP_URL: present,
 });
 
-// Missing KV disables AI review at runtime everywhere (src/lib/rate-limit.ts).
-// Production also rejects it at startup; local/preview can run non-AI screens.
-const productionSchema = baseSchema.extend({
-  KV_REST_API_URL: present,
-  KV_REST_API_TOKEN: present,
-});
-
 export const REQUIRED_ENV_NAMES = Object.keys(baseSchema.shape);
-export const PRODUCTION_ONLY_ENV_NAMES = ["KV_REST_API_URL", "KV_REST_API_TOKEN"];
 
 export function checkServerEnv(options: EnvCheckOptions = {}): EnvCheck {
   const env = options.env ?? process.env;
   const vercelEnv = options.vercelEnv ?? env.VERCEL_ENV;
   const production = vercelEnv === "production";
-  const schema = production ? productionSchema : baseSchema;
-
-  const result = schema.safeParse(env);
+  const result = baseSchema.safeParse(env);
   const missing = result.success ? [] : Array.from(new Set(result.error.issues.map((issue) => String(issue.path[0]))));
 
   const warnings: string[] = [];

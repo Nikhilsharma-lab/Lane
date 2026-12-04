@@ -66,7 +66,7 @@ export type DeliveryRun = {
   slack: SlackDelivery;
   /** The Slack DM messenger for a connected workspace's bot token. */
   slackMessenger: (token: string) => Messenger;
-  /** Auth email first (#358): read only while `messenger` really sends. Defaults to the KV-backed pause. */
+  /** Auth email first (#358): read only while `messenger` really sends. Defaults to the Postgres-backed pause. */
   emailPause: EmailPause;
 };
 

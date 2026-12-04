@@ -104,11 +104,12 @@ describe("Plan item L1: the Privacy policy page", () => {
         "Cloudflare Turnstile",
         "Google sign-in",
         "Have I Been Pwned",
-        "Upstash",
         "Anthropic",
       ]),
     );
     expect(privacy).not.toMatch(/clerk/i);
+    // The AI check's limit is counted in Lane's own database (migration 0056), so Upstash processes nothing.
+    expect(privacy).not.toMatch(/upstash/i);
   });
 
   it("says Have I Been Pwned receives only a 5-character prefix of the password's hash", () => {

@@ -257,7 +257,7 @@ describe("the pause check", () => {
     const unreadable: EmailPause = {
       pause: async () => {},
       isPaused: async () => {
-        throw new Error("kv down");
+        throw new Error("database down");
       },
     };
     const held = sender();

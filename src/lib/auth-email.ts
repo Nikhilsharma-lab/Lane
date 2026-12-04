@@ -34,7 +34,7 @@ export type AuthEmailResult = { ok: true } | { ok: false; reason: string };
 // Kept in a browser-safe file so the auth screens' error copy can use them (#371).
 export { CODE_COULD_NOT_SEND, INVITATION_COULD_NOT_SEND } from "./auth-email-copy";
 
-/** Seams for tests: by default the process env, the global fetch, the KV-backed pause and the clock. */
+/** Seams for tests: by default the process env, the global fetch, the Postgres-backed pause and the clock. */
 export type SendAuthEmailOptions = {
   env?: Record<string, string | undefined>;
   fetch?: typeof fetch;

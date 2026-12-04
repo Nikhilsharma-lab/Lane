@@ -1,84 +1,116 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+/**
+ * The AI review limit (migration 0056), against the real test database: at most 5 reviews in any 60 seconds per
+ * person, counted in Lane's Postgres. A database that can't answer stops the review rather than allow it.
+ */
+import { randomUUID } from "node:crypto";
+import postgres from "postgres";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requireTestDatabase } from "@/test/test-database";
+import { checkAiRateLimit } from "./rate-limit";
 
-const boundary = vi.hoisted(() => ({ limit: vi.fn(), initialize: vi.fn(), slidingWindow: vi.fn(() => ({})) }));
-vi.mock("@upstash/ratelimit", () => ({
-  Ratelimit: class {
-    static slidingWindow = boundary.slidingWindow;
-    constructor() {
-      boundary.initialize();
-    }
-    limit = boundary.limit;
-  },
-}));
-vi.mock("@upstash/redis", () => ({ Redis: class {} }));
-const allowed = () => ({
-  success: true,
-  limit: 5,
-  remaining: 4,
-  reset: Date.now() + 60_000,
-  pending: Promise.resolve(),
+/** Every property of the app's database client throws, for as long as a test says so. */
+const database = vi.hoisted(() => ({ down: false }));
+vi.mock("@/db", async (original) => {
+  const real = await original<typeof import("@/db")>();
+  return {
+    ...real,
+    db: new Proxy(real.db, {
+      get(target, prop) {
+        if (database.down) throw new Error("PRIVATE_DATABASE_DETAIL");
+        return Reflect.get(target, prop);
+      },
+    }),
+  };
 });
+
+const PREFIX = "rate_limit_test_";
+const person = () => `${PREFIX}${randomUUID()}`;
+requireTestDatabase(process.env.DATABASE_URL);
+const sql = postgres(new URL(process.env.DATABASE_URL!).toString(), { max: 1, onnotice: () => {} });
+
+/** Reviews `userId` was allowed `secondsAgo` seconds before now. */
+async function reviewed(userId: string, secondsAgo: number, times = 1) {
+  for (let i = 0; i < times; i++)
+    await sql`insert into ai_review_attempts (user_id, attempted_at) values (${userId}, now() - make_interval(secs => ${secondsAgo}))`;
+}
+const stored = async (userId: string) =>
+  (await sql<{ count: number }[]>`select count(*)::int as count from ai_review_attempts where user_id = ${userId}`)[0]
+    .count;
+
 beforeEach(() => {
-  vi.resetModules();
-  boundary.limit.mockReset();
-  boundary.initialize.mockReset();
-  boundary.slidingWindow.mockClear();
-  vi.stubEnv("KV_REST_API_URL", "https://fake.upstash.io");
-  vi.stubEnv("KV_REST_API_TOKEN", "fake-token");
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
-  vi.unstubAllEnvs();
+  database.down = false;
   vi.restoreAllMocks();
+});
+afterAll(async () => {
+  await sql`delete from ai_review_attempts where user_id like ${`${PREFIX}%`}`;
+  await sql.end();
 });
 
 describe("checkAiRateLimit", () => {
-  it("allows only a successful check and scopes it to the session user", async () => {
-    boundary.limit.mockResolvedValue(allowed());
-    const { checkAiRateLimit } = await import("./rate-limit");
-    expect(await checkAiRateLimit("user-1")).toEqual({ allowed: true, retryAfterMs: 0 });
-    expect(boundary.limit).toHaveBeenCalledWith("user-1");
-    expect(boundary.slidingWindow).toHaveBeenCalledWith(5, "60 s");
+  it("allows 5 reviews in a row, then refuses the sixth with the wait", async () => {
+    const userId = person();
+    for (let i = 0; i < 5; i++) expect(await checkAiRateLimit(userId)).toEqual({ allowed: true, retryAfterMs: 0 });
+    const refused = await checkAiRateLimit(userId);
+    expect(refused).toMatchObject({ allowed: false, reason: "rate_limited" });
+    expect(refused.retryAfterMs).toBeGreaterThan(55_000);
+    expect(refused.retryAfterMs).toBeLessThanOrEqual(60_000);
+    expect(await stored(userId)).toBe(5);
+    expect(console.error).not.toHaveBeenCalled();
   });
-  it("reports a real quota rejection separately from an outage", async () => {
-    boundary.limit.mockResolvedValue({ ...allowed(), success: false, remaining: 0, reset: Date.now() + 30_000 });
-    const { checkAiRateLimit } = await import("./rate-limit");
-    const result = await checkAiRateLimit("user-1");
-    expect(result).toMatchObject({ allowed: false, reason: "rate_limited" });
-    expect(result.retryAfterMs).toBeGreaterThan(0);
-    expect(result.retryAfterMs).toBeLessThanOrEqual(30_000);
+
+  it("counts each person's reviews apart", async () => {
+    const full = person();
+    await reviewed(full, 1, 5);
+    expect(await checkAiRateLimit(full)).toMatchObject({ allowed: false, reason: "rate_limited" });
+    expect(await checkAiRateLimit(person())).toEqual({ allowed: true, retryAfterMs: 0 });
   });
-  it("rejects the SDK's fail-open timeout response even though success is true", async () => {
-    boundary.limit.mockResolvedValue({
-      success: true,
-      limit: 0,
-      remaining: 0,
-      reset: 0,
-      pending: Promise.resolve(),
-      reason: "timeout",
-    });
-    const { checkAiRateLimit } = await import("./rate-limit");
-    expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
+
+  it("is a sliding window: the wait runs until the oldest review in the last minute is a minute old", async () => {
+    const userId = person();
+    await reviewed(userId, 45);
+    await reviewed(userId, 10, 4);
+    const refused = await checkAiRateLimit(userId);
+    expect(refused).toMatchObject({ allowed: false, reason: "rate_limited" });
+    expect(refused.retryAfterMs).toBeGreaterThan(13_000);
+    expect(refused.retryAfterMs).toBeLessThanOrEqual(15_000);
   });
-  it("rejects Redis errors without leaking provider error details", async () => {
-    boundary.limit.mockRejectedValue(new Error("PRIVATE_REDIS_TOKEN"));
-    const { checkAiRateLimit } = await import("./rate-limit");
-    expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
-    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("PRIVATE_REDIS_TOKEN");
+
+  it("forgets reviews more than a minute old, and deletes everyone's", async () => {
+    const userId = person();
+    const someoneElse = person();
+    await reviewed(userId, 61, 5);
+    await reviewed(someoneElse, 120, 2);
+    expect(await checkAiRateLimit(userId)).toEqual({ allowed: true, retryAfterMs: 0 });
+    expect(await stored(userId)).toBe(1);
+    expect(await stored(someoneElse)).toBe(0);
+    expect(
+      await sql`select 1 from ai_review_attempts where attempted_at <= now() - interval '60 seconds'`,
+    ).toHaveLength(0);
   });
-  it.each(["KV_REST_API_URL", "KV_REST_API_TOKEN"])("rejects missing %s before making a provider call", async (key) => {
-    vi.stubEnv(key, "");
-    const { checkAiRateLimit } = await import("./rate-limit");
-    expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
-    expect(boundary.limit).not.toHaveBeenCalled();
+
+  it("lets exactly 5 of 12 simultaneous reviews through", async () => {
+    const userId = person();
+    const results = await Promise.all(Array.from({ length: 12 }, () => checkAiRateLimit(userId)));
+    expect(results.filter((result) => result.allowed)).toHaveLength(5);
+    expect(results.filter((result) => !result.allowed && result.reason === "rate_limited")).toHaveLength(7);
+    expect(await stored(userId)).toBe(5);
   });
-  it("returns a recoverable outage when limiter initialization fails", async () => {
-    boundary.initialize.mockImplementation(() => {
-      throw new Error("INVALID_CONFIG");
-    });
-    const { checkAiRateLimit } = await import("./rate-limit");
-    expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
-    expect(boundary.limit).not.toHaveBeenCalled();
+
+  it("stops the review when the database can't answer, with one log line and no database detail", async () => {
+    database.down = true;
+    expect(await checkAiRateLimit(person())).toEqual({ allowed: false, reason: "unavailable", retryAfterMs: 0 });
+    expect(console.error).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("PRIVATE_DATABASE_DETAIL");
+  });
+
+  it("allows again once the database recovers", async () => {
+    const userId = person();
+    database.down = true;
+    expect(await checkAiRateLimit(userId)).toMatchObject({ allowed: false, reason: "unavailable" });
+    database.down = false;
+    expect(await checkAiRateLimit(userId)).toEqual({ allowed: true, retryAfterMs: 0 });
   });
 });

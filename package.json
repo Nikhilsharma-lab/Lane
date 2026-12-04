@@ -38,8 +38,6 @@
     "@sentry/nextjs": "^11.8.0",
     "@supabase/supabase-js": "^2.107.0",
     "@tanstack/react-table": "9.2.4",
-    "@upstash/ratelimit": "^2.0.8",
-    "@upstash/redis": "^1.38.0",
     "@vercel/functions": "^3.9.11",
     "@vercel/speed-insights": "^2.0.0",
     "ai": "^6.0.196",

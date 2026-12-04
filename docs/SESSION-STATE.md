@@ -1,5 +1,21 @@
 # Shared Claude / Codex handoff
 
+## December 4 — The AI review limit and the Inbox email pause move from Upstash to Postgres
+
+Production's free Upstash Redis was archived for inactivity on 2026-12-04. `checkAiRateLimit` failed closed, so
+nobody on production could review a Request ("Review unavailable right now"), and `emailPause.isPaused` answered
+paused, so all Inbox email was held. Nikhil wants no other Upstash database.
+
+Branch `rate-limit-email-pause-postgres`, not merged, nothing deployed or applied to a hosted database. Migration
+`0056_ai_review_limit_and_email_pause.sql` adds `ai_review_attempts` (one row per allowed AI review; 5 per 60 s per
+person, a sliding window, each person's checks taking turns by `pg_advisory_xact_lock`; every check deletes rows older
+than the window) and `inbox_email_pause` (one row, its end the next 00:00 UTC). Both server-only (RLS on, no grants),
+no foreign keys, so 0056 applies before or after 0055. The contracts are unchanged: a database error stops the review
+(`unavailable`, one log line); an unreadable pause answers paused; a failed pause write never throws.
+`src/lib/upstash.ts`, both `@upstash/*` packages and the `KV_REST_API_*` names are gone; Privacy no longer lists
+Upstash. Release: a verified backup, 0056 on staging, then production, then a new build (the PR has the commands).
+No doc had planned 0056 for dropping `profiles.avatar_url`, so nothing was renumbered.
+
 ## December 3 — A pre-commit hook: Biome, TypeScript 7 and a 5,000-token file budget
 
 Two stacked branches, not pushed: `pre-commit-prettier-token-budget` (the hook) and `biome-format-repo` on top (the
