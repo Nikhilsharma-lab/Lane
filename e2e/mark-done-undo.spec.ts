@@ -6,23 +6,18 @@ import { createRequestThroughIntake, type ReviewTeam } from "./helpers/reviewers
 import { assertE2ETarget } from "./helpers/safety";
 import { signInNativeTestUser, withNativeVisibility } from "./helpers/native-visibility";
 import { assertLocalUndoTarget } from "./helpers/server-action-identity";
+import { markDone, undoDriver, undoSurfaces, type UndoRecorder, type UndoRequest } from "./helpers/mark-done-undo";
 import {
-  markDone,
   restoreDoneDuringExit,
-  undoDriver,
   undoFromToast,
-  undoSurfaces,
   verifyDoneFailure,
   verifyEarlyUndo,
   verifyEnding,
   verifyLatestPair,
   verifyPause,
-  verifySavedStatusSkippedUndo,
-  verifyReleaseFailureThenNewerPrompt,
   verifyUndoFailure,
-  type UndoRecorder,
-  type UndoRequest,
-} from "./helpers/mark-done-undo";
+} from "./helpers/mark-done-undo-toast";
+import { verifySavedStatusSkippedUndo, verifyReleaseFailureThenNewerPrompt } from "./helpers/mark-done-undo-release";
 
 // This standard suite provisions one owned account and seven normal-UI Requests.
 // Quota-bound acceptance uses the same helpers with separately verified retained identities.

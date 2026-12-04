@@ -2,16 +2,18 @@ import { expect, test } from "@playwright/test";
 import { createReviewTeam, createRequestThroughIntake } from "./helpers/reviewers";
 import { signInTestUser } from "./helpers/test-user";
 import {
-  createNavigationProject,
   navigationSurfaces,
   verifyDetailHistoryAndSearch,
-  verifyNativeNavigation,
-  verifyPendingNavigation,
   verifyProjectReselection,
-  verifySupersededSearch,
-  verifyProjectCreateFailure,
   type NavigationRequest,
 } from "./helpers/request-navigation";
+import {
+  createNavigationProject,
+  verifyPendingNavigation,
+  verifySupersededSearch,
+  verifyProjectCreateFailure,
+} from "./helpers/request-navigation-held";
+import { verifyNativeNavigation } from "./helpers/request-navigation-native";
 
 // Show more appears only above the default 25 rows. These are
 // ordinary Intake saves using the existing signed-review seam, not seeded rows

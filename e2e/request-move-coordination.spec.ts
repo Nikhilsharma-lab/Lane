@@ -9,11 +9,10 @@ import type { CoordinationRecorder } from "./helpers/move-coordination-transport
 import {
   prepareMoveCoordination,
   verifyMoveCancellations,
-  verifyPartialPickup,
-  verifyPartialBulkUndo,
-  verifyPendingMoveNavigation,
   type MoveFixtures,
 } from "./helpers/request-move-coordination";
+import { verifyPartialPickup, verifyPartialBulkUndo } from "./helpers/request-move-coordination-partial";
+import { verifyPendingMoveNavigation } from "./helpers/request-move-coordination-pending";
 
 // Standard fresh-fixture suite. Quota-bound acceptance uses these same helpers with
 // separately verified retained identities and a serialized durable receipt ledger.
