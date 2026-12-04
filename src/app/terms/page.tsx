@@ -20,7 +20,7 @@ export default function TermsPage() {
       </Link>
       <header>
         <h1>Terms of service</h1>
-        <p>Effective 3 December 2026</p>
+        <p>Effective 4 December 2026</p>
         <p>The terms for using Lane during its free pilot.</p>
       </header>
       <section>

@@ -54,13 +54,14 @@ describe("Plan item L1: the Terms of service page", () => {
   });
 });
 
-// #414 (spec #410 story 20): both policies take effect on the production cutover day, Thursday 2026-12-03 (Nikhil,
-// 2026-11-27). If the day moves, the new date is a new commit and the staging checks it affects are rerun.
+// #414 (spec #410 story 20): both policies take effect on the production cutover day, Friday 2026-12-04, the day
+// production goes live (Nikhil, 2026-12-03; first planned for Thursday 2026-12-03). If the day moves, the new date
+// is a new commit and the staging checks it affects are rerun.
 describe("#414: the legal pages' effective date is the production cutover day", () => {
-  it("Terms and Privacy both say they take effect on 3 December 2026, and give no other date", () => {
+  it("Terms and Privacy both say they take effect on 4 December 2026, and give no other date", () => {
     const privacyText = renderToStaticMarkup(createElement(PrivacyPage)).replace(/<[^>]+>/g, " ");
     for (const page of [text, privacyText]) {
-      expect(page.match(/Effective \d{1,2} [A-Z][a-z]+ \d{4}/g)).toEqual(["Effective 3 December 2026"]);
+      expect(page.match(/Effective \d{1,2} [A-Z][a-z]+ \d{4}/g)).toEqual(["Effective 4 December 2026"]);
     }
   });
 });

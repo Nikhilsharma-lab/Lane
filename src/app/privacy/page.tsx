@@ -16,7 +16,7 @@ export default function PrivacyPage() {
       </Link>
       <header>
         <h1>Privacy policy</h1>
-        <p>Effective 3 December 2026</p>
+        <p>Effective 4 December 2026</p>
         <p>How Lane handles your account information and the work you share with your team.</p>
       </header>
       <section>
