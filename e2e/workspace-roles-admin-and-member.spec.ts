@@ -1,0 +1,134 @@
+import { expect, test } from "@playwright/test";
+
+import { testEmail } from "./helpers/fixtures";
+import {
+  button,
+  comment,
+  commentBy,
+  expectReads,
+  invitations,
+  main,
+  openInvite,
+  openMembers,
+  openRequest,
+  people,
+  pickPriority,
+  priorityPicker,
+  roleOf,
+  settingsLink,
+  teamWithRequests,
+  TITLES,
+} from "./workspace-roles-fixtures";
+
+/**
+ * #402 (#383 stories 57–60, 68–72): what an Admin, a Member, a Guest and a Viewer read, change and invite, as
+ * REQUIREMENTS.md §2 says and their own screens show; then the same writes sent straight to the server, where only
+ * the role stands in their way.
+ */
+
+test("an Admin reads everything, changes others' Requests, and invites people and changes their roles", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const team = await teamWithRequests(browser);
+  try {
+    const { page } = team.people.admin;
+    await expectReads(page, team.orgId, TITLES);
+
+    await test.step("changes another person's Request", async () => {
+      await openRequest(page, team.requests.member, "Mina's request");
+      await comment(page, "From the Admin.");
+      await expect(commentBy(page, "Ada Admin")).toContainText("From the Admin.");
+      await pickPriority(page, "High");
+      await expect(priorityPicker(page)).toHaveAccessibleName("Priority: High");
+      await expect(button(page, "Edit Request")).toBeVisible();
+      await expect(button(page, "Delete Request")).toBeVisible();
+      await button(page, "Pick up").click();
+      await expect(button(page, "Mark Done")).toBeEnabled();
+      await page.reload();
+      await expect(button(page, "Mark Done")).toBeVisible();
+      await expect(main(page).getByRole("heading", { name: "In progress (current step)" })).toBeVisible();
+      await expect(commentBy(page, "Ada Admin")).toContainText("From the Admin.");
+    });
+
+    await test.step("sees everyone, changes a role, and invites", async () => {
+      await openMembers(page);
+      await expect(people(page).getByRole("listitem")).toHaveCount(4);
+      for (const { name } of [team.people.member, team.people.guest, team.people.viewer])
+        await expect(people(page).getByRole("button", { name: `Remove ${name}`, exact: true })).toBeVisible();
+      await expect(roleOf(page, "Ada Admin", "Admin")).toBeDisabled();
+
+      await roleOf(page, "Gita Guest", "Guest").click();
+      await page.getByRole("option", { name: /^Viewer/ }).click();
+      await expect(roleOf(page, "Gita Guest", "Viewer")).toBeVisible();
+
+      const invited = testEmail("invited-by-admin");
+      const dialog = await openInvite(page, invited, "Viewer");
+      await dialog.getByRole("button", { name: "Send invitation", exact: true }).click();
+      await expect(
+        page.getByRole("status").filter({ hasText: `Invitation sent to ${invited} as a Viewer.` }),
+      ).toBeVisible();
+      await expect(invitations(page)).toContainText(invited);
+      await page.reload();
+      await expect(invitations(page)).toContainText(invited);
+      await expect(roleOf(page, "Gita Guest", "Viewer")).toBeVisible();
+    });
+
+    await test.step("opens the Admin's sections of Settings", async () => {
+      for (const section of ["Members", "Metrics", "Slack", "Billing"])
+        await expect(settingsLink(page, section)).toBeVisible();
+    });
+  } finally {
+    await team.close();
+  }
+});
+
+test("a Member reads everything and works on Requests, and invites no one", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const team = await teamWithRequests(browser);
+  try {
+    const { page } = team.people.member;
+    await expectReads(page, team.orgId, TITLES);
+    await expect(main(page).getByRole("link", { name: "New Request", exact: true }).first()).toBeVisible();
+
+    await test.step("comments on and picks up another person's Request, and edits only their own", async () => {
+      await openRequest(page, team.requests.admin, "Ada's request");
+      await comment(page, "From the Member.");
+      await expect(commentBy(page, "Mina Member")).toContainText("From the Member.");
+      await expect(priorityPicker(page)).toHaveCount(0);
+      await expect(button(page, "Edit Request")).toHaveCount(0);
+      await expect(button(page, "Delete Request")).toHaveCount(0);
+      await button(page, "Pick up").click();
+      await expect(button(page, "Mark Done")).toBeEnabled();
+
+      await openRequest(page, team.requests.member, "Mina's request");
+      await expect(button(page, "Edit Request")).toBeVisible();
+      await pickPriority(page, "Low");
+      await expect(priorityPicker(page)).toHaveAccessibleName("Priority: Low");
+    });
+
+    await test.step("an Admin sees it", async () => {
+      const admin = team.people.admin.page;
+      await openRequest(admin, team.requests.admin, "Ada's request");
+      await expect(main(admin).getByRole("heading", { name: "In progress (current step)" })).toBeVisible();
+      await expect(commentBy(admin, "Mina Member")).toContainText("From the Member.");
+    });
+
+    await test.step("sees everyone and their roles, with nothing to invite, change or remove", async () => {
+      await openMembers(page);
+      await expect(people(page).getByRole("listitem")).toHaveCount(4);
+      await expect(button(page, "Invite people")).toHaveCount(0);
+      await expect(people(page).getByRole("combobox")).toHaveCount(0);
+      await expect(people(page).getByRole("button")).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Pending invitations" })).toHaveCount(0);
+      await expect(settingsLink(page, "Billing")).toHaveCount(0);
+    });
+
+    await test.step("changes the Metrics library", async () => {
+      await page.goto("/settings/metrics");
+      await expect(button(page, "Add metric")).toBeVisible();
+    });
+  } finally {
+    await team.close();
+  }
+});

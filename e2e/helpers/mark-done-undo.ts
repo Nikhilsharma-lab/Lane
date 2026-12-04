@@ -456,7 +456,7 @@ export async function verifyUndoFailure(driver: UndoDriver, capture: Capture) {
 }
 /**
  * Escape closes the Record release form. Since #263 a form holding typed text first asks "Discard what you typed?";
- * Discard closes it. (The prompt itself is covered by focus-escape-bottom-panel.spec.ts.)
+ * Discard closes it. (The prompt itself is covered by focus-escape-bottom-panel-escape-asks.spec.ts.)
  */
 async function closeReleaseForm(page: Page, form: Locator) {
   const prompt = page.getByRole("dialog", { name: "Discard what you typed?", exact: true });
