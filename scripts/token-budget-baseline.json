@@ -13,7 +13,6 @@
   "e2e/perf.spec.ts",
   "e2e/request-journey-popups.spec.ts",
   "e2e/request-rows-and-empty-lines.spec.ts",
-  "e2e/settings-getting-around.spec.ts",
   "e2e/workspace-roles.spec.ts",
   "lane-roadmap.md",
   "phase-0-ux-skeleton.md",
