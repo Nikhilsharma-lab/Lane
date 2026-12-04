@@ -7,7 +7,6 @@
   "docs/operations/account-deletion.md",
   "docs/operations/better-auth-cutover.md",
   "e2e/focus-escape-bottom-panel.spec.ts",
-  "e2e/frame-sidebar-menus.spec.ts",
   "e2e/helpers/mark-done-undo.ts",
   "e2e/helpers/request-move-coordination.ts",
   "e2e/helpers/request-navigation.ts",
