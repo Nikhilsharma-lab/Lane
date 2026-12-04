@@ -242,7 +242,7 @@ test("Closed results lead My work; the Quarter note is a popup on desktop and a 
     );
 
     // The Quarter note opens as a popup with focus in its field. (Escape asking before it drops typed text is
-    // e2e/focus-escape-bottom-panel.spec.ts's "Escape on the Quarter note popup" test.)
+    // e2e/focus-escape-bottom-panel-escape-asks.spec.ts's "Escape on the Quarter note popup" test.)
     await tab(page, "Outcome report").click();
     const report = panel(page, "Outcome report");
     const write = report.getByRole("button", { name: /^Write the Q\d \d{4} note$/ });
