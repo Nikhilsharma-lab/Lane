@@ -2,8 +2,6 @@ import { expect, type Page, type TestInfo } from "@playwright/test";
 import { commandPalette as palette, paletteOption as option } from "./helpers/command-palette";
 import { field, hydrated } from "./command-palette-trust-fixtures";
 
-// command-palette-trust.spec.ts's frame keys: the Jump to… bar, and Escape with a sidebar tip behind a popup.
-
 const jumpBar = (page: Page) => page.getByRole("button", { name: "Jump to…", exact: true });
 
 export async function jumpBarOpensPalette(page: Page, testInfo: TestInfo) {

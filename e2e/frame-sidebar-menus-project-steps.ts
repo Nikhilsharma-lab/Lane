@@ -12,8 +12,6 @@ import {
   type FrameWalk,
 } from "./frame-sidebar-menus-fixtures";
 
-// frame-sidebar-menus.spec.ts's name and Project steps: A112, A17, A19, A110, New Request's Project picker and A126.
-
 export async function nameFitsWhole({ page, testInfo, admin, request }: FrameWalk) {
   await expectWholeName(page, "Priya Raman", testInfo, "admin");
   const sql = e2eDatabase();

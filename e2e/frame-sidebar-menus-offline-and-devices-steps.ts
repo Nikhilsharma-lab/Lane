@@ -14,9 +14,6 @@ import {
   type FrameWalk,
 } from "./frame-sidebar-menus-fixtures";
 
-// frame-sidebar-menus.spec.ts's offline and device steps: A127, A111, the Member's A113 and A15 on a phone and a
-// tablet.
-
 const OFFLINE_LINE = /^You.re offline$/;
 
 type Device = { name: string; viewport: { width: number; height: number }; isMobile: boolean };

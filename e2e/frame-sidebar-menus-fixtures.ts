@@ -3,8 +3,6 @@ import { expect, type Browser, type BrowserContext, type Locator, type Page, typ
 import { NAVIGATION_WIDTH } from "../src/components/shell/sidebar-motion";
 import type { TestUser } from "./helpers/test-user";
 
-// Shared by frame-sidebar-menus.spec.ts and its step modules. The workspace names are made once, here.
-
 // A workspace name of an everyday length: the trail keeps it whole at 1024 (A126).
 export const WORKSPACE = `Northwind Walk ${String(Date.now()).slice(-4)}`;
 export const OTHER_WORKSPACE = `Lane E2E Frame Other ${Date.now()}`;
@@ -68,7 +66,6 @@ export async function expectWholeName(page: Page, fullName: string, testInfo: Te
 export const hydrated = (page: Page) =>
   expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 90_000 });
 
-/** The test's locals the step modules read, gathered once after setup. */
 export type FrameWalk = {
   page: Page;
   context: BrowserContext;

@@ -6,8 +6,6 @@ import {
 } from "./helpers/command-palette";
 import { field, hydrated } from "./command-palette-trust-fixtures";
 
-// command-palette-trust.spec.ts's ⌘K steps: A11 to A14, feel idea 11 and what the palette keeps.
-
 const messages = (page: Page) => page.getByRole("region", { name: "Messages (Alt+T)" });
 
 export async function keepsLettersWhileLoading(page: Page) {

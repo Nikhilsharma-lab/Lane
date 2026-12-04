@@ -1,7 +1,5 @@
 import { expect, type Page } from "@playwright/test";
 
-// settings-getting-around.spec.ts's search and Role steps: D20 twice, D21, D35, D3 and D19.
-
 const settled = (page: Page) => page.waitForLoadState("networkidle");
 const searchDialog = (page: Page) => page.getByRole("dialog", { name: "Search settings" });
 

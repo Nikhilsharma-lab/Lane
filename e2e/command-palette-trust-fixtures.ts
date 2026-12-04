@@ -1,8 +1,6 @@
 import type { Page } from "@playwright/test";
 import { commandPalette as palette } from "./helpers/command-palette";
 
-// Shared by command-palette-trust.spec.ts's step modules.
-
 export const field = (page: Page) => palette(page).getByRole("combobox", { name: "Find an action or place" });
 
 /** React has hydrated the shell, so the page's own keys are listening. */

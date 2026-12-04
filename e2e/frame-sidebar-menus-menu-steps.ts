@@ -2,8 +2,6 @@ import { expect, type Page } from "@playwright/test";
 
 import { accountButton, expectNothingOpened, sidebar, type FrameWalk } from "./frame-sidebar-menus-fixtures";
 
-// frame-sidebar-menus.spec.ts's menu steps: A113 and A123, both A16 and A122.
-
 type MenuFrame = { opacity: number; transform: string };
 type MenuFrames = { shown: MenuFrame[]; afterClose: number };
 type MenuWatch = { painted(): number; arm(): void; stop(): MenuFrames };

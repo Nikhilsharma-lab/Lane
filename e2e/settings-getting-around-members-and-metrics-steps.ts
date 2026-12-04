@@ -2,9 +2,6 @@ import { expect, type Browser, type Page } from "@playwright/test";
 
 import { signInTestUser, type TestUser } from "./helpers/test-user";
 
-// settings-getting-around.spec.ts's Members and Metrics steps: the invite field, people search, a Metric's
-// definition, Add metric, Archive and Undo, Merge, and what a Member is told.
-
 export async function inviteFieldSaysWhatsWrong(page: Page) {
   await page.goto("/settings/members");
   const inviteButton = page.getByRole("button", { name: "Invite people" });

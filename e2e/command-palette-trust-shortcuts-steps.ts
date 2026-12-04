@@ -2,9 +2,6 @@ import { expect, type Locator, type Page, type TestInfo } from "@playwright/test
 import { commandPalette as palette } from "./helpers/command-palette";
 import { field, hydrated } from "./command-palette-trust-fixtures";
 
-// command-palette-trust.spec.ts's shortcuts dialog and ⌘K's cut list: A125, A122, the short window, Fix round 5
-// and A124.
-
 async function inViewport(page: Page, locator: Locator) {
   const box = await locator.boundingBox();
   const viewport = page.viewportSize()!;
