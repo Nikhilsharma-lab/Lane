@@ -136,7 +136,7 @@ The selection rule remains Blue 300 background / Blue 900 content in both native
 
 ## 2026-10-08 Linear primitives preview
 
-The approved Requests/sidebar preview uses verified Linear Light/Dark visual values through optional Arc token hooks. Existing production and Geist consumers retain their fallbacks. `data-ui-state-contract="semantic"` replaces the Geist-specific state selector only in opt-in previews; `data-ui-surface="floating"` gives portalled menus their own sourced context. React APIs, animation timing, routing and action behaviour are retained. See `linear-primitives.md` for source evidence and deliberate mappings.
+The approved Requests/sidebar preview uses verified Linear Light/Dark visual values through optional Arc token hooks. Existing production and Geist consumers retain their fallbacks. `data-ui-state-contract="semantic"` replaces the Geist-specific state selector only in opt-in previews; `data-ui-surface="floating"` gives portalled menus their own sourced context. React APIs, animation timing, routing and action behaviour are retained. See `linear-primitives-2026-10-13.md` for source evidence and deliberate mappings.
 
 Changed Arc files in this increment:
 
@@ -174,7 +174,7 @@ The live Arc MCP `context-menu` and `dropdown-menu` references were checked befo
 
 ## 2026-10-08 toolbar follow-up composition
 
-The opt-in Linear review reuses installed Arc FilterMenu/Popover, SegmentedControl, Select/ChipGroup, Avatar and the existing NewRequestProvider/Drawer. Summary count rows reuse the native Arc button style classes with normal pressed-button semantics; the summary switcher was first composed with Arc SegmentedControl and its existing motion, and now uses ChipGroup (below). The status strip radius is set through the existing `--segment-radius` hook. No Arc registry source or source hashes changed in this follow-up. Group creation links and the list-summary panel are gated by the preview presentation context. Exact source mappings, target-size tradeoff and verification are recorded in `linear-primitives.md`.
+The opt-in Linear review reuses installed Arc FilterMenu/Popover, SegmentedControl, Select/ChipGroup, Avatar and the existing NewRequestProvider/Drawer. Summary count rows reuse the native Arc button style classes with normal pressed-button semantics; the summary switcher was first composed with Arc SegmentedControl and its existing motion, and now uses ChipGroup (below). The status strip radius is set through the existing `--segment-radius` hook. No Arc registry source or source hashes changed in this follow-up. Group creation links and the list-summary panel are gated by the preview presentation context. Exact source mappings, target-size tradeoff and verification are recorded in `linear-primitives-2026-10-13.md`.
 
 ### 2026-10-08 Projects folder preview
 

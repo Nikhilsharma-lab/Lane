@@ -1175,7 +1175,7 @@ increment at a time.
   (title, metadata, snippet, date). Enter on an exact saved code (case-insensitive) opens that Request and
   an exact code ranks first; Enter on other results previews them and Cmd or Ctrl+Enter opens them. Dates
   and the created-date filter use the viewer's local days. No new routes, tables or AI calls.
-- **2026-10-21:** Phase 2 critique decisions (Nikhil; `docs/design-system/page-quality.md`). The error frames'
+- **2026-10-21:** Phase 2 critique decisions (Nikhil; `docs/design-system/page-quality-2026-11-03.md`). The error frames'
   "let us know" links to the support address the privacy policy names (`uselaneapp@gmail.com`). Onboarding
   offers "Wrong account? Sign out". While the problem check runs, the composer's X and Esc cancel it and keep
   the draft; saving and uploading still hold the dialog. Group by Assignee keeps its per-person counts.
