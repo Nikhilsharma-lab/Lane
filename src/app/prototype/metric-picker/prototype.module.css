@@ -1,0 +1,291 @@
+/* PROTOTYPE (#492), throwaway. */
+.bar {
+  position: fixed;
+  z-index: 1000;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: calc(100vw - var(--space-8));
+  padding: var(--space-2) var(--space-3);
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: var(--shadow-floating);
+  font-size: var(--text-xs);
+  font-family: var(--font-body);
+}
+.bar button,
+.bar select {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: var(--border-width) solid color-mix(in oklab, var(--background) 35%, transparent);
+  border-radius: 999px;
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+}
+.bar select option {
+  color: var(--foreground);
+  background: var(--background);
+}
+.barLabel {
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+.readout {
+  position: fixed;
+  z-index: 1000;
+  right: var(--space-3);
+  top: var(--space-3);
+  width: 260px;
+  max-height: 40vh;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) dashed var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font:
+    var(--text-xs) / 1.4 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+}
+@media (max-width: 1280px) {
+  .readout:not([open]) {
+    width: auto;
+  }
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+.goal {
+  display: grid;
+  gap: var(--space-2);
+}
+.goalTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-2);
+}
+.arrow {
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+}
+.footerActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* The list the popup, inline and side-panel variants share. */
+.list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.list[data-scroll="own"] {
+  flex: 1 1 auto;
+}
+.listSearch {
+  flex: none;
+  padding-bottom: var(--space-2);
+}
+.options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  align-content: start;
+  gap: 1px;
+}
+.list[data-scroll="own"] .options {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.option[data-active] {
+  background: var(--interaction-hover);
+}
+.check {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  margin-top: 2px;
+  visibility: hidden;
+  color: var(--text-secondary);
+}
+.check[data-selected="true"] {
+  visibility: visible;
+}
+.optionMain {
+  display: grid;
+  min-width: 0;
+}
+.optionName {
+  font-weight: var(--weight-medium);
+}
+.optionHow {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.optionUnit {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  padding-top: 2px;
+}
+@media (max-width: 640px) {
+  .optionHow {
+    white-space: normal;
+  }
+}
+.showAll {
+  justify-self: start;
+  align-self: start;
+  margin-top: var(--space-1);
+}
+.empty {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.listFooter {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.libraryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.libraryLink:hover {
+  color: var(--foreground);
+}
+.add {
+  display: grid;
+  gap: var(--space-3);
+}
+.offer {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+}
+.offer p {
+  margin: 0;
+}
+
+/* B: the popup over the Request form, the same height whatever is typed, so the list never jumps. */
+.nestedOverlay {
+  z-index: var(--lane-layer-nested-backdrop);
+}
+.popup {
+  z-index: var(--lane-layer-nested-dialog);
+  display: flex;
+  flex-direction: column;
+  width: min(calc(100vw - var(--space-8)), calc(var(--space-1) * 140));
+  height: min(calc(var(--space-1) * 160), calc(100dvh - var(--space-16, 64px)));
+  overflow: hidden;
+}
+.popup > :last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-block: var(--space-4);
+}
+.popup > :last-child:has(.add) {
+  overflow-y: auto;
+}
+.stackedOverlay {
+  z-index: 54;
+}
+.stacked {
+  z-index: 55;
+}
+
+/* C: the list opens in the form, under its field; the form is the only scroll area. */
+.inlineField {
+  display: grid;
+  gap: var(--space-2);
+  flex: 1 1 100%;
+}
+.inlineField > button {
+  justify-self: start;
+  scroll-margin-top: var(--space-4);
+}
+.inline {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface-raised);
+}
+
+/* D: the side panel over the right of the Request form, as tall as the form. */
+.side {
+  --drawer-size: min(calc(var(--space-1) * 120), calc(100% - var(--space-12, 48px)));
+}
+.side > :last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-4);
+}
+.side > :last-child:has(.add) {
+  overflow-y: auto;
+}
+@media (max-width: 640px) {
+  .wideOnly {
+    display: none;
+  }
+  .bar {
+    bottom: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+  }
+}
