@@ -138,7 +138,13 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
   }
 
   print(`Applying 0055 to ${target.label} (rehearsed on ${found.name}).`);
-  const outcome = await applyBetterAuth(target.database, pgpassFile);
+  const failed = { counts: { migration: "0055" }, sha256: { "0055": migration }, export: found.name };
+  let outcome;
+  try {
+    outcome = await applyBetterAuth(target.database, pgpassFile);
+  } catch (error) {
+    throw new FailedStep((error as Error).message, failed);
+  }
   if (outcome.outcome === "duplicates") {
     return stop(caseDuplicateLines(outcome.duplicates), NOT_APPLIED, {
       detail: "case-only duplicate emails",
@@ -147,7 +153,7 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
     });
   }
   if (!(await readOnly(target.database, hasBetterAuth)))
-    throw new Error("psql finished, but the database doesn't have everything 0055 creates.");
+    throw new FailedStep("psql finished, but the database doesn't have everything 0055 creates.", failed);
   logStep({
     result: "ok",
     export: found.name,

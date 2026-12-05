@@ -155,7 +155,13 @@ describe("apply that can't finish", () => {
         /FAILED: 0055 stopped at its first error and was rolled back, so the database is as it was\.[\s\S]*relation "session" already exists/,
       );
       expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual(before);
-      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "apply", result: "failed" });
+      // As 0056's failed line: the migration and the SHA256 of the file that failed.
+      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+        step: "apply",
+        result: "failed",
+        counts: { migration: "0055" },
+        sha256: { "0055": sha256(readFileSync(MIGRATION_0055)) },
+      });
     } finally {
       await scratch.sql`drop table public.session`;
     }
