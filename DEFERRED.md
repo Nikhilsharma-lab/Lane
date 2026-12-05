@@ -200,7 +200,7 @@ not authorize implementing these unrelated deferrals.
 
 ## AUTH SURFACE TOUCH — next time auth routes are modified
 
-- **REWRITTEN for Better Auth (ADR 0008; increment 5, on the integration branch; production moves at the cutover).**
+- **REWRITTEN for Better Auth (ADR 0008; increment 5; in production since the cutover on 2026-12-04).**
   Better Auth, inside Lane, is the authority for sign-in, sign-up, recovery, workspaces, memberships, roles and
   invitations. Future auth work configures it in `src/lib/auth-server.ts`, reaches it through Lane's browser auth
   client (`src/lib/auth-client.ts`) or a guarded Server Action, follows only return addresses `safeReturnAddress`
@@ -219,8 +219,8 @@ not authorize implementing these unrelated deferrals.
   workspace → PM label → Requests passed, with no profile before membership. Existing-org role onboarding,
   required-org interruption/reload, and two-workspace board/detail isolation passed live (4 tests including
   setup, 1.9m, exit 0). The emailed invitation was accepted in Clerk; automatic return to Lane after
-  the hosted portal is the remaining invite gate. Production is untouched; its
-  backup, migration, deployment, and live verification remain open after the staging gate passes.
+  the hosted portal is the remaining invite gate. That Clerk evidence is historical: staging and then production
+  moved to Better Auth on 2026-11-30 and 2026-12-04 (`docs/operations/better-auth-cutover.md`, cutover log #420).
 - `playwright.config.ts` overlays `.env.staging.local` and unconditionally maps `STAGING_DATABASE_URL` to
   `DATABASE_URL` so production cannot leak into E2E. On 2026-09-24 Clerk's testing token and Backend API helpers made
   the disposable users and organizations; Better Auth increment 5 replaces them with a test-only Better Auth setup in
@@ -377,16 +377,6 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   first visit on a slow device (4× CPU, slow 4G): 1.81 s, 0.90 s and 0.88 s (target 0.1 s), because each window's
   code loads after the page; desktop meets the target and phones have no keyboard shortcuts. Trigger: a phone or
   tablet keyboard becomes a target, or Cache Components is turned on.
-
-## SIGN-IN FORM SPEED — unblocked; at increment 6's speed check
-
-- **Sign-in and sign-up usable sooner on a phone.** What: sign-in and sign-up usable within 3.5 s on a phone (4× CPU,
-  slow 4G). Why it waited: Clerk drew the form and offered no documented way to load it with the page (Build 8, #289,
-  Nikhil 2026-11-18). Build 9 (#291, 2026-11-21) measured them live at 5.81 s and 5.47 s, about 3.0 s of it Clerk's;
-  desktop met its target (returning 0.93 s, first visit 1.24–1.29 s). The fix named then was a Lane-drawn form.
-  **Unblocked by Better Auth increment 5 (#383):** Lane draws the form itself (increment 4, #376), so nothing outside
-  Lane holds this up. Production gets it at the cutover. Trigger: increment 6's speed check. If sign-in or sign-up
-  still misses 3.5 s there, fix it as its own build on Nikhil's go; if both meet it, remove this entry.
 
 ## PHONE FIRST-LOAD SIZE — on Nikhil's go for a code diet
 

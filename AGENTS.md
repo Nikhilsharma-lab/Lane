@@ -15,15 +15,15 @@ Lane's foundations are **one source of truth for the product/journeys** and **go
 
 ## The only screens that exist in the MVP
 
-1. **Auth** — login / signup / forgot and reset password / accept-invite (`/invite/[id]`). Lane's own forms: password, email code or Google (Better Auth increment 5, integration branch; production moves at the cutover, increment 6).
-2. **Onboarding** — join a workspace from a pending invitation or create one → pick a role (PM / Designer / Developer) → Requests. Membership is required; someone signed in with no workspace lands on `/onboarding` (increment 5, integration branch). Role editable later in Settings. Then a first run on Requests (#217, integration branch): the workspace's first person is guided to file a first real Request, people who join later are shown their Inbox; skippable, reopened from "First-run guide" in the account menu; no new route.
+1. **Auth** — login / signup / forgot and reset password / accept-invite (`/invite/[id]`). Lane's own forms: password, email code or Google (Better Auth increment 5; production since the cutover on 2026-12-04, increment 6).
+2. **Onboarding** — join a workspace from a pending invitation or create one → pick a role (PM / Designer / Developer) → Requests. Membership is required; someone signed in with no workspace lands on `/onboarding` (increment 5). Role editable later in Settings. Then a first run on Requests (#217, integration branch): the workspace's first person is guided to file a first real Request, people who join later are shown their Inbox; skippable, reopened from "First-run guide" in the account menu; no new route.
 3. **Intake** — title/description, Goal, optional Project, Request type, Add link and private attachments + the AI gate. Earlier draft details remain visible read-only; existing saved context is preserved.
 4. **Requests** — one workspace-wide board everyone sees, grouped by the five Request statuses (Open / In progress / Done / Measuring / Closed), with an optional `?status=` filter. Same view for every role. The workspace search pane (`/`) belongs to this screen: Requests and Projects by saved code, title, description and Goal text, with status, type and created-date filters, recent searches and a result preview; Enter on an exact saved code opens that Request. Whitelisted 2026-10-10; this scope approved 2026-10-20. Saved views (#219, integration branch): anyone, Viewers and Guests included, saves the list's status and Project filters under a name; their own views sit under "Your views" in the sidebar and open through the normal list; personal only, never shared or published.
 5. **Request detail** — current problem/context, saved Goal, pickup, Done and comments; confirmed alignment/readiness/outcome additions need scoped implementation approval. Profile labels never gate actions; named Request responsibilities may. Same problem links group repeat attempts into numbered Iterations, shown in an "Iterations of this problem" section (#218, integration branch; Admins and Members link, Guests see none).
 6. **Inbox** — one page of a person's updates, the list beside the Request preview; the sidebar bell leads to it (approved in #195, 2026-10-25, on the integration branch).
-7. **Settings → Members** (invite teammates and change their roles, #210; Admins remove people, increment 5, integration branch) + **Settings → Profile** (change your role; includes browser-local theme preference; name, password, Google and signed-in devices, increment 5, integration branch) + **Settings → Metrics** (the workspace's Metrics library; Members and Admins edit, Viewers read; approved in #195, 2026-10-25, on the integration branch) + **Settings → Inbox delivery** (Email, Slack DM or Off per workspace; #206/#207, same approval) + **Settings → Slack** (Admins connect or disconnect Slack; #207, same approval, switched off until Nikhil approves the Slack app) + **Settings → Billing** (Admins see the Free Requests left and the one plan; once billing is enforced also seats, next bill and invoices, and they pay by card on the payment provider's hosted checkout, and change period, card or cancel on its hosted pages; a lapsed plan blocks only new Requests; #213/#214/#216, same approval; nothing is blocked and nothing can be paid while `LANE_BILLING_ENFORCED` is off, and paying also needs the Stripe keys). The workspace's name (Admins edit) and Leave are rows in Settings with no page of their own (increment 5, integration branch). Nothing else under settings.
+7. **Settings → Members** (invite teammates and change their roles, #210; Admins remove people, increment 5) + **Settings → Profile** (change your role; includes browser-local theme preference; name, password, Google and signed-in devices, increment 5) + **Settings → Metrics** (the workspace's Metrics library; Members and Admins edit, Viewers read; approved in #195, 2026-10-25, on the integration branch) + **Settings → Inbox delivery** (Email, Slack DM or Off per workspace; #206/#207, same approval) + **Settings → Slack** (Admins connect or disconnect Slack; #207, same approval, switched off until Nikhil approves the Slack app) + **Settings → Billing** (Admins see the Free Requests left and the one plan; once billing is enforced also seats, next bill and invoices, and they pay by card on the payment provider's hosted checkout, and change period, card or cancel on its hosted pages; a lapsed plan blocks only new Requests; #213/#214/#216, same approval; nothing is blocked and nothing can be paid while `LANE_BILLING_ENFORCED` is off, and paying also needs the Stripe keys). The workspace's name (Admins edit) and Leave are rows in Settings with no page of their own (increment 5). Nothing else under settings.
 
-Settings → Profile is shipped. Guest enforcement is implemented: a Guest sees and comments on only their own Requests, and cannot pick up work or access Members; a Guest files without a goal and a Member takes the Guest submission on as its Requester (#212, integration branch). A Viewer (#210, integration branch) reads what a Member reads except Members, and changes nothing. Every workspace can invite all four roles (#333 Q15; increment 5, integration branch); until the cutover, production invitations are Admin or Member only. Public / anonymous Intake is separate and deferred.
+Settings → Profile is shipped. Guest enforcement is implemented: a Guest sees and comments on only their own Requests, and cannot pick up work or access Members; a Guest files without a goal and a Member takes the Guest submission on as its Requester (#212, integration branch). A Viewer (#210, integration branch) reads what a Member reads except Members, and changes nothing. Every workspace can invite all four roles (#333 Q15; increment 5). Public / anonymous Intake is separate and deferred.
 
 If a screen isn't on this list, it does not get built without an explicit written decision from Nikhil first.
 
@@ -34,7 +34,7 @@ roles, reviewing, closing, and reserved and retired words. Use its terms in code
 
 ## Stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Arc UI (shadcn CLI is registry transport only) · Better Auth (accounts, sessions, workspaces, memberships, roles, invitations; inside Lane, ADR 0008; production moves at the cutover, increment 6) · Supabase (Postgres + private attachment storage only; production + free Lane Staging project; migrations run on staging first) · Drizzle ORM · Vercel (Hobby; separate production + staging projects) · Anthropic via Vercel AI SDK (intake gate uses `claude-haiku-4-5`, see `src/lib/ai/triage.ts`).
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Arc UI (shadcn CLI is registry transport only) · Better Auth (accounts, sessions, workspaces, memberships, roles, invitations; inside Lane, ADR 0008; production since the cutover on 2026-12-04, increment 6) · Supabase (Postgres + private attachment storage only; production + free Lane Staging project; migrations run on staging first) · Drizzle ORM · Vercel (Hobby; separate production + staging projects) · Anthropic via Vercel AI SDK (intake gate uses `claude-haiku-4-5`, see `src/lib/ai/triage.ts`).
 
 ## Agent skills
 
@@ -84,18 +84,18 @@ The confirmed Request success/readiness/outcome/follow-up contract supersedes th
 > enough that losing it would materially hurt. Until managed backups exist, take and verify a manual database
 > export before every migration; run and verify migrations on staging before production.
 
-- [x] **Split prod / staging.** Clerk runtime `8490730` is Ready at `https://lane-staging.vercel.app`;
-      staging migrations `0013`/`0014` and live signup, onboarding, isolation, and attachments passed after
-      verified backups. The test invitation was accepted in Clerk; automatic return to Lane still needs a
-      repeat check after the hosted fallback host and allowed-origin wiring. Production is untouched.
-      Evidence: [Clerk cutover plan](docs/superpowers/plans/2026-09-24-clerk-clean-cutover.md).
+- [x] **Split prod / staging.** Lane Staging (`https://lane-staging.vercel.app`) and production are separate
+      Supabase and Vercel projects. Both moved from Clerk to Better Auth after verified exports: staging on
+      2026-11-30 (gate passed 2026-12-03), then production on 2026-12-04, accepted that day after the smoke test.
+      Evidence: [runbook](docs/operations/better-auth-cutover.md) and its cutover log,
+      [#420](https://github.com/Nikhilsharma-lab/Lane/issues/420). Clerk is retired in increment 7.
       Migrations run on STAGING first, are verified there, and only then may be promoted to production.
 - [ ] **Supabase Pro** — required at the trigger for managed daily backups. PITR is a separate paid add-on and
       requires its own explicit cost decision; do not describe it as included in Pro.
 - [ ] **Vercel Pro** — required before accepting the first payment; Hobby remains free-pilot/non-commercial only.
 - [x] **Custom domain** — `app.uselane.app` is production; `www.uselane.app` permanently redirects to it.
-- [ ] Confirm deployed workspace isolation before anyone real signs up. Fresh Clerk-account board/detail
-      and private attachment isolation passed on deployed staging (2026-09-24); production verification is pending.
+- [x] Confirm deployed workspace isolation before anyone real signs up. Production's smoke test (2026-12-04,
+      runbook 6.2 step 4): two fresh workspaces can't see each other's Requests, members or files.
 
 ## Roadmap & phases
 

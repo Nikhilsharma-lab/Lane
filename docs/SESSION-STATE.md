@@ -1,5 +1,52 @@
 # Shared Claude / Codex handoff
 
+## December 4 — Increment 6 of Better Auth: production moved from Clerk (#410)
+
+Production (`app.uselane.app`) moved from Clerk to Better Auth on Friday 2026-12-04 and was accepted the same day,
+after the 8-step smoke test (runbook 6.2). Staging moved first, on 2026-11-30; its gate passed on 2026-12-03, and it
+was rebuilt from production's commit on 2026-12-04. The runbook is `docs/operations/better-auth-cutover.md`; the
+cutover log is [#420](https://github.com/Nikhilsharma-lab/Lane/issues/420), one comment per environment:
+[production](https://github.com/Nikhilsharma-lab/Lane/issues/420#issuecomment-7433006381),
+[staging](https://github.com/Nikhilsharma-lab/Lane/issues/420#issuecomment-7370496266).
+
+- **Build:** commit `41e2b23bc8d3b3ded4832a1aa8367524b55a1cb6`. The window promoted `dpl_Ay1yPpgBqJVdCrenKbxZKLaGkf52`;
+  production now serves `dpl_8sm9QL8Gc1B6dBmVFiSgM8YFMJ45`, the same commit deployed again at 09:54 UTC (below).
+- **Outage:** 2 minutes (08:22–08:24 UTC).
+- **Rollback target:** tag `better-auth-rollback-production` (commit `24e077e0`), deployment
+  `dpl_Fn9W5LYHvQq2LZEjDV1vNEg4pHxK`. Production has been deployed again since the promote, so a rollback now uses
+  runbook section 7's fallback, not Vercel's Instant Rollback.
+- **Acceptance date: 2026-12-04**, recorded in the runbook's section 1. It starts increment 7's 14 days (#335 Q4):
+  Clerk's switch-off starts no earlier than 2026-12-18, and a rollback trigger restarts the clock after its fix. The
+  production export is deleted by 2027-01-01 (day 28).
+- **The freeze is on** (#335 Q11): production gets only cutover fixes until increment 7 ends. Feature work keeps
+  merging to `main`, which deploys nothing.
+
+**After the window.** Production's Upstash Redis (the AI review rate limit and the Inbox email pause) had been
+archived by Upstash for inactivity, so AI review failed closed ("Review unavailable right now") until 09:54 UTC.
+Fixed by connecting another Upstash database to production's KV names and deploying `41e2b23b` again; Better Auth
+wasn't involved. The cutover log's "After the window" has the rest, including about 20 minutes on a wrong build before that
+redeploy (it only failed closed; nothing was written).
+
+**Account deletion.** The smoke test's cleanup (workspace B and three plus-address accounts) is the first record in
+`docs/operations/account-deletion.md` section 8. Statement 9 of `delete-person` was left out for the three accounts:
+plus-addresses share the owner's Free Requests key, so it would have replaced the key on Nikhil's own workspace. 3.3
+now says when to leave it out.
+
+**The docs PR for #417 (docs only):** `AGENTS.md`, `PRODUCT.md`, `REQUIREMENTS.md`, `lane-roadmap.md`, `DEFERRED.md` and ADR
+0008 say production runs Better Auth since 2026-12-04; the FREE PILOT checklist's split and isolation lines (and
+their copies in the roadmap's §3a) are ticked from the cutover log. `DEFERRED.md`'s "Sign-in form speed" entry is
+removed by its own rule: staging's speed check (2026-12-03) measured phone sign-in at 2.40 s and sign-up at 2.31 s,
+inside 3.5 s.
+
+**Increment 7 owns** (after 2026-12-18): removing the `@clerk/*` packages and env names, `0056` (dropping
+`profiles.avatar_url`), the Clerk CNAMEs, Clerk's Google redirect URIs, the Clerk app and account, and deleting the
+production export by 2027-01-01. Code comments that still say "until increment 6" (`src/lib/auth-server.ts`,
+`src/lib/feature-switches.ts`, `src/app/api/auth/[...all]/route.ts`, `.env.example`) can go with it.
+
+**Follow-ups:** a free Upstash database can be archived again when production is quiet (and this one is shared with
+local development); delete the stray PR's preview deployment; turn off Git previews for the production project;
+delete the spare production Turnstile widget.
+
 ## December 3 — A pre-commit hook: Biome, TypeScript 7 and a 5,000-token file budget
 
 Two stacked branches, not pushed: `pre-commit-prettier-token-budget` (the hook) and `biome-format-repo` on top (the

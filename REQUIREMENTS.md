@@ -158,9 +158,8 @@ state. Identity, the active workspace and the role come only from the server-sid
 never from client arguments. (#333 Q19, ADR 0008.) Client-supplied user identifiers are never trusted. Every read
 and write is constrained to the active workspace.
 
-The two paragraphs above, and what §10 says about accounts, workspaces and invitations, are built on the Better Auth
-increment 5 integration branch. Production moves to them at the cutover (increment 6, #349); until then production
-invitations are Admin or Member only.
+The two paragraphs above, and what §10 says about accounts, workspaces and invitations, were built in Better Auth
+increment 5 and have been in production since the cutover on 2026-12-04 (increment 6, #349).
 
 ### Responsibility versus permission
 
@@ -176,12 +175,13 @@ PM is not a permission gate. Any active non-guest member may record, correct or 
 
 ### Approved — current implementation scope
 
-The current implementation is the Requests loop. This inventory is not a production-readiness claim: the
-Clerk cutover record still requires hosted invitation-return and production verification. Read
-`docs/superpowers/plans/2026-09-24-clerk-clean-cutover.md` for environment-specific release evidence.
+The current implementation is the Requests loop. This inventory is not a production-readiness claim. Production
+moved from Clerk to Better Auth on 2026-12-04 and passed its smoke test that day; the release evidence is in
+`docs/operations/better-auth-cutover.md` and its cutover log, #420.
 
-1. Clerk authentication: sign up, email verification, sign in, password recovery, and invite acceptance.
-2. Onboarding: Clerk organization creation or invited-organization activation → functional label → Requests.
+1. Better Auth authentication on Lane's own forms: sign up, email verification, sign in, password recovery, and
+   invite acceptance.
+2. Onboarding: workspace creation or joining from a pending invitation → functional label → Requests.
 3. Intake: title, freeform description, Goal (Metric or Verified result), optional Project, Request
    type, related link, private attachments, and the AI problem gate. The Goal is implemented locally
    through signed review and save; local checks passed.
@@ -198,8 +198,8 @@ Clerk cutover record still requires hosted invitation-return and production veri
    attachments, coordination comments and saved design links. Design review discussion and decisions stay
    in Figma (2026-10-18); the earlier Ask for review workflow is retired. The Goal summary is
    implemented and locally verified.
-6. Members and invitations: Clerk Organization Profile owns invitations, delivery, resend, revoke, roles,
-   and membership changes. Lane supplies no parallel invite tokens or membership mutations.
+6. Members and invitations: Better Auth, inside Lane (§2), holds invitations, roles and memberships; Lane
+   emails each invitation. Lane supplies no parallel invite tokens or membership mutations.
 7. Profile settings: editable functional label and browser-local System / Light / Dark preference.
 8. Invited-guest isolation and lightweight in-app notifications supporting the Requests loop.
 
@@ -854,7 +854,7 @@ presented as evidence of an individual's performance or used to rank PMs, Design
 - Authentication failures expose a recoverable, specific state.
 - **Approved 2026-09-24:** sign up → create or join a workspace → choose a PM / Designer / Developer
   functional label → enter Requests. The label remains editable and grants no permissions.
-- **Accounts on Better Auth (#333 and #346; increment 5, #383, on the integration branch):** people sign in with a
+- **Accounts on Better Auth (#333 and #346; increment 5, #383; in production since 2026-12-04):** people sign in with a
   password, an emailed code or Google, on Lane's own forms. Signing up confirms the email with a code, and that
   confirmation signs the person in. A password reset emails a code, signs the person in and signs out their other
   devices. Sessions last 7 days and are refreshed while in use. Settings → Profile has the person's name, password,
@@ -903,7 +903,7 @@ presented as evidence of an individual's performance or used to rank PMs, Design
 
 - Workspace admin/member/guest/viewer permissions are distinct from functional labels.
 - Better Auth holds invitations and membership in Lane's Postgres (§2); Lane emails each invitation (#333; increment 5,
-  on the integration branch). An invitation is bound to its email and expires after 7 days; only a signed-in person
+  in production since 2026-12-04). An invitation is bound to its email and expires after 7 days; only a signed-in person
   whose verified email matches can accept it. An address with a pending invitation can't be invited again: an Admin
   revokes the pending one, then invites the address again. A workspace holds at most 100 people and 100 pending invitations.
 - Lane must recover routing/authorization failures without a second set of invitation tokens or a parallel mailer.
