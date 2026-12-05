@@ -6,7 +6,7 @@
 
 **Authority:** Plan §6.1 row G11 (a manual procedure), owner N+A, and #345 Q7: the procedure works entirely in Lane's database. Data shapes come from `src/db/migrations/` (Better Auth's tables are `0055`) and `src/db/schema/*.ts`. The rule that a Request outlives its creator comes from `REQUIREMENTS.md` "Closure ownership".
 
-**Applies from the Better Auth cutover** (increment 6 of #349). Until then production runs the earlier build, whose procedure is this file at commit `f2045e17`.
+**Applies from the Better Auth cutover** (increment 6 of #349): staging from 2026-11-30, production from 2026-12-04. Before that production ran the earlier build, whose procedure is this file at commit `f2045e17`.
 
 **Status:** Nikhil approved the privacy policy and deletion/retention rules on 2026-10-20. Operator: Nikhil Sharma, India. Privacy contact: uselaneapp@gmail.com. Acknowledge within 3 working days; aim to complete verified requests within 30 days, subject to applicable legal deadlines. Remove account identity and retain shared contributions under former-member attribution, separately reviewing personal information within content and removing it where required. Attribution changes alone do not anonymize content. No real-user deletion has been run against production.
 
@@ -282,6 +282,8 @@ SELECT id, full_name, email FROM public.profiles WHERE id = :'person_id';
 COMMIT;
 ```
 
+**When statement 9 stays out.** Plus-addresses share their mailbox's Free Requests key, and at Gmail dotted forms do too: `name+test@gmail.com` and `na.me@gmail.com` are both `name@gmail.com`. If another account that stays has the same key (the owner's own plus-address test accounts, say), statement 9 would replace the key on that remaining person's workspaces too. Leave statement 9 out then, and say so in the section 8 line ("Free Requests key kept (shared)"). Done for the three production smoke-test accounts on 2026-12-04.
+
 Rehearse statement 7 on staging (`jznepeqghjixcrpuddym`) against a Request with a review round before the first production use. The JSON shape is fixed by `src/lib/request-review.ts:3-9`; `requests_design_reviews_check` (array) and `requests_design_review_version_check` (`>= 0`) must still pass, and the review panel must still render that Request.
 
 ### 3.4 Check
@@ -434,4 +436,9 @@ The 3-working-day acknowledgement, 30-day target and 28-day maximum backup windo
 
 Append one dated line per request: date received, type (person or workspace), the opaque id, date completed, which option from section 6 applied. No names or emails here.
 
-- (none yet)
+The first four are the production smoke test's cleanup (runbook `docs/operations/better-auth-cutover.md` 6.2).
+
+- 2026-12-04 · workspace · `51gx2JshE9VEdZJZsUH7PViPa8mNpILL` · completed 2026-12-04 · no option (whole workspace, section 4); no contributions (smoke-test workspace B)
+- 2026-12-04 · person · `du6KeliF5M33oB3Sv9ns5H8OOsv6ItK8` · completed 2026-12-04 · Option A; no contributions; Free Requests key kept (shared)
+- 2026-12-04 · person · `zgtbNvId5735m9jNdEpXj37GKqGBpqkX` · completed 2026-12-04 · Option A; no contributions; Free Requests key kept (shared)
+- 2026-12-04 · person · `MMZcWnaztuOpXcQGOGbg1B829vrBR400` · completed 2026-12-04 · Option A; no contributions; Free Requests key kept (shared)

@@ -18,6 +18,11 @@ take, or quotes a pass, stop or failure line the kit doesn't print.
   Thursday 2026-12-03 on 2026-11-27). Staging's run comes before it, and production's window opens only after
   staging's gate passes.
 - **The cutover log** is [#420](https://github.com/Nikhilsharma-lab/Lane/issues/420), "Cutover log: Better Auth".
+- **Production accepted: Friday 2026-12-04.** Production moved on its cutover day and passed the smoke test (6.2)
+  the same day ([production's cutover log](https://github.com/Nikhilsharma-lab/Lane/issues/420#issuecomment-7433006381)).
+  That day starts increment 7's 14 days (#335 Q4): Clerk's switch-off starts 14 days after production acceptance
+  with no rollback trigger, so no earlier than 2026-12-18, and a trigger restarts the clock after its fix. The
+  export is deleted no later than day 28, its delete-by date in the cutover log (2027-01-01).
 - **Three go-aheads from Nikhil, each written on #349 or the cutover log (#420):** one for the staging run; one for
   production after the staging gate passes; one for deleting the Clerk-era dumps in `backups/` that are past 28
   days. Increment 6's approval covers code and docs only, not these.
@@ -300,7 +305,8 @@ No secret, token, connection string, passphrase or exported data, and no email a
   names or contents.
 - **The docs PR** after production acceptance (A): records the acceptance date, which starts increment 7's 14 days;
   changes the phrases in `AGENTS.md` and the other canonical docs that say production moves at increment 6; the FREE
-  PILOT checklist's production lines; and a handoff entry in `docs/SESSION-STATE.md`.
+  PILOT checklist's production lines; and a handoff entry in `docs/SESSION-STATE.md`. Done for 2026-12-04's
+  acceptance (#417).
 
 ### The wizards
 

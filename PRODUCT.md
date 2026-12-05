@@ -45,16 +45,16 @@ Launch, actual-result closure and quarterly/yearly totals remain target only.
 
 This describes the source-level MVP, not a fresh production verification. Its existing pickup/completion
 behaviour remains until an explicitly scoped increment changes it. Deployment and cutover evidence live in
-`lane-roadmap.md` and the 2026-09-24 Clerk cutover plan; the move to Better Auth is planned on #349.
+`lane-roadmap.md` and `docs/operations/better-auth-cutover.md`: production moved from Clerk to Better Auth on
+2026-12-04 (#349, increment 6), and Clerk is retired in increment 7.
 
 PM / Designer / Developer is always a functional label, never a permission tier. Better Auth, running
 inside Lane with its tables in Lane's Postgres, is the one authority for accounts, sessions, workspaces,
 memberships, roles and invitations (ADR 0008; `REQUIREMENTS.md` §2). Lane's workspace roles are
 **admin | member | guest | viewer**; invited guests see and discuss only their own Requests, and viewers see
 everything a Member sees, except managing people, and change nothing. Every workspace can invite all four.
-This is built on the Better Auth increment 5 integration branch; production moves to it at the cutover
-(increment 6), and until then its invitations are Admin or Member only. Public or anonymous Intake is a
-different, deferred decision.
+This was built in Better Auth increment 5 and has been in production since the cutover on 2026-12-04
+(increment 6). Public or anonymous Intake is a different, deferred decision.
 
 ## Approved Product Direction — confirmed 2026-09-28; clarified 2026-10-06, not fully implemented
 
