@@ -48,8 +48,12 @@ take, or quotes a pass, stop or failure line the kit doesn't print.
 - **Shape:** `node scripts/cutover/kit.mts <subcommand> <staging|production|rehearsal> [--dir D] [--folder F]`.
   The working folder (`--dir`) defaults to the git-ignored `backups/better-auth-cutover/`. The runbook always uses
   the default.
-- **Secrets.** The kit asks for each secret on the terminal: "Copy … to the clipboard, then press Enter." It reads
-  the clipboard and clears it at once. Copy each from the place the prompt names:
+- **Secrets.** The kit asks for each secret on the terminal: "Copy … to the clipboard, then press Enter. Copy it
+  now; copying a command from Claude replaces it." It reads the clipboard and clears it at once. When it refuses
+  what it read, it says what the clipboard starts with: the scheme, or the text before the first `:` or space (at
+  most 40 characters), never anything after `://` or of a password or key; for example "It starts with
+  "postgres.<ref>:": add postgresql:// in front" or "It's empty: copy it after this prompt appears". Copy each from
+  the place the prompt names:
   - the database: Supabase → the project → Connect → **Session pooler** (port 5432), with the password filled in.
     The kit refuses the transaction pooler (port 6543), the other environment's project, a placeholder such as
     `[YOUR-PASSWORD]` and any options after `?`. A refusal prints, for example,

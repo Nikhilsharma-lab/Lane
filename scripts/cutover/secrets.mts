@@ -84,7 +84,9 @@ export class SecretSession {
 
   /** Asks Nikhil to copy `label`, waits for Enter, reads the clipboard and clears it. */
   async ask(label: string): Promise<string> {
-    this.prompt(`Copy ${label} to the clipboard, then press Enter.\n`);
+    this.prompt(
+      `Copy ${label} to the clipboard, then press Enter. Copy it now; copying a command from Claude replaces it.\n`,
+    );
     this.reader ??= createInterface({ input: this.input, terminal: false });
     this.lines ??= this.reader[Symbol.asyncIterator]();
     const line = await this.lines.next();
