@@ -252,7 +252,8 @@ ALTER TABLE public.request_agreement_events ENABLE TRIGGER protect_agreement_eve
 
 -- 9. Their personal address as a Free Requests key, written as `allowanceKeyOf` (src/lib/free-request-rules.ts) writes
 --    it. Every row with the key gets the same placeholder, so counts and sharing stay. A company domain has no "@" and
---    never matches. The allowance is held first, as creating a Request holds it.
+--    never matches. A key another account that stays still shares (a plus-address or, at Gmail, a dotted form of the
+--    same mailbox) is that account's too, and stays. The allowance is held first, as creating a Request holds it.
 SELECT allowance_key FROM public.free_request_allowances
 WHERE allowance_key = (SELECT CASE WHEN domain IN ('gmail.com', 'googlemail.com') THEN replace(mailbox, '.', '') || '@gmail.com' ELSE mailbox || '@' || domain END
       FROM (SELECT split_part(split_part(address, '@', 1), '+', 1) AS mailbox, split_part(address, '@', 2) AS domain
@@ -260,11 +261,19 @@ WHERE allowance_key = (SELECT CASE WHEN domain IN ('gmail.com', 'googlemail.com'
 FOR UPDATE;
 
 ALTER TABLE public.workspace_billing DISABLE TRIGGER protect_workspace_billing;
-WITH replaced AS MATERIALIZED (
+WITH person_key AS MATERIALIZED (
   SELECT (SELECT CASE WHEN domain IN ('gmail.com', 'googlemail.com') THEN replace(mailbox, '.', '') || '@gmail.com' ELSE mailbox || '@' || domain END
       FROM (SELECT split_part(split_part(address, '@', 1), '+', 1) AS mailbox, split_part(address, '@', 2) AS domain
             FROM (SELECT lower(trim((SELECT email FROM public.profiles WHERE id = :'person_id'))) AS address) given) parts) AS old_key,
     'former-member-' || gen_random_uuid() || '@deleted.invalid' AS new_key
+), replaced AS MATERIALIZED (
+  SELECT old_key, new_key FROM person_key
+  WHERE NOT EXISTS (
+    SELECT 1 FROM public.profiles other,
+      LATERAL (SELECT lower(trim(other.email)) AS address) given,
+      LATERAL (SELECT split_part(split_part(address, '@', 1), '+', 1) AS mailbox, split_part(address, '@', 2) AS domain) parts
+    WHERE other.id <> :'person_id'
+      AND CASE WHEN domain IN ('gmail.com', 'googlemail.com') THEN replace(mailbox, '.', '') || '@gmail.com' ELSE mailbox || '@' || domain END = person_key.old_key)
 ), allowances AS (
   UPDATE public.free_request_allowances a SET allowance_key = replaced.new_key FROM replaced WHERE a.allowance_key = replaced.old_key
 )
@@ -282,13 +291,13 @@ SELECT id, full_name, email FROM public.profiles WHERE id = :'person_id';
 COMMIT;
 ```
 
-**When statement 9 stays out.** Plus-addresses share their mailbox's Free Requests key, and at Gmail dotted forms do too: `name+test@gmail.com` and `na.me@gmail.com` are both `name@gmail.com`. If another account that stays has the same key (the owner's own plus-address test accounts, say), statement 9 would replace the key on that remaining person's workspaces too. Leave statement 9 out then, and say so in the section 8 line ("Free Requests key kept (shared)"). Done for the three production smoke-test accounts on 2026-12-04.
+**A shared Free Requests key stays.** Plus-addresses share their mailbox's Free Requests key, and at Gmail dotted forms do too: `name+test@gmail.com` and `na.me@gmail.com` are both `name@gmail.com`. Statement 9 now skips a key another account still shares, so the remaining person's workspaces keep it; say so in the section 8 line ("Free Requests key kept (shared)").
 
 Rehearse statement 7 on staging (`jznepeqghjixcrpuddym`) against a Request with a review round before the first production use. The JSON shape is fixed by `src/lib/request-review.ts:3-9`; `requests_design_reviews_check` (array) and `requests_design_review_version_check` (`>= 0`) must still pass, and the review panel must still render that Request.
 
 ### 3.4 Check
 
-Run after the commit. Expect 0 in every row; if not, run 3.3 again, then this again.
+Run after the commit. Expect 0 in every row; if not, run 3.3 again, then this again. The Free Requests row counts the key only when no account that stays shares it: a shared key is kept, so 0 there too.
 
 ```sql
 -- step: check-person
@@ -309,8 +318,15 @@ SELECT 'reviews still naming them',
   + (SELECT count(*) FROM public.request_agreement_events WHERE jsonb_path_exists(payload,
     '$.** ? (@.nominee.userId == $id && @.displayNameAtSelection != "Former member")', jsonb_build_object('id', :'person_id'))) UNION ALL
 SELECT 'Free Requests keys with the address',
+  CASE WHEN EXISTS (
+    SELECT 1 FROM public.profiles other,
+      LATERAL (SELECT lower(trim(other.email)) AS address) given,
+      LATERAL (SELECT split_part(split_part(address, '@', 1), '+', 1) AS mailbox, split_part(address, '@', 2) AS domain) parts
+    WHERE other.id <> :'person_id'
+      AND CASE WHEN domain IN ('gmail.com', 'googlemail.com') THEN replace(mailbox, '.', '') || '@gmail.com' ELSE mailbox || '@' || domain END = address_key)
+  THEN 0 ELSE
   (SELECT count(*) FROM public.workspace_billing WHERE allowance_key = address_key)
-  + (SELECT count(*) FROM public.free_request_allowances WHERE allowance_key = address_key)
+  + (SELECT count(*) FROM public.free_request_allowances WHERE allowance_key = address_key) END
   FROM (SELECT (SELECT CASE WHEN domain IN ('gmail.com', 'googlemail.com') THEN replace(mailbox, '.', '') || '@gmail.com' ELSE mailbox || '@' || domain END
       FROM (SELECT split_part(split_part(address, '@', 1), '+', 1) AS mailbox, split_part(address, '@', 2) AS domain
             FROM (SELECT lower(trim(:'person_email')) AS address) given) parts) AS address_key) keyed UNION ALL
