@@ -403,6 +403,15 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   a team wants to report as released operational work, or Nikhil's decision, whichever comes first.
   — #309, recorded by the Builds 5 and 6 handoff (#256), 2026-11-15.
 
+## SCORE UNIT — when a pilot team asks for NPS or SUS
+
+- **Net Promoter Score and System Usability Scale as Standard metrics.** What: add NPS (−100 to 100) and SUS (0
+  to 100) to the Standard metrics list. Why deferred: neither is a percentage, count or time, and
+  `metric_definitions.unit` allows only percent, count, seconds and minutes. A "score" unit is a schema change and
+  also changes how results read ("+8 points") and whether they add up. The first list of seven fits today's units.
+  Trigger: the first pilot team that asks to measure NPS or SUS, or Nikhil's decision, whichever comes first.
+  — [#494](https://github.com/Nikhilsharma-lab/Lane/issues/494), Nikhil, 2026-12-05.
+
 ## AFTER THE BETTER AUTH CUTOVER — when auth email or account changes outgrow the first version
 
 - **Resend Pro ($20/mo).** What: move Lane's email from Resend Free (3,000 a month, 100 a day) to Pro (50,000 a

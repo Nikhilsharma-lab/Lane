@@ -79,6 +79,12 @@ _Avoid_: Prediction, Expected impact, target, forecast
 _Note_: decided in #235 (2026-10-26) and built in #261. Stored names keep the old words (the `expected_impact`
 column, the first-run `prediction` step key); nothing people see says them.
 
+**PRD**:
+The document that says what a Request with a Goal to measure should deliver and why, as a file or a link; a
+design brief counts. Such a Request is never picked up without one. A Request with No measurable impact needs
+none: its reason stands in. Labelled "PRD or brief" where it is asked for.
+_Avoid_: Spec, brief (on its own)
+
 ## Request status
 
 A Request has one status line that is shown everywhere:
@@ -203,9 +209,16 @@ _Avoid_: Metric catalogue, KPI list
 
 **Metric definition**:
 One entry in the Metrics library: a name, a unit, a link to where the metric lives, and an optional line on
-how it is counted. Results add up only when they share a Metric definition, audience and window. A change in
+how it is counted. It names the one thing it counts, such as checkout completion rate, never a family such as
+conversion rate. Results add up only when they share a Metric definition, audience and window. A change in
 what is counted makes a new Metric definition, not an edit.
 _Avoid_: Custom metric, KPI
+
+**Standard metric**:
+An industry-standard way of counting, such as task completion rate, that Lane offers to every workspace. It is not
+a Metric definition and is never measured on its own: picking one makes a Metric definition for the one thing it
+counts, such as checkout task completion rate.
+_Avoid_: Starter metric, template, default metric
 
 **Pass/fail check**:
 A yes-or-no goal, such as "keyboard users can finish checkout". It is not a Metric
