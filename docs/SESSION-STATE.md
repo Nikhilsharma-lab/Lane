@@ -1,5 +1,25 @@
 # Shared Claude / Codex handoff
 
+## December 5 — The e2e files split under the token budget (#499)
+
+Spec [#499](https://github.com/Nikhilsharma-lab/Lane/issues/499) is closed: all eleven e2e files on the token budget's
+baseline split as pure moves, and none is left on it. [PR #504](https://github.com/Nikhilsharma-lab/Lane/pull/504)
+carries #500–#502, [PR #512](https://github.com/Nikhilsharma-lab/Lane/pull/512) carries #503, and
+[PR #508](https://github.com/Nikhilsharma-lab/Lane/pull/508) renamed `page-quality.md` and `linear-primitives.md` as
+dated records first (#487). Map #426 lists the decision.
+
+- **Shapes:** a spec with several tests becomes `<original>-<behaviour>.spec.ts` parts with a `-fixtures.ts`; a spec
+  whose one test is over budget keeps its path, test and step titles, and its step bodies move to `-steps.ts`
+  modules; a helper keeps its path and the names others import, with stem-prefixed siblings.
+- **Perf:** `perf.spec.ts` is now eight `e2e/perf-*.spec.ts` parts and `perf-fixtures.ts`. Both perf patterns in
+  `playwright.config.ts` are `/[\\/]perf-[^\\/]+\.spec\.ts$/`. Serial mode covers one part, not the whole run.
+- **Running specs locally:** compare base and head with `--workers=1`. With 4–5 workers, timing tests fail on both
+  sides ("the Requests list hands focus back to the row…" failed 8 of 8 on `main`). Perf runs need a quiet machine:
+  at load ~17, sidebar filters at 4x failed on both sides; at ~8 it passed on both. "C opens the composer… at 4x"
+  misses its 100 ms budget on `main` too.
+- **Worktrees:** `--list` needs `NEXT_PUBLIC_SUPABASE_URL` when there is no `.env.local`; the main checkout's
+  `.env.local` has no `BETTER_AUTH_SECRET`, so local runs pass one from the shell.
+
 ## December 4 — Increment 6 of Better Auth: production moved from Clerk (#410)
 
 Production (`app.uselane.app`) moved from Clerk to Better Auth on Friday 2026-12-04 and was accepted the same day,
