@@ -341,7 +341,7 @@ export function NewRequestProvider({
   return (
     <NewRequestContext.Provider value={value}>
       {children}
-      {/* For the perf spec (e2e/perf.spec.ts): C after this has no chunk to wait for and no form to build. */}
+      {/* For the perf spec (e2e/perf-composer.spec.ts): C after this has no chunk to wait for and no form to build. */}
       <span hidden data-composer-ready={form && formHost ? "true" : undefined} />
       {/* Keep the controller and File objects alive in a detached host while the
           Arc dialog is closed, before the first open too. Its overlay and focus
