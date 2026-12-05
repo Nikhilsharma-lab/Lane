@@ -528,6 +528,23 @@ describe("what a deleted person's name and address are replaced in", () => {
     expect(before.allowances).toEqual([{ allowance_key: domain, kind: "company_domain" }]);
   });
 
+  // 2026-12-04: the smoke test's plus-address accounts shared Nikhil's own key, which stays his.
+  it("nor a personal key an account that stays still shares, and the check expects it kept", async () => {
+    const tag = randomUUID().slice(0, 8);
+    const stays = await personalCreator("shares-key", `sha.red${tag}@gmail.com`);
+    const before = await keysOf(stays.workspaces);
+    expect(before.allowances).toEqual([{ allowance_key: `shared${tag}@gmail.com`, kind: "personal_email" }]);
+    const leaver = await signedIn(outbound, "plus-address");
+    const address = `shared${tag}+x@googlemail.com`;
+    await sql`update profiles set email = ${address} where id = ${leaver.userId}`;
+    const variables = { person_id: leaver.userId, person_email: address };
+
+    await run("delete-person", variables);
+    expect(await keysOf(stays.workspaces)).toEqual(before);
+    const [checked] = await run("check-person", variables);
+    expect(checked.filter((row) => Number(row.left_over) !== 0)).toEqual([]);
+  });
+
   it("and the check sees both, and that the protections are back on", async () => {
     const {
       leavers: [leaver],

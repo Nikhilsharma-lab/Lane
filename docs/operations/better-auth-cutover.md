@@ -20,9 +20,10 @@ take, or quotes a pass, stop or failure line the kit doesn't print.
 - **The cutover log** is [#420](https://github.com/Nikhilsharma-lab/Lane/issues/420), "Cutover log: Better Auth".
 - **Production accepted: Friday 2026-12-04.** Production moved on its cutover day and passed the smoke test (6.2)
   the same day ([production's cutover log](https://github.com/Nikhilsharma-lab/Lane/issues/420#issuecomment-7433006381)).
-  That day starts increment 7's 14 days (#335 Q4): Clerk's switch-off starts 14 days after production acceptance
-  with no rollback trigger, so no earlier than 2026-12-18, and a trigger restarts the clock after its fix. The
-  export is deleted no later than day 28, its delete-by date in the cutover log (2027-01-01).
+  Increment 7 (retiring Clerk) has no waiting period (Nikhil, 2026-12-03, #349's "7. Retire Clerk", replacing #335
+  Q4's 14 days): it starts once every increment 6 issue is closed and Nikhil gives his written go-ahead, and each
+  external deletion follows production acceptance directly, with its own go-ahead. Each export is deleted no later
+  than day 28, its delete-by date in the cutover log: staging's by 2026-12-28, production's by 2027-01-01.
 - **Three go-aheads from Nikhil, each written on #349 or the cutover log (#420):** one for the staging run; one for
   production after the staging gate passes; one for deleting the Clerk-era dumps in `backups/` that are past 28
   days. Increment 6's approval covers code and docs only, not these.
@@ -47,8 +48,12 @@ take, or quotes a pass, stop or failure line the kit doesn't print.
 - **Shape:** `node scripts/cutover/kit.mts <subcommand> <staging|production|rehearsal> [--dir D] [--folder F]`.
   The working folder (`--dir`) defaults to the git-ignored `backups/better-auth-cutover/`. The runbook always uses
   the default.
-- **Secrets.** The kit asks for each secret on the terminal: "Copy … to the clipboard, then press Enter." It reads
-  the clipboard and clears it at once. Copy each from the place the prompt names:
+- **Secrets.** The kit asks for each secret on the terminal: "Copy … to the clipboard, then press Enter. Copy it
+  now; copying a command from Claude replaces it." It reads the clipboard and clears it at once. When it refuses
+  what it read, it says what the clipboard starts with: the scheme, or the text before the first `:` or space (at
+  most 40 characters), never anything after `://` or of a password or key; for example "It starts with
+  "postgres.<ref>:": add postgresql:// in front" or "It's empty: copy it after this prompt appears". Copy each from
+  the place the prompt names:
   - the database: Supabase → the project → Connect → **Session pooler** (port 5432), with the password filled in.
     The kit refuses the transaction pooler (port 6543), the other environment's project, a placeholder such as
     `[YOUR-PASSWORD]` and any options after `?`. A refusal prints, for example,
@@ -216,19 +221,26 @@ exact commit, with no soak (#335 Q8).
 
 ### 6.2 The production smoke test (#335 Q7)
 
-Nikhil, on `app.uselane.app`, with Google and two plus-addresses:
+Nikhil, on `app.uselane.app`, with Google and three plus-addresses (`+member`, `+guest`, `+b`), as done on
+2026-12-04:
 
 1. Sign up with Google; create workspace A; you're its Admin.
-2. Invite `+member` as Member: sign up with a password and verify the code.
-3. Invite `+guest` as Guest: sign in with an email code.
-4. `+guest` creates workspace B; A and B can't see each other's Requests, members or files.
+2. Invite `+member` as Member: `+member` signs up from the invite with a password and verifies the code.
+3. Invite `+guest` as Guest: `+guest` signs up from the invite with a password and verifies the code, signs out,
+   then signs in with "Email me a sign-in code instead". An email code never creates an account (`emailOTP`'s
+   `disableSignUp: true` in `src/lib/auth-server.ts`), so the code sign-in comes after the sign-up.
+4. `+b` signs up and creates workspace B. A person is in one workspace at a time (Onboarding opens only for someone
+   with no workspace, `src/app/(auth)/onboarding/page.tsx`), and `+guest` stays in A for step 8. A and B can't see
+   each other's Requests, members or files: each workspace's Members list shows only its own people, and `+b`
+   opening the address of one of A's Requests gets nothing of it.
 5. Reset `+member`'s password: the other devices are signed out.
-6. Upload an attachment, open it through the signed link, sign out, and check the link stops working as it does
-   today.
+6. Upload an attachment and open it: the signed link downloads the file (a 60-second download link,
+   `createSignedUrl` in `src/lib/attachment-storage.ts`). Copy the link from the browser's downloads list, sign
+   out, wait a minute and open it: it fails.
 7. Draft recovery survives a reload.
 8. Remove `+guest`: their next click loses access.
 
-Afterwards, delete the `+member` and `+guest` accounts (section 3 of `docs/operations/account-deletion.md`) and
+Afterwards, delete the `+member`, `+guest` and `+b` accounts (section 3 of `docs/operations/account-deletion.md`) and
 workspace B (its section 4), which also tests that procedure. Record each in its section 8. Viewer and the
 Member/Guest edge cases are covered on staging only. Better Auth counts `get-session` per address (100): a burst of
 429s from one address during the smoke test points to that, not the cutover.
@@ -303,7 +315,7 @@ No secret, token, connection string, passphrase or exported data, and no email a
   verification record, script, note or folder. It deletes each one Nikhil says yes to, and leaves
   `backups/better-auth-cutover/` alone. Record the deletion in the cutover log by file count and date, never by
   names or contents.
-- **The docs PR** after production acceptance (A): records the acceptance date, which starts increment 7's 14 days;
+- **The docs PR** after production acceptance (A): records the acceptance date;
   changes the phrases in `AGENTS.md` and the other canonical docs that say production moves at increment 6; the FREE
   PILOT checklist's production lines; and a handoff entry in `docs/SESSION-STATE.md`. Done for 2026-12-04's
   acceptance (#417).

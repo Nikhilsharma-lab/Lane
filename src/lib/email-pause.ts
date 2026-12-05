@@ -1,5 +1,5 @@
 import "server-only";
-import { upstashRedis } from "./upstash";
+import { describeKvError, upstashRedis } from "./upstash";
 
 // Auth email and Inbox email share one Resend quota. Once Resend refuses a send,
 // Inbox email stops until the next 00:00 UTC so it can't use up the sends a code
@@ -28,8 +28,8 @@ export const emailPause: EmailPause = {
       if (!kv) return;
       await kv.set(KEY, "1", { pxat: nextUtcMidnight(now) });
       console.info("[email-pause] Inbox email is paused for the rest of the UTC day");
-    } catch {
-      console.error("[email-pause] Write failed — Inbox email pause not recorded");
+    } catch (error) {
+      console.error(`[email-pause] Write failed — Inbox email pause not recorded (${describeKvError(error)})`);
     }
   },
   // The key expires at the pause's end, so the store alone answers. An unreadable
@@ -39,8 +39,8 @@ export const emailPause: EmailPause = {
       const kv = client("Inbox email held");
       if (!kv) return true;
       return (await kv.exists(KEY)) > 0;
-    } catch {
-      console.error("[email-pause] Read failed — Inbox email held");
+    } catch (error) {
+      console.error(`[email-pause] Read failed — Inbox email held (${describeKvError(error)})`);
       return true;
     }
   },

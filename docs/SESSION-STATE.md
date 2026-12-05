@@ -15,9 +15,9 @@ cutover log is [#420](https://github.com/Nikhilsharma-lab/Lane/issues/420), one 
 - **Rollback target:** tag `better-auth-rollback-production` (commit `24e077e0`), deployment
   `dpl_Fn9W5LYHvQq2LZEjDV1vNEg4pHxK`. Production has been deployed again since the promote, so a rollback now uses
   runbook section 7's fallback, not Vercel's Instant Rollback.
-- **Acceptance date: 2026-12-04**, recorded in the runbook's section 1. It starts increment 7's 14 days (#335 Q4):
-  Clerk's switch-off starts no earlier than 2026-12-18, and a rollback trigger restarts the clock after its fix. The
-  production export is deleted by 2027-01-01 (day 28).
+- **Acceptance date: 2026-12-04**, recorded in the runbook's section 1. Increment 7 has no waiting period
+  (Nikhil, 2026-12-03, #349): it starts once every increment 6 issue is closed and Nikhil gives his written go-ahead,
+  not given yet. The staging export is deleted by 2026-12-28 and production's by 2027-01-01 (day 28).
 - **The freeze is on** (#335 Q11): production gets only cutover fixes until increment 7 ends. Feature work keeps
   merging to `main`, which deploys nothing.
 
@@ -38,7 +38,7 @@ their copies in the roadmap's §3a) are ticked from the cutover log. `DEFERRED.m
 removed by its own rule: staging's speed check (2026-12-03) measured phone sign-in at 2.40 s and sign-up at 2.31 s,
 inside 3.5 s.
 
-**Increment 7 owns** (after 2026-12-18): removing the `@clerk/*` packages and env names, `0056` (dropping
+**Increment 7 owns** (once Nikhil gives the go-ahead): removing the `@clerk/*` packages and env names, `0056` (dropping
 `profiles.avatar_url`), the Clerk CNAMEs, Clerk's Google redirect URIs, the Clerk app and account, and deleting the
 production export by 2027-01-01. Code comments that still say "until increment 6" (`src/lib/auth-server.ts`,
 `src/lib/feature-switches.ts`, `src/app/api/auth/[...all]/route.ts`, `.env.example`) can go with it.

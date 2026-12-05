@@ -61,13 +61,15 @@ describe("emailPause.pause", () => {
       expect(console.info).not.toHaveBeenCalled();
     },
   );
-  it("logs once and resolves when the client rejects, without leaking provider details", async () => {
-    boundary.set.mockRejectedValue(new Error("PRIVATE_REDIS_TOKEN"));
+  it("logs once and resolves when the client rejects, naming the error without the token or URL", async () => {
+    boundary.set.mockRejectedValue(new Error("Unauthorized at https://fake.upstash.io with fake-token"));
     const { emailPause } = await import("./email-pause");
     await expect(emailPause.pause(new Date())).resolves.toBeUndefined();
     expect(console.error).toHaveBeenCalledTimes(1);
     expect(console.info).not.toHaveBeenCalled();
-    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("PRIVATE_REDIS_TOKEN");
+    expect(console.error).toHaveBeenCalledWith(
+      "[email-pause] Write failed — Inbox email pause not recorded (Error: Unauthorized at <url> with <token>)",
+    );
   });
   it("logs once and resolves when client initialization throws", async () => {
     boundary.initialize.mockImplementation(() => {
@@ -118,12 +120,16 @@ describe("emailPause.isPaused", () => {
     expect(boundary.exists).not.toHaveBeenCalled();
     expect(console.error).toHaveBeenCalledTimes(1);
   });
-  it("answers paused and logs once when the client rejects, without leaking provider details", async () => {
-    boundary.exists.mockRejectedValue(new Error("PRIVATE_REDIS_TOKEN"));
+  it("answers paused and logs once when the client rejects, naming the error and its HTTP status", async () => {
+    boundary.exists.mockRejectedValue(
+      Object.assign(new Error("Service Unavailable"), { name: "UpstashError", status: 503 }),
+    );
     const { emailPause } = await import("./email-pause");
     expect(await emailPause.isPaused(now)).toBe(true);
     expect(console.error).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("PRIVATE_REDIS_TOKEN");
+    expect(console.error).toHaveBeenCalledWith(
+      "[email-pause] Read failed — Inbox email held (UpstashError, HTTP 503: Service Unavailable)",
+    );
   });
   it("answers paused and logs once when client initialization throws", async () => {
     boundary.initialize.mockImplementation(() => {

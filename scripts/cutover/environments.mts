@@ -1,5 +1,6 @@
 // What each cutover target is, and the checks that refuse anything else (#410 "Targets"). Every check here runs
-// before the kit connects, writes or logs anything, and no message names the value it refused.
+// before the kit connects, writes or logs anything, and no message names more of the value it refused than
+// clipboardHint prints: its scheme, or its first word when that ends in a colon or a space.
 import { existsSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -41,6 +42,35 @@ const LOOPBACK = ["localhost", "127.0.0.1"];
 const PLACEHOLDER = /YOUR[-_ ]?PASSWORD|[[\]<>]/i;
 const nothingDone = "Nothing was done.";
 
+const SHELL_COMMANDS = new Set(
+  "bash sh zsh node pnpm npm npx psql pg_dump cd export sudo git curl cat echo open source vercel supabase gpg ls".split(
+    " ",
+  ),
+);
+
+/**
+ * What a refused clipboard starts with, safe to print: the scheme up to "://" and never anything after it, or the text
+ * before the first ':' or space when that is at most 40 characters. A word that runs on with neither could be a
+ * password or key, so none of it is printed; nor is more than the fixed prefix of a Supabase key (sb_…_).
+ */
+export function clipboardHint(text: string): string {
+  if (!text) return "It's empty: copy it after this prompt appears.";
+  const scheme = /^([A-Za-z][A-Za-z0-9+.-]{0,39}):\/\//.exec(text);
+  if (scheme) return `It starts with "${scheme[1]}://".`;
+  const supabaseKey = /^sb_[a-z]+_/.exec(text);
+  if (supabaseKey) return `It starts with "${supabaseKey[0]}".`;
+  const word = /^([^\s:]{1,40})([\s:])/.exec(text);
+  if (word?.[2] === ":") {
+    const fix = /^postgres(\.[a-z0-9]{20})?$/.test(word[1]) ? ": add postgresql:// in front" : "";
+    return `It starts with "${word[1]}:"${fix}.`;
+  }
+  if (word) {
+    const command = SHELL_COMMANDS.has(word[1]) || /^(\.|~)?\//.test(word[1]);
+    return command ? `It looks like a shell command (starts with "${word[1]} ").` : `It starts with "${word[1]} ".`;
+  }
+  return "It doesn't start with a scheme such as postgresql://, and the kit prints none of it.";
+}
+
 export function isEnvironment(value: string | undefined): value is Environment {
   return ENVIRONMENTS.includes(value as Environment);
 }
@@ -57,17 +87,18 @@ type Parsed = Readonly<{ url: URL; user: string; password: string; database: str
 
 function parseConnection(raw: string, name: string): Parsed {
   const cleaned = raw.replace(EDGE_JUNK, "");
-  if (!cleaned) throw new Refusal(`The clipboard held no connection string for ${name}. ${nothingDone}`);
+  if (!cleaned)
+    throw new Refusal(`The clipboard held no connection string for ${name}. ${clipboardHint(cleaned)} ${nothingDone}`);
   if (PLACEHOLDER.test(cleaned))
     throw new Refusal(`The connection string still has a placeholder such as [YOUR-PASSWORD]. ${nothingDone}`);
   let url: URL;
   try {
     url = new URL(cleaned);
   } catch {
-    throw new Refusal(`The clipboard doesn't hold a connection string. ${nothingDone}`);
+    throw new Refusal(`The clipboard doesn't hold a connection string. ${clipboardHint(cleaned)} ${nothingDone}`);
   }
   if (!["postgres:", "postgresql:"].includes(url.protocol))
-    throw new Refusal(`That isn't a Postgres connection string. ${nothingDone}`);
+    throw new Refusal(`That isn't a Postgres connection string. ${clipboardHint(cleaned)} ${nothingDone}`);
   if (url.search || url.hash)
     throw new Refusal(`The connection string has options after it (?…); copy it without them. ${nothingDone}`);
   let user: string, password: string, database: string;
@@ -143,7 +174,7 @@ export function localServer(raw: string): DatabaseTarget {
 export function storageKey(environment: HostedEnvironment, raw: string): string {
   const name = ENVIRONMENT_NAMES[environment];
   const key = raw.trim();
-  if (!key) throw new Refusal(`The clipboard held no storage key for ${name}. ${nothingDone}`);
+  if (!key) throw new Refusal(`The clipboard held no storage key for ${name}. ${clipboardHint(key)} ${nothingDone}`);
   if (PLACEHOLDER.test(key) || /placeholder/i.test(key))
     throw new Refusal(`The storage key is a placeholder. ${nothingDone}`);
   if (/^sb_secret_[A-Za-z0-9_-]+$/.test(key)) return key;
@@ -159,7 +190,7 @@ export function storageKey(environment: HostedEnvironment, raw: string): string 
     if (other) throw new Refusal(`That is ${ENVIRONMENT_NAMES[other]}'s storage key, not ${name}'s. ${nothingDone}`);
     if (claims.ref === PROJECT_REFS[environment] && claims.role === "service_role") return key;
   }
-  throw new Refusal(`That isn't ${name}'s Supabase secret key (sb_secret_…). ${nothingDone}`);
+  throw new Refusal(`That isn't ${name}'s Supabase secret key (sb_secret_…). ${clipboardHint(key)} ${nothingDone}`);
 }
 
 /** The local folder that stands in for the bucket in a rehearsal: an existing folder named lane_rehearsal_…. */

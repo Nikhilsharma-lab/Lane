@@ -61,11 +61,42 @@ describe("checkAiRateLimit", () => {
     const { checkAiRateLimit } = await import("./rate-limit");
     expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
   });
-  it("rejects Redis errors without leaking provider error details", async () => {
-    boundary.limit.mockRejectedValue(new Error("PRIVATE_REDIS_TOKEN"));
+  it("rejects Redis errors and logs the error's class, HTTP status and a short message", async () => {
+    class UpstashError extends Error {
+      name = "UpstashError";
+      status = 401;
+    }
+    boundary.limit.mockRejectedValue(new UpstashError('WRONGPASS invalid password, command was: ["evalsha","user-1"]'));
     const { checkAiRateLimit } = await import("./rate-limit");
     expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
-    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("PRIVATE_REDIS_TOKEN");
+    expect(console.error).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledWith(
+      "[rate-limit] Check failed — AI review unavailable (UpstashError, HTTP 401: WRONGPASS invalid password)",
+    );
+  });
+  it("never logs the KV token, URL or a header, and trims a long message", async () => {
+    const leaky = new TypeError(
+      "fetch failed for https://fake.upstash.io/evalsha?x=1 with fake-token " +
+        "Authorization: Bearer PRIVATE_HEADER_VALUE " +
+        "x".repeat(300),
+    );
+    boundary.limit.mockRejectedValue(leaky);
+    const { checkAiRateLimit } = await import("./rate-limit");
+    expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
+    const [line] = vi.mocked(console.error).mock.calls[0] as [string];
+    expect(line).toMatch(/^\[rate-limit\] Check failed — AI review unavailable \(TypeError: fetch failed for /);
+    for (const secret of ["fake.upstash.io", "fake-token", "PRIVATE_HEADER_VALUE", "Bearer"]) {
+      expect(line).not.toContain(secret);
+    }
+    expect(line.slice(line.indexOf(": ") + 2).length).toBeLessThanOrEqual(121);
+  });
+  it("logs only the kind of thing thrown when it isn't an Error", async () => {
+    boundary.limit.mockRejectedValue("fake-token");
+    const { checkAiRateLimit } = await import("./rate-limit");
+    expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
+    expect(console.error).toHaveBeenCalledWith(
+      "[rate-limit] Check failed — AI review unavailable (a string, not an Error)",
+    );
   });
   it.each(["KV_REST_API_URL", "KV_REST_API_TOKEN"])("rejects missing %s before making a provider call", async (key) => {
     vi.stubEnv(key, "");

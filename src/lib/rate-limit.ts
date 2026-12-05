@@ -1,5 +1,5 @@
 import { Ratelimit } from "@upstash/ratelimit";
-import { upstashRedis } from "./upstash";
+import { describeKvError, upstashRedis } from "./upstash";
 
 type RateLimitResult =
   | { allowed: true; retryAfterMs: 0 }
@@ -33,8 +33,8 @@ export async function checkAiRateLimit(userId: string): Promise<RateLimitResult>
       reason: "rate_limited",
       retryAfterMs: Math.max(0, result.reset - Date.now()),
     };
-  } catch {
-    console.error("[rate-limit] Check failed — AI review unavailable");
+  } catch (error) {
+    console.error(`[rate-limit] Check failed — AI review unavailable (${describeKvError(error)})`);
     return unavailable;
   }
 }
