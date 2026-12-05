@@ -1,7 +1,8 @@
 /**
  * #371 (spec #369): Lane's one Better Auth server. `/api/auth/[...all]` uses it, and Lane's Server Actions through
- * its one door (`askAuthServer`, #389), only once BETTER_AUTH_SECRET is set, which isn't on staging or production
- * until increment 6. Lint keeps every other file from importing this module or Better Auth's server entry points.
+ * its one door (`askAuthServer`, #389), only once BETTER_AUTH_SECRET is set, as it is on staging and production since
+ * increment 6 (production since 2026-12-04). Lint keeps every other file from importing this module or Better Auth's
+ * server entry points.
  *
  * The instance is built the first time it's asked for, so importing this module opens no connection and needs no
  * secret. Its settings are the ones #333 and #344 settled; the comments name where each came from.

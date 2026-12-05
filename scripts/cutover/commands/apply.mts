@@ -1,8 +1,8 @@
 // `apply`: the next migration the kit knows, one per run, after the environment's latest export has passed a
 // rehearsal with that same file (AGENTS.md: a verified export before every migration). Each runs through psql
 // -v ON_ERROR_STOP=1 in its own transaction with a lock timeout, so a failure leaves the database as it was.
-// - At 0054: 0055 (#410 runbook step 2, story 29), with Clerk still live (it ignores 0055), after the duplicate-email
-//   check (#369). 0055 may stay if a later step stops (#410 story 40).
+// - At 0054: 0055 (#410 runbook step 2, story 29), which the Clerk build serving then ignored, after the
+//   duplicate-email check (#369). 0055 may stay if a later step stops (#410 story 40).
 // - At 0055: 0056 (#516), after the count of profiles that hold an avatar_url, which stops it at anything but 0. Once
 //   it has run, the Clerk build can't run on the schema: the Clerk rollback has ended.
 // - At 0056 it changes nothing.

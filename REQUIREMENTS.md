@@ -594,7 +594,7 @@ or cancelled Request may close directly from Not started with its reason, withou
 - Any active non-guest member records, corrects or voids the release while the Request is Done or Measuring
   and not closed; guests never do, and nobody does after closure. Each change is attributed in history.
 - Functional label does not grant closure permission.
-- If the Requester leaves or loses access, a Clerk organization admin hands the Request to another active
+- If the Requester leaves or loses access, a workspace Admin hands the Request to another active
   non-guest member, with a reason, at any point after pickup (including after closure). Before any release,
   the handover starts the release record with no release in it.
 - Handover must be visible and attributable; it may not happen silently. The former Requester loses close
@@ -1194,7 +1194,7 @@ increment at a time.
   Phase 2, not waived.
 - One status line (2026-10-22, #127): Open → In progress → Done → Measuring → Closed, derived, never stored.
 - Done does not mean outcome closure.
-- The Requester closes and corrects; any active non-guest member records, corrects or voids the release; a Clerk organization admin may hand the Request to a new Requester after pickup when the Requester has lost access (2026-10-22, #127).
+- The Requester closes and corrects; any active non-guest member records, corrects or voids the release; a workspace Admin may hand the Request to a new Requester after pickup when the Requester has lost access (2026-10-22, #127).
 - Truthful exception outcomes may close a Request: inconclusive, measurement unavailable, not launched or
   cancelled, rolled back, or superseded.
 - Design work is nonlinear and artifact-led; continuous text logging is not required.

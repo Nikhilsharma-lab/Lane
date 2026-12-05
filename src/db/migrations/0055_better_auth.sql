@@ -1,10 +1,10 @@
 -- #370 (spec #369, plan #349): what Better Auth needs, added beside the Clerk build. Better Auth's `user` is
 -- `profiles` and its `organization` is `organizations`; the six tables below are its own, in Better Auth 1.7.26's
 -- generated shape (Drizzle generator, Postgres) with timestamptz. Nothing is dropped, renamed or rewritten, so the
--- Clerk build keeps working against a database that has this (#335 Q2); `profiles.avatar_url` stays until increment 7.
--- Local lane_test databases only until increment 6, which applies it after a verified, encrypted backup, staging
--- before production. Before applying it to a copy of real data, check `profiles` for duplicate emails: the unique
--- index below is the one statement that can fail on existing rows.
+-- Clerk build kept working against a database that had this (#335 Q2); 0056 dropped `profiles.avatar_url` later
+-- (#516). Increment 6's cutover kit applied it after a verified, encrypted export, staging on 2026-11-30 before
+-- production on 2026-12-04. Before applying it to a copy of real data, check `profiles` for duplicate emails: the
+-- unique index below is the one statement that can fail on existing rows.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '60s';
