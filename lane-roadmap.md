@@ -88,14 +88,14 @@ second app earns its place through validation. Nothing is shown merely to signal
 
 ## 3. The incremental sequence
 
-**Phase 0 — Foundation. FUNCTIONAL LOOP SHIPPED; CLERK CUTOVER IN PROGRESS.** App shell +
+**Phase 0 — Foundation. FUNCTIONAL LOOP SHIPPED; BETTER AUTH IN PRODUCTION SINCE 2026-12-04.** App shell +
 settings IA; the **Requests** app — board, detail, lifecycle, comments, guest enforcement, and Profile settings.
-Clerk now owns users, sessions, organizations, memberships, roles, and invitations; Lane keeps only the
-PM / Designer / Developer profile label and Clerk IDs on domain records. Local membership and invitation
-tables are removed. Production guest invitations remain unavailable until Clerk Enhanced B2B is approved.
+Better Auth, inside Lane (ADR 0008), owns accounts, sessions, workspaces, memberships, roles and invitations, and
+every workspace can invite all four roles. Production moved from Clerk at the cutover (increment 6, accepted
+2026-12-04); increment 7 retires Clerk.
 
-**Operational track:** close the **pre-GTM gates** (§3a), including live Clerk recovery/invitation return,
-production-specific cutover and isolation. Documentation approval does not mark these complete. Feature
+**Operational track:** close the **pre-GTM gates** (§3a). The production cutover and isolation check closed on
+2026-12-04. Documentation approval does not mark the others complete. Feature
 planning can proceed separately; no feature release bypasses operational verification.
 
 **Current bounded increment — MVP launch plan, Phase 0 (accepted 2026-10-10).** Nikhil accepted
@@ -178,16 +178,10 @@ Board polish — verdicts from build-or-delete review (2):
 
 AGENTS.md infra (5):
 
-- [ ] Clerk clean cutover → on 2026-09-24, verified backups preceded staging migrations `0013` and `0014`,
-      both verified; Clerk runtime `8490730` is Ready at `https://lane-staging.vercel.app`. Fresh release checks:
-      205 tests across 34 files, typecheck, lint, and build passed. Live private attachment upload/finalization,
-      exact-byte download, and anonymous/cross-workspace denial passed. Live email/password signup → test OTP →
-      required workspace → PM label → Requests passed, with no profile created before membership. Existing-org
-      role onboarding, required-org interruption/reload, and two-workspace board/detail isolation passed live
-      (4 tests including setup, 1.9m, exit 0). The emailed invitation was accepted in Clerk; automatic
-      return to Lane after the hosted portal remains the invite gate. Production is untouched and still needs
-      its backup, migration, deployment, and live verification after staging passes. The old Supabase Auth and
-      Resend invite verification is historical evidence only and does not satisfy the Clerk gate.
+- [x] Production cutover → RESOLVED 2026-12-04, on Better Auth rather than Clerk (ADR 0008). After verified
+      exports, staging moved on 2026-11-30 (gate passed 2026-12-03) and production on 2026-12-04, accepted that
+      day after the 8-step smoke test. Evidence: `docs/operations/better-auth-cutover.md` and its cutover log,
+      #420. The 2026-09-24 Clerk staging run and the older Supabase Auth and Resend invite checks are historical.
 - [x] Split prod / staging → RESOLVED 2026-07-13: the free `Lane Staging` Tokyo Supabase project was
       initialized from the canonical migration chain and paired with the separate `lane-staging` Vercel Hobby project
       at `https://lane-staging.vercel.app`. Live verification covered signup, Resend confirmation, onboarding, the
@@ -198,10 +192,9 @@ AGENTS.md infra (5):
 - [ ] Vercel Pro → deferred during the free, non-commercial pilot; required before accepting the first payment.
 - [x] Custom domain → RESOLVED 2026-07-12: `app.uselane.app` is production; `www.uselane.app` returns a
       path-preserving permanent 308 redirect; Vercel app URL and Supabase Site URL/callback allowlist use `app`.
-- [ ] Confirm workspace isolation with fresh second Clerk accounts → the retained browser E2E creates two
-      Clerk users and organizations and asserts both board and direct-detail isolation. It passed against the
-      local Clerk build and deployed staging on 2026-09-24. Live attachment anonymous/cross-workspace denial
-      also passed, including forged organization context. Production verification remains pending.
+- [x] Confirm workspace isolation with fresh second accounts → RESOLVED 2026-12-04: production's smoke test
+      (runbook 6.2 step 4) found two fresh workspaces can't see each other's Requests, members or files. Staging's
+      gate ran every increment 5 e2e suite first.
 
 **Resolved (2026-06-26 / 2026-06-27):**
 
@@ -212,7 +205,7 @@ AGENTS.md infra (5):
 - `completeOnboarding` one-workspace invariant → RESOLVED (bootstrap IF FOUND early-return + profiles.id PK covers concurrent race; forge-tested)
 
 **Conditional work:** `DEFERRED.md` retains scale/usage triggers and historical resolutions. Its older
-auth, local-invitation, reassignment and peek claims must not override current source or Clerk cutover
+auth, local-invitation, reassignment and peek claims must not override current source or Better Auth cutover
 evidence. Do not interpret a historical item count as either open work or current launch clearance.
 
 ---
