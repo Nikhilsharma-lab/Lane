@@ -15,7 +15,8 @@ dotenv.config({
 });
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["127.0.0.1"],
+  // PROTOTYPE (#505), this branch only: a phone on the same Wi-Fi can open the prototype with its own keyboard.
+  allowedDevOrigins: ["127.0.0.1", "192.168.*.*"],
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   experimental: {
     // Plan item 1.11: Request titles fully prefetch the detail route on

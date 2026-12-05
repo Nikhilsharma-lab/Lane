@@ -3,7 +3,8 @@
 Throwaway. Never merged. Built on the #495 prototype branch; nothing calls the database (`../metric-picker/library.ts`).
 
 Run: `pnpm dev`, then open http://localhost:3000/prototype/metric-popup-phone under 640px wide (device mode at 390 × 844),
-or on a phone on the same Wi-Fi at `http://<this Mac's address>:3000/prototype/metric-popup-phone`. The New Request
+or on a phone on the same Wi-Fi at `http://<this Mac's address>:3000/prototype/metric-popup-phone` (this branch's
+`next.config.ts` allows `192.168.*.*` for that). The New Request
 form opens by itself, as Lane's popup: the bottom sheet a phone gets.
 
 - `?variant=` A the #492/#495 popup unchanged (a second sheet as tall as what it holds) · B a second sheet, one height ·
