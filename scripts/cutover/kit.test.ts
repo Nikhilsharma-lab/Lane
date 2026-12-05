@@ -108,6 +108,8 @@ describe("state", () => {
       expect(run.code).toBe(1);
       expect(run.stdout).toMatch(message);
       expect(run.stdout).toMatch(/State: stop/);
+      // #516: where the migrations stand still prints, before the stop. Increment 7 empties nothing and reads only it.
+      expect(run.stdout).toMatch(/^Latest migration: 0055\nMissing: 0056 \([^\n]*\n[\s\S]*^STOP: /m);
       expect(stepLog(dir, "rehearsal")).toEqual([
         expect.objectContaining({ step: "state", result: "stop", counts: expect.objectContaining(counts) }),
       ]);
