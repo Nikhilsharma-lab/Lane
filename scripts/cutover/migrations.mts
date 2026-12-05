@@ -9,6 +9,9 @@ import { readOnly, type Sql } from "./database.mts";
 import type { DatabaseTarget } from "./environments.mts";
 import { pgConnection, runTool } from "./tools.mts";
 
+/** The migrations the cutover kit runs itself, through `apply` and `rehearse`. */
+export type CutoverMigration = "0055" | "0056";
+
 // What each migration leaves behind, as the 0035–0053 release kit probed them. 0040 and 0044 change only rows.
 export const SIGNS: Readonly<Record<string, string>> = {
   "0034":
@@ -67,9 +70,7 @@ export async function presentMigrations(sql: Sql): Promise<string[]> {
 export const BETTER_AUTH_MIGRATION = path.resolve(import.meta.dirname, "../../src/db/migrations/0055_better_auth.sql");
 
 /** The SHA256 of the 0055 file in this checkout, logged wherever it runs so the rehearsed file is the applied one. */
-export function betterAuthMigrationSha256(): string {
-  return createHash("sha256").update(readFileSync(BETTER_AUTH_MIGRATION)).digest("hex");
-}
+export const betterAuthMigrationSha256 = (): string => migrationSha256(BETTER_AUTH_MIGRATION);
 
 /** Whether everything 0055 creates is there. */
 export async function hasBetterAuth(sql: Sql): Promise<boolean> {
@@ -127,7 +128,7 @@ export async function runMigrationFile(
   target: DatabaseTarget,
   pgpassFile: string,
   file: string,
-  migration: string,
+  migration: CutoverMigration,
 ): Promise<void> {
   const text = readFileSync(file, "utf8");
   if (!/^BEGIN;$/m.test(text) || !/^SET LOCAL lock_timeout = /m.test(text) || !/^COMMIT;\s*$/m.test(text)) {

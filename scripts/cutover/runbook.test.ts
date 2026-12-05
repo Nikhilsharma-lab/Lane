@@ -167,7 +167,7 @@ const RUNBOOK_SPANS = [...RUNBOOK.matchAll(/`([^`\n]+)`/g)].flatMap((match) => {
 const ADDED_BY_516 = [
   "profiles.avatar_url holds a value in ${…} row(s). 0056 drops the column only when every value is null or blank.",
   "Apply: stop. 0056 didn't run. Nothing was changed.",
-  "The latest export of ${…} (${…}) hasn't passed a rehearsal with this 0056. Run rehearse ${…} first.",
+  "The latest export of ${…} (${…}) hasn't passed a rehearsal with this ${…}. Run rehearse ${…} first.",
   "Applying 0056 to ${…} (rehearsed on ${…}).",
   "psql finished, but profiles still has avatar_url.",
   "Apply: ok. ${…} is at 0056. Next: state ${…}.",

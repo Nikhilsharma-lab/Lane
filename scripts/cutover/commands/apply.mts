@@ -14,30 +14,57 @@ import {
   applyBetterAuth,
   betterAuthMigrationSha256,
   caseDuplicateLines,
+  type CutoverMigration,
   hasBetterAuth,
   presentMigrations,
 } from "../migrations.mts";
 import { readSteps } from "../step-log.mts";
 
-const NOT_APPLIED = "Apply: stop. 0055 didn't run. Nothing was changed.";
-const NOT_APPLIED_0056 = "Apply: stop. 0056 didn't run. Nothing was changed.";
+const NOT_APPLIED: Readonly<Record<CutoverMigration, string>> = {
+  "0055": "Apply: stop. 0055 didn't run. Nothing was changed.",
+  "0056": "Apply: stop. 0056 didn't run. Nothing was changed.",
+};
 
-/** The latest export, if a rehearsal of it passed and recorded `migration`'s file with this SHA256. */
-function rehearsedExport(
-  { workingFolder, environment }: CommandContext,
-  migration: string,
-  sha256: string,
-): { found?: FoundExport; rehearsed: boolean } {
+/** What every step-log line about a migration holds: which, and its file's SHA256 in this checkout, under its name. */
+type MigrationLine = Readonly<{ counts: { migration: CutoverMigration }; sha256: Record<string, string> }>;
+
+const migrationLine = (migration: CutoverMigration, sha256: string): MigrationLine => ({
+  counts: { migration },
+  sha256: { [migration]: sha256 },
+});
+
+/**
+ * The latest export, if a rehearsal of it passed and recorded this file's SHA256 for the migration. Otherwise the run
+ * stops, changing nothing, and this gives back "stop".
+ */
+function rehearsedExport(context: CommandContext, line: MigrationLine): FoundExport | "stop" {
+  const { workingFolder, environment, stop } = context;
+  const { migration } = line.counts;
   const found = latestExport(workingFolder, environment);
-  if (!found) return { rehearsed: false };
+  if (!found) {
+    return stop(
+      [`There is no export of ${environment}. Run export ${environment}, then rehearse ${environment}, first.`],
+      NOT_APPLIED[migration],
+      { ...line, detail: "no export" },
+    );
+  }
   const rehearsed = readSteps(workingFolder, environment).some(
-    (line) =>
-      line.step === "rehearse" &&
-      line.result === "ok" &&
-      line.export === found.name &&
-      line.sha256?.[migration] === sha256,
+    (step) =>
+      step.step === "rehearse" &&
+      step.result === "ok" &&
+      step.export === found.name &&
+      step.sha256?.[migration] === line.sha256[migration],
   );
-  return { found, rehearsed };
+  if (!rehearsed) {
+    return stop(
+      [
+        `The latest export of ${environment} (${found.name}) hasn't passed a rehearsal with this ${migration}. Run rehearse ${environment} first.`,
+      ],
+      NOT_APPLIED[migration],
+      { ...line, export: found.name, detail: "export not rehearsed" },
+    );
+  }
+  return found;
 }
 
 async function apply0056(context: CommandContext): Promise<"ok" | "stop"> {
@@ -49,55 +76,28 @@ async function apply0056(context: CommandContext): Promise<"ok" | "stop"> {
     logStep,
     stop,
   } = context;
-  const migration = dropAvatarUrlSha256();
-  const line = { counts: { migration: "0056" }, sha256: { "0056": migration } };
-  const { found, rehearsed } = rehearsedExport(context, "0056", migration);
-  if (!found) {
-    return stop(
-      [`There is no export of ${environment}. Run export ${environment}, then rehearse ${environment}, first.`],
-      NOT_APPLIED_0056,
-      { ...line, detail: "no export" },
-    );
-  }
-  if (!rehearsed) {
-    return stop(
-      [
-        `The latest export of ${environment} (${found.name}) hasn't passed a rehearsal with this 0056. Run rehearse ${environment} first.`,
-      ],
-      NOT_APPLIED_0056,
-      { ...line, export: found.name, detail: "export not rehearsed" },
-    );
-  }
+  const sha256 = dropAvatarUrlSha256();
+  const found = rehearsedExport(context, migrationLine("0056", sha256));
+  if (found === "stop") return found;
+  const line = { ...migrationLine("0056", sha256), export: found.name };
 
   print(`Applying 0056 to ${target.label} (rehearsed on ${found.name}).`);
   let outcome;
   try {
     outcome = await applyDropAvatarUrl(target.database, pgpassFile);
   } catch (error) {
-    throw new FailedStep((error as Error).message, {
-      ...line,
-      export: found.name,
-    });
+    throw new FailedStep((error as Error).message, line);
   }
   if (outcome.outcome === "values held") {
-    return stop([avatarUrlLine(outcome.rows)], NOT_APPLIED_0056, {
-      export: found.name,
+    return stop([avatarUrlLine(outcome.rows)], NOT_APPLIED["0056"], {
+      ...line,
       counts: { migration: "0056", avatarUrls: outcome.rows },
-      sha256: { "0056": migration },
       detail: "profiles.avatar_url holds values",
     });
   }
   if (!(await readOnly(target.database, hasDroppedAvatarUrl)))
-    throw new FailedStep("psql finished, but profiles still has avatar_url.", {
-      ...line,
-      export: found.name,
-    });
-  logStep({
-    result: "ok",
-    export: found.name,
-    counts: { migration: "0056", avatarUrls: 0 },
-    sha256: { "0056": migration },
-  });
+    throw new FailedStep("psql finished, but profiles still has avatar_url.", line);
+  logStep({ ...line, result: "ok", counts: { migration: "0056", avatarUrls: 0 } });
   print(`Apply: ok. ${target.label} is at 0056. Next: state ${environment}.`);
   return "ok";
 }
@@ -111,55 +111,35 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
     logStep,
     stop,
   } = context;
-  const migration = betterAuthMigrationSha256();
+  const sha256 = betterAuthMigrationSha256();
   if (!present.includes("0054")) {
     return stop(
       [`${target.label} isn't at 0054 (latest: ${present.at(-1) ?? "none"}). 0055 comes after 0054 only.`],
-      NOT_APPLIED,
-      { detail: "not at 0054", sha256: { "0055": migration } },
+      NOT_APPLIED["0055"],
+      { ...migrationLine("0055", sha256), detail: "not at 0054" },
     );
   }
-  const { found, rehearsed } = rehearsedExport(context, "0055", migration);
-  if (!found) {
-    return stop(
-      [`There is no export of ${environment}. Run export ${environment}, then rehearse ${environment}, first.`],
-      NOT_APPLIED,
-      { detail: "no export", sha256: { "0055": migration } },
-    );
-  }
-  if (!rehearsed) {
-    return stop(
-      [
-        `The latest export of ${environment} (${found.name}) hasn't passed a rehearsal with this 0055. Run rehearse ${environment} first.`,
-      ],
-      NOT_APPLIED,
-      { detail: "export not rehearsed", sha256: { "0055": migration } },
-    );
-  }
+  const found = rehearsedExport(context, migrationLine("0055", sha256));
+  if (found === "stop") return found;
+  const line = { ...migrationLine("0055", sha256), export: found.name };
 
   print(`Applying 0055 to ${target.label} (rehearsed on ${found.name}).`);
-  const failed = { counts: { migration: "0055" }, sha256: { "0055": migration }, export: found.name };
   let outcome;
   try {
     outcome = await applyBetterAuth(target.database, pgpassFile);
   } catch (error) {
-    throw new FailedStep((error as Error).message, failed);
+    throw new FailedStep((error as Error).message, line);
   }
   if (outcome.outcome === "duplicates") {
-    return stop(caseDuplicateLines(outcome.duplicates), NOT_APPLIED, {
+    return stop(caseDuplicateLines(outcome.duplicates), NOT_APPLIED["0055"], {
+      ...line,
+      counts: { migration: "0055", caseDuplicateEmails: outcome.duplicates.length },
       detail: "case-only duplicate emails",
-      sha256: { "0055": migration },
-      counts: { caseDuplicateEmails: outcome.duplicates.length },
     });
   }
   if (!(await readOnly(target.database, hasBetterAuth)))
-    throw new FailedStep("psql finished, but the database doesn't have everything 0055 creates.", failed);
-  logStep({
-    result: "ok",
-    export: found.name,
-    counts: { migration: "0055", alreadyAt0055: false, caseDuplicateEmails: 0 },
-    sha256: { "0055": migration },
-  });
+    throw new FailedStep("psql finished, but the database doesn't have everything 0055 creates.", line);
+  logStep({ ...line, result: "ok", counts: { migration: "0055", alreadyAt0055: false, caseDuplicateEmails: 0 } });
   print(`Apply: ok. ${target.label} is at 0055. Next: check-writes ${environment}.`);
   return "ok";
 }
@@ -183,8 +163,8 @@ export const apply: Command = {
     if (at0056) {
       logStep({
         result: "ok",
+        ...migrationLine("0056", dropAvatarUrlSha256()),
         counts: { migration: "0056", alreadyAt0056: true },
-        sha256: { "0056": dropAvatarUrlSha256() },
       });
       print(`${target.label} is already at 0056. Nothing was changed.`);
       return "ok";

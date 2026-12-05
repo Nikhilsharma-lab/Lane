@@ -11,6 +11,7 @@ import postgres from "postgres";
 import { buildLocalBaseline } from "../../src/test/local-baseline";
 import { migrationPlan } from "../../src/test/migration-plan";
 import { requireTestDatabase } from "../../src/test/test-database";
+import type { CutoverMigration } from "./migrations.mts";
 import { forgetThrowaway, leftThrowaways, recordThrowaway } from "./throwaways.mts";
 
 const KIT = path.resolve(__dirname, "kit.mts");
@@ -95,7 +96,7 @@ function newScratchDatabase(): string {
  * Builds `database` as lane_test is reset (src/test/global-setup.ts), stopping before migration `stopBefore`: an
  * environment as it stands before the cutover applies that migration, with the same fixtures.
  */
-function buildBefore(database: string, stopBefore: string): void {
+function buildBefore(database: string, stopBefore: CutoverMigration): void {
   const psql = (args: string[], input?: string) =>
     localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], input);
   psql(["--dbname", "postgres", "-c", `create database "${database}" template template0`]);
@@ -119,7 +120,7 @@ function buildBefore(database: string, stopBefore: string): void {
  * grants, policies and fixtures, at the latest migration), or with `stopBefore` ("0055", say) one built the same way
  * that stops before that migration: an environment at the one before it, whatever migrations come later.
  */
-export async function makeScratch(options: { stopBefore?: string } = {}): Promise<Scratch> {
+export async function makeScratch(options: { stopBefore?: CutoverMigration } = {}): Promise<Scratch> {
   const template = requireTestDatabase(process.env.DATABASE_URL).database;
   const database = newScratchDatabase();
   const admin = postgres(serverUrl("postgres").toString(), { max: 1, prepare: false, onnotice: () => {} });

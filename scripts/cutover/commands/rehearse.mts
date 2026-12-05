@@ -26,6 +26,7 @@ import {
   applyBetterAuth,
   betterAuthMigrationSha256,
   caseDuplicateLines,
+  type CutoverMigration,
   hasBetterAuth,
   presentMigrations,
 } from "../migrations.mts";
@@ -44,7 +45,7 @@ type RehearsalCopy = Rollback &
     found: FoundExport;
     owner: DatabaseTarget;
     /** The migrations applied to the copy, in order, each with its file's SHA256. */
-    applied: Record<string, string>;
+    applied: Partial<Record<CutoverMigration, string>>;
   }>;
 
 /** One stage of a rehearsal. It gives back what it found wrong: nothing is a pass. A throw is a failure. */

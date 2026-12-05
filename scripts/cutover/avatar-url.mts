@@ -6,7 +6,7 @@
 import path from "node:path";
 import { readOnly, type Sql } from "./database.mts";
 import type { DatabaseTarget } from "./environments.mts";
-import { hasBetterAuth, migrationSha256, runMigrationFile } from "./migrations.mts";
+import { hasBetterAuth, migrationSha256, runMigrationFile, SIGNS } from "./migrations.mts";
 
 export const DROP_AVATAR_URL_MIGRATION = path.resolve(
   import.meta.dirname,
@@ -15,12 +15,10 @@ export const DROP_AVATAR_URL_MIGRATION = path.resolve(
 
 export const dropAvatarUrlSha256 = (): string => migrationSha256(DROP_AVATAR_URL_MIGRATION);
 
-/** Whether the database is at 0056: everything 0055 creates, and no profiles.avatar_url. */
+/** Whether the database is at 0056: everything 0055 creates, and no profiles.avatar_url (0056's sign). */
 export async function hasDroppedAvatarUrl(sql: Sql): Promise<boolean> {
-  const [row] = await sql<{ present: boolean }[]>`
-    select exists (select 1 from information_schema.columns
-      where table_schema = 'public' and table_name = 'profiles' and column_name = 'avatar_url') as present`;
-  return !row.present && (await hasBetterAuth(sql));
+  const [row] = await sql.unsafe(SIGNS["0056"]);
+  return Number(row.count) > 0 && (await hasBetterAuth(sql));
 }
 
 /** How many profiles hold an avatar_url that is neither null nor blank. Never which. */
