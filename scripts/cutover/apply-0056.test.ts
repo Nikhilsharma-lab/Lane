@@ -115,7 +115,7 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
       step: "apply",
       result: "ok",
       counts: { migration: "0056", avatarUrls: 0 },
-      sha256: { migration: SHA_0056 },
+      sha256: { "0056": SHA_0056 },
     });
     expect(stepLog(dir, "rehearsal").at(-1)?.at).toMatch(/^\d{4}-\d\d-\d\dT/);
 
@@ -133,7 +133,7 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
       step: "apply",
       result: "ok",
       counts: { migration: "0056", alreadyAt0056: true },
-      sha256: { migration: SHA_0056 },
+      sha256: { "0056": SHA_0056 },
     });
     expectNoSecret(run, state, rerun);
   }, 180_000);
@@ -195,7 +195,7 @@ describe("0056 that can't run", () => {
       step: "apply",
       result: "stop",
       counts: { migration: "0056" },
-      sha256: { migration: SHA_0056 },
+      sha256: { "0056": SHA_0056 },
     });
   }, 120_000);
 
@@ -223,7 +223,7 @@ describe("0056 that can't run", () => {
         step: "apply",
         result: "stop",
         counts: { migration: "0056", avatarUrls: 2 },
-        sha256: { migration: SHA_0056 },
+        sha256: { "0056": SHA_0056 },
       });
 
       // The rehearsal of an export that holds one stops the same way, before 0056 reaches the copy.
@@ -258,7 +258,7 @@ describe("0056 that can't run", () => {
         step: "apply",
         result: "failed",
         counts: { migration: "0056" },
-        sha256: { migration: SHA_0056 },
+        sha256: { "0056": SHA_0056 },
       });
       expectNoSecret(run);
     } finally {

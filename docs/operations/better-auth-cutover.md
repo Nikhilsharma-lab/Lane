@@ -487,7 +487,8 @@ that isn't null or blank. The kit applies it as it applied 0055: never by hand w
   section 4.6's lines; at 0055 it is 0056. It first checks that the latest export passed a rehearsal that recorded
   this 0056's SHA256, then counts the profiles that hold an `avatar_url`, then runs the file through psql with
   `ON_ERROR_STOP`. Every 0056 line in the step log has its time, result, `counts.migration` `"0056"` and the file's
-  SHA256 (`sha256.migration`).
+  SHA256 under its migration (`sha256` `"0056"`), as in rehearse's and restore's lines; an 0055 line has `"0055"`.
+  Lines logged before increment 7 keep 0055's under `sha256.migration`.
   - Before it runs: `Applying 0056 to <env> (rehearsed on <name>).`
   - Pass: `Apply: ok. <env> is at 0056. Next: state <env>.` On a rerun: `<env> is already at 0056. Nothing was changed.`
   - Stop, nothing changed: `Apply: stop. 0056 didn't run. Nothing was changed.` after

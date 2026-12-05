@@ -103,7 +103,7 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
-      sha256: { migration: sha256(readFileSync(MIGRATION_0055)) },
+      sha256: { "0055": sha256(readFileSync(MIGRATION_0055)) },
     });
 
     // The rehearsal brought its copy to 0056 too, so the next run applies 0056, as the same file.

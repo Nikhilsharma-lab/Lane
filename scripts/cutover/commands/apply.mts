@@ -50,7 +50,7 @@ async function apply0056(context: CommandContext): Promise<"ok" | "stop"> {
     stop,
   } = context;
   const migration = dropAvatarUrlSha256();
-  const line = { counts: { migration: "0056" }, sha256: { migration } };
+  const line = { counts: { migration: "0056" }, sha256: { "0056": migration } };
   const { found, rehearsed } = rehearsedExport(context, "0056", migration);
   if (!found) {
     return stop(
@@ -74,19 +74,30 @@ async function apply0056(context: CommandContext): Promise<"ok" | "stop"> {
   try {
     outcome = await applyDropAvatarUrl(target.database, pgpassFile);
   } catch (error) {
-    throw new FailedStep((error as Error).message, { ...line, export: found.name });
+    throw new FailedStep((error as Error).message, {
+      ...line,
+      export: found.name,
+    });
   }
   if (outcome.outcome === "values held") {
     return stop([avatarUrlLine(outcome.rows)], NOT_APPLIED_0056, {
       export: found.name,
       counts: { migration: "0056", avatarUrls: outcome.rows },
-      sha256: { migration },
+      sha256: { "0056": migration },
       detail: "profiles.avatar_url holds values",
     });
   }
   if (!(await readOnly(target.database, hasDroppedAvatarUrl)))
-    throw new FailedStep("psql finished, but profiles still has avatar_url.", { ...line, export: found.name });
-  logStep({ result: "ok", export: found.name, counts: { migration: "0056", avatarUrls: 0 }, sha256: { migration } });
+    throw new FailedStep("psql finished, but profiles still has avatar_url.", {
+      ...line,
+      export: found.name,
+    });
+  logStep({
+    result: "ok",
+    export: found.name,
+    counts: { migration: "0056", avatarUrls: 0 },
+    sha256: { "0056": migration },
+  });
   print(`Apply: ok. ${target.label} is at 0056. Next: state ${environment}.`);
   return "ok";
 }
@@ -105,7 +116,7 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
     return stop(
       [`${target.label} isn't at 0054 (latest: ${present.at(-1) ?? "none"}). 0055 comes after 0054 only.`],
       NOT_APPLIED,
-      { detail: "not at 0054", sha256: { migration } },
+      { detail: "not at 0054", sha256: { "0055": migration } },
     );
   }
   const { found, rehearsed } = rehearsedExport(context, "0055", migration);
@@ -113,7 +124,7 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
     return stop(
       [`There is no export of ${environment}. Run export ${environment}, then rehearse ${environment}, first.`],
       NOT_APPLIED,
-      { detail: "no export", sha256: { migration } },
+      { detail: "no export", sha256: { "0055": migration } },
     );
   }
   if (!rehearsed) {
@@ -122,7 +133,7 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
         `The latest export of ${environment} (${found.name}) hasn't passed a rehearsal with this 0055. Run rehearse ${environment} first.`,
       ],
       NOT_APPLIED,
-      { detail: "export not rehearsed", sha256: { migration } },
+      { detail: "export not rehearsed", sha256: { "0055": migration } },
     );
   }
 
@@ -131,7 +142,7 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
   if (outcome.outcome === "duplicates") {
     return stop(caseDuplicateLines(outcome.duplicates), NOT_APPLIED, {
       detail: "case-only duplicate emails",
-      sha256: { migration },
+      sha256: { "0055": migration },
       counts: { caseDuplicateEmails: outcome.duplicates.length },
     });
   }
@@ -141,7 +152,7 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
     result: "ok",
     export: found.name,
     counts: { migration: "0055", alreadyAt0055: false, caseDuplicateEmails: 0 },
-    sha256: { migration },
+    sha256: { "0055": migration },
   });
   print(`Apply: ok. ${target.label} is at 0055. Next: check-writes ${environment}.`);
   return "ok";
@@ -167,7 +178,7 @@ export const apply: Command = {
       logStep({
         result: "ok",
         counts: { migration: "0056", alreadyAt0056: true },
-        sha256: { migration: dropAvatarUrlSha256() },
+        sha256: { "0056": dropAvatarUrlSha256() },
       });
       print(`${target.label} is already at 0056. Nothing was changed.`);
       return "ok";
