@@ -287,9 +287,9 @@ describe("what ships", () => {
     expect(shipped.filter((path) => /["'`](\.\.\/)+e2e\//.test(readFileSync(path, "utf8")))).toEqual([]);
   });
 
-  // #398: people show as initials. `profiles.avatar_url` stays, unread and unwritten, until increment 7.
+  // #398: people show as initials. 0056 dropped `profiles.avatar_url` (#516): only the schema tests name it.
   it("gives no Arc Avatar a person's picture, and reads and writes no avatar_url", () => {
-    const schema = ["src/db/better-auth-schema.test.ts", "src/db/schema/users.ts"];
+    const schema = ["src/db/better-auth-schema.test.ts", "src/db/drop-avatar-url-schema.test.ts"];
     const reading = sources().filter((path) => /avatar_?url/i.test(readFileSync(path, "utf8")));
     expect(reading.filter((path) => path !== "src/test/auth-fences.test.ts").sort()).toEqual(schema);
     const product = sources().filter((path) => !path.startsWith("src/components/arc/"));

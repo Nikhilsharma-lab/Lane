@@ -6,8 +6,9 @@ import { requireTestDatabase } from "@/test/test-database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
- * Migration 0055 (#370, spec #369): what Better Auth needs, added beside the Clerk build. Six new tables and new
- * columns on profiles and organizations, nothing dropped or rewritten, every new table closed to Supabase's Data API.
+ * Migration 0055 (#370, spec #369): what Better Auth needs. Six new tables and new columns on profiles and
+ * organizations, nothing dropped or rewritten, every new table closed to Supabase's Data API. Then 0056 (#516)
+ * dropped profiles.avatar_url, so a profile holds Lane's columns and Better Auth's, and nothing of Clerk's.
  */
 const BETTER_AUTH_TABLES = ["session", "account", "verification", "member", "invitation", "rate_limit"] as const;
 const ORG = "org_better_auth_schema";
@@ -19,11 +20,11 @@ let sql: ReturnType<typeof postgres>;
 beforeAll(async () => {
   requireTestDatabase(process.env.DATABASE_URL);
   sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false, onnotice: () => {} });
-  // Shaped as the Clerk build writes them: none of 0055's columns given.
+  // Written with none of 0055's columns given.
   await sql`insert into organizations (id, name, slug) values (${ORG}, 'Better Auth schema', 'better-auth-schema')`;
   await sql`
-    insert into profiles (id, full_name, email, role, avatar_url)
-    values (${PERSON}, 'Person', ${PERSON_EMAIL}, 'pm', 'https://img.clerk.com/person.png')
+    insert into profiles (id, full_name, email, role)
+    values (${PERSON}, 'Person', ${PERSON_EMAIL}, 'pm')
   `;
 });
 afterAll(async () => {
@@ -33,18 +34,19 @@ afterAll(async () => {
   await sql.end();
 });
 
-describe("the Clerk build's writes", () => {
-  it("still succeed, and the new columns start empty or unverified", async () => {
-    expect(
-      await sql`
-      select email_verified, image, last_workspace_id, avatar_url from profiles where id = ${PERSON}
-    `,
-    ).toEqual([
+describe("a profile and a workspace written without Better Auth's fields, after 0056", () => {
+  it("succeed with Lane's columns and Better Auth's only, the new ones empty or unverified", async () => {
+    expect(await sql`select * from profiles where id = ${PERSON}`).toEqual([
       {
+        id: PERSON,
+        full_name: "Person",
+        email: PERSON_EMAIL,
+        role: "pm",
         email_verified: false,
         image: null,
         last_workspace_id: null,
-        avatar_url: "https://img.clerk.com/person.png",
+        created_at: expect.any(Date),
+        updated_at: expect.any(Date),
       },
     ]);
     expect(await sql`select logo, metadata from organizations where id = ${ORG}`).toEqual([
