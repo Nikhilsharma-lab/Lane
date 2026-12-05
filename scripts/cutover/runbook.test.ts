@@ -153,7 +153,46 @@ describe("the cutover runbook's 3.10 check", () => {
   });
 });
 
+/** Every inline code span in the runbook as the kit would print it: without its STOP or FAILED prefix, and a stage's line without its ": ok". */
+const RUNBOOK_SPANS = [...RUNBOOK.matchAll(/`([^`\n]+)`/g)].flatMap((match) => {
+  const line = match[1].replace(/^(STOP|FAILED): /, "");
+  return [line, line.replace(/: ok$/, "")];
+});
+
+/**
+ * Every line #516 added to or changed in what the kit prints, as the kit's code holds it (`${…}` for each value). Each
+ * must still be a string in the kit and be quoted in the runbook, so a change to any of them fails here until the
+ * runbook says the same. Some name neither 0056 nor anything the 0056 filter below would find.
+ */
+const ADDED_BY_516 = [
+  "profiles.avatar_url holds a value in ${…} row(s). 0056 drops the column only when every value is null or blank.",
+  "Apply: stop. 0056 didn't run. Nothing was changed.",
+  "The latest export of ${…} (${…}) hasn't passed a rehearsal with this 0056. Run rehearse ${…} first.",
+  "Applying 0056 to ${…} (rehearsed on ${…}).",
+  "psql finished, but profiles still has avatar_url.",
+  "Apply: ok. ${…} is at 0056. Next: state ${…}.",
+  "${…} is already at 0056. Nothing was changed.",
+  "The export already has 0056.",
+  "0056 ran, but the copy still has profiles.avatar_url.",
+  "Apply 0056 to the copy",
+  "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 or 0056 until a rehearsal passes.",
+  "Rehearse: ok. Every count and checksum matched ${…}, the rollback drill emptied the copy and restored it to match again, and the copy reached ${…}. The copy and its folder are dropped.",
+  "${…} is at 0056, and the Clerk rollback ended with 0056: the Clerk build can't run on this schema. Fix forward.",
+  "${…} stopped at its first error and was rolled back, so the database is as it was. ${…}",
+  "Latest migration: ${…}",
+];
+
 describe("the cutover runbook quotes only lines the kit prints", () => {
+  it("quotes every line #516 added to what the kit prints, as the kit prints it", () => {
+    const inKit = new Set(TEMPLATES.map((template) => template.text));
+    expect(ADDED_BY_516.filter((line) => !inKit.has(line))).toEqual([]);
+    expect(
+      TEMPLATES.filter((template) => ADDED_BY_516.includes(template.text))
+        .filter((template) => !RUNBOOK_SPANS.some((span) => template.pattern.test(span)))
+        .map((template) => `${template.file}: ${template.text}`),
+    ).toEqual([]);
+  });
+
   it("finds each quoted pass, stop or failure line among the kit's own strings", () => {
     const quotes = quotedKitLines();
     expect(quotes.length).toBeGreaterThan(20);
@@ -163,18 +202,13 @@ describe("the cutover runbook quotes only lines the kit prints", () => {
   // #516: every line the kit prints about 0056 (a verdict, a STOP or FAILED line, a stage, a rerun note) is copied
   // into the runbook, so the runbook's increment 7 section says exactly what Nikhil will see.
   it("quotes every line the kit prints about 0056", () => {
-    // A stage prints as "<stage>: ok".
-    const spans = [...RUNBOOK.matchAll(/`([^`\n]+)`/g)].flatMap((match) => {
-      const line = match[1].replace(/^(STOP|FAILED): /, "");
-      return [line, line.replace(/: ok$/, "")];
-    });
     const about0056 = TEMPLATES.filter(
       (template) => template.text.includes("0056") && template.literal >= 12 && !/\.sql$/.test(template.text),
     );
     expect(about0056.length).toBeGreaterThan(8);
     expect(
       about0056
-        .filter((template) => !spans.some((span) => template.pattern.test(span)))
+        .filter((template) => !RUNBOOK_SPANS.some((span) => template.pattern.test(span)))
         .map((template) => `${template.file}: ${template.text}`),
     ).toEqual([]);
   });
