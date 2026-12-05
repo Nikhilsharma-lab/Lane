@@ -4,7 +4,6 @@
   "docs/design-system/arc-sources.md",
   "docs/operations/account-deletion.md",
   "docs/operations/better-auth-cutover.md",
-  "e2e/perf.spec.ts",
   "lane-roadmap.md",
   "phase-0-ux-skeleton.md",
   "scripts/cutover/kit.test.ts",

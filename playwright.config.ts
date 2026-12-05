@@ -23,11 +23,11 @@ if (!localDatabase) {
   }
 }
 
-// Plan item 1.15b: e2e/perf.spec.ts measures a running production build and
-// runs only when LANE_PERF_BASE_URL is set. It provisions nothing and touches
-// no database directly (it signs in with a saved storage state), so it skips
-// the remote-fixture assertion and starts no server. The target is limited to
-// a local build or Lane Staging.
+// Plan item 1.15b: the perf parts (e2e/perf-*.spec.ts) measure a running
+// production build and run only when LANE_PERF_BASE_URL is set. They provision
+// nothing and touch no database directly (they sign in with a saved storage
+// state), so this config skips the remote-fixture assertion and starts no
+// server. The target is limited to a local build or Lane Staging.
 const perfBaseURL = process.env.LANE_PERF_BASE_URL;
 function perfTarget(value: string) {
   const url = new URL(value);
@@ -50,7 +50,7 @@ function perfTarget(value: string) {
 const perfConfig = perfBaseURL
   ? defineConfig({
       testDir: "./e2e",
-      testMatch: /perf\.spec\.ts/,
+      testMatch: /[\\/]perf-[^\\/]+\.spec\.ts$/,
       timeout: 300_000,
       retries: 0,
       workers: 1,
@@ -81,8 +81,8 @@ function e2eConfig() {
     timeout: 120_000,
     retries: 0,
     expect: { timeout: 15_000 },
-    // The perf spec runs only in the perf configuration above.
-    testIgnore: /perf\.spec\.ts/,
+    // The perf parts run only in the perf configuration above.
+    testIgnore: /[\\/]perf-[^\\/]+\.spec\.ts$/,
     use: {
       baseURL: target.baseURL,
       headless: true,

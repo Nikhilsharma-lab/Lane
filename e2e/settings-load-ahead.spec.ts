@@ -9,7 +9,7 @@ import { addTestMember } from "./helpers/workspaces";
 // so the browser asks nobody for it, whichever section is open. Members' own code still loads the first time Members is
 // shown, from its own page, an in-place switch or a Settings search result, and stays for the visit. Opening the account
 // menu loads Settings ahead, so clicking Settings answers at once: `next dev` never prefetches, so that check is in
-// e2e/perf.spec.ts, which runs against a production build. Nothing looks different.
+// e2e/perf-settings-prefetch.spec.ts, which runs against a production build. Nothing looks different.
 
 /** What the browser asks for that could be a member list: another site, Better Auth's workspace calls, a page's data or an action. */
 const askedFor = (page: Page) => {
