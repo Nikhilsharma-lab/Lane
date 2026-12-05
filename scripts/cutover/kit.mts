@@ -12,7 +12,7 @@ import { mkdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { folderBucket, supabaseBucket } from "./bucket.mts";
-import type { Command, LoggedStep, Target } from "./command.mts";
+import { FailedStep, type Command, type LoggedStep, type Target } from "./command.mts";
 import { apply } from "./commands/apply.mts";
 import { checkBlanks } from "./commands/check-blanks.mts";
 import { checkWrites } from "./commands/check-writes.mts";
@@ -161,7 +161,7 @@ export async function main(argv: string[]): Promise<number> {
   process.once("exit", cleanUp);
 
   // Set once every secret is in: a failure from then on is logged, as the step that failed.
-  let logFailure: ((detail: string) => void) | undefined;
+  let logFailure: ((detail: string, line?: FailedStep["line"]) => void) | undefined;
   try {
     const invocation = parse(argv);
     const { command } = invocation;
@@ -181,7 +181,7 @@ export async function main(argv: string[]): Promise<number> {
         { environment, step: command.name, ...(against ? { against } : {}), ...line },
         (text) => activeSession.redact(text),
       );
-    logFailure = (detail) => logStep({ result: "failed", detail });
+    logFailure = (detail, line = {}) => logStep({ ...line, result: "failed", detail });
     const print = (line: string) => say(process.stdout, line);
     mkdirSync(activeSession.folder, { recursive: true, mode: 0o700 });
     const result = await command.run({
@@ -209,7 +209,7 @@ export async function main(argv: string[]): Promise<number> {
     }
     const message = error instanceof Error ? error.message : String(error);
     say(process.stderr, `FAILED: ${message}`);
-    logFailure?.(message);
+    logFailure?.(message, error instanceof FailedStep ? error.line : undefined);
     return 1;
   } finally {
     cleanUp();

@@ -64,7 +64,7 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
-  it("brings it to 0055 with every row still there, and a rerun changes nothing", async () => {
+  it("brings it to 0055 only, with every row still there; the next run applies 0056, and a third changes nothing", async () => {
     await exportAndRehearse(scratch);
     const rowsBefore = Object.fromEntries(
       Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]),
@@ -75,7 +75,10 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
 
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/Apply: ok/);
+    expect(run.stdout).toContain("Apply: ok. rehearsal is at 0055. Next: check-writes rehearsal.");
     const after = await schema(scratch.sql);
+    // One migration per run: 0056 waits for the next.
+    expect(after).toContain("column profiles.avatar_url");
     for (const item of [
       "column profiles.email_verified",
       "column organizations.logo",
@@ -103,22 +106,30 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
       sha256: { migration: sha256(readFileSync(MIGRATION_0055)) },
     });
 
+    // The rehearsal brought its copy to 0056 too, so the next run applies 0056, as the same file.
+    const next = await applyTo(scratch);
+
+    expect(next.code).toBe(0);
+    expect(next.stdout).toContain("Apply: ok. rehearsal is at 0056. Next: state rehearsal.");
+    const at0056 = await schema(scratch.sql);
+    expect(at0056).toEqual(after.filter((item) => item !== "column profiles.avatar_url"));
+
     const digests = await tableDigests(scratch.sql);
     const rerun = await applyTo(scratch);
 
     expect(rerun.code).toBe(0);
-    expect(rerun.stdout).toMatch(/already at 0055\. Nothing was changed/);
+    expect(rerun.stdout).toMatch(/already at 0056\. Nothing was changed/);
     expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual({
-      schema: after,
+      schema: at0056,
       rows: digests,
     });
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
-      counts: { alreadyAt0055: true },
+      counts: { alreadyAt0056: true },
     });
     const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
-    for (const output of [run.stdout, run.stderr, rerun.stdout, rerun.stderr, log])
+    for (const output of [run.stdout, run.stderr, next.stdout, next.stderr, rerun.stdout, rerun.stderr, log])
       expect(output).not.toContain(MADE_UP_PASSWORD);
   }, 120_000);
 });

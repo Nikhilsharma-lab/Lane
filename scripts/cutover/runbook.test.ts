@@ -160,6 +160,25 @@ describe("the cutover runbook quotes only lines the kit prints", () => {
     expect(quotes.filter((quote) => !printedBy(quote))).toEqual([]);
   });
 
+  // #516: every line the kit prints about 0056 (a verdict, a STOP or FAILED line, a stage, a rerun note) is copied
+  // into the runbook, so the runbook's increment 7 section says exactly what Nikhil will see.
+  it("quotes every line the kit prints about 0056", () => {
+    // A stage prints as "<stage>: ok".
+    const spans = [...RUNBOOK.matchAll(/`([^`\n]+)`/g)].flatMap((match) => {
+      const line = match[1].replace(/^(STOP|FAILED): /, "");
+      return [line, line.replace(/: ok$/, "")];
+    });
+    const about0056 = TEMPLATES.filter(
+      (template) => template.text.includes("0056") && template.literal >= 12 && !/\.sql$/.test(template.text),
+    );
+    expect(about0056.length).toBeGreaterThan(8);
+    expect(
+      about0056
+        .filter((template) => !spans.some((span) => template.pattern.test(span)))
+        .map((template) => `${template.file}: ${template.text}`),
+    ).toEqual([]);
+  });
+
   it("quotes every subcommand's pass line and, where it can stop, its stop line", () => {
     const quoted = new Set(quotedKitLines().map((quote) => printedBy(quote)?.text));
     const verdicts = TEMPLATES.filter(

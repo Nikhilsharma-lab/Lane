@@ -1,10 +1,12 @@
 // `rehearse` (#410 runbook step 1, stories 25–28): proves an environment's latest export restores, before anything
 // relies on it. It never reaches the environment: it decrypts the export into this run's owner-only folder, restores
 // it into a throwaway lane_rehearsal_kit_… database on the local server (anon and authenticated created first, as the
-// 2026-10-10 runbook did) and a throwaway folder, checks every count and checksum against the manifest, and applies
-// 0055 to the copy. Then it drills the rollback on the copy (#413, story 27): it hands the copy to a role that owns
-// its tables and isn't a superuser, as Supabase's postgres owns Lane's, runs runbook 3.10's check as that role, then,
-// as that role, empties the copy, restores the export into it as `restore` does, and checks it again. The copy, its
+// 2026-10-10 runbook did) and a throwaway folder, and checks every count and checksum against the manifest. Then it
+// drills the rollback on the copy as the export was taken (#413, story 27; #516): it hands the copy to a role that
+// owns its tables and isn't a superuser, as Supabase's postgres owns Lane's, runs runbook 3.10's check as that role,
+// then, as that role, empties the copy, restores the export into it as `restore` does, and checks it again. Last, it
+// applies every migration the copy lacks, in order (0055, then 0056), and logs each one's SHA256 by migration, so
+// that `apply` runs only a file a rehearsal of the latest export proved. The copy, its
 // role (named as the copy) and the folder are dropped afterwards, after a pass, a stop, a failure or a signal; a copy
 // whose rehearsal was killed outright is dropped by the next one, with its role, by its recorded name.
 //
@@ -13,6 +15,7 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { applyDropAvatarUrl, avatarUrlLine, dropAvatarUrlSha256, hasDroppedAvatarUrl } from "../avatar-url.mts";
 import { folderBucket } from "../bucket.mts";
 import type { Command } from "../command.mts";
 import { connect, inTransaction, readOnly, rowCounts } from "../database.mts";
@@ -35,7 +38,14 @@ import { listDump, pgConnection, runTool } from "../tools.mts";
  * lane_rehearsal_kit_… database on the local server and a folder for the bucket), and the environment and export.
  * `owner` is the copy as the drill connects to it: as a role named as the copy, which the drill makes its owner.
  */
-type RehearsalCopy = Rollback & Readonly<{ environment: Environment; found: FoundExport; owner: DatabaseTarget }>;
+type RehearsalCopy = Rollback &
+  Readonly<{
+    environment: Environment;
+    found: FoundExport;
+    owner: DatabaseTarget;
+    /** The migrations applied to the copy, in order, each with its file's SHA256. */
+    applied: Record<string, string>;
+  }>;
 
 /** One stage of a rehearsal. It gives back what it found wrong: nothing is a pass. A throw is a failure. */
 type RehearsalStage = Readonly<{ name: string; run: (copy: RehearsalCopy) => Promise<string[]> }>;
@@ -95,9 +105,20 @@ async function applyToCopy(copy: RehearsalCopy): Promise<string[]> {
   if (outcome.outcome === "duplicates")
     return [...caseDuplicateLines(outcome.duplicates), `Run state ${copy.environment} and settle them first.`];
   if (outcome.outcome === "already there") copy.print("The export already has 0055.");
+  else copy.applied["0055"] = betterAuthMigrationSha256();
   return (await readOnly(copy.target.database, hasBetterAuth))
     ? []
     : ["0055 ran, but the copy doesn't have everything 0055 creates."];
+}
+
+async function apply0056ToCopy(copy: RehearsalCopy): Promise<string[]> {
+  const outcome = await applyDropAvatarUrl(copy.target.database, copy.pgpassFile);
+  if (outcome.outcome === "values held") return [avatarUrlLine(outcome.rows)];
+  if (outcome.outcome === "already there") copy.print("The export already has 0056.");
+  else copy.applied["0056"] = dropAvatarUrlSha256();
+  return (await readOnly(copy.target.database, hasDroppedAvatarUrl))
+    ? []
+    : ["0056 ran, but the copy still has profiles.avatar_url."];
 }
 
 /**
@@ -144,17 +165,19 @@ const REHEARSAL_STAGES: readonly RehearsalStage[] = [
   { name: "Restore the export into the copy", run: restoreIntoCopy },
   // Every table's rows and newest timestamps, and every file's path, size, type and SHA256, against the manifest.
   { name: "Check the copy against the manifest", run: checkAgainstManifest },
-  { name: "Apply 0055 to the copy", run: applyToCopy },
   {
     name: "Rollback drill: hand the copy to a role that owns its tables and isn't a superuser, as Supabase's postgres",
     run: handCopyToOwner,
   },
   { name: "Rollback drill: empty the copy", run: (copy) => emptyCopy(asOwner(copy)) },
-  // The rollback `restore` runs, on the copy at 0055, as its owner, then the same check against the manifest.
+  // The rollback `restore` runs, on the copy as the export was taken, as its owner, then the same check.
   {
     name: "Rollback drill: restore the export into the copy and check it again",
     run: (copy) => rollBack(asOwner(copy)),
   },
+  // Every migration the copy lacks, in order, as the local superuser.
+  { name: "Apply 0055 to the copy", run: applyToCopy },
+  { name: "Apply 0056 to the copy", run: apply0056ToCopy },
 ];
 
 /**
@@ -214,7 +237,7 @@ export const rehearse: Command = {
     const stop = (problems: string[], detail: string, found?: FoundExport) =>
       stopWith(
         problems,
-        "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 until a rehearsal passes.",
+        "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 or 0056 until a rehearsal passes.",
         { ...(found ? { export: found.name } : {}), detail },
       );
     const found = latestExport(workingFolder, environment);
@@ -276,6 +299,7 @@ export const rehearse: Command = {
         pgpassFile,
         print,
         owner,
+        applied: {},
       };
       // Recorded first, so that if this process is killed outright, the next rehearsal drops it by this name.
       recordThrowaway(records, name, server);
@@ -297,11 +321,16 @@ export const rehearse: Command = {
       logStep({
         result: "ok",
         export: found.name,
-        counts: { tables: rowsPerTable(record.tables), files: record.files.length, copyMigration },
-        sha256: { archive: record.archive.sha256, dump: record.dump.sha256, migration: betterAuthMigrationSha256() },
+        counts: {
+          tables: rowsPerTable(record.tables),
+          files: record.files.length,
+          copyMigration,
+          appliedToCopy: Object.keys(copy.applied),
+        },
+        sha256: { archive: record.archive.sha256, dump: record.dump.sha256, ...copy.applied },
       });
       print(
-        `Rehearse: ok. Every count and checksum matched ${found.name}, the copy reached ${copyMigration}, and the rollback drill emptied it and restored it to match again. The copy and its folder are dropped.`,
+        `Rehearse: ok. Every count and checksum matched ${found.name}, the rollback drill emptied the copy and restored it to match again, and the copy reached ${copyMigration}. The copy and its folder are dropped.`,
       );
       return "ok";
     } finally {

@@ -45,6 +45,15 @@ export type CommandContext = Readonly<{
 /** What a subcommand logs: the kit adds the time, the environment and the step's name. */
 export type LoggedStep = Omit<StepLine, "at" | "environment" | "step">;
 
+/** A failure that carries what its step-log line should hold besides the failure (a migration and its SHA256). */
+export class FailedStep extends Error {
+  readonly line: Omit<LoggedStep, "result" | "detail">;
+  constructor(message: string, line: Omit<LoggedStep, "result" | "detail">) {
+    super(message);
+    this.line = line;
+  }
+}
+
 export type Command = Readonly<{
   name: StepName;
   usage: string;

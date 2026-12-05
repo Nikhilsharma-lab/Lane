@@ -1,6 +1,7 @@
-// Which migrations a database has, and 0055, the one migration the cutover applies (#410 "apply"): Better Auth's
+// Which migrations a database has, and 0055, the migration the cutover applies (#410 "apply"): Better Auth's
 // tables and columns, after the duplicate-email check (#369), through psql in the file's own transaction, which
-// stops at its first error and has a lock timeout. A failure leaves the database as it was.
+// stops at its first error and has a lock timeout. A failure leaves the database as it was. Increment 7's 0056 runs
+// the same way (avatar-url.mts).
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -48,6 +49,9 @@ export const SIGNS: Readonly<Record<string, string>> = {
     "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='request_measurement_valid_v5' and p.prosrc like '%''recovery'',''custom''%'",
   "0055":
     "select count(*) from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='email_verified'",
+  // 0056 drops profiles.avatar_url: its sign is the column's absence.
+  "0056":
+    "select count(*) from information_schema.tables t where t.table_schema='public' and t.table_name='profiles' and not exists (select 1 from information_schema.columns c where c.table_schema='public' and c.table_name='profiles' and c.column_name='avatar_url')",
 };
 
 /** The migrations whose signs are present, in order. */
@@ -111,24 +115,39 @@ export async function applyBetterAuth(target: DatabaseTarget, pgpassFile: string
   }));
   if (alreadyAt0055) return { outcome: "already there" };
   if (duplicates.length) return { outcome: "duplicates", duplicates };
-  const text = readFileSync(BETTER_AUTH_MIGRATION, "utf8");
-  // The file's own BEGIN … COMMIT is what makes a failure leave nothing behind; refuse a file that lost it.
+  await runMigrationFile(target, pgpassFile, BETTER_AUTH_MIGRATION, "0055");
+  return { outcome: "applied" };
+}
+
+/**
+ * Runs a migration file through psql -v ON_ERROR_STOP=1. The file's own BEGIN … COMMIT is what makes a failure leave
+ * nothing behind, so a file that lost it is refused. Throws if psql fails, which rolls the whole file back.
+ */
+export async function runMigrationFile(
+  target: DatabaseTarget,
+  pgpassFile: string,
+  file: string,
+  migration: string,
+): Promise<void> {
+  const text = readFileSync(file, "utf8");
   if (!/^BEGIN;$/m.test(text) || !/^SET LOCAL lock_timeout = /m.test(text) || !/^COMMIT;\s*$/m.test(text)) {
     throw new Error(
-      "0055 no longer runs in one transaction with a lock timeout (BEGIN; SET LOCAL lock_timeout …; COMMIT;). Nothing was applied.",
+      `${migration} no longer runs in one transaction with a lock timeout (BEGIN; SET LOCAL lock_timeout …; COMMIT;). Nothing was applied.`,
     );
   }
   const pg = pgConnection(target, pgpassFile);
   try {
-    await runTool(
-      "psql",
-      [...pg.args, "--dbname", target.database, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", BETTER_AUTH_MIGRATION],
-      { env: pg.env },
-    );
+    await runTool("psql", [...pg.args, "--dbname", target.database, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", file], {
+      env: pg.env,
+    });
   } catch (error) {
     throw new Error(
-      `0055 stopped at its first error and was rolled back, so the database is as it was. ${(error as Error).message}`,
+      `${migration} stopped at its first error and was rolled back, so the database is as it was. ${(error as Error).message}`,
     );
   }
-  return { outcome: "applied" };
+}
+
+/** The SHA256 of a migration file in this checkout, logged wherever it runs so the rehearsed file is the applied one. */
+export function migrationSha256(file: string): string {
+  return createHash("sha256").update(readFileSync(file)).digest("hex");
 }
