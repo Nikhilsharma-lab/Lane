@@ -458,6 +458,27 @@ export async function tableDigests(sql: Scratch["sql"]): Promise<Record<string, 
   return Object.fromEntries(rows.map((row) => [row.name, row.digest]));
 }
 
+/** Each table's row count, as `tableDigests` gave it: to show a run kept every row, whatever it did to the schema. */
+export function rowCounts(digests: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(digests).map(([table, digest]) => [table, digest.split(":")[0]]));
+}
+
+/**
+ * Every public column and index, and with `constraints` every constraint, sorted: what a migration adds or drops, so
+ * a run that changed nothing leaves this as it was.
+ */
+export async function schema(sql: Scratch["sql"], { constraints = false } = {}): Promise<string[]> {
+  const parts = [
+    "select 'column ' || table_name || '.' || column_name as item from information_schema.columns where table_schema = 'public'",
+    "select 'index ' || indexname from pg_indexes where schemaname = 'public'",
+    ...(constraints
+      ? ["select 'constraint ' || conname from pg_constraint where connamespace = 'public'::regnamespace"]
+      : []),
+  ];
+  const rows = await sql.unsafe<{ item: string }[]>(`${parts.join(" union all ")} order by 1`);
+  return rows.map((row) => row.item);
+}
+
 /**
  * The public tables' foreign keys and triggers, as the catalog has them: each foreign key's table, name and
  * definition; each trigger's table, name, enabled state and definition; and how many internal (foreign-key)

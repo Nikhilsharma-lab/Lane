@@ -12,7 +12,9 @@ import {
   makeScratch,
   makeWorkingFolder,
   putFile,
+  rowCounts,
   runKit,
+  schema,
   sha256,
   snapshotFolder,
   stepLog,
@@ -36,15 +38,6 @@ beforeEach(() => {
   dir = makeWorkingFolder();
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
-
-/** Every public column and index, so a run that changed nothing leaves this as it was. */
-async function schema(sql: Scratch["sql"]): Promise<string[]> {
-  const rows = await sql<{ item: string }[]>`
-    select 'column ' || table_name || '.' || column_name as item from information_schema.columns where table_schema = 'public'
-    union all select 'index ' || indexname from pg_indexes where schemaname = 'public'
-    order by 1`;
-  return rows.map((row) => row.item);
-}
 
 const kit = (scratch: Scratch) => ({
   state: () => runKit(["state", "rehearsal", "--folder", scratch.folder], { dir, clipboard: [scratch.url] }),
@@ -108,8 +101,6 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
     expect(run.code).toBe(0);
     expect(run.stdout).toContain("Apply: ok. rehearsal is at 0056. Next: state rehearsal.");
     expect(await schema(scratch.sql)).toEqual(before.schema.filter((item) => item !== "column profiles.avatar_url"));
-    const rowCounts = (digests: Record<string, string>) =>
-      Object.fromEntries(Object.entries(digests).map(([table, digest]) => [table, digest.split(":")[0]]));
     expect(rowCounts(await tableDigests(scratch.sql))).toEqual(rowCounts(before.rows));
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",

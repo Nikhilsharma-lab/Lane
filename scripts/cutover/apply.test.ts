@@ -9,7 +9,9 @@ import {
   makeGnupg,
   makeScratch,
   makeWorkingFolder,
+  rowCounts,
   runKit,
+  schema,
   sha256,
   stepLog,
   tableDigests,
@@ -30,15 +32,6 @@ beforeEach(() => {
   dir = makeWorkingFolder();
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
-
-/** Every public column and index: what 0055 adds, so a run that changed nothing leaves this as it was. */
-async function schema(sql: Scratch["sql"]): Promise<string[]> {
-  const rows = await sql<{ item: string }[]>`
-    select 'column ' || table_name || '.' || column_name as item from information_schema.columns where table_schema = 'public'
-    union all select 'index ' || indexname from pg_indexes where schemaname = 'public'
-    order by 1`;
-  return rows.map((row) => row.item);
-}
 
 async function exportAndRehearse(scratch: Scratch): Promise<void> {
   expect(
@@ -66,9 +59,7 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
 
   it("brings it to 0055 only, with every row still there; the next run applies 0056, and a third changes nothing", async () => {
     await exportAndRehearse(scratch);
-    const rowsBefore = Object.fromEntries(
-      Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]),
-    );
+    const rowsBefore = rowCounts(await tableDigests(scratch.sql));
     expect(await schema(scratch.sql)).not.toContain("column profiles.email_verified");
 
     const run = await applyTo(scratch);
@@ -88,9 +79,7 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
     ]) {
       expect(after).toContain(item);
     }
-    const rowsAfter = Object.fromEntries(
-      Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]),
-    );
+    const rowsAfter = rowCounts(await tableDigests(scratch.sql));
     expect(rowsAfter).toEqual({
       ...rowsBefore,
       account: "0",

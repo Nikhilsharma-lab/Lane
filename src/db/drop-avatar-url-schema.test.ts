@@ -4,7 +4,13 @@ import postgres from "postgres";
 import { migrationPlan } from "@/test/migration-plan";
 import { requireTestDatabase } from "@/test/test-database";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { makeScratch, tableDigests, type Scratch } from "../../scripts/cutover/test-kit";
+import {
+  makeScratch,
+  rowCounts,
+  schema as publicSchema,
+  tableDigests,
+  type Scratch,
+} from "../../scripts/cutover/test-kit";
 
 /**
  * Migration 0056 (#516, spec #514): drops `profiles.avatar_url`, the Clerk-era column nothing has read or written
@@ -28,15 +34,8 @@ const columns = async (db: ReturnType<typeof postgres>, table: string) =>
       where table_schema = 'public' and table_name = ${table} order by column_name`
   ).map((row) => row.column_name);
 
-/** Every public column and index, to show 0056 drops one column and touches nothing else. */
-const schema = async (db: ReturnType<typeof postgres>) =>
-  (
-    await db<{ item: string }[]>`
-      select 'column ' || table_name || '.' || column_name as item from information_schema.columns where table_schema = 'public'
-      union all select 'index ' || indexname from pg_indexes where schemaname = 'public'
-      union all select 'constraint ' || conname from pg_constraint where connamespace = 'public'::regnamespace
-      order by 1`
-  ).map((row) => row.item);
+/** Every public column, index and constraint, to show 0056 drops one column and touches nothing else. */
+const schema = (db: Scratch["sql"]) => publicSchema(db, { constraints: true });
 
 describe("lane_test after the reset", () => {
   it("runs 0056 straight after 0055", () => {
@@ -101,18 +100,12 @@ describe("0056 on a database at 0055", () => {
       ('avatar_0056_3', 'Three', 'three-0056@example.test', ''),
       ('avatar_0056_4', 'Four', 'four-0056@example.test', '  ')`;
     const before = await schema(scratch.sql);
-    const rows = Object.fromEntries(
-      Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]),
-    );
+    const rows = rowCounts(await tableDigests(scratch.sql));
 
     run0056();
 
     expect(before).toContain("column profiles.avatar_url");
     expect(await schema(scratch.sql)).toEqual(before.filter((item) => item !== "column profiles.avatar_url"));
-    expect(
-      Object.fromEntries(
-        Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]),
-      ),
-    ).toEqual(rows);
+    expect(rowCounts(await tableDigests(scratch.sql))).toEqual(rows);
   });
 });
