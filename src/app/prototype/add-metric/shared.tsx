@@ -84,13 +84,11 @@ export function Preview({ howCounted }: { howCounted: string | null }) {
 }
 
 export function Actions({
-  host,
   pending,
   usesExisting,
   onBack,
   onCancel,
 }: {
-  host: AddProps["host"];
   pending: boolean;
   usesExisting: boolean;
   onBack?: () => void;
@@ -107,11 +105,11 @@ export function Actions({
         Cancel
       </Button>
       <Button type="submit" loading={pending}>
-        {usesExisting ? "Use this metric" : host === "request" ? "Add and pick" : "Add metric"}
+        {usesExisting ? "Use this metric" : "Add metric"}
       </Button>
     </div>
   );
 }
 
 export const LATER_NOTE =
-  "No numbers needed yet. You enter measured values on a Request; Lane doesn’t track these events for you.";
+  "You don’t need any numbers yet. You’ll enter them on the Request. Lane doesn’t collect them for you.";

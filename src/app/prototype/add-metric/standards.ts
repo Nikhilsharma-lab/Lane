@@ -22,88 +22,86 @@ const low = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 const task: StandardQuestion = {
   label: "Which task?",
   placeholder: "Checkout",
-  description: "One task, such as checkout or creating a project.",
+  description: "Like checkout, or creating a project.",
 };
 
 export const STANDARDS: Standard[] = [
   {
     key: "task-completion",
     name: "Task completion rate",
-    blurb: "Of the people who start a task, how many finish it.",
+    blurb: "How many people who start a task finish it.",
     questions: [task],
     unit: "percent",
     suggest: ([a]) => `${cap(a)} task completion rate`,
     howCounted: ([a]) =>
-      `Percentage of people who start ${low(a)} and finish it, within the measurement period. Count each person once.`,
+      `Percentage of people who start ${low(a)} and finish it, in the measurement period. Each person counts once.`,
   },
   {
     key: "time-on-task",
     name: "Time on task",
-    blurb: "How long a task takes, from start to finish.",
+    blurb: "How long a task takes, start to finish.",
     questions: [task],
     unit: "time",
     suggest: ([a]) => `${cap(a)} time on task`,
     howCounted: ([a], unit) =>
-      `Median time from starting ${low(a)} to finishing it, in ${unit}. Count finished attempts only.`,
+      `Median time from starting ${low(a)} to finishing it, in ${unit}. Unfinished attempts don’t count.`,
   },
   {
     key: "error-rate",
     name: "Error rate",
-    blurb: "Of the attempts at a task, how many show an error.",
+    blurb: "How many attempts at a task hit an error.",
     questions: [task],
     unit: "percent",
     suggest: ([a]) => `${cap(a)} error rate`,
-    howCounted: ([a]) =>
-      `Percentage of ${low(a)} attempts that show an error, out of all ${low(a)} attempts in the measurement period.`,
+    howCounted: ([a]) => `Percentage of ${low(a)} attempts that show an error, in the measurement period.`,
   },
   {
     key: "conversion",
     name: "Conversion rate",
-    blurb: "Of the people who do one thing, how many go on to do another.",
+    blurb: "How many people who reach one step go on to the next.",
     questions: [
-      { label: "From what?", placeholder: "Visit", description: "What everyone counted has done first." },
-      { label: "To what?", placeholder: "Sign-up", description: "What you hope they go on to do." },
+      { label: "First step", placeholder: "Visit" },
+      { label: "Step you want them to reach", placeholder: "Sign-up" },
     ],
     unit: "percent",
     suggest: ([a, b]) => `${cap(a)} to ${low(b)} conversion rate`,
     howCounted: ([a, b]) =>
-      `Percentage of people with a ${low(a)} who go on to a ${low(b)}, within the measurement period. Count each person once.`,
+      `Percentage of people at “${a}” who reach “${b}”, in the measurement period. Each person counts once.`,
   },
   {
     key: "adoption",
     name: "Feature adoption rate",
-    blurb: "Of the people active in the product, how many use a feature.",
+    blurb: "How many active people use a feature.",
     questions: [{ label: "Which feature?", placeholder: "Saved views" }],
     unit: "percent",
     suggest: ([a]) => `${cap(a)} adoption rate`,
-    howCounted: ([a]) =>
-      `Percentage of active people who use ${a} at least once in the measurement period, out of all active people.`,
+    howCounted: ([a]) => `Percentage of active people who use ${a} at least once in the measurement period.`,
   },
   {
     key: "csat",
     name: "CSAT",
-    blurb: "Of the answers to “How satisfied are you?”, how many are 4 or 5.",
+    blurb: "How many people answer 4 or 5 to “How satisfied are you?”",
     questions: [
       {
-        label: "Which survey or moment?",
+        label: "Which survey?",
         placeholder: "Support chat",
-        description: "Where people are asked, such as after a support chat.",
+        description: "Where people are asked, like after a support chat.",
       },
     ],
     unit: "percent",
     suggest: ([a]) => `${cap(a)} CSAT`,
     howCounted: ([a]) =>
-      `Percentage of answers of 4 or 5 to “How satisfied are you?” (1 to 5) after ${low(a)}, out of all answers in the measurement period.`,
+      `Percentage of answers to the ${low(a)} survey that are 4 or 5 out of 5, in the measurement period.`,
   },
   {
     key: "retention",
     name: "Retention rate",
-    blurb: "Of the people new to the product, how many are back after a set number of days.",
+    blurb: "How many new people come back after a set number of days.",
     questions: [{ label: "After how many days?", placeholder: "30", numeric: true }],
     unit: "percent",
     suggest: ([a]) => `${a}-day retention rate`,
     howCounted: ([a]) =>
-      `Percentage of people who use the product again on day ${a} after their first use, out of everyone who first used it in the same period.`,
+      `Of the people who first use the product in a period, the percentage who use it again ${a} days later.`,
   },
 ];
 

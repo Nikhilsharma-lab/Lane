@@ -29,11 +29,11 @@ export const VARIANTS = {
 export type Variant = keyof typeof VARIANTS;
 
 /** Today's guide (A) behind the same props as the others; it keeps its typed arrows. */
-function TodayGuide({ initialName, library, onPicked, onCancel, host }: AddProps) {
+function TodayGuide({ initialName, library, onPicked, onCancel }: AddProps) {
   return (
     <GuidedMetricForm
       initialName={initialName}
-      submitLabel={host === "request" ? "Add and pick" : "Add metric"}
+      submitLabel="Add metric"
       onCancel={onCancel}
       onSubmit={async (values) => {
         const known = activeMetricNamed(library.metrics, values.name);
@@ -124,7 +124,7 @@ export function MetricPopup({
           description={
             view.kind === "list"
               ? "From your workspace’s Metrics library."
-              : "It joins the Metrics library and is picked for this Request."
+              : "Saved to your Metrics library and chosen for this Request."
           }
           className={proto.popup}
           overlayClassName={proto.nestedOverlay}
@@ -287,7 +287,7 @@ function List({
         )}
         {standards.length > 0 && (
           <li role="presentation" className={s.group}>
-            Standard metrics<span className={s.groupNote}>Answer one question to add one</span>
+            Standard metrics<span className={s.groupNote}>Answer one question to add</span>
           </li>
         )}
         {standards.map((x) =>

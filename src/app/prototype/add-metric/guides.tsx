@@ -38,34 +38,34 @@ const to = (
 /** The step-1 examples without typed arrows: in words, or (?examples=icon) with Lucide's ArrowRight at Arc's sm size. */
 const KINDS: Record<Kind, { label: string; words: string; icon: ReactNode }> = {
   completion: {
-    label: "Of those who start, how many finish?",
-    words: "Like checkout: 60 of 100 people who open it go on to pay, so 60%.",
+    label: "How many finish?",
+    words: "60 of 100 people who open checkout go on to pay. That’s 60%.",
     icon: <span className={s.example}>60 of 100 people finish checkout {to} 60% completion</span>,
   },
   share: {
-    label: "Of the total, how many meet a condition?",
-    words: "Like errors: 10 of 100 checkout attempts show one, so 10%.",
+    label: "What share of a group?",
+    words: "10 of 100 checkout attempts show an error. That’s 10%.",
     icon: <span className={s.example}>10 of 100 checkout attempts have an error {to} 10% with errors</span>,
   },
   count: {
-    label: "How many in total?",
-    words: "Like orders: 60 placed in a week.",
+    label: "How many times?",
+    words: "60 orders are placed in a week.",
     icon: <span className={s.example}>60 orders are placed {to} 60 orders</span>,
   },
   time: {
-    label: "How long does it take?",
-    words: "Like checkout: 2 minutes from opening it to paying.",
+    label: "How long?",
+    words: "Checkout takes 2 minutes, from opening it to paying.",
     icon: <span className={s.example}>A checkout takes 2 minutes {to} time in minutes</span>,
   },
 };
 const BASIS = [
-  { value: "people", label: "People (once each)" },
-  { value: "attempts", label: "Attempts (once each)" },
-  { value: "sessions", label: "Visits (once each)" },
+  { value: "people", label: "People" },
+  { value: "attempts", label: "Attempts" },
+  { value: "sessions", label: "Visits" },
 ];
 const WINDOWS = ["1 hour", "24 hours", "7 days", "30 days"].map((value) => ({ value, label: value }));
 const SUMMARY = [
-  { value: "Median", label: "Middle value (median)" },
+  { value: "Median", label: "Median (the middle one)" },
   { value: "Mean", label: "Average" },
 ];
 const UNITS = [
@@ -74,8 +74,21 @@ const UNITS = [
 ];
 const OCCURRENCES = [
   { value: "occurrences", label: "Every time" },
-  { value: "people", label: "Each person once" },
+  { value: "people", label: "Once per person" },
 ];
+const ONE: Record<string, string> = { people: "person", attempts: "attempt", sessions: "visit", responses: "response" };
+/** The counting line in plain words (#495); production's lines come from buildMetricDefinition. */
+function plainHowCounted(v: MetricGuide) {
+  const each = `Each ${ONE[v.basis] ?? "one"} counts once.`;
+  if (v.kind === "completion")
+    return `Percentage of ${basisWord(v.basis)} who go from “${v.start}” to “${v.end}” within ${v.window}. ${each}`;
+  if (v.kind === "share") return `Percentage of “${v.whole}” that are “${v.part}”. ${each}`;
+  if (v.kind === "count")
+    return v.basis === "people"
+      ? `Number of people for whom “${v.event}” happens. Each person counts once.`
+      : `Number of times “${v.event}” happens, repeats included.`;
+  return `${v.summary === "Median" ? "Median" : "Average"} time from “${v.start}” to “${v.end}”, in ${v.unit}. Unfinished attempts don’t count.`;
+}
 const basisWord = (basis: string) => (basis === "sessions" ? "visits" : basis);
 
 /** The guide's answers, saving and errors, whichever way they're asked. */
@@ -101,7 +114,7 @@ function useGuide({ initialName, library, onPicked }: AddProps, kind?: Kind) {
     event.stopPropagation();
     if (activeMetricNamed(library.metrics, values.name)) return save(null, values.name);
     if (!result.ok) return setFields(result.fields);
-    save(result.values, values.name);
+    save({ ...result.values, howCounted: plainHowCounted(values) }, values.name);
   }
   const usesExisting = !!activeMetricNamed(library.metrics, values.name);
   return {
@@ -112,7 +125,7 @@ function useGuide({ initialName, library, onPicked }: AddProps, kind?: Kind) {
     submit,
     pending,
     usesExisting,
-    howCounted: result.ok ? result.values.howCounted : null,
+    howCounted: result.ok ? plainHowCounted(values) : null,
   };
 }
 
@@ -135,15 +148,15 @@ export function OnePageGuide(props: AddProps & { icons?: boolean; onBack?: () =>
   );
   const counting =
     kind === "completion"
-      ? `Counts ${basisWord(v.basis)} once each, who finish within ${v.window}.`
+      ? `Counting each ${ONE[v.basis]} once, if they finish within ${v.window}.`
       : kind === "share"
-        ? `Counts ${basisWord(v.basis)} once each.`
+        ? `Counting each ${ONE[v.basis]} once.`
         : kind === "count"
           ? v.basis === "people"
-            ? "Counts each person once, however often they do it."
-            : "Counts every time it happens, repeats included."
+            ? "Counting each person once."
+            : "Counting every time it happens."
           : kind === "time"
-            ? `Uses the ${v.summary === "Median" ? "middle value (median)" : "average"} time, in ${v.unit}.`
+            ? `Using the ${v.summary === "Median" ? "median" : "average"} time, in ${v.unit}.`
             : "";
   return (
     <form className={form.form} onSubmit={g.submit} noValidate>
@@ -163,17 +176,17 @@ export function OnePageGuide(props: AddProps & { icons?: boolean; onBack?: () =>
         <>
           {(kind === "completion" || kind === "time") && (
             <div className={form.questions}>
-              {text("start", "What marks the start?", "Checkout opened")}
-              {text("end", "What marks the finish?", "Order confirmed")}
+              {text("start", "Starts when", "Someone opens checkout")}
+              {text("end", "Finishes when", "They pay")}
             </div>
           )}
           {kind === "share" && (
             <div className={form.questions}>
-              {text("part", "Which ones count?", "Attempts with a payment error")}
-              {text("whole", "Out of what?", "All checkout attempts")}
+              {text("whole", "The whole group", "Checkout attempts")}
+              {text("part", "The ones you’re counting", "Attempts with a payment error")}
             </div>
           )}
-          {kind === "count" && text("event", "What adds one to the count?", "An order is placed")}
+          {kind === "count" && text("event", "Count one each time", "An order is placed")}
           <div className={s.counting}>
             <span>{counting}</span>
             <button type="button" className={s.linkButton} onClick={() => setChanging((open) => !open)}>
@@ -184,7 +197,7 @@ export function OnePageGuide(props: AddProps & { icons?: boolean; onBack?: () =>
             <div className={form.questions}>
               {kind !== "time" && (
                 <Select
-                  label={kind === "count" ? "If one person does it twice, count…" : "Count"}
+                  label={kind === "count" ? "Count" : "Count each one once"}
                   options={kind === "count" ? OCCURRENCES : BASIS}
                   value={v.basis}
                   onValueChange={(value) => set("basis", value)}
@@ -201,7 +214,7 @@ export function OnePageGuide(props: AddProps & { icons?: boolean; onBack?: () =>
               {kind === "time" && (
                 <>
                   <Select
-                    label="Combine the times as"
+                    label="Typical time"
                     options={SUMMARY}
                     value={v.summary}
                     onValueChange={(value) => set("summary", value)}
@@ -216,19 +229,13 @@ export function OnePageGuide(props: AddProps & { icons?: boolean; onBack?: () =>
             onChange={(value) => set("name", value)}
             library={props.library}
             error={fields.name}
-            description="Name the one thing it counts, such as Checkout completion rate."
+            description="Say what it counts, like “Checkout completion rate”."
           />
           <Preview howCounted={g.howCounted} />
           <p className={form.note}>{LATER_NOTE}</p>
         </>
       )}
-      <Actions
-        host={props.host}
-        pending={g.pending}
-        usesExisting={g.usesExisting}
-        onBack={props.onBack}
-        onCancel={props.onCancel}
-      />
+      <Actions pending={g.pending} usesExisting={g.usesExisting} onBack={props.onBack} onCancel={props.onCancel} />
     </form>
   );
 }
@@ -339,13 +346,8 @@ export function SentenceGuide(props: AddProps) {
           <>
             How long from {blank("start", "What marks the start", "opening checkout")} to{" "}
             {blank("end", "What marks the finish", "paying")}? Use the{" "}
-            <Pick
-              label="Combine the times as"
-              value={v.summary}
-              options={SUMMARY}
-              onChange={(x) => set("summary", x)}
-            />{" "}
-            in <Pick label="Measure in" value={v.unit} options={UNITS} onChange={(x) => set("unit", x)} />.
+            <Pick label="Typical time" value={v.summary} options={SUMMARY} onChange={(x) => set("summary", x)} /> in{" "}
+            <Pick label="Measure in" value={v.unit} options={UNITS} onChange={(x) => set("unit", x)} />.
           </>
         )}
       </p>
@@ -355,11 +357,11 @@ export function SentenceGuide(props: AddProps) {
         onChange={(value) => set("name", value)}
         library={props.library}
         error={fields.name}
-        description="Name the one thing it counts, such as Checkout completion rate."
+        description="Say what it counts, like “Checkout completion rate”."
       />
       <Preview howCounted={g.howCounted} />
       <p className={form.note}>{LATER_NOTE}</p>
-      <Actions host={props.host} pending={g.pending} usesExisting={g.usesExisting} onCancel={props.onCancel} />
+      <Actions pending={g.pending} usesExisting={g.usesExisting} onCancel={props.onCancel} />
     </form>
   );
 }
@@ -386,7 +388,7 @@ export function StartFromStandard(props: AddProps & { icons?: boolean; onView?: 
     <div className={form.form}>
       <p className={form.note}>
         {props.initialName ? `Adding “${props.initialName}”. ` : ""}
-        Start from a standard metric and answer one question, or describe your own.
+        Pick the closest standard metric, or describe your own.
       </p>
       <ul className={s.starts}>
         {STANDARDS.map((standard) => (
@@ -403,8 +405,8 @@ export function StartFromStandard(props: AddProps & { icons?: boolean; onView?: 
         <li>
           <button type="button" className={s.start} onClick={() => go("own")}>
             <span className={s.startMain}>
-              <span className={s.startName}>Something else</span>
-              <span className={s.startBlurb}>Answer a few questions about what to count.</span>
+              <span className={s.startName}>Describe your own</span>
+              <span className={s.startBlurb}>A few questions about what to count.</span>
             </span>
             <ChevronRight data-icon-size="sm" aria-hidden="true" />
           </button>

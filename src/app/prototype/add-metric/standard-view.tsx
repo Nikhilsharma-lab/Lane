@@ -15,13 +15,13 @@ import type { Standard } from "./standards";
 export function StandardView({
   standard,
   library,
-  host,
   onPicked,
   onBack,
   onCancel,
 }: {
   standard: Standard;
   library: MetricLibrary;
+  /** Where it opens; the copy is the same in both. */
   host: AddProps["host"];
   onPicked: (metric: MetricChoice) => void;
   onBack: () => void;
@@ -42,7 +42,7 @@ export function StandardView({
     event.stopPropagation();
     const next: Record<string, string> = {};
     standard.questions.forEach((question, index) => {
-      if (!clean[index]) next[index] = "Answer this to fill in how it’s counted.";
+      if (!clean[index]) next[index] = "Answer this to add the metric.";
       else if (question.numeric && !/^\d{1,3}$/.test(clean[index])) next[index] = "Enter a number of days, such as 30.";
     });
     if (!name.trim()) next.name = "Give this metric a name.";
@@ -90,16 +90,11 @@ export function StandardView({
         onChange={setTypedName}
         library={library}
         error={errors.name}
-        description={
-          typedName === null
-            ? "Suggested from your answer. Name the one thing it counts."
-            : "Name the one thing it counts."
-        }
+        description={typedName === null ? "Suggested from your answer. You can change it." : "Say what it counts."}
       />
       <Preview howCounted={howCounted} />
       <p className={form.note}>{LATER_NOTE}</p>
       <Actions
-        host={host}
         pending={pending}
         usesExisting={!!activeMetricNamed(library.metrics, name)}
         onBack={onBack}
