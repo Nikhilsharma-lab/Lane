@@ -60,7 +60,7 @@ const applyTo = (scratch: Scratch) => runKit(["apply", "rehearsal"], { dir, clip
 describe("apply on a database at 0054 whose export was rehearsed", () => {
   let scratch: Scratch;
   beforeAll(async () => {
-    scratch = await makeScratch({ before0055: true });
+    scratch = await makeScratch({ stopBefore: "0055" });
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
@@ -126,7 +126,7 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
 describe("apply that can't finish", () => {
   let scratch: Scratch;
   beforeAll(async () => {
-    scratch = await makeScratch({ before0055: true });
+    scratch = await makeScratch({ stopBefore: "0055" });
   }, 60_000);
   afterAll(async () => scratch?.drop());
 

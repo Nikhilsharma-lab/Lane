@@ -14,6 +14,7 @@ import { requireTestDatabase } from "../../src/test/test-database";
 import { forgetThrowaway, leftThrowaways, recordThrowaway } from "./throwaways.mts";
 
 const KIT = path.resolve(__dirname, "kit.mts");
+const MIGRATIONS = path.resolve(__dirname, "../../src/db/migrations");
 
 /** A password made up for the tests. A local server that trusts its socket ignores it; it must never be printed. */
 export const MADE_UP_PASSWORD = "made-up-rehearsal-password-411";
@@ -91,10 +92,10 @@ function newScratchDatabase(): string {
 }
 
 /**
- * Builds `database` as lane_test is reset (src/test/global-setup.ts), stopping before 0055: an environment as it
- * stands before the cutover applies Better Auth, with the same fixtures.
+ * Builds `database` as lane_test is reset (src/test/global-setup.ts), stopping before migration `stopBefore`: an
+ * environment as it stands before the cutover applies that migration, with the same fixtures.
  */
-function buildBefore0055(database: string): void {
+function buildBefore(database: string, stopBefore: string): void {
   const psql = (args: string[], input?: string) =>
     localTool("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...args], input);
   psql(["--dbname", "postgres", "-c", `create database "${database}" template template0`]);
@@ -109,20 +110,21 @@ function buildBefore0055(database: string): void {
     buildLocalBaseline(readFileSync(path.resolve(__dirname, "../../src/db/baseline.sql"), "utf8")),
   );
   psql(["--dbname", database, "-c", "DROP EVENT TRIGGER IF EXISTS ensure_rls"]);
-  for (const file of migrationPlan().filter((file) => !path.basename(file).startsWith("0055_")))
-    psql(["--dbname", database, "-f", file]);
+  const earlier = readdirSync(MIGRATIONS).filter((file) => /^\d{4}_/.test(file) && file.slice(0, 4) < stopBefore);
+  for (const file of migrationPlan(earlier)) psql(["--dbname", database, "-f", file]);
 }
 
 /**
  * Creates a scratch database and an empty folder. The database is a copy of this checkout's lane_test (schema,
- * grants, policies and fixtures, at 0055), or with `before0055` one built the same way that stops at 0054.
+ * grants, policies and fixtures, at the latest migration), or with `stopBefore` ("0055", say) one built the same way
+ * that stops before that migration: an environment at the one before it, whatever migrations come later.
  */
-export async function makeScratch(options: { before0055?: boolean } = {}): Promise<Scratch> {
+export async function makeScratch(options: { stopBefore?: string } = {}): Promise<Scratch> {
   const template = requireTestDatabase(process.env.DATABASE_URL).database;
   const database = newScratchDatabase();
   const admin = postgres(serverUrl("postgres").toString(), { max: 1, prepare: false, onnotice: () => {} });
   try {
-    if (options.before0055) buildBefore0055(database);
+    if (options.stopBefore) buildBefore(database, options.stopBefore);
     // A template copy needs nobody else on lane_test; an earlier test file's pool may take a moment to close.
     else
       for (let attempt = 0; ; attempt++) {

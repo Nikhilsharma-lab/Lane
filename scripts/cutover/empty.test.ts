@@ -40,7 +40,7 @@ const rowsPerTable = async () =>
   );
 
 beforeAll(async () => {
-  scratch = await makeScratch();
+  scratch = await makeScratch({ stopBefore: "0056" });
   gnupg = makeGnupg();
   dir = makeWorkingFolder();
   await scratch.sql.unsafe(`

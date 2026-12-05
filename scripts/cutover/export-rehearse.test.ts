@@ -38,7 +38,7 @@ let gnupg: Gnupg;
 let dir: string;
 
 beforeAll(async () => {
-  source = await makeScratch({ before0055: true });
+  source = await makeScratch({ stopBefore: "0055" });
   gnupg = makeGnupg();
   await source.sql`insert into public.profiles (id, full_name, email, created_at, updated_at)
     values ('user_newest_412', 'Newest', 'newest-412@example.test', ${NEWEST}::text::timestamptz, ${NEWEST}::text::timestamptz)`;
