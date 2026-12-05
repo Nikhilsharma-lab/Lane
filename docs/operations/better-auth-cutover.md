@@ -221,19 +221,26 @@ exact commit, with no soak (#335 Q8).
 
 ### 6.2 The production smoke test (#335 Q7)
 
-Nikhil, on `app.uselane.app`, with Google and two plus-addresses:
+Nikhil, on `app.uselane.app`, with Google and three plus-addresses (`+member`, `+guest`, `+b`), as done on
+2026-12-04:
 
 1. Sign up with Google; create workspace A; you're its Admin.
-2. Invite `+member` as Member: sign up with a password and verify the code.
-3. Invite `+guest` as Guest: sign in with an email code.
-4. `+guest` creates workspace B; A and B can't see each other's Requests, members or files.
+2. Invite `+member` as Member: `+member` signs up from the invite with a password and verifies the code.
+3. Invite `+guest` as Guest: `+guest` signs up from the invite with a password and verifies the code, signs out,
+   then signs in with "Email me a sign-in code instead". An email code never creates an account (`emailOTP`'s
+   `disableSignUp: true` in `src/lib/auth-server.ts`), so the code sign-in comes after the sign-up.
+4. `+b` signs up and creates workspace B. A person is in one workspace at a time (Onboarding opens only for someone
+   with no workspace, `src/app/(auth)/onboarding/page.tsx`), and `+guest` stays in A for step 8. A and B can't see
+   each other's Requests, members or files: each workspace's Members list shows only its own people, and `+b`
+   opening the address of one of A's Requests gets nothing of it.
 5. Reset `+member`'s password: the other devices are signed out.
-6. Upload an attachment, open it through the signed link, sign out, and check the link stops working as it does
-   today.
+6. Upload an attachment and open it: the signed link downloads the file (a 60-second download link,
+   `createSignedUrl` in `src/lib/attachment-storage.ts`). Copy the link from the browser's downloads list, sign
+   out, wait a minute and open it: it fails.
 7. Draft recovery survives a reload.
 8. Remove `+guest`: their next click loses access.
 
-Afterwards, delete the `+member` and `+guest` accounts (section 3 of `docs/operations/account-deletion.md`) and
+Afterwards, delete the `+member`, `+guest` and `+b` accounts (section 3 of `docs/operations/account-deletion.md`) and
 workspace B (its section 4), which also tests that procedure. Record each in its section 8. Viewer and the
 Member/Guest edge cases are covered on staging only. Better Auth counts `get-session` per address (100): a burst of
 429s from one address during the smoke test points to that, not the cutover.
