@@ -184,7 +184,7 @@ export function MetricPopup({
   );
 }
 
-function List({
+export function List({
   library,
   selectedId,
   query,
@@ -192,7 +192,12 @@ function List({
   onPick,
   onAdd,
   onStandard,
+  searchAt = "top",
+  focusSearch = true,
 }: {
+  /** #505: where the search sits on a phone, and whether opening puts the cursor (and the keyboard) in it. */
+  searchAt?: "top" | "bottom";
+  focusSearch?: boolean;
   library: MetricLibrary;
   selectedId: string | null;
   query: string;
@@ -229,6 +234,8 @@ function List({
       data-active={key === current || undefined}
       className={proto.option}
       onPointerMove={() => setActive(key)}
+      // #505: a tap on a row leaves the cursor (and a phone's keyboard) in the search, so nothing moves under the tap.
+      onMouseDown={(event) => event.preventDefault()}
       onClick={() => choose(key)}
     >
       {icon}
@@ -240,74 +247,99 @@ function List({
     </li>
   );
   const blank = <Check className={proto.check} aria-hidden="true" />;
+  const search = (
+    <div className={searchAt === "bottom" ? s.searchBottom : proto.listSearch}>
+      <SearchField
+        label="Search metrics"
+        hideLabel
+        placeholder="Search metrics…"
+        autoFocus={focusSearch}
+        value={query}
+        onValueChange={(value) => {
+          onQuery(value);
+          setActive(null);
+        }}
+        role="combobox"
+        aria-expanded="true"
+        aria-controls={id}
+        aria-activedescendant={current ? `${id}-${current}` : undefined}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const at = current ? keys.indexOf(current) : -1;
+            const next = Math.min(keys.length - 1, Math.max(0, at + (event.key === "ArrowDown" ? 1 : -1)));
+            setActive(keys[next] ?? null);
+          } else if (event.key === "Enter") {
+            event.preventDefault();
+            choose(current);
+          }
+        }}
+      />
+    </div>
+  );
+  const options = (
+    <ul
+      ref={list}
+      id={id}
+      role="listbox"
+      aria-label="Metrics"
+      tabIndex={focusSearch ? undefined : -1}
+      className={proto.options}
+    >
+      {own.length > 0 && (
+        <li role="presentation" className={s.group}>
+          Your Metrics library
+        </li>
+      )}
+      {own.map((m) =>
+        row(
+          m.id,
+          m.name,
+          m.howCounted,
+          metricUnitName(m.unit),
+          <Check className={proto.check} data-selected={m.id === selectedId} aria-hidden="true" />,
+        ),
+      )}
+      {standards.length > 0 && (
+        <li role="presentation" className={s.group}>
+          Standard metrics<span className={s.groupNote}>Answer one question to add</span>
+        </li>
+      )}
+      {standards.map((x) =>
+        row(`std:${x.key}`, x.name, x.blurb, x.unit === "time" ? "Time" : metricUnitName(x.unit), blank),
+      )}
+      {addName &&
+        row(
+          "add",
+          `Add “${addName}” to the Metrics library`,
+          null,
+          null,
+          <Plus className={proto.check} data-selected="true" aria-hidden="true" />,
+        )}
+    </ul>
+  );
+  const empty = !keys.length && (
+    <p className={proto.empty} role="status">
+      {query.trim() ? `Nothing is called “${query.trim()}”.` : "The Metrics library has no metrics yet."}
+      {!library.canAddMetrics && " A Member or Admin can add it to the Metrics library."}
+    </p>
+  );
+  // #505: with the search at the bottom, the rows sit on top of it, so a short filtered list stays by the thumb.
+  if (searchAt === "bottom")
+    return (
+      <div className={proto.list} data-scroll="own">
+        <div className={s.anchor}>
+          {options}
+          {empty}
+        </div>
+        {search}
+      </div>
+    );
   return (
     <div className={proto.list} data-scroll="own">
-      <div className={proto.listSearch}>
-        <SearchField
-          label="Search metrics"
-          hideLabel
-          placeholder="Search metrics…"
-          autoFocus
-          value={query}
-          onValueChange={(value) => {
-            onQuery(value);
-            setActive(null);
-          }}
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={id}
-          aria-activedescendant={current ? `${id}-${current}` : undefined}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              event.preventDefault();
-              const at = current ? keys.indexOf(current) : -1;
-              const next = Math.min(keys.length - 1, Math.max(0, at + (event.key === "ArrowDown" ? 1 : -1)));
-              setActive(keys[next] ?? null);
-            } else if (event.key === "Enter") {
-              event.preventDefault();
-              choose(current);
-            }
-          }}
-        />
-      </div>
-      <ul ref={list} id={id} role="listbox" aria-label="Metrics" className={proto.options}>
-        {own.length > 0 && (
-          <li role="presentation" className={s.group}>
-            Your Metrics library
-          </li>
-        )}
-        {own.map((m) =>
-          row(
-            m.id,
-            m.name,
-            m.howCounted,
-            metricUnitName(m.unit),
-            <Check className={proto.check} data-selected={m.id === selectedId} aria-hidden="true" />,
-          ),
-        )}
-        {standards.length > 0 && (
-          <li role="presentation" className={s.group}>
-            Standard metrics<span className={s.groupNote}>Answer one question to add</span>
-          </li>
-        )}
-        {standards.map((x) =>
-          row(`std:${x.key}`, x.name, x.blurb, x.unit === "time" ? "Time" : metricUnitName(x.unit), blank),
-        )}
-        {addName &&
-          row(
-            "add",
-            `Add “${addName}” to the Metrics library`,
-            null,
-            null,
-            <Plus className={proto.check} data-selected="true" aria-hidden="true" />,
-          )}
-      </ul>
-      {!keys.length && (
-        <p className={proto.empty} role="status">
-          {query.trim() ? `Nothing is called “${query.trim()}”.` : "The Metrics library has no metrics yet."}
-          {!library.canAddMetrics && " A Member or Admin can add it to the Metrics library."}
-        </p>
-      )}
+      {search}
+      {options}
+      {empty}
       <div className={proto.listFooter}>
         <span>{`${library.metrics.length} in the Metrics library`}</span>
       </div>

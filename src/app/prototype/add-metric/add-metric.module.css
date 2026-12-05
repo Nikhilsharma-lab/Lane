@@ -163,3 +163,23 @@
 .example {
   display: inline;
 }
+
+/* #505, search at the bottom: the rows rest on the search, and scroll above it. */
+.anchor {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.anchor.anchor > ul[role="listbox"] {
+  flex: none;
+  margin-top: auto;
+  overflow: visible;
+}
+.searchBottom {
+  flex: none;
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
