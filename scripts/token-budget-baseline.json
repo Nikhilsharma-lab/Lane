@@ -4,6 +4,5 @@
   "scripts/cutover/test-kit.ts",
   "src/app/(app)/intake/intake-form.tsx",
   "src/app/(app)/intake/intake-uploads.ts",
-  "src/components/requests/measurement-plan-fields.tsx",
   "src/lib/auth-server.ts"
 ]
