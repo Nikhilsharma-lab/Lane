@@ -7,8 +7,6 @@
   "phase-0-ux-skeleton.md",
   "scripts/cutover/kit.test.ts",
   "scripts/cutover/test-kit.ts",
-  "scripts/design-system/token-contract.mjs",
-  "scripts/design-system/token-contract.test.mjs",
   "src/app/(app)/intake/actions.ts",
   "src/app/(app)/intake/intake-form.tsx",
   "src/app/(app)/intake/intake-owner.test.ts",

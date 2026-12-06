@@ -4,7 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import postcss from "postcss";
 import { toHex, parseColour } from "./colour.mjs";
-import { auditTokenReferences, laneAdditionsMarker } from "./token-contract.mjs";
+import { auditTokenReferences } from "./token-contract-css.mjs";
+import { laneAdditionsMarker } from "./token-contract-theme.mjs";
 
 const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 const mapping = JSON.parse(read("docs/design-system/references/polar/preview-mapping.json"));

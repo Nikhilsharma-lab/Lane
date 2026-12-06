@@ -18,7 +18,7 @@
     "theme:paste": "node scripts/design-system/theme-paste.mjs",
     "theme:copy": "node scripts/design-system/theme-paste.mjs --copy",
     "theme:reset": "node scripts/design-system/theme-paste.mjs --reset",
-    "design:check": "node --test scripts/design-system/token-contract.test.mjs scripts/design-system/theme-paste.test.mjs scripts/design-system/lane-theme.test.mjs scripts/brand/brand-assets.test.mjs && node scripts/design-system/token-contract.mjs && node scripts/design-system/arc-source-check.mjs && node scripts/brand/brand-assets.mjs --check",
+    "design:check": "node --test scripts/design-system/token-contract-css.test.mjs scripts/design-system/token-contract-jsx.test.mjs scripts/design-system/token-contract-icons.test.mjs scripts/design-system/token-contract-theme.test.mjs scripts/design-system/token-contract-motion.test.mjs scripts/design-system/theme-paste.test.mjs scripts/design-system/lane-theme.test.mjs scripts/brand/brand-assets.test.mjs && node scripts/design-system/token-contract.mjs && node scripts/design-system/arc-source-check.mjs && node scripts/brand/brand-assets.mjs --check",
     "brand:assets": "node scripts/brand/brand-assets.mjs",
     "bundle:check": "node scripts/bundle-baseline.mjs",
     "prepare": "husky"
