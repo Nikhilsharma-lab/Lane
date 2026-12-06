@@ -12,7 +12,7 @@ import type { DatabaseTarget } from "./environments.mts";
 export async function emptyTables(target: DatabaseTarget): Promise<Record<string, number>> {
   try {
     return await inTransaction(target, "read write", async (write) => {
-      // The Clerk build may still be serving while this runs: wait a little for its locks, never for ever.
+      // A build may still be serving while this runs: wait a little for its locks, never for ever.
       await write`set local lock_timeout = '10s'`;
       await write`set local statement_timeout = '120s'`;
       const before = await rowCounts(write);

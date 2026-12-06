@@ -9,7 +9,9 @@ import {
   makeGnupg,
   makeScratch,
   makeWorkingFolder,
+  rowCounts,
   runKit,
+  schema,
   sha256,
   stepLog,
   tableDigests,
@@ -31,15 +33,6 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-/** Every public column and index: what 0055 adds, so a run that changed nothing leaves this as it was. */
-async function schema(sql: Scratch["sql"]): Promise<string[]> {
-  const rows = await sql<{ item: string }[]>`
-    select 'column ' || table_name || '.' || column_name as item from information_schema.columns where table_schema = 'public'
-    union all select 'index ' || indexname from pg_indexes where schemaname = 'public'
-    order by 1`;
-  return rows.map((row) => row.item);
-}
-
 async function exportAndRehearse(scratch: Scratch): Promise<void> {
   expect(
     (
@@ -60,22 +53,23 @@ const applyTo = (scratch: Scratch) => runKit(["apply", "rehearsal"], { dir, clip
 describe("apply on a database at 0054 whose export was rehearsed", () => {
   let scratch: Scratch;
   beforeAll(async () => {
-    scratch = await makeScratch({ before0055: true });
+    scratch = await makeScratch({ stopBefore: "0055" });
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
-  it("brings it to 0055 with every row still there, and a rerun changes nothing", async () => {
+  it("brings it to 0055 only, with every row still there; the next run applies 0056, and a third changes nothing", async () => {
     await exportAndRehearse(scratch);
-    const rowsBefore = Object.fromEntries(
-      Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]),
-    );
+    const rowsBefore = rowCounts(await tableDigests(scratch.sql));
     expect(await schema(scratch.sql)).not.toContain("column profiles.email_verified");
 
     const run = await applyTo(scratch);
 
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/Apply: ok/);
+    expect(run.stdout).toContain("Apply: ok. rehearsal is at 0055. Next: check-writes rehearsal.");
     const after = await schema(scratch.sql);
+    // One migration per run: 0056 waits for the next.
+    expect(after).toContain("column profiles.avatar_url");
     for (const item of [
       "column profiles.email_verified",
       "column organizations.logo",
@@ -85,9 +79,7 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
     ]) {
       expect(after).toContain(item);
     }
-    const rowsAfter = Object.fromEntries(
-      Object.entries(await tableDigests(scratch.sql)).map(([table, digest]) => [table, digest.split(":")[0]]),
-    );
+    const rowsAfter = rowCounts(await tableDigests(scratch.sql));
     expect(rowsAfter).toEqual({
       ...rowsBefore,
       account: "0",
@@ -100,25 +92,33 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
-      sha256: { migration: sha256(readFileSync(MIGRATION_0055)) },
+      sha256: { "0055": sha256(readFileSync(MIGRATION_0055)) },
     });
+
+    // The rehearsal brought its copy to 0056 too, so the next run applies 0056, as the same file.
+    const next = await applyTo(scratch);
+
+    expect(next.code).toBe(0);
+    expect(next.stdout).toContain("Apply: ok. rehearsal is at 0056. Next: state rehearsal.");
+    const at0056 = await schema(scratch.sql);
+    expect(at0056).toEqual(after.filter((item) => item !== "column profiles.avatar_url"));
 
     const digests = await tableDigests(scratch.sql);
     const rerun = await applyTo(scratch);
 
     expect(rerun.code).toBe(0);
-    expect(rerun.stdout).toMatch(/already at 0055\. Nothing was changed/);
+    expect(rerun.stdout).toMatch(/already at 0056\. Nothing was changed/);
     expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual({
-      schema: after,
+      schema: at0056,
       rows: digests,
     });
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
-      counts: { alreadyAt0055: true },
+      counts: { alreadyAt0056: true },
     });
     const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
-    for (const output of [run.stdout, run.stderr, rerun.stdout, rerun.stderr, log])
+    for (const output of [run.stdout, run.stderr, next.stdout, next.stderr, rerun.stdout, rerun.stderr, log])
       expect(output).not.toContain(MADE_UP_PASSWORD);
   }, 120_000);
 });
@@ -126,7 +126,7 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
 describe("apply that can't finish", () => {
   let scratch: Scratch;
   beforeAll(async () => {
-    scratch = await makeScratch({ before0055: true });
+    scratch = await makeScratch({ stopBefore: "0055" });
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
@@ -144,7 +144,13 @@ describe("apply that can't finish", () => {
         /FAILED: 0055 stopped at its first error and was rolled back, so the database is as it was\.[\s\S]*relation "session" already exists/,
       );
       expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual(before);
-      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({ step: "apply", result: "failed" });
+      // As 0056's failed line: the migration and the SHA256 of the file that failed.
+      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+        step: "apply",
+        result: "failed",
+        counts: { migration: "0055" },
+        sha256: { "0055": sha256(readFileSync(MIGRATION_0055)) },
+      });
     } finally {
       await scratch.sql`drop table public.session`;
     }

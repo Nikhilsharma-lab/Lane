@@ -1,4 +1,4 @@
-// `export` (#410 runbook step 1, stories 21–24): with Clerk still live, one rollback copy of an environment. A
+// `export` (#410 runbook step 1, stories 21–24): before a migration, one rollback copy of an environment. A
 // custom-format pg_dump of `public` with its ACLs, every object in request-attachments, and a manifest, encrypted into
 // one archive with gpg (symmetric, AES256, a passphrase gpg asks for). The archive is checked by decrypting it again,
 // and the plain copies, which only ever sit in the run's owner-only folder, are removed. The export holds password

@@ -23,7 +23,7 @@ let gnupg: Gnupg;
 let dir: string;
 
 beforeAll(async () => {
-  scratch = await makeScratch({ before0055: true });
+  scratch = await makeScratch({ stopBefore: "0055" });
   gnupg = makeGnupg();
   dir = makeWorkingFolder();
   putFile(scratch.folder, "org_a/request_1/brief.pdf", "%PDF made-up 412", "application/pdf");

@@ -3,10 +3,12 @@
 // every public table (Better Auth's included, so no password hash or session from after the cutover survives) and
 // every object, restores the export's rows into the schema as it stands (0055 stays, #335 Q2), re-uploads every file
 // under its path and content type, and checks every count and checksum against the manifest. Safe to rerun: each run
-// starts by emptying.
+// starts by emptying. It refuses a database at 0056 before reading the export (#516): the Clerk rollback ended there.
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { dropAvatarUrlSha256, hasDroppedAvatarUrl } from "../avatar-url.mts";
 import type { Command } from "../command.mts";
+import { readOnly } from "../database.mts";
 import { latestExport, MANIFEST, rowsPerTable } from "../exports.mts";
 import { openArchive, rollBack } from "../rollback.mts";
 
@@ -29,6 +31,16 @@ export const restore: Command = {
     logStep,
     stop,
   }) {
+    // #516: the Clerk build can't run on a schema without profiles.avatar_url, so the rollback ended with 0056.
+    if (await readOnly(target.database, hasDroppedAvatarUrl)) {
+      return stop(
+        [
+          `${target.label} is at 0056, and the Clerk rollback ended with 0056: the Clerk build can't run on this schema. Fix forward.`,
+        ],
+        NOTHING_RESTORED,
+        { detail: "at 0056", sha256: { "0056": dropAvatarUrlSha256() } },
+      );
+    }
     const found = latestExport(workingFolder, environment);
     if (!found)
       return stop([`There is no export of ${environment} to restore.`], NOTHING_RESTORED, { detail: "no export" });

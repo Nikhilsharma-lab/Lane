@@ -34,9 +34,9 @@ export const profiles = pgTable(
     fullName: text("full_name").notNull(),
     email: text("email").notNull(),
     role: roleEnum("role").notNull().default("designer"),
-    avatarUrl: text("avatar_url"),
     // Migration 0055: Better Auth's user fields. Property names are Better Auth's field names, so its Drizzle
-    // adapter finds them. `image` is always kept empty (#344 Q3); `avatarUrl` stays until increment 7 (#335 Q2).
+    // adapter finds them. `image` is always kept empty (#344 Q3): people show as initials. Migration 0056 dropped
+    // the Clerk-era picture column (#516).
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
     lastWorkspaceId: text("last_workspace_id").references(() => workspaces.id, { onDelete: "set null" }),

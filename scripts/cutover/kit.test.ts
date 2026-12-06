@@ -19,8 +19,8 @@ let scratch: Scratch;
 let dir: string;
 
 beforeAll(async () => {
-  scratch = await makeScratch();
-  // lane_test holds whatever earlier test files left in it. The checks below start from none of what they look for.
+  scratch = await makeScratch({ stopBefore: "0056" });
+  // An environment at 0055, with lane_test's fixtures. The checks below start from none of what they look for.
   await scratch.sql`delete from public.slack_connections`;
   await scratch.sql`update public.workspace_billing set provider_customer_id = null, provider_subscription_id = null`;
   await scratch.sql`update public.profiles set image = null`;
@@ -108,6 +108,8 @@ describe("state", () => {
       expect(run.code).toBe(1);
       expect(run.stdout).toMatch(message);
       expect(run.stdout).toMatch(/State: stop/);
+      // #516: where the migrations stand still prints, before the stop. Increment 7 empties nothing and reads only it.
+      expect(run.stdout).toMatch(/^Latest migration: 0055\nMissing: 0056 \([^\n]*\n[\s\S]*^STOP: /m);
       expect(stepLog(dir, "rehearsal")).toEqual([
         expect.objectContaining({ step: "state", result: "stop", counts: expect.objectContaining(counts) }),
       ]);
@@ -320,7 +322,7 @@ describe("check-blanks", () => {
 describe("schema-diff", () => {
   let other: Scratch;
   beforeEach(async () => {
-    other = await makeScratch();
+    other = await makeScratch({ stopBefore: "0056" });
   });
   afterEach(async () => other?.drop());
 

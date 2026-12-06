@@ -3,8 +3,8 @@ import { betterAuthServer } from "@/lib/feature-switches";
 
 /**
  * #371 (spec #369): Better Auth's route. While BETTER_AUTH_SECRET is unset or blank every call gets a plain
- * 404 and nothing is built, so no database connection opens. The secret isn't set on staging or production until
- * increment 6.
+ * 404 and nothing is built, so no database connection opens. Staging and production have the secret since
+ * increment 6 (production since 2026-12-04).
  */
 async function handle(request: Request): Promise<Response> {
   const config = betterAuthServer();

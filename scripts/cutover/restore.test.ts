@@ -60,7 +60,7 @@ function bucketState(folder: string): Record<string, string> {
 }
 
 beforeAll(async () => {
-  scratch = await makeScratch({ before0055: true });
+  scratch = await makeScratch({ stopBefore: "0055" });
   gnupg = makeGnupg();
   dir = makeWorkingFolder();
   await scratch.sql`insert into public.profiles (id, full_name, email, created_at, updated_at)

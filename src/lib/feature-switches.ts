@@ -147,8 +147,8 @@ export const BETTER_AUTH_NAMES = [
 
 /**
  * #369 `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TURNSTILE_SECRET_KEY`.
- * While the secret is unset or blank, `/api/auth/*` answers 404 and Better Auth is never built. It isn't set on
- * staging or production until increment 6. Google is offered only with both of its names; without the Turnstile
+ * While the secret is unset or blank, `/api/auth/*` answers 404 and Better Auth is never built. Staging and
+ * production have it since increment 6. Google is offered only with both of its names; without the Turnstile
  * secret every Turnstile-guarded call is refused.
  */
 export function betterAuthServer(env: Env = process.env): BetterAuthServer {

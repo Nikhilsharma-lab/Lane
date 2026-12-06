@@ -51,9 +51,6 @@ jobs:
     # Placeholders only: the build needs the names to exist, never real values.
     env:
       NEXT_TELEMETRY_DISABLED: "1"
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_placeholder
-      CLERK_SECRET_KEY: placeholder
-      CLERK_JWT_KEY: placeholder
       KV_REST_API_URL: http://127.0.0.1:1
       KV_REST_API_TOKEN: placeholder
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:1

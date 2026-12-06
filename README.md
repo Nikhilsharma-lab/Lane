@@ -28,13 +28,18 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Link the repository to the Clerk development application and pull its local keys with `clerk init` followed
-by `clerk env pull`; keep the generated values only in the ignored `.env.local`. Open
-[http://localhost:3000](http://localhost:3000), or run `pnpm dev -p 3100` when another project holds port 3000.
-Never paste secrets into documentation, source control, or chat.
+Sign-in is Better Auth, running inside Lane; `.env.example` explains every name. In `.env.local`, set
+`BETTER_AUTH_SECRET` (generate one with `openssl rand -base64 32`) and `BETTER_AUTH_URL` (the app's own origin,
+`http://localhost:3000`). Locally, Cloudflare's published Turnstile test keys are enough:
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA` and `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA`.
+Google sign-in also needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from an OAuth client whose redirect URI is
+`<BETTER_AUTH_URL>/api/auth/callback/google`; without them Lane doesn't offer it. Sign-in codes and invitations are
+emailed only when `RESEND_API_KEY` and `LANE_AUTH_EMAIL_FROM` are both set. Keep the values only in the ignored
+`.env.local`. Open [http://localhost:3000](http://localhost:3000), or run `pnpm dev -p 3100` when another project
+holds port 3000 (and set `BETTER_AUTH_URL` to match). Never paste secrets into documentation, source control, or chat.
 
-Clerk owns identity and tenancy. Supabase supplies Postgres and private attachment storage only. Never add a
-parallel Lane membership or invitation model.
+Better Auth owns identity and tenancy, with its tables in Lane's Postgres (ADR 0008). Supabase supplies Postgres and
+private attachment storage only. Never add a parallel Lane membership or invitation model.
 
 ## Verification
 

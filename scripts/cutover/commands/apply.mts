@@ -1,92 +1,174 @@
-// `apply` (#410 runbook step 2, story 29): 0055 on the real database, with Clerk still live (it ignores 0055). Only
-// after the environment's latest export has passed a rehearsal with this same 0055 (AGENTS.md: a verified export
-// before every migration). Then the duplicate-email check (#369), then the file through psql -v ON_ERROR_STOP=1 in
-// its own transaction with a lock timeout. A failure leaves the database as it was; 0055 may stay if a later step
-// stops (#410 story 40). On a database already at 0055 it changes nothing.
-import type { Command } from "../command.mts";
+// `apply`: the next migration the kit knows, one per run, after the environment's latest export has passed a
+// rehearsal with that same file (AGENTS.md: a verified export before every migration). Each runs through psql
+// -v ON_ERROR_STOP=1 in its own transaction with a lock timeout, so a failure leaves the database as it was.
+// - At 0054: 0055 (#410 runbook step 2, story 29), which the Clerk build serving then ignored, after the
+//   duplicate-email check (#369). 0055 may stay if a later step stops (#410 story 40).
+// - At 0055: 0056 (#516), after the count of profiles that hold an avatar_url, which stops it at anything but 0. Once
+//   it has run, the Clerk build can't run on the schema: the Clerk rollback has ended.
+// - At 0056 it changes nothing.
+import { applyDropAvatarUrl, avatarUrlLine, dropAvatarUrlSha256, hasDroppedAvatarUrl } from "../avatar-url.mts";
+import { FailedStep, type Command, type CommandContext } from "../command.mts";
 import { readOnly } from "../database.mts";
-import { latestExport } from "../exports.mts";
+import { latestExport, type FoundExport } from "../exports.mts";
 import {
   applyBetterAuth,
   betterAuthMigrationSha256,
   caseDuplicateLines,
+  type CutoverMigration,
   hasBetterAuth,
   presentMigrations,
 } from "../migrations.mts";
 import { readSteps } from "../step-log.mts";
 
-const NOT_APPLIED = "Apply: stop. 0055 didn't run. Nothing was changed.";
+const NOT_APPLIED: Readonly<Record<CutoverMigration, string>> = {
+  "0055": "Apply: stop. 0055 didn't run. Nothing was changed.",
+  "0056": "Apply: stop. 0056 didn't run. Nothing was changed.",
+};
+
+/** What every step-log line about a migration holds: which, and its file's SHA256 in this checkout, under its name. */
+type MigrationLine = Readonly<{ counts: { migration: CutoverMigration }; sha256: Record<string, string> }>;
+
+const migrationLine = (migration: CutoverMigration, sha256: string): MigrationLine => ({
+  counts: { migration },
+  sha256: { [migration]: sha256 },
+});
+
+/**
+ * The latest export, if a rehearsal of it passed and recorded this file's SHA256 for the migration. Otherwise the run
+ * stops, changing nothing, and this gives back "stop".
+ */
+function rehearsedExport(context: CommandContext, line: MigrationLine): FoundExport | "stop" {
+  const { workingFolder, environment, stop } = context;
+  const { migration } = line.counts;
+  const found = latestExport(workingFolder, environment);
+  if (!found) {
+    return stop(
+      [`There is no export of ${environment}. Run export ${environment}, then rehearse ${environment}, first.`],
+      NOT_APPLIED[migration],
+      { ...line, detail: "no export" },
+    );
+  }
+  const rehearsed = readSteps(workingFolder, environment).some(
+    (step) =>
+      step.step === "rehearse" &&
+      step.result === "ok" &&
+      step.export === found.name &&
+      step.sha256?.[migration] === line.sha256[migration],
+  );
+  if (!rehearsed) {
+    return stop(
+      [
+        `The latest export of ${environment} (${found.name}) hasn't passed a rehearsal with this ${migration}. Run rehearse ${environment} first.`,
+      ],
+      NOT_APPLIED[migration],
+      { ...line, export: found.name, detail: "export not rehearsed" },
+    );
+  }
+  return found;
+}
+
+async function apply0056(context: CommandContext): Promise<"ok" | "stop"> {
+  const {
+    targets: [target],
+    environment,
+    pgpassFile,
+    print,
+    logStep,
+    stop,
+  } = context;
+  const sha256 = dropAvatarUrlSha256();
+  const found = rehearsedExport(context, migrationLine("0056", sha256));
+  if (found === "stop") return found;
+  const line = { ...migrationLine("0056", sha256), export: found.name };
+
+  print(`Applying 0056 to ${target.label} (rehearsed on ${found.name}).`);
+  let outcome;
+  try {
+    outcome = await applyDropAvatarUrl(target.database, pgpassFile);
+  } catch (error) {
+    throw new FailedStep((error as Error).message, line);
+  }
+  if (outcome.outcome === "values held") {
+    return stop([avatarUrlLine(outcome.rows)], NOT_APPLIED["0056"], {
+      ...line,
+      counts: { migration: "0056", avatarUrls: outcome.rows },
+      detail: "profiles.avatar_url holds values",
+    });
+  }
+  if (!(await readOnly(target.database, hasDroppedAvatarUrl)))
+    throw new FailedStep("psql finished, but profiles still has avatar_url.", line);
+  logStep({ ...line, result: "ok", counts: { migration: "0056", avatarUrls: 0 } });
+  print(`Apply: ok. ${target.label} is at 0056. Next: state ${environment}.`);
+  return "ok";
+}
+
+async function apply0055(context: CommandContext, present: readonly string[]): Promise<"ok" | "stop"> {
+  const {
+    targets: [target],
+    environment,
+    pgpassFile,
+    print,
+    logStep,
+    stop,
+  } = context;
+  const sha256 = betterAuthMigrationSha256();
+  if (!present.includes("0054")) {
+    return stop(
+      [`${target.label} isn't at 0054 (latest: ${present.at(-1) ?? "none"}). 0055 comes after 0054 only.`],
+      NOT_APPLIED["0055"],
+      { ...migrationLine("0055", sha256), detail: "not at 0054" },
+    );
+  }
+  const found = rehearsedExport(context, migrationLine("0055", sha256));
+  if (found === "stop") return found;
+  const line = { ...migrationLine("0055", sha256), export: found.name };
+
+  print(`Applying 0055 to ${target.label} (rehearsed on ${found.name}).`);
+  let outcome;
+  try {
+    outcome = await applyBetterAuth(target.database, pgpassFile);
+  } catch (error) {
+    throw new FailedStep((error as Error).message, line);
+  }
+  if (outcome.outcome === "duplicates") {
+    return stop(caseDuplicateLines(outcome.duplicates), NOT_APPLIED["0055"], {
+      ...line,
+      counts: { migration: "0055", caseDuplicateEmails: outcome.duplicates.length },
+      detail: "case-only duplicate emails",
+    });
+  }
+  if (!(await readOnly(target.database, hasBetterAuth)))
+    throw new FailedStep("psql finished, but the database doesn't have everything 0055 creates.", line);
+  logStep({ ...line, result: "ok", counts: { migration: "0055", alreadyAt0055: false, caseDuplicateEmails: 0 } });
+  print(`Apply: ok. ${target.label} is at 0055. Next: check-writes ${environment}.`);
+  return "ok";
+}
 
 export const apply: Command = {
   name: "apply",
-  usage: "apply <staging|production|rehearsal>",
+  usage: "apply <staging|production|rehearsal>   (the next migration the kit knows, one per run)",
   environments: 1,
   bucket: false,
-  async run({ targets: [target], environment, workingFolder, pgpassFile, print, logStep, stop }) {
-    const migration = betterAuthMigrationSha256();
-    const [alreadyAt0055, present] = await readOnly(
+  async run(context) {
+    const {
+      targets: [target],
+      logStep,
+      print,
+    } = context;
+    const [at0055, at0056, present] = await readOnly(
       target.database,
-      async (read) => [await hasBetterAuth(read), await presentMigrations(read)] as const,
+      async (read) =>
+        [await hasBetterAuth(read), await hasDroppedAvatarUrl(read), await presentMigrations(read)] as const,
     );
-    if (alreadyAt0055) {
-      logStep({ result: "ok", counts: { alreadyAt0055: true }, sha256: { migration } });
-      print(`${target.label} is already at 0055. Nothing was changed.`);
+    if (at0056) {
+      logStep({
+        result: "ok",
+        ...migrationLine("0056", dropAvatarUrlSha256()),
+        counts: { migration: "0056", alreadyAt0056: true },
+      });
+      print(`${target.label} is already at 0056. Nothing was changed.`);
       return "ok";
     }
-    if (!present.includes("0054")) {
-      return stop(
-        [`${target.label} isn't at 0054 (latest: ${present.at(-1) ?? "none"}). 0055 comes after 0054 only.`],
-        NOT_APPLIED,
-        { detail: "not at 0054", sha256: { migration } },
-      );
-    }
-
-    const found = latestExport(workingFolder, environment);
-    if (!found) {
-      return stop(
-        [`There is no export of ${environment}. Run export ${environment}, then rehearse ${environment}, first.`],
-        NOT_APPLIED,
-        { detail: "no export", sha256: { migration } },
-      );
-    }
-    const rehearsed = readSteps(workingFolder, environment).some(
-      (line) =>
-        line.step === "rehearse" &&
-        line.result === "ok" &&
-        line.export === found.name &&
-        line.sha256?.migration === migration,
-    );
-    if (!rehearsed) {
-      return stop(
-        [
-          `The latest export of ${environment} (${found.name}) hasn't passed a rehearsal with this 0055. Run rehearse ${environment} first.`,
-        ],
-        NOT_APPLIED,
-        {
-          detail: "export not rehearsed",
-          sha256: { migration },
-        },
-      );
-    }
-
-    print(`Applying 0055 to ${target.label} (rehearsed on ${found.name}).`);
-    const outcome = await applyBetterAuth(target.database, pgpassFile);
-    if (outcome.outcome === "duplicates") {
-      return stop(caseDuplicateLines(outcome.duplicates), NOT_APPLIED, {
-        detail: "case-only duplicate emails",
-        sha256: { migration },
-        counts: { caseDuplicateEmails: outcome.duplicates.length },
-      });
-    }
-    if (!(await readOnly(target.database, hasBetterAuth)))
-      throw new Error("psql finished, but the database doesn't have everything 0055 creates.");
-    logStep({
-      result: "ok",
-      export: found.name,
-      counts: { alreadyAt0055: false, caseDuplicateEmails: 0 },
-      sha256: { migration },
-    });
-    print(`Apply: ok. ${target.label} is at 0055. Next: check-writes ${environment}.`);
-    return "ok";
+    return at0055 ? apply0056(context) : apply0055(context, present);
   },
 };

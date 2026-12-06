@@ -1,5 +1,5 @@
--- Shared test fixtures for domain tests. Identity and membership are mocked
--- from Clerk; Postgres stores Clerk-shaped identifiers as plain text.
+-- Shared test fixtures for domain tests. The ids keep the Clerk-era user_/org_
+-- shape as plain text; membership is Better Auth's, in its member table.
 -- Applied by globalSetup after baseline.sql on every test run.
 -- These rows mirror what existed in the live DB when the tests were written.
 
@@ -13,7 +13,7 @@ INSERT INTO organizations (id, name, slug)
 VALUES ('org_test_b', 'Test Workspace B', 'test-workspace-b')
 ON CONFLICT DO NOTHING;
 
--- Clerk users. Organization membership is not duplicated here.
+-- People. Workspace membership is not duplicated here.
 INSERT INTO profiles (id, full_name, email, role)
 VALUES ('user_test_admin_a', 'Test Admin', 'admin-a@test.local', 'pm')
 ON CONFLICT DO NOTHING;

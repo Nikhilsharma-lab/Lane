@@ -10,8 +10,8 @@ const ARC_DIALOGS = ["dialog/dialog", "drawer/drawer", "bottom-sheet/bottom-shee
   name: `@/components/arc/${path}`,
   message: "Use Dialog from @/components/popup/adaptive-dialog (#263).",
 }));
-// #398: Clerk is out of the app. Its packages stay installed until increment 7, but nothing under src/ loads them,
-// statically or with import().
+// #398: Clerk is out of the app. Increment 7 (#516) removed its packages; this fence stays so that nothing under src/
+// loads one again, statically or with import(), and src/test/clerk-retired.test.ts keeps them out of the lockfile.
 const CLERK_MESSAGE =
   "Clerk is out of the app: Better Auth owns accounts, sessions and workspaces, read through src/lib/session.ts (#398).";
 const CLERK = { regex: "^@clerk(/|$)", message: CLERK_MESSAGE };

@@ -32,7 +32,7 @@ export const state: Command = {
     const files = (await target.bucket!.list()).length;
 
     const missing = Object.keys(SIGNS).filter((migration) => !read.present.includes(migration));
-    print(`Latest migration: ${read.present.at(-1) ?? "none of 0034–0055"}`);
+    print(`Latest migration: ${read.present.at(-1) ?? `none of 0034–${Object.keys(SIGNS).at(-1)}`}`);
     print(
       `Missing: ${missing.length ? missing.join(", ") : "none"} (0040 and 0044 change only rows and aren't probed)`,
     );
