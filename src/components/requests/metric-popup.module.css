@@ -176,3 +176,40 @@
 .offer p {
   margin: 0;
 }
+
+/* #527 (#505): on a phone the popup is a fixed sheet (adaptive-dialog.tsx `fixedSheet`) over the form's sheet. Each
+   view fills it and owns the gutters; Add scrolls with Cancel and its primary action pinned at the bottom, above the
+   keyboard when it's up. */
+.sheet .view {
+  padding: var(--space-1) var(--space-4) var(--space-3);
+}
+.sheet .add {
+  flex: 1 1 auto;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-1) var(--space-4) 0;
+  /* A field scrolled into view stops clear of the pinned actions. */
+  scroll-padding-bottom: var(--space-24);
+}
+.sheet .add form > :last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-width) solid var(--border);
+  background: var(--surface-raised);
+}
+/* While the keyboard is up, the description, the count line and each row's second line make room for the list, and a
+   row's name keeps to one line. */
+:global(html[data-keyboard]) .sheet > :first-child p,
+:global(html[data-keyboard]) .sheet :is(.footer, .how) {
+  display: none;
+}
+:global(html[data-keyboard]) .sheet .cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
