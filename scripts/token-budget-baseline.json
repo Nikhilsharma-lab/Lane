@@ -7,6 +7,5 @@
   "src/components/requests/measurement-plan-fields.tsx",
   "src/components/requests/new-request-provider.tsx",
   "src/components/requests/request-reviews.tsx",
-  "src/components/settings/workspace-members-view.tsx",
   "src/lib/auth-server.ts"
 ]
