@@ -56,6 +56,8 @@ export type RequestDetail = {
   observedEvidence: string | null;
   uncertainty: string | null;
   usefulLink: string | null;
+  /** The PRD as a link (#532), or null. Optional only for older fixtures. */
+  prdUrl?: string | null;
   expectedImpact?: ExpectedImpact | null;
   measurementDraft?: IncompleteMeasurement | null;
   /** The current name of each Metric definition the prediction names, by reference (#198); the plan keeps the name copied at prediction time. */
@@ -122,6 +124,7 @@ export function RequestDetailView({
   requestPanels,
   relatedRequests,
   guestSubmission,
+  prd,
   peekStrip,
 }: {
   request: RequestDetail;
@@ -141,6 +144,8 @@ export function RequestDetailView({
   relatedRequests?: ReactNode;
   /** #212: the Guest submission notice, after the problem. */
   guestSubmission?: ReactNode;
+  /** #532: the "PRD or brief" section, under the goal summary. */
+  prd?: ReactNode;
   /** Plan item 2.12: the list's peek. Its strip replaces the page's, the title is the panel's h2 (the list keeps the page's h1), and arrival moves no focus. */
   peekStrip?: (slots: { action?: ReactNode; editAction?: ReactNode }) => ReactNode;
 }) {
@@ -257,6 +262,7 @@ export function RequestDetailView({
                       <p className="whitespace-pre-wrap break-words">{request.noMeasurableImpactReason}</p>
                     </section>
                   )}
+                  {prd}
                   {currentValues}
                   {!peekStrip && requestPanels}
                   {!peekStrip && relatedRequests}

@@ -1,0 +1,131 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack";
+import { AppProviders } from "@/test/app-providers";
+import type { RequestDetail } from "./detail-view";
+
+// #532 (#496): the Request page's "PRD or brief" section, under the goal summary, as each reader sees it.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/requests/request-1",
+}));
+vi.mock("@/app/(app)/requests/[id]/actions", () => ({
+  addComment: vi.fn(),
+  pickUpRequest: vi.fn(),
+  markDone: vi.fn(),
+  undoMarkDone: vi.fn(),
+  setRequestPriority: vi.fn(),
+  deleteRequest: vi.fn(),
+  getAttachmentDownloadUrl: vi.fn(),
+}));
+vi.mock("@/app/(app)/requests/[id]/prd-actions", () => ({ setRequestPrdLink: vi.fn() }));
+
+import { RequestDetailPane } from "./request-detail-pane";
+
+const READER = "user_reader";
+const metric = {
+  kind: "metric",
+  metric: "Signup completion",
+  baseline: null,
+  target: 70,
+  unit: "%",
+  source: "Signup funnel",
+  reviewAfterDays: 30,
+};
+const open = {
+  id: "request-1",
+  requestNumber: 7,
+  priority: "none",
+  title: "Invoices are hard to find",
+  description: "Customers can't find where to download their invoices.",
+  affectedPeople: null,
+  desiredChange: null,
+  observedEvidence: null,
+  uncertainty: null,
+  usefulLink: null,
+  prdUrl: null,
+  expectedImpact: metric,
+  reframedProblem: null,
+  extractedSolution: null,
+  classification: "problem",
+  status: "open",
+  assignedTo: null,
+  createdBy: READER,
+  takenOnBy: null,
+  createdAt: new Date("2026-10-20T10:00:00Z"),
+  creatorName: "Robin",
+  assigneeName: null,
+  agreementRevision: 1,
+  reviewerOutline: [],
+  answeredReviews: null,
+} as unknown as RequestDetail;
+const LINK = "https://docs.google.com/document/d/invoices-prd";
+const someoneElses = { ...open, createdBy: "user_someone" } as RequestDetail;
+const pickedUp = { ...open, status: "in_progress", assignedTo: "user_dev", assigneeName: "Dev" } as RequestDetail;
+
+const render = (request: RequestDetail, reader: { isAdmin?: boolean; readOnly?: boolean } = {}) =>
+  renderToStaticMarkup(
+    createElement(
+      ToastStackProvider,
+      null,
+      createElement(
+        AppProviders,
+        null,
+        createElement(RequestDetailPane, {
+          request,
+          comments: [],
+          attachments: [],
+          returnHref: "/",
+          orgId: "org_test",
+          isGuest: false,
+          currentUserId: READER,
+          viewerName: "Robin",
+          isAdmin: reader.isAdmin ?? false,
+          readOnly: reader.readOnly ?? false,
+        }),
+      ),
+    ),
+  );
+const prdSection = (markup: string) => markup.match(/<section id="prd"[\s\S]*?<\/section>/)?.[0] ?? null;
+const text = (markup: string | null) => (markup ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+describe("the Request page's PRD or brief section", () => {
+  it("sits under the goal summary and shows the link with its domain", () => {
+    const markup = render({ ...someoneElses, prdUrl: LINK } as RequestDetail);
+    const shown = prdSection(markup);
+    expect(markup.indexOf('id="prd"')).toBeGreaterThan(markup.indexOf('id="expected-impact"'));
+    expect(text(shown)).toContain("PRD or brief");
+    expect(text(shown)).toContain("docs.google.com");
+    expect(shown).toContain(`href="${LINK}"`);
+    expect(text(shown)).not.toContain("Needed before this can be picked up.");
+  });
+
+  it("asks the Requester for one on an Open, measured Request without one, with the button", () => {
+    const shown = text(prdSection(render(open)));
+    expect(shown).toContain("Needed before this can be picked up.");
+    expect(shown).toContain("Add PRD or brief");
+  });
+
+  it("gives an Admin the button on anyone's Request, and another Member or a Viewer none", () => {
+    expect(text(prdSection(render(someoneElses, { isAdmin: true })))).toContain("Add PRD or brief");
+    for (const reader of [{}, { readOnly: true }]) {
+      const shown = text(prdSection(render(someoneElses, reader)));
+      expect(shown).toContain("Needed before this can be picked up.");
+      expect(shown).not.toContain("Add PRD or brief");
+    }
+  });
+
+  it("shows no section on a Request picked up without one, and the link without the button on one picked up with one", () => {
+    expect(prdSection(render(pickedUp, { isAdmin: true }))).toBeNull();
+    const shown = text(prdSection(render({ ...pickedUp, prdUrl: LINK } as RequestDetail, { isAdmin: true })));
+    expect(shown).toContain("docs.google.com");
+    expect(shown).not.toContain("Add PRD or brief");
+  });
+
+  it("shows no section on an Open Request with No measurable impact and no PRD", () => {
+    const none = { ...open, expectedImpact: null, noMeasurableImpactReason: "A copy change" } as RequestDetail;
+    expect(prdSection(render(none))).toBeNull();
+  });
+});

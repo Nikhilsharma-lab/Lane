@@ -7,6 +7,9 @@ import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons";
 import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
 import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
 import { closureLabel } from "@/lib/request-outcome";
+import { goalNeedsPrd } from "@/lib/request-prd";
+import { PrdLinkControl } from "@/app/(app)/requests/[id]/prd-link-control";
+import { RequestPrdSection } from "./request-prd-section";
 import { RequestTimeline } from "./request-timeline";
 import { GuestSubmissionNotice } from "./guest-submission-notice";
 import { SameProblemSection } from "./same-problem-section";
@@ -104,6 +107,18 @@ export function RequestDetailPane({
     changes,
   );
   const closure = closureLabel(request);
+  // #532: the PRD is the Requester's or an Admin's to change, only while Open (the database refuses a closure before
+  // pickup); Open measured Requests need one.
+  const open = request.status === "open";
+  const prd = (
+    <RequestPrdSection
+      prdUrl={request.prdUrl ?? null}
+      needed={open && goalNeedsPrd(request.expectedImpact ?? request.measurementDraft)}
+      control={
+        open && changes ? <PrdLinkControl requestId={request.id} orgId={orgId} value={request.prdUrl ?? ""} /> : null
+      }
+    />
+  );
   return (
     <RequestDetailView
       {...props}
@@ -146,6 +161,7 @@ export function RequestDetailPane({
         )
       }
       guestSubmission={guestSubmission}
+      prd={prd}
       editRequest={
         request.status === "open" && changes ? (
           <>

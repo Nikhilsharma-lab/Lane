@@ -55,6 +55,8 @@ export const SIGNS: Readonly<Record<string, string>> = {
   // 0056 drops profiles.avatar_url: its sign is the column's absence.
   "0056":
     "select count(*) from information_schema.tables t where t.table_schema='public' and t.table_name='profiles' and not exists (select 1 from information_schema.columns c where c.table_schema='public' and c.table_name='profiles' and c.column_name='avatar_url')",
+  "0057":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='prd_url'",
 };
 
 /** The migrations whose signs are present, in order. */
