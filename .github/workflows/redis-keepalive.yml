@@ -1,0 +1,69 @@
+name: Redis keep-alive
+
+# Production's Redis (the AI review limit, src/lib/rate-limit.ts; the Inbox email pause, src/lib/email-pause.ts) is a
+# free Upstash database, which Upstash archives after a quiet spell; that broke AI review on 2026-12-04. Once a day this
+# answers a PING and writes one expiring key through Upstash's REST API. A failed run fails the job, so GitHub emails.
+#
+# Secrets: PRODUCTION_KV_REST_API_URL and PRODUCTION_KV_REST_API_TOKEN, set from the Vercel production project's
+# KV_REST_API_URL and KV_REST_API_TOKEN. Set them again whenever production's Redis changes.
+
+on:
+  schedule:
+    # 03:17 UTC: well clear of the Inbox delivery job at 07:00 UTC, and off the hour, when GitHub's queue is busiest.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: PING and write lane:keepalive
+        env:
+          KV_URL: ${{ secrets.PRODUCTION_KV_REST_API_URL }}
+          KV_TOKEN: ${{ secrets.PRODUCTION_KV_REST_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KV_URL}" ]; then
+            echo "::error::The secret PRODUCTION_KV_REST_API_URL is missing. Set it to the Vercel production project's KV_REST_API_URL."
+            exit 1
+          fi
+          if [ -z "${KV_TOKEN}" ]; then
+            echo "::error::The secret PRODUCTION_KV_REST_API_TOKEN is missing. Set it to the Vercel production project's KV_REST_API_TOKEN."
+            exit 1
+          fi
+          # Secrets are masked already; the host on its own too, in case curl names it in an error.
+          host="${KV_URL#*://}"
+          host="${host%%/*}"
+          echo "::add-mask::${KV_URL}"
+          echo "::add-mask::${host}"
+          echo "::add-mask::${host%%:*}"
+          echo "::add-mask::${KV_TOKEN}"
+          url="${KV_URL%/}"
+
+          # Prints the HTTP status and leaves the body in $1. Never echoes the address or the token.
+          call() {
+            rm -f "$1"
+            curl --silent --show-error --max-time 20 --output "$1" --write-out '%{http_code}' \
+              --header "Authorization: Bearer ${KV_TOKEN}" "$2" || true
+          }
+
+          ping_status=$(call ping.json "${url}/ping")
+          ping_result=$(jq -r '.result // empty' ping.json 2>/dev/null || true)
+          echo "PING: HTTP ${ping_status}, result ${ping_result:-none}"
+
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          set_status=$(call set.json "${url}/set/lane:keepalive/${now}/EX/172800")
+          set_result=$(jq -r '.result // empty' set.json 2>/dev/null || true)
+          echo "SET lane:keepalive ${now} EX 172800: HTTP ${set_status}, result ${set_result:-none}"
+
+          if [ "${ping_status}" != "200" ] || [ "${ping_result}" != "PONG" ]; then
+            echo "::error::Production's Redis didn't answer PING with PONG (HTTP ${ping_status}). Upstash may have archived it: check docs/operations/INCIDENT.md and the Upstash console."
+            exit 1
+          fi
+          if [ "${set_status}" != "200" ] || [ "${set_result}" != "OK" ]; then
+            echo "::error::Production's Redis refused the keep-alive write (HTTP ${set_status}). Check that the token isn't read-only."
+            exit 1
+          fi

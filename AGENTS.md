@@ -72,7 +72,7 @@ design tools, profile labels, theme); read the matching record before changing o
 
 ## Do NOT build (these sank v1 — they are banned until there is a paying customer asking)
 
-Figma integration · morning briefings · weekly digests · any cron job (the one exception: #195's daily Inbox delivery job, `GET /api/inbox/daily`, switched off until Nikhil approves email) · Slack beyond Slack DM of Needs-you items (#207; no events, slash commands or capture) · radar · stickies · initiatives ·
+Figma integration · morning briefings · weekly digests · any cron job (the exceptions: #195's daily Inbox delivery job, `GET /api/inbox/daily`, switched off until Nikhil approves email; and `.github/workflows/redis-keepalive.yml`, a daily GitHub Actions ping that stops Upstash archiving production's Redis, approved by Nikhil 2026-12-06) · Slack beyond Slack DM of Needs-you items (#207; no events, slash commands or capture) · radar · stickies · initiatives ·
 reflections · insights / design-ROI · prediction-confidence · handoff briefs ·
 iteration summaries · PM calibration · multi-workspace · published views · the Year-2 PM and Year-3 Research roadmap ·
 the 5 design stages (Sense/Frame/Diverge/Converge/Prove) and all phase/kanban/track enums · the `user_functional_tags` table (role lives on `profiles.role`).
