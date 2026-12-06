@@ -1,0 +1,25 @@
+/* #532: the "PRD or brief" field in the Request form and its section on the Request page. */
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.buttonContent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.buttonContent > svg {
+  width: var(--icon-size, var(--icon-size-md));
+  height: var(--icon-size, var(--icon-size-md));
+  flex: none;
+  color: var(--accent);
+}

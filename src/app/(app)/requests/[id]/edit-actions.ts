@@ -152,6 +152,8 @@ export async function saveRequestEdits(
           ...changes,
           requestType: sourceRequestType(changes),
           ...preservedContext,
+          // #532: the PRD link rides along; an empty field is no PRD link. The lock_request_prd trigger keeps it Open-only.
+          prdUrl: changes.prdUrl || null,
           ...impactStorage,
           classification,
           ...saved.framing,

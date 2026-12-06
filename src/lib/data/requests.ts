@@ -315,6 +315,7 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         observedEvidence: requests.observedEvidence,
         uncertainty: requests.uncertainty,
         usefulLink: requests.usefulLink,
+        prdUrl: requests.prdUrl,
         expectedImpact: requests.expectedImpact,
         measurementDraft: requests.measurementDraft,
         noMeasurableImpactReason: requests.noMeasurableImpactReason,

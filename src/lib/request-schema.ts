@@ -25,7 +25,8 @@ const optionalContextSchema = z
   .trim()
   .max(CONTEXT_MAX, `Use at most ${CONTEXT_MAX} characters for each optional detail`);
 
-const usefulLinkSchema = z
+/** An optional https link: the Related link's rule, and the PRD link's (#532). Empty means none. */
+export const httpsLinkSchema = z
   .string()
   .trim()
   .max(USEFUL_LINK_MAX, "This link is too long")
@@ -57,7 +58,9 @@ export const requestSchema = z
     desiredChange: optionalContextSchema,
     observedEvidence: optionalContextSchema,
     uncertainty: optionalContextSchema,
-    usefulLink: usefulLinkSchema,
+    usefulLink: httpsLinkSchema,
+    /** The PRD as a link ("PRD or brief", #532). Optional while writing; older drafts and reviews have none. */
+    prdUrl: httpsLinkSchema.default(""),
     expectedImpact: newRequestImpactSchema,
   })
   .superRefine((value, context) => {
@@ -112,6 +115,7 @@ export const REQUEST_SOURCE_FIELDS = [
   "title",
   "description",
   ...REQUEST_CONTEXT_FIELDS,
+  "prdUrl",
 ] as const;
 export type RequestSourceField = (typeof REQUEST_SOURCE_FIELDS)[number];
 

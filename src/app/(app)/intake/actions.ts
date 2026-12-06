@@ -432,6 +432,7 @@ export async function saveRequest(
           title: payload.title,
           description: payload.description,
           ...storedContext(payload),
+          prdUrl: payload.prdUrl || null,
           classification: payload.classification,
           reframedProblem,
           extractedSolution,

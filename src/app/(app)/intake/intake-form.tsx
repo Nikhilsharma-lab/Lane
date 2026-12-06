@@ -76,6 +76,8 @@ import {
   type ExpectedImpactDraft,
 } from "@/lib/request-impact";
 import { chooseGoalCard, GOAL_CARDS, goalCardOf, NO_GOAL_DRAFTS, type GoalCard } from "@/lib/goal-cards";
+import { goalNeedsPrd } from "@/lib/request-prd";
+import { PrdField } from "@/components/requests/prd-field";
 import { MeasurementPlanFields } from "@/components/requests/measurement-plan-fields";
 import { ExpectedImpactSummary } from "@/components/requests/expected-impact-summary";
 import { RequestReviewSupportingDetails } from "@/components/requests/request-review-supporting-details";
@@ -153,6 +155,7 @@ const emptyRequest: RequestInput = {
   observedEvidence: "",
   uncertainty: "",
   usefulLink: "",
+  prdUrl: "",
   projectId: null,
   requestType: null,
   priority: "none",
@@ -489,6 +492,12 @@ export default function RequestEditor({
     compute: (description) => Boolean(editing && original && description?.trim() === original.description),
   });
   const hasLink = useWatch({ control, name: "usefulLink", compute: hasText });
+  // #532: the PRD link sits outside the goal, so switching Goal cards never loses it.
+  const prdUrl = useWatch({ control, name: "prdUrl" }) ?? "";
+  const changePrd = (link: string) => {
+    draftEdited.current = true;
+    setValue("prdUrl", link, { shouldDirty: true, shouldValidate: isSubmitted });
+  };
   // #280 (B9): an edit that changes the Request's content clears every review answer; the footer says whose.
   const valuesChangeContent = useWatch({
     control,
@@ -1545,6 +1554,15 @@ export default function RequestEditor({
                   options={GOAL_CARDS}
                 />
                 <FieldError id="intake-goal-error">{goalMissing ? "Choose a goal" : undefined}</FieldError>
+                {goalNeedsPrd(currentValues.expectedImpact) && (
+                  <PrdField
+                    value={prdUrl}
+                    hint
+                    error={errors.prdUrl?.message}
+                    disabled={checking}
+                    onChange={changePrd}
+                  />
+                )}
                 {!currentValues.expectedImpact ? null : currentValues.expectedImpact.kind === "no_measurable_impact" ? (
                   <Textarea
                     label="Why there is no measurable impact"
@@ -1589,6 +1607,16 @@ export default function RequestEditor({
                   </>
                 )}
               </div>
+            )}
+            {/* #532: a Guest's form has the same field in the same spot, without the hint. */}
+            {withoutPrediction && (
+              <PrdField
+                value={prdUrl}
+                hint={false}
+                error={errors.prdUrl?.message}
+                disabled={checking}
+                onChange={changePrd}
+              />
             )}
             {editing && savedProblem !== null && (
               <Textarea

@@ -121,6 +121,7 @@ describe("requestSchema", () => {
       observedEvidence: "",
       uncertainty: "",
       usefulLink: "",
+      prdUrl: "  https://docs.example.test/prd  ",
       expectedImpact: validImpact,
     });
     expect(result.success).toBe(true);
@@ -137,6 +138,7 @@ describe("requestSchema", () => {
       observedEvidence: "",
       uncertainty: "",
       usefulLink: "",
+      prdUrl: "https://docs.example.test/prd",
       expectedImpact: validImpact,
     });
   });

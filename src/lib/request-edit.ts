@@ -55,6 +55,7 @@ export function requestEditValues(
     | "observedEvidence"
     | "uncertainty"
     | "usefulLink"
+    | "prdUrl"
     | "projectId"
     | "requestType"
     | "priority"
@@ -68,6 +69,7 @@ export function requestEditValues(
     title: request.title,
     description: request.description,
     ...formContext(request),
+    prdUrl: request.prdUrl ?? "",
     labelKeys: requestLabelKeys(request),
     projectId: request.projectId ?? null,
     requestType: request.requestType ?? null,
