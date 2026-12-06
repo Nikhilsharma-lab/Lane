@@ -1,7 +1,6 @@
 [
   "docs/operations/account-deletion.md",
   "docs/operations/better-auth-cutover.md",
-  "lane-roadmap.md",
   "phase-0-ux-skeleton.md",
   "scripts/cutover/kit.test.ts",
   "scripts/cutover/test-kit.ts",
