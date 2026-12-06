@@ -106,7 +106,7 @@ The confirmed Request success/readiness/outcome/follow-up contract supersedes th
   Current implementation is not the confirmed target pipeline. Release evidence remains in the cutover plan;
   operational gates and the alignment-first sequence live in `lane-roadmap.md` §3.
   Full sequence + the thesis filter (adopt / reconceive / refuse) live in `lane-roadmap.md`.
-- **Canonical planning docs** (re-read at the start of a new phase): `REQUIREMENTS.md` (product behaviour and decision status), `lane-roadmap.md` (sequence),
+- **Canonical planning docs** (re-read at the start of a new phase): `REQUIREMENTS.md` (product behaviour and decision status; an index: read it and the parts your work touches), `lane-roadmap.md` (sequence),
   `conventions-plan.md` (IA / roles / invites wiring), `phase-0-ux-skeleton.md`
   (journeys / screens / states).
 - **Phase checkpoint (so later phases aren't forgotten):** a phase is done only when it ships AND real design
