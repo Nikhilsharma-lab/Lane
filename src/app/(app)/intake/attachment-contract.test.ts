@@ -17,7 +17,13 @@ const FORM =
   source("src/app/(app)/intake/intake-form-goal.tsx") +
   source("src/app/(app)/intake/intake-form-review.tsx") +
   source("src/app/(app)/intake/intake-form-files.tsx") +
-  source("src/app/(app)/intake/intake-form-footer.tsx");
+  source("src/app/(app)/intake/intake-form-footer.tsx") +
+  source("src/app/(app)/intake/use-intake-form-session.ts") +
+  source("src/app/(app)/intake/use-intake-form-fields.ts") +
+  source("src/app/(app)/intake/use-intake-form-draft.ts") +
+  source("src/app/(app)/intake/use-intake-form-focus.ts") +
+  source("src/app/(app)/intake/use-intake-form-leave-guard.ts") +
+  source("src/app/(app)/intake/intake-form-submit.ts");
 const STORAGE = source("src/lib/attachment-storage.ts");
 const REVIEW_DETAILS = source("src/components/requests/request-review-supporting-details.tsx");
 

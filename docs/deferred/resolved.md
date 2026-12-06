@@ -56,7 +56,7 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
 - ~~**Duplicate client/server validation** can drift. Point the client form at the same zod schema.~~
   RESOLVED: shared schema `src/lib/request-schema.ts` (zod only, client-importable) is now the single
   source for the intake form — server actions import it (`intake/actions.ts`), the client form wires it
-  via `zodResolver` (`intake-form.tsx`), limits live in exported constants. And it WAS drifting: diagnosis
+  via `zodResolver` (`use-intake-form-fields.ts`), limits live in exported constants. And it WAS drifting: diagnosis
   found `saveRequest` inserted `editedProblemText` with NO server validation while the client showed a
   5000 cap — a forgeable-endpoint hole, closed in the same build (`editedProblemSchema.safeParse` before
   the insert). So this was build-plus-bugfix, not mere consolidation. 8 forge tests
