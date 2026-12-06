@@ -7,7 +7,7 @@ import { Button } from "@/components/arc/button/button";
 import { FieldError } from "@/components/forms/field-error";
 import type { MetricDefinitionValues } from "@/components/metrics/metric-definition-form";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/popup/adaptive-dialog";
-import { metricUnitName, type MetricChoice } from "@/lib/metric-definition-rules";
+import type { MetricChoice } from "@/lib/metric-definition-rules";
 import { MetricPopupList } from "./metric-popup-list";
 import { activeMetricNamed } from "./metric-popup-options";
 import type { MetricLibrary } from "./use-metric-library";
@@ -19,14 +19,13 @@ const GuidedMetricForm = dynamic(
   { loading: () => <p role="status">Loading metric setup…</p> },
 );
 
-const ALREADY_THERE = "A metric with this name already exists. Review it below, or change the name.";
-
 /**
  * Choosing the main metric or a guardrail (#526, decided in #492): the form's field is a button naming the metric, and
  * it opens one popup over the Request form, nested over the composer as "Custom date range…" is. The popup has two
  * views: the list (metric-popup-list.tsx), and Add, which "Add 'X' to the Metrics library" swaps in. Cancel or Escape
  * in Add returns to the list with the search kept; picking or saving closes the popup; Escape or × on the list closes
- * it with nothing changed. Only Metric definitions are listed: the Pass/fail check is its own Goal card (#525).
+ * it with nothing changed. Only Metric definitions are listed: the Pass/fail check is its own Goal card (#525). Add is the
+ * one-page Add (#528); a name the library already has offers that metric ("Use this metric") in place of adding.
  */
 export function MetricPopup({
   id,
@@ -54,42 +53,26 @@ export function MetricPopup({
   const [query, setQuery] = useState("");
   /** The name being added, while the Add view replaces the list. */
   const [adding, setAdding] = useState<string | null>(null);
-  const [offer, setOffer] = useState<MetricChoice | null>(null);
   const [pending, setPending] = useState(false);
   const search = useRef<HTMLInputElement>(null);
-  const offerButton = useRef<HTMLButtonElement>(null);
   const isAdding = adding !== null;
 
   // Back from Add, the search has focus again, its text as it was.
   useEffect(() => {
     if (open && !isAdding) search.current?.focus();
   }, [open, isAdding]);
-  useEffect(() => {
-    if (offer) offerButton.current?.focus();
-  }, [offer]);
 
-  const backToList = () => {
-    setAdding(null);
-    setOffer(null);
-  };
+  const backToList = () => setAdding(null);
   const pick = (choice: MetricChoice) => {
     if (choice.id !== selectedId) onPick(choice);
     setOpen(false);
   };
 
   async function addMetric(values: MetricDefinitionValues) {
-    const known = activeMetricNamed(library.metrics, values.name);
-    if (known) {
-      setOffer(known);
-      return { error: ALREADY_THERE };
-    }
     const result = await library.add(values);
     if ("error" in result) return result;
-    if (result.existing) {
-      setOffer(result.metric);
-      return { error: ALREADY_THERE };
-    }
-    pick(result.metric);
+    // Someone added the name meanwhile: the library now holds it, so the form offers it ("Use this metric").
+    if (!result.existing) pick(result.metric);
     return { ok: true as const };
   }
 
@@ -130,7 +113,7 @@ export function MetricPopup({
           title={isAdding ? "Add a metric" : guardrail ? "Choose a guardrail metric" : "Choose a metric"}
           description={
             isAdding
-              ? "It joins the Metrics library and is picked for this Request."
+              ? "Saved to your Metrics library and chosen for this Request."
               : "From your workspace’s Metrics library."
           }
           className={styles.popup}
@@ -153,6 +136,8 @@ export function MetricPopup({
             <div className={styles.add}>
               <GuidedMetricForm
                 initialName={adding}
+                existingNamed={(name) => activeMetricNamed(library.metrics, name)}
+                onUseExisting={pick}
                 onCancel={backToList}
                 onSubmit={addMetric}
                 onPendingChange={(busy) => {
@@ -160,17 +145,6 @@ export function MetricPopup({
                   onBusyChange?.(busy);
                 }}
               />
-              {offer && (
-                <div className={styles.offer}>
-                  <p>
-                    {offer.name} · {metricUnitName(offer.unit)}
-                  </p>
-                  {offer.howCounted && <p>{offer.howCounted}</p>}
-                  <Button ref={offerButton} type="button" disabled={pending} onClick={() => pick(offer)}>
-                    Use this metric
-                  </Button>
-                </div>
-              )}
             </div>
           ) : (
             <MetricPopupList
@@ -181,10 +155,7 @@ export function MetricPopup({
               guardrail={guardrail}
               searchRef={search}
               onPick={pick}
-              onAdd={(name) => {
-                setAdding(name);
-                setOffer(null);
-              }}
+              onAdd={setAdding}
             />
           )}
         </DialogContent>
