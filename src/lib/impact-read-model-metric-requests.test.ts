@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDefinitionUses } from "./impact-read-model";
+import { buildDefinitionUses } from "./impact-read-model-definition-uses";
 import {
   NOW,
   ADMIN,

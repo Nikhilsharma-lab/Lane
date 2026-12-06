@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildOutcomeReport, type ImpactRow } from "./impact-read-model";
+import type { ImpactRow } from "./impact-read-model";
+import { buildOutcomeReport } from "./impact-read-model-outcome-report";
 import {
   NOW,
   MEMBER,

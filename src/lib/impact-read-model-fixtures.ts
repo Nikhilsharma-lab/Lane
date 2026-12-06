@@ -1,4 +1,5 @@
-import { buildOutcomeReport, type ImpactDefinition, type ImpactRow, type ImpactViewer } from "./impact-read-model";
+import type { ImpactDefinition, ImpactRow, ImpactViewer } from "./impact-read-model";
+import { buildOutcomeReport } from "./impact-read-model-outcome-report";
 import type { ImpactPeriod } from "./impact-period";
 import type { ExpectedImpact } from "./request-impact";
 import type { OutcomeClosure, OutcomeException } from "./request-outcome";

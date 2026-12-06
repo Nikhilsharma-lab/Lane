@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildDefinitionUses,
-  buildImpactDashboard,
-  buildOutcomeReport,
-  buildTeammateWork,
-  teammateIdsOf,
-} from "./impact-read-model";
+import { buildImpactDashboard, buildTeammateWork, teammateIdsOf } from "./impact-read-model";
+import { buildDefinitionUses } from "./impact-read-model-definition-uses";
+import { buildOutcomeReport } from "./impact-read-model-outcome-report";
 import {
   NOW,
   ADMIN,

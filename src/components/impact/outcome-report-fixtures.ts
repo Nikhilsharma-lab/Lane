@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ImpactPeriod } from "@/lib/impact-period";
-import { buildOutcomeReport, type ImpactRow, type ImpactViewer, type QuarterNote } from "@/lib/impact-read-model";
+import type { ImpactRow, ImpactViewer, QuarterNote } from "@/lib/impact-read-model";
+import { buildOutcomeReport } from "@/lib/impact-read-model-outcome-report";
 import type { ExpectedImpact } from "@/lib/request-impact";
 import type { ClosureCorrection, OutcomeClosure, OutcomeException } from "@/lib/request-outcome";
 import type { ReleaseFact, ReleaseState } from "@/lib/request-release";

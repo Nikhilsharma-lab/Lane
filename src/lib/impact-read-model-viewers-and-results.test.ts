@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildImpactDashboard, buildOutcomeReport } from "./impact-read-model";
+import { buildImpactDashboard } from "./impact-read-model";
+import { buildOutcomeReport } from "./impact-read-model-outcome-report";
 import {
   NOW,
   ADMIN,
