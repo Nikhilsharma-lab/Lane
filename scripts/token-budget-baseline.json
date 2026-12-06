@@ -9,7 +9,6 @@
   "src/components/requests/pending-mutations-provider.tsx",
   "src/components/requests/request-reviews.tsx",
   "src/components/requests/request-timeline-model.ts",
-  "src/components/requests/request-timeline.tsx",
   "src/components/settings/workspace-members-view.tsx",
   "src/components/shell/workspace-search-results.tsx",
   "src/lib/auth-server.ts"

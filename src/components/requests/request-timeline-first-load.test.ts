@@ -13,6 +13,9 @@ const TIMELINE = [
   "journey-step-details.tsx",
   "request-timeline-model.ts",
   "request-timeline-forms.tsx",
+  "request-timeline-activity.tsx",
+  "request-timeline-outline-items.tsx",
+  "use-request-timeline-views.ts",
 ];
 const SCHEMA_MODULES = /^import (?!type\b)[^\n]*from "@\/lib\/(request-outcome|request-release|request-measurement)"/m;
 
