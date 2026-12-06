@@ -48,7 +48,7 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
 ## BILLING SWITCHED ON — when LANE_BILLING_ENFORCED is turned on, or before the first payment
 
 - **Deleting a workspace leaves its payment records at Stripe.** What: the manual deletion procedure
-  (`docs/operations/account-deletion.md` §4) deletes the workspace's rows, `workspace_billing` included, but doesn't
+  (`docs/operations/account-deletion/delete-a-workspace.md` §4) deletes the workspace's rows, `workspace_billing` included, but doesn't
   cancel its Stripe subscription or delete its Stripe customer record. Why deferred: billing is off, so no workspace
   has a subscription and nothing is charged. Trigger: `LANE_BILLING_ENFORCED` is turned on, or before the first
   payment, whichever comes first; add the Stripe steps to §4 then. — Nikhil, this session, 2026-11-26.

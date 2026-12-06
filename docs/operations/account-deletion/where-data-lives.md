@@ -1,0 +1,64 @@
+# Account deletion: where a person's data lives
+
+## 1. Where a person's data lives
+
+Lane's Postgres is the only place a Lane account lives (ADR 0008). Better Auth's user is `profiles` and its workspace is `organizations`.
+
+### 1.1 The account (Supabase Postgres, schema `public`)
+
+| Table          | What it holds about the person                                                  | What the procedure does                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`     | `id`, `full_name`, `email`, `email_verified`, `role`, `last_workspace_id`       | kept as the "Former member" tombstone, with a placeholder email                                                               |
+| `session`      | `user_id`: their signed-in devices (token, IP address, browser)                 | deleted: every device is signed out                                                                                           |
+| `account`      | `user_id`: their sign-in methods (password hash, Google account and its tokens) | deleted                                                                                                                       |
+| `member`       | `user_id`, `role`: which workspaces they are in                                 | deleted                                                                                                                       |
+| `invitation`   | `email` (invitations to them), `inviter_id` (invitations they sent)             | every invitation to their address is deleted, answered ones too because they hold the address; and the pending ones they sent |
+| `verification` | `identifier` = `<type>-otp-<email>`: hashed sign-up, sign-in and reset codes    | deleted                                                                                                                       |
+
+`session`, `account`, `member` and sent invitations would cascade from a deleted profile, but the profile is kept, so each is deleted explicitly.
+
+### 1.2 Their work
+
+| Table                                                                                                                               | Columns naming the person                                                                                | Delete rule from the schema                               | Meaning                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `requests`                                                                                                                          | `created_by`, `assigned_to`, `taken_on_by`                                                               | `REFERENCES profiles(id)` with no `ON DELETE` (no action) | deleting the profile fails while any Request names it                                                                                  |
+| `comments`                                                                                                                          | `author_id`                                                                                              | no action                                                 | same                                                                                                                                   |
+| `request_attachments`                                                                                                               | `uploaded_by`                                                                                            | no action; `request_id` and `org_id` cascade              | same; the file itself is a storage object (1.3)                                                                                        |
+| `projects`, `workspace_labels`, `metric_definitions`                                                                                | `created_by`                                                                                             | no action                                                 | same                                                                                                                                   |
+| `metric_definition_history`, `request_expected_impact_revisions`                                                                    | `author_id`                                                                                              | no action                                                 | same; append-only records                                                                                                              |
+| `notifications`                                                                                                                     | `user_id` (recipient), `actor_id` (who did the thing)                                                    | both `ON DELETE CASCADE`                                  | deleted explicitly, because the profile stays                                                                                          |
+| `delivery_preferences`, `first_run_progress`, `saved_views`, `delivery_log`                                                         | `user_id`, `owner_id`                                                                                    | `ON DELETE CASCADE` (`delivery_log`: none)                | the person's own settings, in every workspace; deleted explicitly, because the profile stays                                           |
+| `requests.design_reviews` (jsonb, `0018`)                                                                                           | `requestedBy {id, name}`, `reviewers[] {id, name}`, `responses[].reviewerId`, `withdrawal.by {id, name}` | none (JSON)                                               | name snapshots from before 2026-10-18; nothing writes them now                                                                         |
+| `request_agreements.reviewers`, `request_agreement_events.payload` (jsonb)                                                          | `nominee.userId`, `displayNameAtSelection`                                                               | none (JSON)                                               | a Reviewer's name when they were asked; replaced with "Former member"                                                                  |
+| `requests` release and closure records (jsonb), `same_problem_members`, `same_problem_events`, `quarter_notes`, `slack_connections` | ids only                                                                                                 | none                                                      | an id, not a name                                                                                                                      |
+| `organizations`                                                                                                                     | `owner_id` (who created the workspace)                                                                   | nullable, no FK                                           | an id, not a name                                                                                                                      |
+| `workspace_billing`, `free_request_allowances`                                                                                      | `allowance_key`                                                                                          | none                                                      | a personal email address when the workspace's creator had one (a company domain otherwise); the address is replaced with a placeholder |
+
+Free-text fields (`requests.description`, `comments.body`, `expected_impact`, Intake answers) may mention people by name. They are workspace content, not account data; see section 5.
+
+### 1.3 In Supabase Storage
+
+Bucket `request-attachments` (private). Object path is `<org_id>/<request_id>/<attachment_id>` (`src/app/(app)/intake/attachment-actions.ts:137`). The object carries the file bytes; the file name, MIME type and uploader are only in `request_attachments`.
+
+### 1.4 Elsewhere, transient
+
+| Where                                                                     | What                                                                                   | Expires                                                                                                     |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `rate_limit` (Lane's database)                                            | sign-in limits keyed by IP address; code limits keyed by a SHA-256 of the address      | Better Auth clears old rows as it counts                                                                    |
+| `verification` (Lane's database)                                          | a Google connection in progress, with the address                                      | 10 minutes; it needs the session the procedure deletes, so it can't finish                                  |
+| Resend                                                                    | Lane's emails to the person (codes, invitations, Inbox)                                | Resend's retention for the plan; nothing to do                                                              |
+| Upstash Redis                                                             | rate-limit counter keyed `lane:ratelimit:ai:<user_id>` (`src/lib/rate-limit.ts:21-23`) | 60 seconds                                                                                                  |
+| Vercel                                                                    | request logs with IPs and paths                                                        | Vercel's log retention for the plan; nothing to do                                                          |
+| Anthropic                                                                 | Intake text sent through the AI gate (`src/lib/ai/triage.ts`)                          | per Anthropic's API data-retention terms at the time; check the current terms when writing the Privacy page |
+| Weekly `pg_dump` copies (`2026-10-10-production-cutover-runbook.md` 5.12) | a full copy of `public`                                                                | rotated: last four weekly dumps kept, so at most 28 days after the live deletion                            |
+
+---
+
+## 2. One transaction, and why
+
+1. Everything that lets the person sign in goes in the same transaction as their name and email, so nobody can sign in to a half-deleted account.
+2. A sign-in already under way can finish just after the commit. So the check (3.4) runs after the commit, and 3.3 runs again if the check finds anything. Running 3.3 twice for the same person is safe.
+3. The foreign keys without `ON DELETE` (section 1.2) mean a plain `DELETE FROM profiles` fails for anyone who created a Request, a comment, an attachment or a Project. So the profile is **anonymised** and their contributions stay, attributed to "Former member" (section 5).
+4. `profiles.email` is unique, so each tombstone gets its own placeholder: `former-member-<id>@deleted.invalid`. `.invalid` is reserved and never receives mail.
+5. Their old address is free again. Someone who signs up with it, or with the same Google account, starts a new account that has nothing of the old one, new Free Requests included.
+6. Two triggers refuse to change the history of reviews and a decided Free Requests key (`0031`, `0046`). The transaction turns each off only around its one statement, and a failure rolls everything back, the triggers included. While it runs, saving a review and creating a Request wait, in every workspace. If it stops on a lock timeout or a deadlock, nothing changed: run it again.

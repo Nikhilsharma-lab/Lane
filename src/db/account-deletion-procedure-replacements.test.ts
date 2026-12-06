@@ -1,5 +1,5 @@
 /**
- * #404 (spec #383, #345 Q7): `docs/operations/account-deletion.md`, run as written. Each SQL block in the document
+ * #404 (spec #383, #345 Q7): `docs/operations/account-deletion/`, run as written. Each SQL block in the document
  * starts with `-- step: <name>`; the tests run those blocks, with the operator's variables filled in, on the local
  * lane_test database, against people and workspaces made through the real auth route.
  */
