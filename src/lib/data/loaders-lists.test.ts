@@ -33,52 +33,37 @@ import {
 } from "@/db";
 import type { MemberAuth } from "@/lib/auth-guard";
 import type { Session } from "@/lib/session";
-import { REQUEST_PRIORITIES } from "@/lib/request-constants";
-import { GET as unreadCount } from "@/app/api/notifications/unread/route";
-import { loadShell } from "./shell";
-import { loadProjects } from "./projects";
-import { countNeedsYou } from "./inbox";
-import { countInboxUnread } from "./notifications";
-import { DONE_PAGE_SIZE, loadOlderFinishedRequests, loadRequestDetail, loadRequestList } from "./requests";
+import { DONE_PAGE_SIZE, loadOlderFinishedRequests, loadRequestList } from "./requests";
 import { rowDue, rowJourney, type OverviewRequest } from "@/lib/request-overview";
 import { addMembers, removeMember } from "@/test/member-fixtures";
+import {
+  ADMIN,
+  admin,
+  doneRequests,
+  foreignDone,
+  foreignProject,
+  foreignRequest,
+  GUEST,
+  guest,
+  guestDone,
+  guestProject,
+  guestRequest,
+  MEMBER,
+  member,
+  memberProject,
+  memberRequest,
+  notificationIds,
+  ORG,
+  OTHER_ADMIN,
+  OTHER_ORG,
+  pendingAttachment,
+  reviewedRequest,
+  reviewer,
+  uploadedAttachment,
+} from "./loaders-fixtures";
 
-const ORG = "org_test_a",
-  OTHER_ORG = "org_test_b";
-const ADMIN = "user_test_admin_a",
-  MEMBER = "user_test_member_a",
-  OTHER_ADMIN = "user_test_admin_b";
-const GUEST = "user_loaders_guest";
 const FIXTURE_REQUEST = "de7fe180-b51b-4714-8e82-42b775fe53d4";
 
-const admin: MemberAuth = { userId: ADMIN, orgId: ORG, role: "admin" };
-const member: MemberAuth = { userId: MEMBER, orgId: ORG, role: "member" };
-const guest: MemberAuth = { userId: GUEST, orgId: ORG, role: "guest" };
-
-const memberProject = randomUUID(),
-  guestProject = randomUUID(),
-  foreignProject = randomUUID();
-const memberRequest = randomUUID(),
-  guestRequest = randomUUID(),
-  foreignRequest = randomUUID();
-// #77: an Open Request with one concern, one Looks good and one unanswered review.
-const reviewedRequest = randomUUID();
-const reviewer = (
-  userId: string,
-  name: string,
-  decision: { kind: "looks_good" | "concern"; reason: string } | null,
-) => ({
-  id: randomUUID(),
-  nominee: { kind: "member" as const, userId },
-  displayNameAtSelection: name,
-  addedBy: MEMBER,
-  note: "",
-  decision: decision && { ...decision, actorId: userId, at: "2026-10-21T10:00:00.000Z" },
-});
-// Enough Done Requests for one full page plus two older ones, oldest first.
-const doneRequests = Array.from({ length: DONE_PAGE_SIZE + 2 }, () => randomUUID());
-const foreignDone = randomUUID();
-const guestDone = [randomUUID(), randomUUID()];
 // #133: Requests along the whole journey, all older than the newest Done one, so a
 // status view's database page reaches them from that cursor.
 const JOURNEY_ORG = "org_loaders_journey";
@@ -139,9 +124,6 @@ const journeyRequests = {
   closedInProgress: randomUUID(),
   olderDone: randomUUID(),
 };
-const uploadedAttachment = randomUUID(),
-  pendingAttachment = randomUUID();
-const notificationIds = Array.from({ length: 7 }, () => randomUUID());
 
 beforeAll(async () => {
   await db
@@ -353,80 +335,6 @@ afterAll(async () => {
   await db.delete(profiles).where(inArray(profiles.id, [GUEST]));
 });
 
-describe("loadShell", () => {
-  it("returns the profile and the workspace name in one statement", async () => {
-    const { result, statements } = await queryCounter.measure(() => loadShell(admin));
-    expect(statements).toBeLessThanOrEqual(1);
-    expect(result).toEqual({
-      fullName: "Test Admin",
-      email: "admin-a@test.local",
-      profileRole: "pm",
-      workspaceName: "Test Workspace A",
-    });
-  });
-
-  it("reports a missing profile or workspace row as null", async () => {
-    expect(await loadShell({ userId: "user_loaders_nobody", orgId: ORG, role: "member" })).toBeNull();
-    expect(await loadShell({ userId: MEMBER, orgId: "org_loaders_missing", role: "member" })).toBeNull();
-  });
-});
-
-describe("loadProjects", () => {
-  it("lists the workspace's Projects for a member in one statement, scoped to the workspace", async () => {
-    const { result, statements } = await queryCounter.measure(() => loadProjects(member));
-    expect(statements).toBeLessThanOrEqual(1);
-    const ids = result.map((project) => project.id);
-    expect(ids).toContain(memberProject);
-    expect(ids).toContain(guestProject);
-    expect(ids).not.toContain(foreignProject);
-    expect(result).toEqual([...result].sort((a, b) => a.name.localeCompare(b.name)));
-  });
-
-  it("limits a guest to the Projects they created or submitted a Request to", async () => {
-    const { result, statements } = await queryCounter.measure(() => loadProjects(guest));
-    expect(statements).toBeLessThanOrEqual(1);
-    const ids = result.map((project) => project.id);
-    expect(ids).toContain(guestProject);
-    expect(ids).not.toContain(memberProject);
-  });
-});
-
-describe("the Inbox's counts", () => {
-  // #205: the bell counts Needs-you items from one read of Request state; nothing is written on a load.
-  it("counts the bell's Needs-you items in one statement", async () => {
-    const { result, statements } = await queryCounter.measure(() => countNeedsYou(admin));
-    expect(statements).toBeLessThanOrEqual(1);
-    expect(result).toBeGreaterThanOrEqual(0);
-  });
-
-  it("gives a guest no Needs-you items and runs no read for them", async () => {
-    const { result, statements } = await queryCounter.measure(() => countNeedsYou(guest));
-    expect(statements).toBe(0);
-    expect(result).toBe(0);
-  });
-
-  it("counts unread For-your-information items in one statement, hiding workspace-wide and other members' events from a guest", async () => {
-    const { result, statements } = await queryCounter.measure(() => countInboxUnread(admin));
-    expect(statements).toBeLessThanOrEqual(1);
-    expect(result).toBe(2);
-    expect(await countInboxUnread(guest)).toBe(1);
-  });
-
-  it("serves both scoped counts through the current GET endpoint", async () => {
-    for (const auth of [admin, guest]) {
-      session.current = { userId: auth.userId, orgId: auth.orgId, role: auth.role };
-      const response = await unreadCount(
-        new Request(`http://lane.test/api/notifications/unread?${new URLSearchParams({ org: ORG })}`),
-      );
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({
-        count: await countNeedsYou(auth),
-        unread: auth.role === "guest" ? 1 : 2,
-      });
-    }
-  });
-});
-
 describe("loadRequestList", () => {
   it("reads a member's list in one statement, plus the roster for its reviewers, scoped to the workspace", async () => {
     const { result, statements } = await queryCounter.measure(() => loadRequestList(member));
@@ -565,98 +473,5 @@ describe("status views in the database (#133)", () => {
       const { rows } = await loadOlderFinishedRequests(guest, guestDone[1], view, journeyNow);
       expect(ids(rows).every((id) => id === guestDone[0])).toBe(true);
     }
-  });
-});
-
-describe("review state (#77)", () => {
-  const expected = { concerns: [{ name: "Test Admin", reason: "The API cannot page this yet." }], unanswered: 1 };
-
-  it("gives each list row its open concerns and unanswered count, with one roster read for the whole list", async () => {
-    const { result, statements } = await queryCounter.measure(() => loadRequestList(member));
-    expect(statements).toBeLessThanOrEqual(2);
-    expect(result.rows.find((row) => row.id === reviewedRequest)?.reviewState).toEqual(expected);
-    expect(result.rows.find((row) => row.id === memberRequest)?.reviewState).toBeNull();
-  });
-
-  it("gives Request detail the same review state", async () => {
-    expect((await loadRequestDetail(member, reviewedRequest))?.request.reviewState).toEqual(expected);
-    expect((await loadRequestDetail(member, memberRequest))?.request.reviewState).toBeNull();
-  });
-
-  it("gives Request detail each saved reviewer's shape, answered or not, so the page holds their rows while they load (#295)", async () => {
-    // In saved order: a concern (with its reason line), a Looks good and an unanswered review; none asked with a note.
-    expect((await loadRequestDetail(member, reviewedRequest))?.request.reviewerOutline).toEqual([
-      { note: false, concern: true, mine: false },
-      { note: false, concern: false, mine: false },
-      { note: false, concern: false, mine: false },
-    ]);
-    // The reader's own review is marked: they get Looks good and Raise a concern on it.
-    expect(
-      (await loadRequestDetail({ ...member, userId: OTHER_ADMIN }, reviewedRequest))?.request.reviewerOutline?.map(
-        (r) => r.mine,
-      ),
-    ).toEqual([false, false, true]);
-    expect((await loadRequestDetail(member, memberRequest))?.request.reviewerOutline).toEqual([]);
-  });
-
-  it("gives Request detail the journey's outline from the saved Request and the reader, with no roster read (#295)", async () => {
-    const outline = (await loadRequestDetail(member, memberRequest))?.request.journeyOutline;
-    expect(outline?.steps.map((step) => step.state)).toEqual([
-      "finished",
-      "current",
-      "upcoming",
-      "upcoming",
-      "upcoming",
-    ]);
-    // The moment stays a moment (#261), so the page shows it in the viewer's zone with LocalTime.
-    expect(outline?.steps[0].happened[0]).toEqual(["Requested by Test Member on ", { at: expect.any(String) }, "."]);
-    // In progress, filed by the Member: they may close it without a result; someone else is told who can.
-    expect(outline?.steps[1].actions).toEqual([
-      { action: "closeWithoutResult", label: "Close without a result", available: true, emphasis: "secondary" },
-    ]);
-    const other = (await loadRequestDetail({ ...member, userId: OTHER_ADMIN }, memberRequest))?.request.journeyOutline;
-    expect(other?.steps[1].actions[0]).toMatchObject({
-      available: false,
-      reason: "Only the Requester, Test Member, can close this.",
-    });
-    // A Viewer is offered nothing, so nothing is held.
-    expect(
-      (await loadRequestDetail({ ...member, role: "viewer" }, memberRequest))?.request.journeyOutline?.steps[1].actions,
-    ).toEqual([]);
-  });
-});
-
-describe("loadRequestDetail", () => {
-  it("reads the Request, its comments and its uploaded attachments in at most three statements and no list query (plan item 1.10)", async () => {
-    const { result, statements } = await queryCounter.measure(() => loadRequestDetail(member, memberRequest));
-    expect(statements).toBeLessThanOrEqual(3);
-    expect(result?.request).toMatchObject({
-      id: memberRequest,
-      title: "Loader member Request",
-      creatorName: "Test Member",
-      assigneeName: "Test Admin",
-      projectName: "Loader member project",
-    });
-    // Plan item 2.5: the strip's code, and the panel's priority, from the same statement.
-    expect(result?.request.requestNumber).toBeGreaterThan(0);
-    expect(REQUEST_PRIORITIES).toContain(result?.request.priority);
-    expect(result?.comments.map((comment) => comment.body)).toEqual(["First comment", "Second comment"]);
-    expect(result?.attachments.map((attachment) => attachment.id)).toEqual([uploadedAttachment]);
-  });
-
-  it("returns null without a statement for a malformed id", async () => {
-    const { result, statements } = await queryCounter.measure(() => loadRequestDetail(member, "not-a-uuid"));
-    expect(statements).toBe(0);
-    expect(result).toBeNull();
-  });
-
-  it("keeps the workspace and guest ownership guards", async () => {
-    // A guest's parallel comment and attachment reads join back to the Request's guards.
-    const blocked = await queryCounter.measure(() => loadRequestDetail(guest, memberRequest));
-    expect(blocked.result).toBeNull();
-    expect(blocked.statements).toBeLessThanOrEqual(3);
-    expect(await loadRequestDetail(member, foreignRequest)).toBeNull();
-    expect(await loadRequestDetail(guest, memberRequest)).toBeNull();
-    expect((await loadRequestDetail(guest, guestRequest))?.request.id).toBe(guestRequest);
   });
 });

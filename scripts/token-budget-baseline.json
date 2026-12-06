@@ -6,12 +6,7 @@
   "src/app/(app)/intake/actions.ts",
   "src/app/(app)/intake/intake-form.tsx",
   "src/app/(app)/intake/intake-uploads.ts",
-  "src/app/(app)/requests/[id]/edit-request.test.ts",
-  "src/app/(app)/requests/[id]/outcome-actions.test.ts",
-  "src/app/(app)/requests/[id]/release-actions.test.ts",
-  "src/app/(app)/requests/[id]/reviewer-actions.test.ts",
   "src/app/(app)/settings/members/actions.test.ts",
-  "src/app/(app)/settings/metrics/actions.test.ts",
   "src/app/(auth)/invite/[id]/invitation-page.test.ts",
   "src/app/(auth)/onboarding/onboarding.test.ts",
   "src/app/api/auth/[...all]/auth-codes.test.ts",
@@ -29,7 +24,6 @@
   "src/db/account-deletion-procedure.test.ts",
   "src/lib/auth-server.ts",
   "src/lib/billing.ts",
-  "src/lib/data/loaders.test.ts",
   "src/lib/impact-read-model.ts",
   "src/lib/metrics-library.ts"
 ]
