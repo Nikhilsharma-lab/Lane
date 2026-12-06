@@ -16,7 +16,16 @@ const PAGE = source("src/app/(app)/intake/page.tsx");
 const LAYOUT = source("src/app/(app)/layout.tsx");
 const FRAME = source("src/components/shell/workspace-frame.tsx");
 const FRAME_DATA = source("src/lib/data/workspace-frame.ts");
-const FORM = source("src/app/(app)/intake/intake-form.tsx");
+const FORM =
+  source("src/app/(app)/intake/intake-form.tsx") +
+  source("src/app/(app)/intake/intake-form-model.ts") +
+  source("src/app/(app)/intake/intake-form-notices.tsx") +
+  source("src/app/(app)/intake/intake-form-compose.tsx") +
+  source("src/app/(app)/intake/intake-form-properties.tsx") +
+  source("src/app/(app)/intake/intake-form-goal.tsx") +
+  source("src/app/(app)/intake/intake-form-review.tsx") +
+  source("src/app/(app)/intake/intake-form-files.tsx") +
+  source("src/app/(app)/intake/intake-form-footer.tsx");
 const SAVE = source("src/app/(app)/intake/intake-save.ts");
 const ACTIONS = source("src/app/(app)/intake/actions.ts");
 const TRIAGE = source("src/lib/ai/triage.ts");

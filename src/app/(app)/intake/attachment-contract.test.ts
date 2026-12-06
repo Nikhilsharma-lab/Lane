@@ -8,7 +8,16 @@ function source(path: string) {
 
 const ACTIONS = source("src/app/(app)/intake/attachment-actions.ts");
 const DOWNLOADS = source("src/app/(app)/requests/[id]/actions.ts");
-const FORM = source("src/app/(app)/intake/intake-form.tsx");
+const FORM =
+  source("src/app/(app)/intake/intake-form.tsx") +
+  source("src/app/(app)/intake/intake-form-model.ts") +
+  source("src/app/(app)/intake/intake-form-notices.tsx") +
+  source("src/app/(app)/intake/intake-form-compose.tsx") +
+  source("src/app/(app)/intake/intake-form-properties.tsx") +
+  source("src/app/(app)/intake/intake-form-goal.tsx") +
+  source("src/app/(app)/intake/intake-form-review.tsx") +
+  source("src/app/(app)/intake/intake-form-files.tsx") +
+  source("src/app/(app)/intake/intake-form-footer.tsx");
 const STORAGE = source("src/lib/attachment-storage.ts");
 const REVIEW_DETAILS = source("src/components/requests/request-review-supporting-details.tsx");
 

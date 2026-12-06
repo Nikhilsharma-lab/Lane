@@ -1,13 +1,8 @@
 "use client";
 
-import pickerLayout from "@/components/requests/request-picker-layout.module.css";
-import { RequestLabels } from "@/components/requests/request-labels";
-import { RequestLabelsPicker } from "@/components/requests/request-labels-picker";
-import { requestLabelKeys, labelRequestType } from "@/lib/request-labels";
+import { requestLabelKeys } from "@/lib/request-labels";
 import { useStableRouter } from "@/components/shell/stable-router";
 import {
-  Fragment,
-  memo,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -20,35 +15,15 @@ import {
 } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckIcon, InfoIcon, PlusIcon, LightbulbIcon, PaperclipIcon, RotateCcwIcon } from "lucide-react";
 import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
 
-import { Button } from "@/components/arc/button/button";
 import { Alert } from "@/components/arc/alert/alert";
-import { Input } from "@/components/arc/input/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
-import { Textarea } from "@/components/arc/textarea/textarea";
-import { RadioCards } from "@/components/arc/radio-cards/radio-cards";
 import { savedFraming, storedShape } from "@/lib/request-framing";
 import { IntakeNavigationGuard, type RegisterIntakeCloseAttempt } from "@/components/requests/intake-navigation-guard";
-import { IntakeAttachmentList } from "@/components/requests/intake-attachment-list";
 import type { TriageResult } from "@/lib/ai/triage";
 import { clearIntakeDraft, intakeDraftScope, readIntakeDraft, writeIntakeDraft } from "@/lib/intake-draft";
-import {
-  ATTACHMENT_ACCEPT,
-  MAX_ATTACHMENT_FILES,
-  validateAttachmentMetadata,
-  validateAttachmentSelection,
-} from "@/lib/request-attachments";
-import {
-  DESCRIPTION_MAX,
-  problemFramingSchema,
-  requestSchema,
-  newRequestSchemaFor,
-  TITLE_MAX,
-  USEFUL_LINK_MAX,
-  type RequestInput,
-} from "@/lib/request-schema";
+import { validateAttachmentMetadata, validateAttachmentSelection } from "@/lib/request-attachments";
+import { problemFramingSchema, requestSchema, newRequestSchemaFor, type RequestInput } from "@/lib/request-schema";
 import { cn } from "@/lib/utils";
 import type { OverviewRequest } from "@/lib/request-overview";
 import { WORKSPACE_SWITCH_EVENT } from "@/lib/workspace-switch-guard";
@@ -56,29 +31,10 @@ import { clearUnfinishedUploads, readUnfinishedUploads, writeUnfinishedUploads }
 import { usePendingMutationWriter } from "@/components/requests/pending-mutations-provider";
 import { openShellSurface } from "@/components/shell/shell-openers";
 import { requestCreatedToast } from "@/components/requests/request-created-toast";
-import {
-  ProjectPicker,
-  RequestPriorityPicker,
-  useWorkspaceProjects,
-  pickerPopoverProps,
-} from "@/components/requests/request-property-pickers";
-import {
-  RequestReviewersPicker,
-  reviewerSummary,
-  type ReviewerChoice,
-} from "@/components/requests/request-reviewers-picker";
-import { REQUEST_PRIORITY_LABELS } from "@/lib/request-constants";
-import {
-  expectedImpactDraftSchema,
-  expectedImpactSchema,
-  hasGuardrailEdits,
-  NO_MEASURABLE_IMPACT_REASON_MAX,
-  type ExpectedImpactDraft,
-} from "@/lib/request-impact";
+import { useWorkspaceProjects } from "@/components/requests/request-property-pickers";
+import type { ReviewerChoice } from "@/components/requests/request-reviewers-picker";
+import { hasGuardrailEdits, type ExpectedImpactDraft } from "@/lib/request-impact";
 import { createEmptyMeasurementPlan } from "@/lib/request-measurement";
-import { MeasurementPlanFields } from "@/components/requests/measurement-plan-fields";
-import { ExpectedImpactSummary } from "@/components/requests/expected-impact-summary";
-import { RequestReviewSupportingDetails } from "@/components/requests/request-review-supporting-details";
 
 import type { RequestDetail } from "@/components/requests/detail-view";
 import {
@@ -94,7 +50,6 @@ import { saveNewIntake, saveEditedIntake } from "./intake-save";
 import { useOptimisticAction, useServerRefresh } from "@/components/requests/use-optimistic-action";
 
 import styles from "./intake-form.module.css";
-import { LimitedTextarea } from "./limited-text";
 
 import { discardAttachmentUpload, finalizeAttachmentUpload, prepareAttachmentUpload } from "./attachment-actions";
 import { runTriage, type IntakeFailure, type SaveResponse, type TriageResponse } from "./actions";
@@ -102,175 +57,23 @@ import { composerDraft, restoredComposer, reviewedRequestId } from "./intake-ses
 import { createIntakeSession, type QueuedAttachment } from "./intake-uploads";
 import { uploadToSignedUrl } from "./intake-uploads-signed-url";
 import { gateFailureNotice, thrownGateFailure, type GateFailure } from "./gate-failure";
-import { SignInAgain } from "./sign-in-again";
-import { OFFLINE_LINE, TEXT_KEPT, isOfflineError } from "@/lib/failure-messages";
-import { isOffline, useOffline } from "@/lib/connection-status";
+import { TEXT_KEPT, isOfflineError } from "@/lib/failure-messages";
+import { isOffline } from "@/lib/connection-status";
 import { callAction } from "@/lib/action-call";
-import { Skeleton } from "@/components/arc/skeleton/skeleton";
-import { Placeholder } from "@/components/loading/placeholder";
 import { KeyCap } from "@/components/keyboard/key-caps";
-import { FieldError } from "@/components/forms/field-error";
-
-type Stage =
-  | "compose"
-  | "checking"
-  | "framing"
-  | "creating"
-  | "uploading"
-  | "attachment_recovery"
-  | "uploads_checking"
-  | "uploads_lost"
-  | "complete";
-
-const reveal =
-  "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 motion-safe:ease-out";
-
-/** The draft's Expected impact as the editors read it; an empty form starts a new measurement plan. */
-const parseExpectedImpact = (value: unknown): ExpectedImpactDraft =>
-  expectedImpactDraftSchema.parse(value) ?? createEmptyMeasurementPlan();
-const hasText = (value: string | undefined) => Boolean(value);
-/** The fields whose values the compose step renders; the title and description are never among them. */
-const shownFields = [
-  "affectedPeople",
-  "desiredChange",
-  "observedEvidence",
-  "uncertainty",
-  "projectId",
-  "requestType",
-  "priority",
-  "labelKeys",
-] as const;
-
-// The measurement editor (four Radix selects, a menu, number fields and a date dialog) is the
-// largest part of the form. It renders only when its own value, the Request type or the step
-// changes, and sits out the renders the rest of the form still does (a loaded Project list, a
-// picker, a validation error).
-const PlanFields = memo(MeasurementPlanFields);
-
-const emptyRequest: RequestInput = {
-  title: "",
-  description: "",
-  affectedPeople: "",
-  desiredChange: "",
-  observedEvidence: "",
-  uncertainty: "",
-  usefulLink: "",
-  projectId: null,
-  requestType: null,
-  priority: "none",
-  expectedImpact: createEmptyMeasurementPlan(),
-};
-
-/** #285 (C20): the Goal section's two choices, each saying what it means. */
-const GOAL_CHOICES = [
-  {
-    value: "measure",
-    label: "Measure a result",
-    description: "A metric or a pass/fail check, compared after release.",
-  },
-  {
-    value: "none",
-    label: "No measurable impact",
-    description: "Operational work. Its reason is kept, and it is left out of every total.",
-  },
-];
-
-const earlierDraftFields = [
-  { name: "affectedPeople", label: "Users" },
-  // Plan item 2.5 (decision D5): the same words as Request detail.
-  { name: "desiredChange", label: "Desired change" },
-  { name: "observedEvidence", label: "Supporting information" },
-  { name: "uncertainty", label: "Open questions" },
-] as const;
-
-function EarlierDraftDetails({
-  values,
-  error,
-}: {
-  values: Pick<RequestInput, (typeof earlierDraftFields)[number]["name"]>;
-  error?: string;
-}) {
-  const details = earlierDraftFields.filter(({ name }) => values[name]);
-  if (!details.length && !error) return null;
-
-  return (
-    <section
-      id="intake-earlier-details"
-      aria-labelledby="intake-earlier-details-heading"
-      tabIndex={-1}
-      className="space-y-3 border-t pt-4"
-    >
-      <div className="space-y-1">
-        <h2 id="intake-earlier-details-heading" className="text-sm font-medium">
-          Details from your earlier draft
-        </h2>
-        <p className="text-sm text-muted-foreground">These details will be included with your Request.</p>
-      </div>
-      <dl className="grid gap-4 text-sm sm:grid-cols-2">
-        {details.map(({ name, label }) => (
-          <div key={name} className="min-w-0 space-y-1">
-            <dt className="font-medium">{label}</dt>
-            <dd className="whitespace-pre-wrap break-words text-muted-foreground">{values[name]}</dd>
-          </div>
-        ))}
-      </dl>
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
-    </section>
-  );
-}
-
-// The review says when Lane's AI suggested the problem; a problem-shaped
-// Request needs no line of its own.
-const aiAttribution: Record<Exclude<TriageResult["classification"], "problem">, string> = {
-  solution:
-    "Lane’s AI suggested a problem to solve from your description. Edit anything that doesn’t match what you know.",
-  hybrid: "Lane’s AI suggested a problem to solve from your description. Your suggested change will also be saved.",
-};
-
-/** #217: one line of the first-run guide, beside the part of the composer it explains. #285 (C25): it reads as a hint,
- * muted with an info icon, across the form's full width. */
-function FirstRunHint({ children }: { children: React.ReactNode }) {
-  return (
-    <p className={styles.hint} data-first-run-hint="">
-      <InfoIcon data-icon-size="sm" aria-hidden="true" />
-      <span>{children}</span>
-    </p>
-  );
-}
-
-/** #285 (C1): the app frame's offline line, at the top of the composer, which covers the frame while it is open. */
-function ComposerOfflineLine() {
-  return <Alert open={useOffline()} tone="warning" title={OFFLINE_LINE} />;
-}
-
-function IntakeNotice({
-  error = false,
-  attention = false,
-  title,
-  children,
-}: {
-  error?: boolean;
-  attention?: boolean;
-  title?: string;
-  children: React.ReactNode;
-}) {
-  // The restored-draft notice is not a live region. It arrives with its text
-  // while focus moves, which NVDA and JAWS often skip, so the composer's
-  // always-mounted live region says the restore once instead.
-  return (
-    <Alert
-      tone={error ? "danger" : attention ? "warning" : "info"}
-      role={attention ? "note" : undefined}
-      title={title ?? (error ? "Action needed" : attention ? "Draft restored" : "Request update")}
-    >
-      {children}
-    </Alert>
-  );
-}
+import {
+  earlierDraftFields,
+  emptyRequest,
+  hasText,
+  parseExpectedImpact,
+  shownFields,
+  type Stage,
+} from "./intake-form-model";
+import { ComposerOfflineLine } from "./intake-form-notices";
+import { IntakeFormCompose } from "./intake-form-compose";
+import { IntakeFormChecking, IntakeFormReview } from "./intake-form-review";
+import { IntakeFormFilesChecking, IntakeFormLostFiles, IntakeFormUploads } from "./intake-form-files";
+import { IntakeFormComposeFooter, IntakeFormReviewFooter } from "./intake-form-footer";
 
 /** #280: an Edit Request save the dialog runs once it has closed, so Save closes at once. `compose` says which step
  * the save was made from; `clearDraft` drops the kept draft once the save lands. */
@@ -1282,779 +1085,156 @@ export default function RequestEditor({
         {active && <ComposerOfflineLine />}
         {uploadState.error && <Alert tone="danger" title={uploadState.error} />}
         {composing && (
-          <form
-            id={formId}
-            ref={composeFormRef}
-            tabIndex={-1}
-            aria-label="Request details"
-            hidden={checking}
-            noValidate
-            onChangeCapture={() => {
-              draftEdited.current = true;
-            }}
-            aria-busy={checking || projectBusy || metricBusy || undefined}
-            onSubmit={(event) => {
-              event.preventDefault();
-              submitForReview();
-            }}
-            onDragOver={(event) => {
-              if (checking || !event.dataTransfer.types.includes("Files")) return;
-              event.preventDefault();
-              event.dataTransfer.dropEffect = "copy";
-            }}
-            onDrop={(event) => {
-              if (checking || !event.dataTransfer.files.length) return;
-              event.preventDefault();
-              addFiles(Array.from(event.dataTransfer.files));
-            }}
-            className={styles.form}
-          >
-            {restoredDraft && (
-              <IntakeNotice attention>
-                Your text and links were restored. Choose any files again before creating the Request.
-              </IntakeNotice>
-            )}
-            <div className={styles.context}>
-              <div className="space-y-2">
-                <LimitedTextarea
-                  control={control}
-                  limit={TITLE_MAX}
-                  rows={1}
-                  label="Request title"
-                  hideLabel
-                  appearance="plain"
-                  id="intake-title"
-                  placeholder="Request title"
-                  readOnly={checking}
-                  className={styles.title}
-                  error={errors.title?.message}
-                  data-composer-autofocus={stage === "compose" ? "" : undefined}
-                  onKeyDown={(event) => {
-                    // Enter moves to the description; only Cmd/Ctrl+Enter submits.
-                    if (
-                      event.key !== "Enter" ||
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.altKey ||
-                      event.shiftKey ||
-                      event.nativeEvent.isComposing
-                    )
-                      return;
-                    event.preventDefault();
-                    setFocus("description");
-                  }}
-                  {...register("title")}
-                />
-                <LimitedTextarea
-                  control={control}
-                  limit={DESCRIPTION_MAX}
-                  label="Description"
-                  hideLabel
-                  appearance="plain"
-                  id="intake-description"
-                  placeholder="Add a description…"
-                  rows={3}
-                  readOnly={checking}
-                  className={styles.description}
-                  error={errors.description?.message}
-                  {...register("description")}
-                />
-                {guided && (
-                  <FirstRunHint>
-                    Describe the problem people have, not the fix. Lane checks the framing when you review.
-                  </FirstRunHint>
-                )}
-              </div>
-
-              <div className={styles.properties} aria-label="Request properties and supporting details">
-                <ProjectPicker
-                  orgId={context.orgId}
-                  value={currentValues.projectId ?? null}
-                  onChange={(value) => {
-                    draftEdited.current = true;
-                    setValue("projectId", value, { shouldDirty: true, shouldValidate: true });
-                  }}
-                  disabled={checking}
-                  state={projects}
-                  onBusyChange={onProjectBusyChange}
-                  error={errors.projectId?.message}
-                />
-                <RequestLabelsPicker
-                  orgId={context.orgId}
-                  project={projects.projects.find((project) => project.id === currentValues.projectId)}
-                  value={requestLabelKeys(currentValues)}
-                  onChange={(keys) => {
-                    const value = labelRequestType(keys);
-                    setValue("labelKeys", keys, { shouldDirty: true, shouldValidate: true });
-                    draftEdited.current = true;
-                    const impact = getValues("expectedImpact");
-                    if (value !== "new_feature" && impact?.kind === "measurement" && impact.primary.noBaseline) {
-                      setValue(
-                        "expectedImpact",
-                        { ...impact, primary: { ...impact.primary, noBaseline: false } },
-                        { shouldDirty: true },
-                      );
-                    }
-                    setValue("requestType", value, { shouldDirty: true, shouldValidate: true });
-                  }}
-                  disabled={checking || projectBusy}
-                />
-                <RequestPriorityPicker
-                  value={currentValues.priority ?? "none"}
-                  onChange={(value) => {
-                    draftEdited.current = true;
-                    setValue("priority", value, { shouldDirty: true, shouldValidate: true });
-                  }}
-                  disabled={checking || projectBusy}
-                />
-                {offerReviewers && (
-                  <RequestReviewersPicker
-                    orgId={context.orgId}
-                    value={reviewers}
-                    excludeUserId={draftOwnerId}
-                    disabled={checking}
-                    error={reviewersError ?? undefined}
-                    onChange={(next) => {
-                      draftEdited.current = true;
-                      setReviewers(next);
-                      setReviewersError(null);
-                    }}
-                    question={reviewQuestion}
-                    onQuestionChange={(next) => {
-                      draftEdited.current = true;
-                      setReviewQuestion(next);
-                      setReviewersError(null);
-                    }}
-                  />
-                )}
-                <Popover open={linkOpen && !checking} onOpenChange={setLinkOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={checking}
-                      aria-invalid={Boolean(errors.usefulLink) || undefined}
-                    >
-                      <span className={styles.propertyContent}>
-                        {hasLink ? <CheckIcon aria-hidden="true" /> : <PlusIcon aria-hidden="true" />}
-                        <span>Add link</span>
-                      </span>
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    {...pickerPopoverProps}
-                    inert={linkOpen ? undefined : true}
-                    aria-label="Related link"
-                    className={pickerLayout.formPanel}
-                    onOpenAutoFocus={(event) => {
-                      event.preventDefault();
-                      setFocus("usefulLink");
-                    }}
-                  >
-                    <Input
-                      label="Related link"
-                      id="intake-useful-link"
-                      type="url"
-                      inputMode="url"
-                      placeholder="https://…"
-                      maxLength={USEFUL_LINK_MAX}
-                      readOnly={checking}
-                      error={errors.usefulLink?.message}
-                      {...register("usefulLink")}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                          event.preventDefault();
-                          void finishLink();
-                        }
-                      }}
-                    />
-                    <div className={pickerLayout.formActions}>
-                      {hasLink && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            draftEdited.current = true;
-                            setValue("usefulLink", "", { shouldDirty: true, shouldValidate: true });
-                            setLinkOpen(false);
-                          }}
-                        >
-                          Remove link
-                        </Button>
-                      )}
-                      <Button type="button" variant="secondary" size="sm" onClick={() => void finishLink()}>
-                        Save link
-                      </Button>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-                <Button
-                  ref={attachFilesButtonRef}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={checking}
-                >
-                  <span className={styles.propertyContent}>
-                    <PaperclipIcon aria-hidden="true" />
-                    <span>Attach files</span>
-                  </span>
-                </Button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  aria-label="Choose Request files"
-                  tabIndex={-1}
-                  multiple
-                  accept={ATTACHMENT_ACCEPT}
-                  className="sr-only"
-                  disabled={checking}
-                  onChange={(event) => {
-                    addFiles(Array.from(event.target.files ?? []));
-                    event.target.value = "";
-                  }}
-                />
-              </div>
-              <FieldError id="intake-project-error">{errors.projectId?.message}</FieldError>
-              <FieldError id="intake-request-type-error">{errors.requestType?.message}</FieldError>
-              <FieldError id="intake-reviewers-error">{offerReviewers && reviewersError}</FieldError>
-              {guided && offerReviewers && (
-                <FirstRunHint>
-                  Reviewers are optional: the teammates you add answer Looks good or Raise a concern before work starts.
-                </FirstRunHint>
-              )}
-              {withoutPrediction && (
-                <p className="text-sm text-muted-foreground" data-guest-prediction-note>
-                  {editing
-                    ? "The Member who takes this on sets its goal."
-                    : "A Member takes this on and sets its goal. You’ll get an email when they do."}
-                </p>
-              )}
-            </div>
-            {!withoutPrediction && currentValues.expectedImpact && (
-              <div className={styles.impact}>
-                {guided && (
-                  <FirstRunHint>
-                    Set the goal: pick the metric from the Metrics library, where it is now and where you want it to go.
-                  </FirstRunHint>
-                )}
-                <h2 id="intake-goal-heading" className={styles.impactHeading}>
-                  Goal
-                </h2>
-                {/* #285 (C20): Arc radio cards, so the card that isn't chosen still reads as a choice. */}
-                <RadioCards
-                  aria-labelledby="intake-goal-heading"
-                  name="expected-impact-choice"
-                  disabled={checking || metricBusy}
-                  value={currentValues.expectedImpact.kind === "no_measurable_impact" ? "none" : "measure"}
-                  onValueChange={(next) => {
-                    if (next === "none" || next === "measure") chooseImpact(next);
-                  }}
-                  options={GOAL_CHOICES}
-                />
-                {currentValues.expectedImpact.kind === "no_measurable_impact" ? (
-                  <Textarea
-                    label="Why there is no measurable impact"
-                    value={currentValues.expectedImpact.reason}
-                    maxLength={NO_MEASURABLE_IMPACT_REASON_MAX}
-                    disabled={checking}
-                    error={
-                      isSubmitted && !currentValues.expectedImpact.reason.trim()
-                        ? "Say why this Request has no measurable impact"
-                        : undefined
-                    }
-                    onChange={(event) =>
-                      changeExpectedImpact({ kind: "no_measurable_impact", reason: event.target.value })
-                    }
-                  />
-                ) : (
-                  <>
-                    {errors.expectedImpact?.type === "server" && errors.expectedImpact.message && (
-                      <Alert tone="danger" title="Check measurement">
-                        {errors.expectedImpact.message}
-                      </Alert>
-                    )}
-                    {!editing &&
-                      currentValues.expectedImpact.kind !== "measurement" &&
-                      errors.expectedImpact &&
-                      errors.expectedImpact.type !== "server" && (
-                        <Alert tone="danger" title="Check measurement">
-                          Complete the metric or verified result and measurement window before reviewing.
-                        </Alert>
-                      )}
-                    <PlanFields
-                      layout="plain"
-                      // The library is read on the first open, not while the closed composer renders ahead of it (#296).
-                      orgId={active ? context.orgId : undefined}
-                      value={currentValues.expectedImpact}
-                      onChange={changeExpectedImpact}
-                      requestType={currentValues.requestType ?? null}
-                      disabled={checking || metricBusy}
-                      onBusyChange={onMetricBusyChange}
-                      submitted={isSubmitted}
-                    />
-                  </>
-                )}
-              </div>
-            )}
-            {editing && savedProblem !== null && (
-              <Textarea
-                ref={problemFieldRef}
-                label="Problem to solve"
-                value={savedProblem}
-                maxLength={DESCRIPTION_MAX}
-                readOnly={checking}
-                error={framingError?.field === "reframedProblem" ? framingError.message : undefined}
-                onChange={(event) => {
-                  setSavedProblem(event.target.value);
-                  setFramingError(null);
-                }}
-              />
-            )}
-            {editing && savedSolution !== null && (
-              <Textarea
-                ref={solutionFieldRef}
-                label="Suggested change"
-                value={savedSolution}
-                maxLength={DESCRIPTION_MAX}
-                readOnly={checking}
-                error={framingError?.field === "extractedSolution" ? framingError.message : undefined}
-                onChange={(event) => {
-                  setSavedSolution(event.target.value);
-                  setFramingError(null);
-                }}
-              />
-            )}
-            <EarlierDraftDetails
-              values={currentValues}
-              error={earlierDraftFields.map(({ name }) => errors[name]?.message).find(Boolean)}
-            />
-            {previousProblem && (
-              <section aria-label="Problem from your earlier review" className="space-y-2 border-t pt-4">
-                <h2 className="text-sm font-medium">Problem from your earlier review</h2>
-                <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{previousProblem}</p>
-              </section>
-            )}
-
-            {fileFailure && <IntakeNotice error>{fileFailure}</IntakeNotice>}
-            <IntakeAttachmentList
-              items={attachments}
-              mode="queued"
-              disabled={checking}
-              onRemove={(item) => removeQueuedFile(item.key)}
-              emptyFocusRef={attachFilesButtonRef}
-            />
-            {attachments.length > 0 && (
-              <p className="text-xs text-muted-foreground">
-                Up to {MAX_ATTACHMENT_FILES} files, 10 MB each and 25 MB together. Files upload after saving. Choose
-                them again if you reload.
-              </p>
-            )}
-            {gateNotice && (
-              <div ref={failureRef}>
-                <Alert tone={gateNotice.tone} title={gateNotice.title}>
-                  <span>{gateNotice.body}</span>
-                  {gateNotice.signIn && (
-                    <>
-                      {" "}
-                      <SignInAgain onLeave={preserveDraftForSignIn} />
-                    </>
-                  )}
-                </Alert>
-              </div>
-            )}
-          </form>
+          <IntakeFormCompose
+            formId={formId}
+            composeFormRef={composeFormRef}
+            checking={checking}
+            draftEditedRef={draftEdited}
+            projectBusy={projectBusy}
+            metricBusy={metricBusy}
+            submitForReview={submitForReview}
+            addFiles={addFiles}
+            restoredDraft={restoredDraft}
+            control={control}
+            errors={errors}
+            stage={stage}
+            setFocus={setFocus}
+            register={register}
+            guided={guided}
+            context={context}
+            currentValues={currentValues}
+            setValue={setValue}
+            projects={projects}
+            onProjectBusyChange={onProjectBusyChange}
+            getValues={getValues}
+            offerReviewers={offerReviewers}
+            reviewers={reviewers}
+            draftOwnerId={draftOwnerId}
+            reviewersError={reviewersError}
+            setReviewers={setReviewers}
+            setReviewersError={setReviewersError}
+            reviewQuestion={reviewQuestion}
+            setReviewQuestion={setReviewQuestion}
+            linkOpen={linkOpen}
+            setLinkOpen={setLinkOpen}
+            hasLink={hasLink}
+            finishLink={finishLink}
+            attachFilesButtonRef={attachFilesButtonRef}
+            fileInputRef={fileInputRef}
+            withoutPrediction={withoutPrediction}
+            editing={editing}
+            chooseImpact={chooseImpact}
+            isSubmitted={isSubmitted}
+            changeExpectedImpact={changeExpectedImpact}
+            active={active}
+            onMetricBusyChange={onMetricBusyChange}
+            savedProblem={savedProblem}
+            problemFieldRef={problemFieldRef}
+            framingError={framingError}
+            setSavedProblem={setSavedProblem}
+            setFramingError={setFramingError}
+            savedSolution={savedSolution}
+            solutionFieldRef={solutionFieldRef}
+            setSavedSolution={setSavedSolution}
+            previousProblem={previousProblem}
+            fileFailure={fileFailure}
+            attachments={attachments}
+            removeQueuedFile={removeQueuedFile}
+            gateNotice={gateNotice}
+            failureRef={failureRef}
+            preserveDraftForSignIn={preserveDraftForSignIn}
+          />
         )}
         {(checking || (creating && !triage)) && (
           // Plan item 2.3: the gate acknowledges within a frame with the review
           // step's shape. The compose form above stays mounted but hidden, so
           // its values, number text, disclosure state and files survive a failure.
-          <div className="space-y-6">
-            <div className="space-y-2">
-              {/* Focus reads the status with the heading: a live region inserted
-                  with its text is often not announced, and focus would win. */}
-              <h2
-                ref={headingRef}
-                tabIndex={-1}
-                className="text-lg font-medium"
-                data-composer-autofocus=""
-                aria-describedby="intake-checking-status"
-              >
-                Review Request
-              </h2>
-              <p id="intake-checking-status" role="status" className="text-sm text-muted-foreground">
-                {creating
-                  ? "Saving changes…"
-                  : showSlowCue
-                    ? `Still checking. ${TEXT_KEPT}`
-                    : "Checking whether this describes a problem…"}
-              </p>
-            </div>
-            <Placeholder>
-              <div aria-hidden="true" className="space-y-6">
-                <Skeleton lines={2} />
-                <Skeleton lines={4} />
-                <div className="border-t pt-5">
-                  <Skeleton lines={3} />
-                </div>
-              </div>
-            </Placeholder>
-          </div>
+          <IntakeFormChecking headingRef={headingRef} creating={creating} showSlowCue={showSlowCue} />
         )}
         {reviewing && triage && source && (
           // Plan item 2.3: one ordered list of blocks, then the
           // footer. The alignment increment's block will slot in before the footer.
-          <div className={cn(reveal, "space-y-6")} aria-busy={creating || undefined}>
-            <header className="space-y-2">
-              <h2 ref={headingRef} tabIndex={-1} className="text-lg font-medium" data-composer-autofocus="">
-                Review Request
-              </h2>
-              {triage.classification !== "problem" && (
-                <p className={styles.intro}>{aiAttribution[triage.classification]}</p>
-              )}
-              {guided && (
-                <FirstRunHint>
-                  {triage.classification === "problem"
-                    ? "Lane’s framing check read this as a problem, so it keeps your wording."
-                    : "This is Lane’s framing check: confirm the problem, or change it, before you create the Request."}
-                </FirstRunHint>
-              )}
-              {restoredDraft && (
-                <IntakeNotice attention>
-                  Your review was restored. Text and links are still here. Choose any files again before creating the
-                  Request.
-                </IntakeNotice>
-              )}
-            </header>
-
-            <div className="space-y-1">
-              <h3 className="break-words text-lg font-medium">{source.title}</h3>
-              {requestLabelKeys(source).length > 0 && <RequestLabels request={source} />}
-              {/* #285 (C21): each value on the line under the title says what it is. */}
-              {(source.projectId || (source.priority && source.priority !== "none")) && (
-                <p className="text-sm text-muted-foreground" data-review-properties="">
-                  {[
-                    source.priority && source.priority !== "none"
-                      ? `Priority: ${REQUEST_PRIORITY_LABELS[source.priority]}`
-                      : null,
-                    source.projectId
-                      ? `Project: ${projects.projects.find((project) => project.id === source.projectId)?.name ?? "Selected Project"}`
-                      : null,
-                  ]
-                    .filter((part): part is string => part !== null)
-                    .map((part, index) => (
-                      <Fragment key={part}>
-                        {index > 0 && " · "}
-                        <span>{part}</span>
-                      </Fragment>
-                    ))}
-                </p>
-              )}
-              {offerReviewers && reviewers.length > 0 && (
-                <p
-                  className="text-sm text-muted-foreground"
-                  aria-label={`Reviewers: ${reviewers.map((person) => person.name).join(", ")}`}
-                >
-                  Reviewers:{" "}
-                  <span title={reviewers.map((person) => person.name).join(", ")}>
-                    {reviewers.length > 3
-                      ? reviewerSummary(reviewers)
-                      : reviewers.map((person) => person.name).join(", ")}
-                  </span>
-                </p>
-              )}
-            </div>
-
-            {savedFramingChanges.length > 0 && (
-              <section
-                aria-labelledby="framing-changes-heading"
-                className={styles.framingChanges}
-                data-framing-changes=""
-              >
-                <h3 id="framing-changes-heading" className="text-sm font-medium">
-                  What saving changes
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  The new description was checked again. Saving replaces what this Request says now.
-                </p>
-                <dl className={styles.framingChangeList}>
-                  {savedFramingChanges.map((change) => (
-                    <div key={change.label} className={styles.framingChange}>
-                      <dt className="text-sm font-medium">{change.label}</dt>
-                      <dd>
-                        <span className={styles.framingChangeWhen}>Before</span>
-                        <span className="whitespace-pre-wrap break-words">{change.before}</span>
-                      </dd>
-                      <dd>
-                        <span className={styles.framingChangeWhen}>After</span>
-                        {change.after === null ? (
-                          <span className="text-muted-foreground">Removed</span>
-                        ) : (
-                          <span className="whitespace-pre-wrap break-words">{change.after}</span>
-                        )}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
-
-            {triage.classification === "problem" ? (
-              // #285 (C7): the typed title heads the review, and the problem it keeps is labelled as the Request's page labels it.
-              <section aria-labelledby="review-problem-heading" className="space-y-2">
-                <h3 id="review-problem-heading" className="text-sm font-medium">
-                  Problem to solve
-                </h3>
-                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{source.description}</p>
-              </section>
-            ) : (
-              <div className="space-y-5">
-                <section aria-label="Problem to solve" className="min-w-0">
-                  <Textarea
-                    label="Problem to solve"
-                    id="problem-framing"
-                    ref={problemRef}
-                    value={editedProblem}
-                    onChange={(event) => {
-                      setEditedProblem(event.target.value);
-                      if (problemError) setProblemError(null);
-                    }}
-                    rows={3}
-                    maxLength={DESCRIPTION_MAX}
-                    readOnly={creating}
-                    error={problemError ?? undefined}
-                    className="min-h-24 resize-y text-sm leading-relaxed"
-                  />
-                  {/* #285 (C21): a note about saving, set apart from the field so it doesn't read as part of it. */}
-                  <p className={styles.note}>
-                    <InfoIcon data-icon-size="sm" aria-hidden="true" />
-                    <span>Your original description will also be saved.</span>
-                  </p>
-                </section>
-
-                <aside aria-labelledby="source-request-heading" className="min-w-0 space-y-2">
-                  <h2 id="source-request-heading" className={cn("text-sm font-medium", "text-muted-foreground")}>
-                    Your original Request
-                  </h2>
-                  <p
-                    className={cn(
-                      "text-sm leading-relaxed",
-                      "mt-2 whitespace-pre-wrap break-words text-muted-foreground",
-                    )}
-                  >
-                    {source.description}
-                  </p>
-
-                  {triage.classification === "hybrid" && triage.extractedSolution && (
-                    <div className="mt-5 border-t pt-5">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <LightbulbIcon aria-hidden="true" />
-                        <h3 className={cn("text-sm font-medium")}>Suggested change</h3>
-                      </div>
-                      <p className={cn("text-sm leading-relaxed", "mt-2 break-words text-muted-foreground")}>
-                        {triage.extractedSolution}
-                      </p>
-                    </div>
-                  )}
-                </aside>
-              </div>
-            )}
-
-            <EarlierDraftDetails values={source} />
-            {expectedImpactSchema.safeParse(source.expectedImpact).success && (
-              <div className="border-t pt-5">
-                <ExpectedImpactSummary impact={expectedImpactSchema.parse(source.expectedImpact)} />
-              </div>
-            )}
-            <RequestReviewSupportingDetails relatedLink={source.usefulLink} files={attachments} />
-
-            {failure?.code === "offline" && (
-              // #285 (C1): one cause, one message, on the review step as on Review Request.
-              <div ref={reviewFailureRef}>
-                <Alert tone="warning" title={OFFLINE_LINE}>
-                  {failure.message}
-                </Alert>
-              </div>
-            )}
-            {failure && failure.code !== "offline" && (
-              <div ref={reviewFailureRef}>
-                <IntakeNotice error title={editing ? "Changes not saved" : "Request not created"}>
-                  <span>{failure.message}</span>
-                  {failure.code === "session_expired" && (
-                    <>
-                      {" "}
-                      <SignInAgain onLeave={preserveDraftForSignIn} />
-                    </>
-                  )}
-                </IntakeNotice>
-              </div>
-            )}
-          </div>
+          <IntakeFormReview
+            creating={creating}
+            headingRef={headingRef}
+            triage={triage}
+            guided={guided}
+            restoredDraft={restoredDraft}
+            source={source}
+            offerReviewers={offerReviewers}
+            reviewers={reviewers}
+            projects={projects}
+            savedFramingChanges={savedFramingChanges}
+            problemRef={problemRef}
+            editedProblem={editedProblem}
+            setEditedProblem={setEditedProblem}
+            problemError={problemError}
+            setProblemError={setProblemError}
+            attachments={attachments}
+            failure={failure}
+            reviewFailureRef={reviewFailureRef}
+            editing={editing}
+            preserveDraftForSignIn={preserveDraftForSignIn}
+          />
         )}
 
         {(stage === "uploading" || stage === "attachment_recovery") && createdRequestId && (
-          <div className={cn(reveal, "space-y-6")}>
-            <header className="space-y-2">
-              <h2 ref={headingRef} tabIndex={-1} className="text-lg font-medium" data-composer-autofocus="">
-                {stage === "uploading"
-                  ? "Uploading files"
-                  : hasPendingUploads
-                    ? "Some files weren’t uploaded"
-                    : "Your Request is ready"}
-              </h2>
-              <p className={cn("text-sm leading-relaxed", "text-muted-foreground")}>
-                {stage === "uploading"
-                  ? "Keep this tab open while the selected files upload."
-                  : hasPendingUploads
-                    ? "One or more files need attention. Retry them, remove them, or continue without them."
-                    : "Your Request is saved. Open it to continue."}
-              </p>
-            </header>
-
-            <IntakeAttachmentList
-              items={attachments}
-              mode={stage === "uploading" ? "uploading" : "recovery"}
-              disabled={mutationBusy}
-              onRetry={(item) => retryAttachments([item])}
-              onRemove={removeFailedFile}
-              emptyFocusRef={headingRef}
-            />
-
-            {stage === "attachment_recovery" && hasPendingUploads && (
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Button
-                  type="button"
-                  className="sm:flex-1"
-                  onClick={() => void retryFailedFiles()}
-                  disabled={mutationBusy}
-                >
-                  <RotateCcwIcon aria-hidden="true" data-icon="inline-start" />
-                  Retry failed files
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="sm:flex-1"
-                  onClick={() => void continueWithoutFailedFiles()}
-                  disabled={mutationBusy}
-                >
-                  Skip failed files
-                </Button>
-              </div>
-            )}
-            {stage === "attachment_recovery" && !hasPendingUploads && (
-              <Button type="button" onClick={() => void session.continueWithout({ open: true })}>
-                Open Request
-              </Button>
-            )}
-          </div>
+          <IntakeFormUploads
+            stage={stage}
+            headingRef={headingRef}
+            hasPendingUploads={hasPendingUploads}
+            attachments={attachments}
+            mutationBusy={mutationBusy}
+            retryAttachments={retryAttachments}
+            removeFailedFile={removeFailedFile}
+            retryFailedFiles={retryFailedFiles}
+            continueWithoutFailedFiles={continueWithoutFailedFiles}
+            session={session}
+          />
         )}
         {stage === "uploads_checking" && (
           // Plan item 2.3 (S3): which files were lost is known once each
           // reservation is checked, so no list shows before then.
-          <Placeholder label="Checking your files" lines={3} />
+          <IntakeFormFilesChecking />
         )}
         {stage === "uploads_lost" && lostUploads && (
-          <div className={cn(reveal, "space-y-6")}>
-            <header className="space-y-2">
-              <h2 ref={headingRef} tabIndex={-1} className="text-lg font-medium" data-composer-autofocus="">
-                Some files weren’t added
-              </h2>
-              <p className={styles.intro}>
-                Your Request is saved. These files did not finish uploading, and their contents are no longer available
-                here. Check the Request before adding them again.
-              </p>
-            </header>
-            <IntakeAttachmentList items={lostUploads.files} mode="lost" />
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" onClick={openLostRequest}>
-                Open Request
-              </Button>
-              <Button type="button" variant="secondary" onClick={() => void session.recover()} disabled={mutationBusy}>
-                Retry cleanup
-              </Button>
-              <Button type="button" variant="ghost" onClick={dismissLostUploads}>
-                Dismiss
-              </Button>
-            </div>
-          </div>
+          <IntakeFormLostFiles
+            headingRef={headingRef}
+            lostUploads={lostUploads}
+            openLostRequest={openLostRequest}
+            session={session}
+            mutationBusy={mutationBusy}
+            dismissLostUploads={dismissLostUploads}
+          />
         )}
       </div>
       {composing && (
-        <footer className={styles.footer}>
-          {descriptionUnchanged && resetNote && !guardrailEditing && (
-            <p id="intake-review-reset" className={styles.resetNote}>
-              {resetNote}
-            </p>
-          )}
-          <div className={styles.actions}>
-            {guardrailEditing && !checking && (
-              <p id="intake-guardrail-pending" className={styles.footerNote}>
-                Complete or remove the guardrail to review your Request.
-              </p>
-            )}
-            {shortcut}
-            <Button
-              ref={submitRef}
-              type="submit"
-              form={formId}
-              disabled={projectBusy || metricBusy || guardrailEditing}
-              loading={checking}
-              aria-keyshortcuts="Meta+Enter Control+Enter"
-              aria-describedby={
-                guardrailEditing && !checking
-                  ? "intake-guardrail-pending"
-                  : descriptionUnchanged && resetNote
-                    ? "intake-review-reset"
-                    : undefined
-              }
-            >
-              {descriptionUnchanged ? (editing?.saveLabel ?? "Save changes") : "Review Request"}
-            </Button>
-          </div>
-        </footer>
+        <IntakeFormComposeFooter
+          descriptionUnchanged={descriptionUnchanged}
+          resetNote={resetNote}
+          guardrailEditing={guardrailEditing}
+          checking={checking}
+          shortcut={shortcut}
+          submitRef={submitRef}
+          formId={formId}
+          projectBusy={projectBusy}
+          metricBusy={metricBusy}
+          editing={editing}
+        />
       )}
       {reviewing && triage && source && (
-        <footer className={styles.footer}>
-          {resetNote && (
-            <p id="intake-review-reset" className={styles.resetNote}>
-              {resetNote}
-            </p>
-          )}
-          <div className={styles.actions}>
-            <Button
-              type="button"
-              variant="ghost"
-              className={styles.lead}
-              onClick={() => {
-                setFailure(null);
-                setStage("compose");
-              }}
-              disabled={creating}
-            >
-              {editing?.backLabel ?? "Edit Request"}
-            </Button>
-            {!creating && shortcut}
-            <Button
-              type="button"
-              aria-describedby={resetNote ? "intake-review-reset" : undefined}
-              onClick={
-                failure?.code === "review_expired" ? () => source && void checkFraming(source) : () => void onConfirm()
-              }
-              loading={creating}
-              aria-keyshortcuts="Meta+Enter Control+Enter"
-            >
-              {failure?.code === "review_expired" && !creating
-                ? "Review again"
-                : editing
-                  ? (editing.saveLabel ?? "Save changes")
-                  : "Create Request"}
-            </Button>
-          </div>
-        </footer>
+        <IntakeFormReviewFooter
+          resetNote={resetNote}
+          setFailure={setFailure}
+          setStage={setStage}
+          creating={creating}
+          editing={editing}
+          shortcut={shortcut}
+          failure={failure}
+          source={source}
+          checkFraming={checkFraming}
+          onConfirm={onConfirm}
+        />
       )}
     </div>
   );
