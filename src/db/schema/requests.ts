@@ -79,6 +79,10 @@ export const requests = pgTable(
     /** The Member who took the Guest submission on and became its Requester; set once. Null while it waits. */
     takenOnBy: text("taken_on_by").references(() => profiles.id),
     takenOnAt: timestamp("taken_on_at", { withTimezone: true }),
+    /** The PRD ("PRD or brief", #532, migration 0057): one https link or one file, never both; fixed once the Request
+     * leaves Open (the lock_request_prd trigger). The file is a request_attachments row on this Request (#533). */
+    prdUrl: text("prd_url"),
+    prdAttachmentId: uuid("prd_attachment_id"),
   },
   (table) => ({
     requestNumberCheck: check("requests_request_number_check", sql`${table.requestNumber} > 0`),
@@ -94,6 +98,11 @@ export const requests = pgTable(
     guestWaitingCheck: check(
       "requests_guest_submission_waiting_check",
       sql`NOT ${table.guestSubmission} OR ${table.takenOnBy} IS NOT NULL OR ${table.status} = 'open'`,
+    ),
+    prdOneCheck: check("requests_prd_one_check", sql`${table.prdUrl} IS NULL OR ${table.prdAttachmentId} IS NULL`),
+    prdUrlCheck: check(
+      "requests_prd_url_check",
+      sql`${table.prdUrl} IS NULL OR (${table.prdUrl} ~* '^https://.' AND char_length(${table.prdUrl}) <= 2048)`,
     ),
     designReviewsCheck: check("requests_design_reviews_check", sql`jsonb_typeof(${table.designReviews}) = 'array'`),
     designReviewVersionCheck: check("requests_design_review_version_check", sql`${table.designReviewVersion} >= 0`),
