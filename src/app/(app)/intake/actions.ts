@@ -29,7 +29,7 @@ import { createTriageToken, verifyTriageToken } from "@/lib/triage-token";
 import type { RequestTx } from "@/lib/request-change-store";
 import { notifyReviewers } from "@/lib/request-reviewers";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
-import { checkPredictionMetrics } from "@/lib/metrics-library";
+import { checkPredictionMetrics } from "@/lib/metrics-library-predictions";
 import { newRequestBlock } from "@/lib/billing";
 import { billingEnforced } from "@/lib/feature-switches";
 import { reviewersForNewRequest, revalidateSavedRequest, savedListRow } from "./intake-save-helpers";

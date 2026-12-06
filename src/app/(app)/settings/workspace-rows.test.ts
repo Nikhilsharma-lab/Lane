@@ -87,7 +87,7 @@ beforeAll(async () => {
   connection = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });
   await connection`insert into organizations (id, name, slug) values (${ORG}, 'Atelier Wren', 'workspace-rows'), (${OTHER}, 'Elsewhere', 'workspace-rows-other')`;
   await setMembers(ORG, { [ADMIN]: "admin" });
-  const { addMetricDefinition } = await import("@/lib/metrics-library");
+  const { addMetricDefinition } = await import("@/lib/metrics-library-edits");
   const added = await addMetricDefinition({ orgId: ORG }, ADMIN, {
     name: `Trials ${randomUUID().slice(0, 8)}`,
     unit: "count",

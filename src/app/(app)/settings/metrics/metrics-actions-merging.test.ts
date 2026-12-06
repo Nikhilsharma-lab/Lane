@@ -7,6 +7,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { requireTestDatabase } from "@/test/test-database";
 import { actions, ADMIN, GUEST, library, MEMBER, PREFIX, ROLES, trialStarts } from "./metrics-actions-fixtures";
 
+const libraryPredictions = () => import("@/lib/metrics-library-predictions");
+const libraryResolve = () => import("@/lib/metrics-library-resolve");
+
 const session = vi.hoisted(() => ({ userId: "" as string | null, orgId: "", role: "member" }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -63,7 +66,7 @@ describe("Merging Metric definitions", () => {
     expect((await active()).map((definition) => definition.id)).not.toContain(merged);
     expect(await named("Trials started")).toEqual(keptBefore);
     expect(await named("Trial starts")).toMatchObject({ mergedIntoId: kept, archivedAt: null });
-    const picker = (await (await library()).predictionMetricChoices({ orgId }, null)).metrics.map(
+    const picker = (await (await libraryPredictions()).predictionMetricChoices({ orgId }, null)).metrics.map(
       (choice) => choice.id,
     );
     expect(picker).toContain(kept);
@@ -162,7 +165,7 @@ describe("Merging Metric definitions", () => {
     const { mergeMetricDefinitions } = await actions();
     expect(await mergeMetricDefinitions({ keptId: b, mergedId: a }, context())).toEqual({ ok: true });
     expect(await mergeMetricDefinitions({ keptId: c, mergedId: b }, context())).toEqual({ ok: true });
-    const resolved = await (await library()).resolveSavedMetrics({ orgId }, [
+    const resolved = await (await libraryResolve()).resolveSavedMetrics({ orgId }, [
       {
         kind: "measurement",
         version: 5,

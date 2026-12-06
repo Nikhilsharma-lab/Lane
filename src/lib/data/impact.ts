@@ -21,7 +21,7 @@ import {
 } from "@/lib/impact-read-model";
 import { buildDefinitionUses, type DefinitionUses } from "@/lib/impact-read-model-definition-uses";
 import { buildIterations, type Iterations } from "@/lib/impact-read-model-iterations";
-import { resolveSavedMetrics, type ResolvedSavedMetric } from "@/lib/metrics-library";
+import { resolveSavedMetrics, type ResolvedSavedMetric } from "@/lib/metrics-library-resolve";
 import { FORMER_MEMBER } from "@/lib/request-journey";
 
 // Loads the Requests the viewer may see (every Request in the workspace, or only the guest's own) and hands

@@ -10,8 +10,8 @@ import {
   editMetricDefinition as editInLibrary,
   mergeMetricDefinitions as mergeInLibrary,
   restoreMetricDefinition as restoreInLibrary,
-  type MetricsLibraryRefusal,
-} from "@/lib/metrics-library";
+} from "@/lib/metrics-library-edits";
+import type { MetricsLibraryRefusal } from "@/lib/metrics-library-changes";
 
 /**
  * Settings → Metrics (#197): keeping the workspace's Metrics library accurate. Members and Admins add

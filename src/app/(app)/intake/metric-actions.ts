@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { guardActiveMember, guardCanChange } from "@/lib/auth-guard";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
 import { inlineMetricInputSchema, metricDefinitionFieldErrors } from "@/lib/metric-definition-schema";
-import { addOrOfferMetricDefinition, predictionMetricChoices } from "@/lib/metrics-library";
+import { addOrOfferMetricDefinition } from "@/lib/metrics-library-edits";
+import { predictionMetricChoices } from "@/lib/metrics-library-predictions";
 import { canChangeThings, readsWholeWorkspace } from "@/lib/role-rules";
 
 export type PredictionMetricsResult =

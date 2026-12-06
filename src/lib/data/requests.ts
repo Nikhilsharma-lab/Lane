@@ -10,7 +10,7 @@ import type { Reviewer, ReviewerOutline, ReviewState } from "@/lib/request-revie
 import { answeredReviewsOf } from "@/lib/review-reset";
 import { outstandingReviewers, reviewerStanding, reviewStateFrom, reviewStatesOf } from "@/lib/request-reviewers";
 import { measurementReadiness } from "@/lib/request-measurement";
-import { currentMetricNames } from "@/lib/metrics-library";
+import { currentMetricNames } from "@/lib/metrics-library-resolve";
 import { FORMER_MEMBER, journeyActions, journeyStatus } from "@/lib/request-journey";
 import { agreedAudience } from "@/lib/measurement-audience";
 import type { OutcomeClosure, OutcomeException } from "@/lib/request-outcome";
