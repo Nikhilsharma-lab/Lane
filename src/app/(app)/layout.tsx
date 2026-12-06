@@ -1,7 +1,7 @@
 import { getMember, sendAwayMemberless } from "@/lib/ensure-workspace";
 import { loadWorkspaceFrame } from "@/lib/data/workspace-frame";
 import { WorkspaceFrame } from "@/components/shell/workspace-frame";
-import { followSeatChangesAfterResponse } from "@/lib/billing";
+import { followSeatChangesAfterResponse } from "@/lib/billing-seats";
 
 // The AI gate in the New Request composer waits up to 15 s (src/lib/ai/triage.ts),
 // and the composer opens from every page under this layout, so the function

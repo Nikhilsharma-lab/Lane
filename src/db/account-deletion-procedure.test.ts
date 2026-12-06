@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { claimFreeRequests, decideFreeRequests, readFreeRequests } from "@/lib/billing";
+import { claimFreeRequests, decideFreeRequests, readFreeRequests } from "@/lib/billing-free-requests";
 import {
   AuthBrowser,
   authRouteTestFile,

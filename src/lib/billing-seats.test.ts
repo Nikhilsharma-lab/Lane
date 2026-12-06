@@ -54,7 +54,8 @@ afterAll(async () => {
   await connection.end();
 });
 
-const billing = () => import("./billing");
+const billing = () => import("./billing-seats");
+const billingCheckout = () => import("./billing-checkout");
 /** Makes the workspace's only members this many Admins and Members, and anyone else by role. */
 const team = (orgId: string, admins: number, members: number, others: string[] = []) => {
   const roles: string[] = [...Array(admins).fill("admin"), ...Array(members).fill("member"), ...others];
@@ -63,7 +64,8 @@ const team = (orgId: string, admins: number, members: number, others: string[] =
 
 /** Pays for `orgId` through the stand-in's hosted checkout, for the seats counted now. */
 async function pay(orgId: string, provider = recordingPaymentProvider()) {
-  const { readSeats, recordPaymentEvent, startCheckout } = await billing();
+  const { readSeats } = await billing();
+  const { recordPaymentEvent, startCheckout } = await billingCheckout();
   const { paid } = await readSeats({ orgId });
   const started = await startCheckout(
     { orgId },

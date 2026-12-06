@@ -10,7 +10,7 @@ import { db, profiles, workspaces } from "@/db";
 import type { DoorAnswer } from "@/lib/auth-answer";
 import { activeMemberOf } from "@/lib/auth-guard";
 import { askAuthServer } from "@/lib/auth-server";
-import { decideFreeRequestsWithCreator } from "@/lib/billing";
+import { decideFreeRequestsWithCreator } from "@/lib/billing-free-requests";
 import { saveLastUsed } from "@/lib/last-workspace";
 import { readName } from "@/lib/name-rules";
 import { readSession } from "@/lib/session";

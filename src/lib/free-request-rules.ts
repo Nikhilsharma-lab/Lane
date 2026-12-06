@@ -1,9 +1,10 @@
 /**
- * #213 (spec #195, item 5): the Free Requests rules. Client-safe and pure; the billing module (src/lib/billing.ts)
- * gives them a workspace's stored state. 4 Free Requests come with the whole product, for any number of people and no
- * time limit. The allowance belongs to the company email domain of the workspace's creator, or, for a personal email
- * domain such as gmail.com, to that one person. Decision 2026-10-26: the 4 are shared by every workspace with the same
- * allowance, so a second workspace from a company domain gets whatever is left (the first used 1: the second gets 3).
+ * #213 (spec #195, item 5): the Free Requests rules. Client-safe and pure; the billing module
+ * (src/lib/billing-free-requests.ts) gives them a workspace's stored state. 4 Free Requests come with the whole
+ * product, for any number of people and no time limit. The allowance belongs to the company email domain of the
+ * workspace's creator, or, for a personal email domain such as gmail.com, to that one person. Decision 2026-10-26: the
+ * 4 are shared by every workspace with the same allowance, so a second workspace from a company domain gets whatever is
+ * left (the first used 1: the second gets 3).
  */
 
 import { canCreateRequests } from "./role-rules";

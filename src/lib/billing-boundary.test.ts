@@ -20,6 +20,12 @@ describe("The billing boundary", () => {
       .filter((file) => TABLES.test(readFileSync(file, "utf8")))
       .map((file) => relative(ROOT, file))
       .sort();
-    expect(naming).toEqual(["db/schema/billing.ts", "lib/billing.ts"]);
+    expect(naming).toEqual([
+      "db/schema/billing.ts",
+      "lib/billing-checkout.ts",
+      "lib/billing-free-requests.ts",
+      "lib/billing-seats.ts",
+      "lib/billing.ts",
+    ]);
   });
 });

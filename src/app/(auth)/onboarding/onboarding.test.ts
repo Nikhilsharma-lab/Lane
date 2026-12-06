@@ -10,7 +10,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { rememberLastUsed } from "@/app/(app)/workspace-actions";
 import { queryCounter } from "@/db";
 import { RETURN_ADDRESS_HEADER } from "@/lib/auth-return-address";
-import { readFreeRequests } from "@/lib/billing";
+import { readFreeRequests } from "@/lib/billing-free-requests";
 import { loadInvitationsFor } from "@/lib/data/invitations";
 import { addressAfterArriving } from "@/lib/onboarding-address";
 import { readSession } from "@/lib/session";

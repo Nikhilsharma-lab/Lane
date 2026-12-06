@@ -122,7 +122,7 @@ WHERE o.owner_id = :'person_id'
   AND NOT EXISTS (SELECT 1 FROM public.workspace_billing b WHERE b.org_id = o.id AND b.allowance_key IS NOT NULL);
 ```
 
-- [ ] If the second query lists a workspace, stop. Lane decides Free Requests from the creator's address, so once 3.3 replaces it Lane would decide them from the placeholder, as a company domain called `deleted.invalid`. **[N: authorize]** Decide each one first, while the address is still on the profile: `decideFreeRequests({ orgId })` (`src/lib/billing.ts`) does it. Run `look-up` again, and go on when the second query lists none.
+- [ ] If the second query lists a workspace, stop. Lane decides Free Requests from the creator's address, so once 3.3 replaces it Lane would decide them from the placeholder, as a company domain called `deleted.invalid`. **[N: authorize]** Decide each one first, while the address is still on the profile: `decideFreeRequests({ orgId })` (`src/lib/billing-free-requests.ts`) does it. Run `look-up` again, and go on when the second query lists none.
 
 ### 3.2 Workspaces they are the only Admin of **[N: authorize]**
 

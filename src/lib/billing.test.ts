@@ -35,6 +35,7 @@ afterAll(async () => {
 });
 
 const billing = () => import("./billing");
+const billingFreeRequests = () => import("./billing-free-requests");
 const { db, requests } = await import("@/db");
 async function file(orgId: string, count = 1) {
   const ids: string[] = [];
@@ -46,11 +47,11 @@ async function file(orgId: string, count = 1) {
     );
   return ids;
 }
-const left = async (orgId: string) => (await (await billing()).readFreeRequests({ orgId })).free.left;
+const left = async (orgId: string) => (await (await billingFreeRequests()).readFreeRequests({ orgId })).free.left;
 
 describe("counting Free Requests", () => {
   it("gives a new workspace 4, uses one per Request created, and keeps a deleted one counted", async () => {
-    const { claimFreeRequests, readFreeRequests } = await billing();
+    const { claimFreeRequests, readFreeRequests } = await billingFreeRequests();
     await claimFreeRequests({ orgId: "org_billing_a" }, "founder@billing-acme.example");
     expect(await readFreeRequests({ orgId: "org_billing_a" })).toEqual({
       planState: "free",
@@ -67,7 +68,7 @@ describe("counting Free Requests", () => {
 
 describe("one allowance per company domain, personal domains per person, shared by their workspaces (decision 2026-10-26)", () => {
   it("gives a second workspace from the same company domain whatever is left of the 4", async () => {
-    const { claimFreeRequests, readFreeRequests } = await billing();
+    const { claimFreeRequests, readFreeRequests } = await billingFreeRequests();
     await claimFreeRequests({ orgId: "org_billing_b" }, "Ana@Billing-Beta.example");
     await claimFreeRequests({ orgId: "org_billing_c" }, "ben@billing-beta.example");
     expect((await readFreeRequests({ orgId: "org_billing_c" })).free).toEqual({
@@ -94,7 +95,7 @@ describe("one allowance per company domain, personal domains per person, shared 
   });
 
   it("gives each person on a personal domain their own 4, shared by that person's workspaces", async () => {
-    const { claimFreeRequests, readFreeRequests } = await billing();
+    const { claimFreeRequests, readFreeRequests } = await billingFreeRequests();
     await claimFreeRequests({ orgId: "org_billing_d" }, "ana.billing@gmail.com");
     await claimFreeRequests({ orgId: "org_billing_e" }, "ben.billing@gmail.com");
     await claimFreeRequests({ orgId: "org_billing_f" }, "AnaBilling+second@googlemail.com");
@@ -112,7 +113,7 @@ describe("one allowance per company domain, personal domains per person, shared 
   });
 
   it("decides a workspace's allowance once", async () => {
-    const { claimFreeRequests, readFreeRequests } = await billing();
+    const { claimFreeRequests, readFreeRequests } = await billingFreeRequests();
     await claimFreeRequests({ orgId: "org_billing_c" }, "someone@billing-elsewhere.example");
     expect((await readFreeRequests({ orgId: "org_billing_c" })).free).toMatchObject({
       usedElsewhere: { domain: "billing-beta.example" },
@@ -122,10 +123,10 @@ describe("one allowance per company domain, personal domains per person, shared 
 
 describe("finding the workspace's creator", () => {
   const G = { orgId: "org_billing_g" };
-  const free = async () => (await (await billing()).readFreeRequests(G)).free;
+  const free = async () => (await (await billingFreeRequests()).readFreeRequests(G)).free;
 
   it("leaves the allowance undecided, without failing, when the workspace's creator isn't known", async () => {
-    const { decideFreeRequests, freeRequestsDecided } = await billing();
+    const { decideFreeRequests, freeRequestsDecided } = await billingFreeRequests();
     await expect(decideFreeRequests(G)).resolves.toBeUndefined();
     await expect(decideFreeRequests({ orgId: "org_billing_unknown" })).resolves.toBeUndefined();
     await connection`update organizations set owner_id = 'billing_nobody' where id = ${G.orgId}`;
@@ -136,7 +137,7 @@ describe("finding the workspace's creator", () => {
 
   it("decides it from the email in the profile of the person in owner_id", async () => {
     await connection`update organizations set owner_id = ${CREATOR} where id = ${G.orgId}`;
-    await (await billing()).decideFreeRequests(G);
+    await (await billingFreeRequests()).decideFreeRequests(G);
     expect(await free()).toMatchObject({ left: 1, usedElsewhere: { domain: "billing-beta.example", used: 3 } });
   });
 });
@@ -169,7 +170,8 @@ describe("the block on new Requests", () => {
   });
 
   it("lets only one of two workspaces sharing the last Free Request file it", async () => {
-    const { claimFreeRequests, newRequestBlock } = await billing();
+    const { claimFreeRequests } = await billingFreeRequests();
+    const { newRequestBlock } = await billing();
     vi.stubEnv("LANE_BILLING_ENFORCED", "1");
     await claimFreeRequests({ orgId: "org_billing_h" }, "ana@billing-race.example");
     await claimFreeRequests({ orgId: "org_billing_i" }, "ben@billing-race.example");

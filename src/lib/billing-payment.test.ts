@@ -31,9 +31,10 @@ afterAll(async () => {
 });
 
 const billing = () => import("./billing");
+const billingCheckout = () => import("./billing-checkout");
 const checkout = { seats: 3, email: "admin@billing-pay.test", origin: "https://lane.test" };
 async function pay(orgId: string, provider = recordingPaymentProvider(), period: "yearly" | "monthly" = "yearly") {
-  const { startCheckout, recordPaymentEvent } = await billing();
+  const { startCheckout, recordPaymentEvent } = await billingCheckout();
   const started = await startCheckout({ orgId }, { ...checkout, period }, provider);
   if (!started.ok) throw Error(started.error);
   const reading = await provider.readEvent(provider.complete(), provider.headers(), new Date());
@@ -44,7 +45,8 @@ async function pay(orgId: string, provider = recordingPaymentProvider(), period:
 
 describe("paying for Lane", () => {
   it("starts on the provider's hosted checkout page, with the period, seats and the way back to Billing", async () => {
-    const { startCheckout, readPlan } = await billing();
+    const { startCheckout } = await billingCheckout();
+    const { readPlan } = await billing();
     expect(await readPlan({ orgId: NEW })).toMatchObject({
       planState: "free",
       period: null,
@@ -82,7 +84,8 @@ describe("paying for Lane", () => {
   });
 
   it("records the same payment once, and refuses a second checkout while paying", async () => {
-    const { recordPaymentEvent, readPlan, startCheckout } = await billing();
+    const { recordPaymentEvent, startCheckout } = await billingCheckout();
+    const { readPlan } = await billing();
     const provider = await pay(AGAIN);
     const reading = await provider.readEvent(provider.complete(), provider.headers(), new Date());
     if (!reading.ok || !reading.event) throw Error("No event");
@@ -97,7 +100,7 @@ describe("paying for Lane", () => {
   });
 
   it("says so when the provider can't start a checkout, and keeps no founding place for it", async () => {
-    const { startCheckout } = await billing();
+    const { startCheckout } = await billingCheckout();
     expect(
       await startCheckout(
         { orgId: FAILS },
@@ -110,7 +113,7 @@ describe("paying for Lane", () => {
   });
 
   it("ignores a payment for a workspace Lane doesn't know", async () => {
-    const { recordPaymentEvent } = await billing();
+    const { recordPaymentEvent } = await billingCheckout();
     await expect(
       recordPaymentEvent({
         kind: "checkout_completed",
@@ -128,13 +131,14 @@ describe("paying for Lane", () => {
 describe("the founding discount", () => {
   it("gives the first paying workspaces 40% off for two years", async () => {
     const provider = recordingPaymentProvider();
-    const { startCheckout } = await billing();
+    const { startCheckout } = await billingCheckout();
     await startCheckout({ orgId: NEW }, { ...checkout, period: "yearly" }, provider);
     expect(provider.checkouts[0].foundingDiscount).toEqual({ percentOff: 40, months: 24 });
   });
 
   it("is for the first 50 paying workspaces only", async () => {
-    const { startCheckout, readPlan } = await billing();
+    const { startCheckout } = await billingCheckout();
+    const { readPlan } = await billing();
     const [{ taken }] =
       await connection`select count(*)::int as taken from workspace_billing where founding_starts_at is not null or founding_reserved_until > now()`;
     for (const id of OTHERS.slice(0, 50 - taken)) {
@@ -153,7 +157,7 @@ describe("the founding discount", () => {
   it("gives a founding workspace that pays again only what is left of its two years", async () => {
     await connection`insert into workspace_billing(org_id, plan_state, founding_starts_at) values (${RETURNING}, 'lapsed', now() - interval '18 months')`;
     const provider = recordingPaymentProvider();
-    const { startCheckout } = await billing();
+    const { startCheckout } = await billingCheckout();
     await startCheckout({ orgId: RETURNING }, { ...checkout, period: "monthly" }, provider);
     expect(provider.checkouts[0].foundingDiscount).toEqual({ percentOff: 40, months: 6 });
   });
