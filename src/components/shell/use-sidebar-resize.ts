@@ -10,7 +10,7 @@ import {
   type PointerEvent,
 } from "react";
 import { useReducedMotion } from "motion/react";
-import { useMediaQuery } from "@/lib/use-media-query";
+import { useMediaQueryInTransition } from "@/lib/use-media-query";
 import { layoutWidthFor, NAVIGATION_WIDTH, planToggle, slideFor, type SidebarMotion } from "./sidebar-motion";
 
 const MIN_WIDTH = 200;
@@ -25,8 +25,10 @@ const COLLAPSE_AT = 160;
  * collapse and pinning a visible peek change the width in one jump.
  */
 export function useSidebarResize(disabled: boolean, linearPreviewAutoCollapse = false, onAutoExpand?: () => void) {
-  const phone = useMediaQuery("(max-width: 640px)") && !linearPreviewAutoCollapse;
-  const previewCompact = useMediaQuery("(max-width: 880px)");
+  // In a transition after `load`: the collapse changes SidebarControls' context above the page, and a synchronous
+  // change there client-rendered the page's un-hydrated parts (the welcome card blinked on phones).
+  const phone = useMediaQueryInTransition("(max-width: 640px)") && !linearPreviewAutoCollapse;
+  const previewCompact = useMediaQueryInTransition("(max-width: 880px)");
   const autoCollapsed = linearPreviewAutoCollapse && previewCompact;
   const reduced = useReducedMotion();
   const initialWidth = NAVIGATION_WIDTH;
