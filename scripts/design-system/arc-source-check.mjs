@@ -10,7 +10,14 @@ const hash = (path) =>
     .digest("hex");
 const errors = [];
 const ledger = JSON.parse(read("docs/design-system/arc-source-hashes.json"));
-const notes = read("docs/design-system/arc-sources.md");
+// The ledger is an index plus its parts; an adaptation counts as documented if any of them names it.
+const index = read("docs/design-system/arc-sources.md");
+const parts = readdirSync(join(root, "docs/design-system/arc-sources"))
+  .filter((name) => name.endsWith(".md"))
+  .sort();
+for (const name of parts)
+  if (!index.includes(`(arc-sources/${name})`)) errors.push(`Arc ledger part not linked from arc-sources.md: ${name}`);
+const notes = [index, ...parts.map((name) => read(`docs/design-system/arc-sources/${name}`))].join("\n");
 const listed = new Set();
 
 for (const item of ledger) {

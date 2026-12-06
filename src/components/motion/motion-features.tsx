@@ -13,8 +13,8 @@ import { LazyMotion, domAnimation } from "motion/react";
  * app adds layout and drag (`app-motion-features.tsx`, around the `(app)` layout), which only its components use.
  *
  * Arc components render `m.*`; a `motion.*` component would bring all of Motion back into the page
- * (docs/design-system/arc-sources.md, "Motion features"). `strict` makes one throw in development and tests, so it
- * can't slip in; production builds skip the check.
+ * (docs/design-system/arc-sources/log-motion-and-key-caps.md, "Motion features"). `strict` makes one throw in
+ * development and tests, so it can't slip in; production builds skip the check.
  */
 export function MotionFeatures({ children }: { children: ReactNode }) {
   return (
