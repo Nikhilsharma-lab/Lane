@@ -14,7 +14,7 @@ import { currentMetricNames } from "@/lib/metrics-library-resolve";
 import { FORMER_MEMBER, journeyActions, journeyStatus } from "@/lib/request-journey";
 import { agreedAudience } from "@/lib/measurement-audience";
 import type { OutcomeClosure, OutcomeException } from "@/lib/request-outcome";
-import { journeyOutline } from "@/components/requests/request-timeline-model";
+import { journeyOutline } from "@/components/requests/request-timeline-model-outline";
 import { dueSoonOrOverdueCondition, journeyStatusCondition } from "@/lib/request-journey-sql";
 import type { FinishedView } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";

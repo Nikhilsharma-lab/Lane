@@ -7,7 +7,8 @@ import { focusWithoutScroll } from "@/components/popup/focus";
 import { Placeholder } from "@/components/loading/placeholder";
 import { actionButton } from "./journey-step-actions";
 import type { FormProps } from "./request-timeline-forms";
-import { ACTION_LABELS, type TimelineStep } from "./request-timeline-model";
+import type { TimelineStep } from "./request-timeline-model";
+import { ACTION_LABELS } from "./request-timeline-model-step-actions";
 import type { Views } from "./request-timeline";
 
 // The forms, their checks and the date picker load when a Journey popup first opens, or a moment earlier, when the

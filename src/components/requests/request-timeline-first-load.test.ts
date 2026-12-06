@@ -12,6 +12,8 @@ const TIMELINE = [
   "journey-step-form.tsx",
   "journey-step-details.tsx",
   "request-timeline-model.ts",
+  "request-timeline-model-step-actions.ts",
+  "request-timeline-model-outline.ts",
   "request-timeline-forms.tsx",
   "request-timeline-activity.tsx",
   "request-timeline-outline-items.tsx",

@@ -3,7 +3,6 @@ import { journeyActions, journeyStatus, type JourneyViewer } from "@/lib/request
 import type { ReleaseState } from "@/lib/request-release";
 import { momentDay } from "@/lib/dates";
 import {
-  journeyOutline,
   timelineSteps,
   type JourneyLine as Line,
   type OutlineInput,
@@ -11,6 +10,7 @@ import {
   type TimelineInput,
   type TimelineStep,
 } from "./request-timeline-model";
+import { journeyOutline } from "./request-timeline-model-outline";
 import {
   ANA,
   DEV,
