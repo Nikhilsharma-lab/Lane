@@ -75,8 +75,8 @@ whole repository formatted once, and CI's format check). Nikhil set the hook's b
 `.husky/pre-commit` runs TypeScript 7 over the whole project (`tsconfig.pre-commit.json`) while lint-staged formats
 staged files with Biome, twice, since Biome's first pass doesn't always settle, and `scripts/token-budget.mjs` fails
 any staged code or doc over 5,000 tokens (bytes / 4) with how to split it. About 1.5–2s once warm; the first commit
-after a branch switch or pull takes longer while TypeScript rebuilds its cache. ESLint and the tests stay in CI:
-ESLint alone took the hook to 3–4s. `typescript` stays 5.9 for typescript-eslint and Next's build; TypeScript 7 is
+after a branch switch or pull takes longer while TypeScript rebuilds its cache. The tests stay in CI. Lint now runs in
+the hook too: oxlint lints the staged files (#462), where ESLint alone took the hook to 3–4s. `typescript` stays 5.9 for typescript-eslint and Next's build; TypeScript 7 is
 `typescript-7`, called by path, and `pnpm typecheck` names 5.9's `tsc`, because both packages ship one. Source-text
 tests now hold however lines wrap. The 61 files already over the token budget are listed in
 `scripts/token-budget-baseline.json` and pass until split; whoever splits one takes it off. `theme.css` (ADR 0007) and

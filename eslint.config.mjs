@@ -2,6 +2,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// oxlint.config.mts ports this file block for block, and `pnpm lint` runs it; ESLint runs beside it in CI until #463
+// removes it. A change to one config goes in both.
 const NEXT_LINK = {
   name: "next/link",
   message: "Use Link from @/components/link: it waits for the page's load before reading ahead (Build 3).",

@@ -35,6 +35,8 @@ jobs:
 
       - run: pnpm lint
 
+      - run: pnpm exec eslint
+
       # The pre-commit hook formats staged files; this catches a commit made without it.
       - run: pnpm exec biome ci
 
