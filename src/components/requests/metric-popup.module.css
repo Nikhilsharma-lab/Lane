@@ -1,0 +1,178 @@
+/* #526 (#492): the metric popup over the Request form. The composer uses Arc's 50/51 layers; this nested popup covers
+   it, as "Custom date range…" does. */
+.overlay {
+  z-index: var(--lane-layer-nested-backdrop);
+}
+
+/* One height whatever is typed, so the list never jumps: the list fills what the search and footer leave. */
+.popup {
+  z-index: var(--lane-layer-nested-dialog);
+  display: flex;
+  flex-direction: column;
+  width: min(calc(100vw - var(--space-8)), calc(var(--spacing) * 140));
+  height: min(calc(var(--spacing) * 160), calc(100dvh - var(--space-16)));
+  overflow: hidden;
+}
+.popup > :last-child {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-block: var(--space-4);
+}
+/* Add scrolls inside the same popup. */
+.popup > :last-child:has(.add) {
+  overflow-y: auto;
+}
+
+.view {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.search {
+  flex: none;
+  padding-bottom: var(--space-2);
+}
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.options {
+  display: grid;
+  align-content: start;
+  gap: var(--border-width);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.row[data-highlighted] {
+  background: var(--interaction-hover);
+}
+.check {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  margin-top: calc(var(--spacing) * 0.5);
+  visibility: hidden;
+  color: var(--text-secondary);
+}
+.check[data-selected="true"] {
+  visibility: visible;
+}
+.rowMain {
+  display: grid;
+  min-width: 0;
+}
+.rowName {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  font-weight: var(--weight-medium);
+}
+/* Cut text ends in "…" (its title shows the rest on hover); on phones it wraps instead. */
+.cut,
+.how {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tag {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
+}
+.how,
+.unit {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.unit {
+  padding-top: calc(var(--spacing) * 0.5);
+  white-space: nowrap;
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .cut,
+  .how {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+.status {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-2);
+  color: var(--text-secondary);
+}
+.status:empty {
+  display: none;
+}
+.status p {
+  margin: 0;
+}
+
+.footer {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.libraryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .libraryLink:hover {
+    color: var(--foreground);
+  }
+}
+.libraryLink:focus-visible {
+  color: var(--foreground);
+}
+
+/* Add replaces the list in the same popup (#492); long names wrap. */
+.add {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.offer {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+}
+.offer p {
+  margin: 0;
+}

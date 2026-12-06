@@ -2,9 +2,15 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
-import { activeMetricNamed, inlineAddName, MetricOptionList, metricPickerOptions } from "./measurement-metric-picker";
+import {
+  activeMetricNamed,
+  addRowName,
+  inlineAddName,
+  MetricOptionList,
+  metricPickerOptions,
+} from "./metric-popup-options";
 
-// #198: the prediction form's metric picker offers the Metrics library.
+// #198: the metric popup (#526) offers the Metrics library.
 const choice = (over: Partial<MetricChoice>): MetricChoice => ({
   id: "id",
   name: "Name",
@@ -68,20 +74,22 @@ describe("the options", () => {
         id: "metric",
         options: [SIGNUPS, SIGNUP_RATE],
         selectedId: "a",
+        highlighted: null,
         onPick: () => {},
+        onHighlight: () => {},
         ...props,
       }),
     );
+  const rows = (html: string) => html.match(/<li[^>]*role="option"[\s\S]*?<\/li>/g) ?? [];
 
-  it("identifies options by name and unit without copying the full definition into the menu", () => {
+  // #526 (#492): each row shows the name and the unit, with how it's counted on the line under the name.
+  it("shows each metric's name, unit and counting line, and never its link", () => {
     const html = render();
-    const [first] = html.match(/<button[^>]*role="option"[\s\S]*?<\/button>/g)!;
+    const [first = "", second = ""] = rows(html);
     expect(first).toContain('aria-selected="true"');
     expect(first).toMatch(/aria-label="Signups"/);
-    const described = first.match(/aria-describedby="([^"]+)"/)![1];
-    expect(text(html.match(new RegExp(`<span[^>]*id="${described}"[\\s\\S]*?</span></span>`))![0])).toBe("Count");
-    expect(text(html)).toContain("Percentage");
-    expect(html).not.toContain(SIGNUPS.howCounted);
+    expect(text(first)).toBe("Signups New accounts created in the window. Count");
+    expect(text(second)).toBe("Signup completion rate Percentage");
     expect(html).not.toContain(SIGNUPS.link);
     expect(text(html)).not.toContain("No link yet");
   });
@@ -90,16 +98,16 @@ describe("the options", () => {
     expect(render({ options: [OLD], selectedId: "d" })).toMatch(/aria-label="Old signups, archived"/);
   });
 
-  it("has one tab stop, starting on the selected metric", () => {
-    const html = render({ selectedId: "b", addName: "Another metric" });
-    const options = html.match(/<button[^>]*role="option"[^>]*>/g)!;
-    expect(options.filter((option) => option.includes('tabindex="0"'))).toHaveLength(1);
-    expect(options.find((option) => option.includes('tabindex="0"'))).toContain('aria-label="Signup completion rate"');
-  });
-
-  it("keeps the list reachable when the selected metric is filtered out", () => {
-    const html = render({ options: [SIGNUPS], selectedId: "b", addName: "Another metric" });
-    expect(html.match(/<button[^>]*tabindex="0"[^>]*>/g)).toHaveLength(1);
+  // Focus stays in the search (#492), so the list marks one row to pick with Enter instead of moving focus.
+  it("highlights one row: the one asked for, else the selected metric, else the first", () => {
+    const marked = (html: string) => rows(html).filter((row) => row.includes("data-highlighted"));
+    expect(marked(render({ selectedId: "b" }))).toHaveLength(1);
+    expect(marked(render({ selectedId: "b" }))[0]).toContain('aria-label="Signup completion rate"');
+    expect(marked(render({ selectedId: null }))[0]).toContain('aria-label="Signups"');
+    expect(marked(render({ selectedId: "b", highlighted: "a" }))[0]).toContain('aria-label="Signups"');
+    expect(text(marked(render({ options: [], addName: "Another metric" }))[0] ?? "")).toBe(
+      "Add “Another metric” to the Metrics library",
+    );
   });
 
   // #525: the Pass/fail check is its own Goal card, so the picker lists only Metric definitions.
@@ -112,12 +120,13 @@ describe("the options", () => {
     }
   });
 
-  it("offers to add what's typed as its own choice after the library (#199)", () => {
-    const html = render({ addName: "Checkout completions" });
-    expect(html).toMatch(
-      /role="group" aria-label="Metrics library"[\s\S]*role="group" aria-label="Add to the Metrics library"[\s\S]*role="option"[^>]*>[\s\S]*Add “Checkout completions”/,
-    );
-    expect(render()).not.toContain("Add to the Metrics library");
+  it("offers to add what's typed to the Metrics library as the last row (#199, #526)", () => {
+    expect(rows(render({ addName: "Checkout completions" })).map(text)).toEqual([
+      "Signups New accounts created in the window. Count",
+      "Signup completion rate Percentage",
+      "Add “Checkout completions” to the Metrics library",
+    ]);
+    expect(render()).not.toContain("to the Metrics library");
   });
 });
 
@@ -142,6 +151,15 @@ describe("what inline add offers to add", () => {
 
   it("is the name when only an archived definition has it", () => {
     expect(inlineAddName(library, "Old signups")).toBe("Old signups");
+  });
+
+  // #526 (story 25): Viewers and Guests see the list with no way to add; the server says who can (canAddMetrics).
+  it("is offered only to someone who can add, once the library has loaded", () => {
+    const ready = { status: "ready" as const, metrics: library, canAddMetrics: true };
+    expect(addRowName(ready, "Checkout completions")).toBe("Checkout completions");
+    expect(addRowName({ ...ready, canAddMetrics: false }, "Checkout completions")).toBeNull();
+    expect(addRowName({ ...ready, status: "loading" }, "Checkout completions")).toBeNull();
+    expect(addRowName(ready, "signup")).toBeNull();
   });
 
   it("finds the active definition that already has a name, so it is offered instead", () => {

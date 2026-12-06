@@ -158,7 +158,7 @@ test("Review Request acknowledges within 100 ms and an unavailable review keeps 
     await dialog.getByRole("radio", { name: "Metric", exact: true }).click();
     await dialog.getByRole("combobox", { name: "Metric", exact: true }).click();
     await page
-      .getByRole("group", { name: "Metrics library" })
+      .getByRole("dialog", { name: "Choose a metric" })
       .getByRole("option", { name: draft.metric, exact: true })
       .click();
     await dialog.getByRole("spinbutton", { name: "Current value" }).fill(draft.current);
