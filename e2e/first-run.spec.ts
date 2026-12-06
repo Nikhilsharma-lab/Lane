@@ -126,7 +126,7 @@ test("a new team's first run: create a workspace, follow the guide, file a Reque
     await composer.getByRole("radio", { name: "Metric", exact: true }).click();
     await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
     await page
-      .getByRole("group", { name: "Metrics library" })
+      .getByRole("dialog", { name: "Choose a metric" })
       .getByRole("option", { name: "Conversion rate", exact: true })
       .click();
     await composer.getByRole("spinbutton", { name: "Current value" }).fill("62");

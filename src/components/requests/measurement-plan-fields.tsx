@@ -43,7 +43,7 @@ import {
   type EditorGuardrail,
   type EditorMetric,
 } from "@/lib/request-measurement-editor";
-import { MeasurementMetricPicker } from "./measurement-metric-picker";
+import { MetricPopup } from "./metric-popup";
 import { useMetricLibrary, type MetricLibrary } from "./use-metric-library";
 import styles from "./measurement-plan-fields.module.css";
 import { FieldError } from "@/components/forms/field-error";
@@ -475,7 +475,7 @@ function MeasurementFields({
           ? editorMetricLabel(metric)
           : null;
     return (
-      <MeasurementMetricPicker
+      <MetricPopup
         id={`${prefix}-${path}-key`}
         label={label}
         selectedId={metric.key === "definition" ? (metric.definitionId ?? null) : null}
