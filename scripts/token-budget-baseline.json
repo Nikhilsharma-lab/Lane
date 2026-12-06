@@ -5,11 +5,6 @@
   "scripts/cutover/test-kit.ts",
   "src/app/(app)/intake/intake-form.tsx",
   "src/app/(app)/intake/intake-uploads.ts",
-  "src/app/(app)/settings/members/actions.test.ts",
-  "src/app/(auth)/invite/[id]/invitation-page.test.ts",
-  "src/app/(auth)/onboarding/onboarding.test.ts",
-  "src/app/api/auth/[...all]/auth-codes.test.ts",
-  "src/app/api/auth/[...all]/auth-workspaces.test.ts",
   "src/components/requests/measurement-plan-fields.tsx",
   "src/components/requests/new-request-provider.tsx",
   "src/components/requests/pending-mutations-provider.tsx",
@@ -19,6 +14,5 @@
   "src/components/settings/workspace-members-view.tsx",
   "src/components/shell/sidebar-view.tsx",
   "src/components/shell/workspace-search-results.tsx",
-  "src/db/account-deletion-procedure.test.ts",
   "src/lib/auth-server.ts"
 ]

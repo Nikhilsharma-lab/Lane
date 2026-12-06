@@ -111,7 +111,9 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
 - ~~**`completeOnboarding` one-workspace invariant.**~~ RESOLVED: closed by the bootstrap rework (PR #27).
   Two independent guards enforce the invariant: (1) bootstrap `IF FOUND THEN RETURN` early-return
   (`0005:28–37`) — if a profile exists, returns existing org_id, no workspace created (forge-tested:
-  `onboarding.test.ts:125` + `:205`); (2) `profiles.id` PRIMARY KEY — concurrent race (two tabs submitting
+  `src/app/(auth)/onboarding/onboarding-invitations.test.ts`, "leave out another person's, an expired, a
+  cancelled, a declined and an accepted one, and a role that isn't Lane's" + "goes to / instead while another
+  workspace is left"); (2) `profiles.id` PRIMARY KEY — concurrent race (two tabs submitting
   before either writes) hits a PK violation on the second INSERT, which is uncaught (the slug loop is the
   only EXCEPTION handler), aborting the entire function and rolling back the transaction including the org
   INSERT — no orphan workspace. The original entry predated the rework. — Danger-day action inventory.

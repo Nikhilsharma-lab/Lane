@@ -2,31 +2,24 @@
  * #392 (spec #383 "/invite/[id]"; stories 18, 24–34): the invitation page, opened and pressed by real people signed up
  * through the auth route, on a local lane_test database. Its browser calls reach the real route and Server Actions.
  */
-import { createElement, type ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { rememberLastUsed } from "@/app/(app)/workspace-actions";
 import type { InvitationFlow } from "@/components/auth/better-auth/invitation-flow";
-import { queryCounter } from "@/db";
-import { loadInvitation } from "@/lib/data/invitations";
 import { ROLE_NAMES, WORKSPACE_ROLES } from "@/lib/role-rules";
-import { readSession } from "@/lib/session";
 import {
   AUTH_ORIGIN,
   AuthBrowser,
   authRouteTestFile,
-  codeOf,
   doorCancel,
   doorData,
   doorInvite,
-  doorRemove,
   fakeOutbound,
   switchOnAuthRoute,
   type Outbound,
 } from "@/test/auth-route-browser";
-import { buttonsIn, markupWords, withoutHidden } from "@/test/exposed-markup";
-import InvitationNotFound, { metadata as notFoundMetadata } from "./not-found";
-import InvitationPage, { generateMetadata } from "./page";
+import { buttonsIn } from "@/test/exposed-markup";
+import { SIGNED_OUT, accept, draw, props, sessionOf, titleOf, words } from "./invitation-page-fixtures";
+import InvitationPage from "./page";
 
 // The page's own controller, kept so a test can press what it drew and draw it again.
 const held = vi.hoisted(() => ({ flow: null as InvitationFlow | null }));
@@ -39,7 +32,7 @@ vi.mock("@/components/auth/better-auth/invitation-flow", async (importActual) =>
   };
 });
 
-const { connection, domain, person, signedIn, createWorkspace, join } = authRouteTestFile("invitation-page.test");
+const { connection, domain, person, signedIn, createWorkspace } = authRouteTestFile("invitation-page-states.test");
 
 let outbound: Outbound;
 let pressing: AuthBrowser | null = null;
@@ -59,14 +52,6 @@ beforeEach(() => {
     return Response.json(answer.body, { status: answer.status });
   });
 });
-
-const SIGNED_OUT = () => new AuthBrowser();
-const props = (id: string) => ({ params: Promise.resolve({ id }) });
-const draw = (node: ReactNode) => renderToStaticMarkup(createElement("div", null, node)).replace(/<!--.*?-->/g, "");
-const words = (html: string) =>
-  markupWords(withoutHidden(html))
-    .replace(/ ([.,])/g, "$1")
-    .replaceAll("&#x27;", "'");
 
 /** The page as this browser's person sees it; `text` and `buttons` read what it shows now. */
 async function open(browser: AuthBrowser, id: string) {
@@ -93,15 +78,7 @@ async function open(browser: AuthBrowser, id: string) {
   }
   return { text, buttons, press };
 }
-const titleOf = (browser: AuthBrowser, id: string) =>
-  browser.action(async () => (await generateMetadata(props(id))).title);
 
-const sessionOf = (browser: AuthBrowser) => browser.action(() => readSession());
-const lastUsedOf = async (userId: string) =>
-  (await connection`select last_workspace_id from profiles where id = ${userId}`)[0].last_workspace_id as string | null;
-const activeOf = async (userId: string) => [
-  ...(await connection`select active_organization_id from session where user_id = ${userId}`),
-];
 const roleIn = async (organizationId: string, userId: string) =>
   (await connection`select role from member where organization_id = ${organizationId} and user_id = ${userId}`)[0]
     ?.role as string | undefined;
@@ -114,8 +91,6 @@ async function invite(to: string, role = "member") {
   const { id } = doorData(await doorInvite(admin.browser, { email: to, role }));
   return { admin, workspaceId, id };
 }
-const accept = (browser: AuthBrowser, invitationId: string) =>
-  browser.post("/organization/accept-invitation", { invitationId });
 const cancel = async ({ admin, id }: Awaited<ReturnType<typeof invite>>) =>
   doorData(await doorCancel(admin.browser, id));
 
@@ -243,165 +218,5 @@ describe("the invitation's states", () => {
     expect(await titleOf(SIGNED_OUT(), invited.id)).toBe("Join Acme Design");
     await cancel(invited);
     expect(await titleOf(SIGNED_OUT(), invited.id)).toBe("Join Acme Design");
-  });
-});
-
-describe("accepting", () => {
-  it("a first workspace leads to the role step, a second to /, and each becomes last used", async () => {
-    const { browser, person: sam, userId } = await signedIn(outbound, "sam");
-    for (const [role, address] of [
-      ["guest", "/onboarding?step=role"],
-      ["member", "/"],
-    ]) {
-      const { id, workspaceId } = await invite(sam.email, role);
-      const { text, buttons, press } = await open(browser, id);
-      expect(await press((flow) => flow.accept())).toEqual([address]);
-      expect(text()).toContain("You’re in Acme Design");
-      expect(buttons()).toEqual([]);
-      expect(await roleIn(workspaceId, userId)).toBe(role);
-      expect(await lastUsedOf(userId)).toBe(workspaceId);
-      expect(await sessionOf(browser)).toEqual({ userId, orgId: workspaceId, role });
-    }
-  });
-
-  it("is refused by Better Auth for someone signed in with a different email", async () => {
-    const { email } = person("sam");
-    const { id, workspaceId } = await invite(email);
-    const { browser, userId } = await signedIn(outbound, "lee");
-    const answer = await accept(browser, id);
-    expect([answer.status, codeOf(answer)]).toEqual([403, "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION"]);
-    expect(await roleIn(workspaceId, userId)).toBeUndefined();
-    expect(await connection`select status from invitation where id = ${id}`).toMatchObject([{ status: "pending" }]);
-  });
-});
-
-describe("Open <workspace>", () => {
-  /** Someone who accepted an invitation, then made their own workspace, which is the one they last used. */
-  async function acceptedThenElsewhere() {
-    const admin = await signedIn(outbound, "admin");
-    const workspaceId = await createWorkspace(admin.browser);
-    await connection`update organizations set name = 'Acme Design' where id = ${workspaceId}`;
-    const joined = await join(outbound, admin.browser, "member", "sam");
-    const ownId = await createWorkspace(joined.browser);
-    await joined.browser.action(() => rememberLastUsed());
-    const [{ id }] = await connection`select id from invitation where organization_id = ${workspaceId}`;
-    return { ...joined, admin, workspaceId, ownId, id: id as string };
-  }
-
-  it("is offered to anyone in the workspace, whoever the invitation was sent to", async () => {
-    const { admin, id } = await acceptedThenElsewhere();
-    const { text, buttons } = await open(admin.browser, id);
-    expect(text()).toContain("You’re already in Acme Design");
-    expect(buttons()).toEqual(["Open Acme Design"]);
-  });
-
-  it("changes nothing when the page opens, then switches to the workspace and goes to /", async () => {
-    const { browser, userId, id, workspaceId, ownId } = await acceptedThenElsewhere();
-    const { press } = await open(browser, id);
-    expect(await titleOf(browser, id)).toBe("Join Acme Design");
-    expect(await activeOf(userId)).toEqual([{ active_organization_id: ownId }]);
-    expect(await lastUsedOf(userId)).toBe(ownId);
-
-    expect(await press((flow) => flow.openWorkspace())).toEqual(["/"]);
-    expect(await activeOf(userId)).toEqual([{ active_organization_id: workspaceId }]);
-    expect(await lastUsedOf(userId)).toBe(workspaceId);
-  });
-
-  it.each(["someone removed since", "someone else holding the link"])(
-    "isn't offered to %s, with no member row there, and is refused",
-    async (who) => {
-      const sam = await acceptedThenElsewhere();
-      let viewer: { browser: AuthBrowser; userId: string; ownId: string } = sam;
-      if (who === "someone removed since") {
-        doorData(
-          await doorRemove(sam.admin.browser, { organizationId: sam.workspaceId, memberIdOrEmail: sam.memberId }),
-        );
-      } else {
-        const lee = await signedIn(outbound, "lee");
-        viewer = { ...lee, ownId: await createWorkspace(lee.browser) };
-        await lee.browser.action(() => rememberLastUsed());
-      }
-      const { text, buttons, press } = await open(viewer.browser, sam.id);
-      // Proposed for Nikhil.
-      const NOT_IN_IT =
-        "This invitation has been accepted You’re not in Acme Design. Ask one of its Admins to invite you.";
-      expect(text()).toContain(NOT_IN_IT);
-      expect(buttons()).toEqual(["Go to Lane"]);
-      expect(await press((flow) => flow.openWorkspace())).toEqual([]);
-      expect(text()).toContain(NOT_IN_IT);
-      expect(await activeOf(viewer.userId)).toEqual([{ active_organization_id: viewer.ownId }]);
-      expect(await lastUsedOf(viewer.userId)).toBe(viewer.ownId);
-      expect(await roleIn(sam.workspaceId, viewer.userId)).toBeUndefined();
-    },
-  );
-
-  it("asks someone signed out to sign in as the invited email, and back here", async () => {
-    const { id, person: sam } = await acceptedThenElsewhere();
-    const { text, press } = await open(SIGNED_OUT(), id);
-    // Proposed for Nikhil: anyone can hold the link, so it doesn't say they're in the workspace.
-    expect(text()).toContain(`This invitation has been accepted Sign in as ${sam.email} to open Acme Design.`);
-    expect(await press((flow) => flow.openWorkspace())).toEqual([
-      `/login?${new URLSearchParams({ email: sam.email, redirect_url: `/invite/${id}` })}`,
-    ]);
-  });
-});
-
-describe("a link Lane doesn't know", () => {
-  /** What the page and its title answer with instead of rendering. */
-  async function refusals(browser: AuthBrowser, id: string) {
-    const digestOf = (error: unknown) => (error as { digest?: string }).digest;
-    return Promise.all([
-      browser.action(() => InvitationPage(props(id))).then(draw, digestOf),
-      titleOf(browser, id).then(String, digestOf),
-    ]);
-  }
-  const NOT_FOUND = "NEXT_HTTP_ERROR_FALLBACK;404";
-
-  it("is not found for an id no invitation has, signed in or out", async () => {
-    const { browser } = await signedIn(outbound, "lee");
-    for (const viewer of [browser, SIGNED_OUT()])
-      expect(await refusals(viewer, "no-such-invitation")).toEqual([NOT_FOUND, NOT_FOUND]);
-  });
-
-  it.each(["owner", "admin,member", "", null])("is not found for a role that isn't Lane's: %j", async (role) => {
-    const { browser, person: sam } = await signedIn(outbound, "sam");
-    const { id } = await invite(sam.email);
-    await connection`update invitation set role = ${role} where id = ${id}`;
-    for (const viewer of [browser, SIGNED_OUT()]) expect(await refusals(viewer, id)).toEqual([NOT_FOUND, NOT_FOUND]);
-  });
-
-  it("is not found for a status that isn't Better Auth's", async () => {
-    const { id } = await invite(person("new").email);
-    await connection`update invitation set status = 'paused' where id = ${id}`;
-    expect(await refusals(SIGNED_OUT(), id)).toEqual([NOT_FOUND, NOT_FOUND]);
-  });
-
-  it("shows Lane's not-found page, with nothing of any invitation's", async () => {
-    const { browser, person: sam } = await signedIn(outbound, "sam");
-    await invite(sam.email);
-    for (const [viewer, way] of [
-      [SIGNED_OUT(), "Check the address, or sign in to Lane. Sign in"],
-      [browser, "Check the address, or go to Lane. Go to Lane"],
-    ] as const) {
-      const html = draw(await viewer.action<ReactNode>(() => InvitationNotFound()));
-      expect(words(html)).toBe(`Lane This page doesn’t exist ${way}`);
-      for (const secret of ["Acme Design", "Wren admin", sam.email]) expect(html).not.toContain(secret);
-    }
-    expect(notFoundMetadata.title).toBe("Page not found");
-  });
-});
-
-describe("the invitation read", () => {
-  it("is one query, whoever is looking", async () => {
-    const { person: sam, userId, browser } = await signedIn(outbound, "sam");
-    const { id } = await invite(sam.email);
-    for (const viewer of [null, userId]) {
-      const { result, statements } = await queryCounter.measure(() => loadInvitation(id, viewer));
-      expect(result?.invitation.workspace).toBe("Acme Design");
-      expect(statements).toBe(1);
-    }
-    // The page's own: the session read, then the invitation's.
-    expect((await queryCounter.measure(() => browser.action(() => InvitationPage(props(id))))).statements).toBe(2);
-    expect((await queryCounter.measure(() => SIGNED_OUT().action(() => InvitationPage(props(id))))).statements).toBe(1);
   });
 });

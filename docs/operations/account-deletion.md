@@ -1,6 +1,6 @@
 # Manual Account and Workspace Deletion Procedure
 
-> **For agentic workers:** This is an operating procedure. It authorizes nothing by itself. Every production write below needs Nikhil's explicit go-ahead for that run, and the SQL is a template with placeholders, never a script to execute unattended. Nothing here happens automatically. `src/db/account-deletion-procedure.test.ts` runs the blocks marked `-- step:` on a local test database; change a block and its test together.
+> **For agentic workers:** This is an operating procedure. It authorizes nothing by itself. Every production write below needs Nikhil's explicit go-ahead for that run, and the SQL is a template with placeholders, never a script to execute unattended. Nothing here happens automatically. `src/db/account-deletion-procedure-person.test.ts`, `src/db/account-deletion-procedure-replacements.test.ts` and `src/db/account-deletion-procedure-workspace.test.ts` run the blocks marked `-- step:` on a local test database; change a block and its test together.
 
 **Goal:** When a person asks Lane to delete their account, or a workspace admin asks to delete a workspace, remove what Lane holds about them in a known order, within the window the Privacy page promises, without breaking the workspace they leave behind.
 

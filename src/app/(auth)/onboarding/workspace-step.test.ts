@@ -1,6 +1,6 @@
 /**
  * #391: the workspace step's calls, as the browser makes them. `fetch` to /api/auth is faked, and the two Server
- * Actions answer as onboarding.test.ts shows they do.
+ * Actions answer as onboarding-creating.test.ts and onboarding-role.test.ts show they do.
  */
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
