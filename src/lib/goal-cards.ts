@@ -69,7 +69,8 @@ export function chooseGoalCard(
   }
   if (card === "none") return { impact: { kind: "no_measurable_impact", reason: kept.reason ?? "" }, drafts: kept };
   const base = kept.plan ?? createEmptyMeasurementPlan();
-  const { primary: _left, verificationResult: _leftResult, ...shared } = measurementEditorValue(base);
+  const shared: EditorPlan = { ...measurementEditorValue(base) };
+  delete shared.verificationResult;
   const goal = kept.primaries[card] ?? {
     primary: createMeasurementPrimary(card === "check" ? "check" : "") as EditorPrimary,
   };

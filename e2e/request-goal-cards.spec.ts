@@ -50,7 +50,7 @@ test("#525: no Goal card is preselected, “Choose a goal” shows, and switchin
       await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
       await page.getByRole("option", { name: "Conversion rate", exact: true }).click();
       await composer.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
-      await composer.getByRole("button", { name: "Platform", exact: true }).click();
+      await composer.getByRole("combobox", { name: "Platform", exact: true }).click();
       await page.getByRole("option", { name: "iOS", exact: true }).click();
       await composer.getByRole("button", { name: "Add guardrail", exact: true }).click();
       await expect(composer.getByRole("region", { name: "Guardrail 1" })).toBeVisible();
@@ -60,12 +60,12 @@ test("#525: no Goal card is preselected, “Choose a goal” shows, and switchin
       // The check comes first: no "Pass/fail result" heading or hint, and no metric picker.
       await expect(composer.getByText("Pass/fail result", { exact: true })).toHaveCount(0);
       await expect(composer.getByRole("heading", { name: "Primary metric", exact: true })).toHaveCount(0);
-      const example = composer.getByRole("button", { name: "Choose an example or describe your own" });
+      const example = composer.getByRole("combobox", { name: "Choose an example or describe your own" });
       await example.click();
       await page.getByRole("option", { name: "Complete the flow using only a keyboard", exact: true }).click();
       await expect(example).toHaveText("Complete the flow using only a keyboard");
       // Shared: the platform and the guardrail came across.
-      await expect(composer.getByRole("button", { name: "Platform", exact: true })).toHaveText("iOS");
+      await expect(composer.getByRole("combobox", { name: "Platform", exact: true })).toHaveText("iOS");
       await expect(composer.getByRole("region", { name: "Guardrail 1" })).toBeVisible();
 
       await card("Metric").click();
@@ -86,7 +86,7 @@ test("#525: no Goal card is preselected, “Choose a goal” shows, and switchin
       await card("No measurable impact").click();
       await expect(reason).toHaveValue("A copy change on the invoices page.");
       await card("Pass/fail check").click();
-      await expect(composer.getByRole("button", { name: "Choose an example or describe your own" })).toHaveText(
+      await expect(composer.getByRole("combobox", { name: "Choose an example or describe your own" })).toHaveText(
         "Complete the flow using only a keyboard",
       );
     });
