@@ -18,6 +18,7 @@ import { OnePageGuide, SentenceGuide, StartFromStandard } from "./guides";
 import type { AddProps } from "./shared";
 import { StandardView } from "./standard-view";
 import { standardsMatching, type Standard } from "./standards";
+import { useHiddenStandards } from "../standard-metrics/hidden";
 import s from "./add-metric.module.css";
 
 export const VARIANTS = {
@@ -202,7 +203,8 @@ function List({
   onStandard: (standard: Standard) => void;
 }) {
   const own = metricPickerOptions(library.metrics, query, selectedId);
-  const standards = library.canAddMetrics ? standardsMatching(query) : [];
+  const { off } = useHiddenStandards();
+  const standards = library.canAddMetrics ? standardsMatching(query).filter((x) => !off.has(x.key)) : [];
   const addName = library.canAddMetrics ? inlineAddName(library.metrics, query) : null;
   const keys = [...own.map((m) => m.id), ...standards.map((x) => `std:${x.key}`), ...(addName ? ["add"] : [])];
   const [active, setActive] = useState<string | null>(null);

@@ -24,6 +24,7 @@ import { Actions, LATER_NOTE, NameField, Preview, useSave, type AddProps } from 
 import { StandardView } from "./standard-view";
 import { STANDARDS, type Standard } from "./standards";
 import s from "./add-metric.module.css";
+import { useHiddenStandards } from "../standard-metrics/hidden";
 
 type Kind = "completion" | "share" | "count" | "time";
 const DEFAULTS: Record<Kind, Partial<MetricGuide>> = {
@@ -368,6 +369,8 @@ export function SentenceGuide(props: AddProps) {
 
 export function StartFromStandard(props: AddProps & { icons?: boolean; onView?: (title: string | null) => void }) {
   const [view, setView] = useState<Standard | "own" | null>(null);
+  const { off, addList } = useHiddenStandards();
+  const shown = addList === "hide" ? STANDARDS.filter((standard) => !off.has(standard.key)) : STANDARDS;
   const go = (next: Standard | "own" | null) => {
     setView(next);
     props.onView?.(next === null ? null : next === "own" ? "Add a metric" : next.name);
@@ -391,7 +394,7 @@ export function StartFromStandard(props: AddProps & { icons?: boolean; onView?: 
         Pick the closest standard metric, or describe your own.
       </p>
       <ul className={s.starts}>
-        {STANDARDS.map((standard) => (
+        {shown.map((standard) => (
           <li key={standard.key}>
             <button type="button" className={s.start} onClick={() => go(standard)}>
               <span className={s.startMain}>

@@ -17,6 +17,8 @@ const SIGNED_OUT_PAGES = new Set([
   "/prototype/metric-picker",
   // PROTOTYPE (#495), this branch only: the Add metric prototype, likewise.
   "/prototype/add-metric",
+  // PROTOTYPE (#510), this branch only: the Standard metrics prototype, likewise.
+  "/prototype/standard-metrics",
 ]);
 
 /** A page being opened or read ahead, by someone who must sign in first. A POST is a Server Action, which answers for itself. */
