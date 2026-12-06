@@ -62,8 +62,9 @@ design tools, profile labels, theme); read the matching record before changing o
   membership row, read only through the session seam `src/lib/session.ts` (#350; lint enforces it) — the httpOnly session cookie is
   unforgeable. Actions use the guard's returned `auth.userId` for every identity field (assignedTo, authorId,
   createdBy). No other Lane table duplicates membership, role or invitation state.
-- **Deferred work is tracked in DEFERRED.md**, by trigger. Daily reviews feed it. Nothing deferred may
-  vanish — pre-launch items are built or deleted before the first paying customer.
+- **Deferred work is tracked in DEFERRED.md** (an index; the entries live in `docs/deferred/`), by trigger.
+  Daily reviews feed it. Nothing deferred may vanish — pre-launch items are built or deleted before the first
+  paying customer.
 - **Migrations are canonical.** Schema files describe intent.
 - **Decisions live in their canonical doc.** When Nikhil changes a decision, edit it into the canonical doc that states it (runbook, REQUIREMENTS, roadmap, ADR) in the same session; the plan issue links to it.
 - **One record of production problems.** Before touching production for a problem, read `docs/operations/INCIDENT.md` and add a line (who, what, since when); remove it when the problem is closed.

@@ -360,7 +360,8 @@ export function stripePaymentProvider(
     },
 
     // The Customer Portal, deep-linked to one flow; what each flow offers (both prices, cancelling at the period's
-    // end, the invoice history) is the portal's configuration in Stripe (DEFERRED.md, "Switching billing on").
+    // end, the invoice history) is the portal's configuration in Stripe (docs/deferred/notifications.md,
+    // "Switching billing enforcement on").
     async openPortal(request) {
       if (!request.subscriptionId && PLAN_FLOWS.includes(request.flow)) return { ok: false, reason: "no_subscription" };
       const form = new URLSearchParams({ customer: request.customerId, return_url: request.returnUrl });
