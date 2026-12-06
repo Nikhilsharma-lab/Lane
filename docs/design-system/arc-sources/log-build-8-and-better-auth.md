@@ -33,3 +33,7 @@ The six code boxes on Lane's own sign-in, confirmation and reset screens are the
 
 - `src/components/arc/otp-input/otp-input.tsx`: `motion.*` becomes `m.*` (Build 3, `LazyMotion`); the error shake's 0.36s becomes `motionTokens.duration.standard * 1.8`, the same length on Lane's scale.
 - `src/components/arc/otp-input/otp-input.module.css`: pixel gaps, paddings and box sizes become `--space-*` steps (or `calc` multiples of `--space-1`), `1px` borders `--border-width`, weight 500 `--weight-medium`, opacity .48 `--lane-opacity-disabled`, the ring's layer `--lane-layer-raised`, and the invalid box's colour mix Input's `--input-error-background`. Under forced colours the focus outline takes `--focus-outline-width` and `--focus-outline-offset` in the current colour, and the `CanvasText` text colour is dropped: forced colours already paint the box's text in the system colour.
+
+### The date picker's first month, as a lazy initializer (#461, 2026-12-06)
+
+- `src/components/arc/date-picker/date-picker.tsx`: the month state starts from `useState(() => monthStart(value ?? new Date()))` instead of `useState(monthStart(value ?? new Date()))`, so `new Date()` isn't called during render (oxlint's `react-hooks/purity`). React reads an initial state once either way, so the picker still opens on the value's month, or this month when empty.

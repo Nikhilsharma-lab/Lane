@@ -285,6 +285,9 @@ export function MeasurementMetricPicker({
             ref={trigger}
             role="combobox"
             aria-haspopup="dialog"
+            // A combobox must state these itself. They are the values Radix's trigger sets: the panel's id only while open.
+            aria-expanded={open}
+            aria-controls={open ? `${id}-panel` : undefined}
             id={id}
             type="button"
             size="sm"
@@ -303,6 +306,7 @@ export function MeasurementMetricPicker({
         </PopoverTrigger>
         <PopoverContent
           {...pickerPopoverProps}
+          id={`${id}-panel`}
           side="bottom"
           avoidCollisions={false}
           inert={open ? undefined : true}

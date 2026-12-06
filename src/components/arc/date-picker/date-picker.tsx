@@ -47,7 +47,7 @@ export function DatePicker({ label, value, onChange, description, placeholder = 
   const controlId = id ?? generatedId;
   const hintId = description ? `${controlId}-description` : undefined;
   const [open, setOpen] = useState(false);
-  const [month, setMonth] = useState(monthStart(value ?? new Date()));
+  const [month, setMonth] = useState(() => monthStart(value ?? new Date()));
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);

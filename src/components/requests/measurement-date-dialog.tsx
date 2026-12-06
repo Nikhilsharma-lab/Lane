@@ -2,6 +2,7 @@
 
 import { useRef, useState, type RefObject } from "react";
 import { DateRangePicker, type DateRange } from "@/components/date-range-picker-lazy";
+import { useToday } from "@/components/arc/lib/use-today";
 import { plannedDay } from "@/lib/dates";
 import { Dialog, DialogContent } from "@/components/popup/adaptive-dialog";
 import styles from "./measurement-date-dialog.module.css";
@@ -51,8 +52,8 @@ export function MeasurementDateDialog({
   const end = parseDate(endDate);
   const value = start && end && end >= start ? { start, end } : null;
   // #285 (C2): a measurement window can't start before today, and the calendar opens on this month.
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // The calendar's own today (local midnight, read again across midnight); the picker waits for it too.
+  const today = useToday();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
