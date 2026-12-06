@@ -11,6 +11,9 @@ Agent worktrees live under `.claude/worktrees/` (git-ignored; lint and typecheck
 3. Dependencies: `CI=true pnpm install --frozen-lockfile`. Without `CI=true`, pnpm stops to ask before replacing
    `node_modules` when no terminal is attached. Install into the worktree; a symlink to the main checkout's
    `node_modules` makes pnpm try to remove it.
+4. `.env.local`, for anything that runs Next or Playwright: write it from the made-up template in
+   `docs/agents/local-browser-checks.md` §2. Copy the main checkout's file only for a walk that needs real values,
+   as §2 says.
 
 ## Gates
 

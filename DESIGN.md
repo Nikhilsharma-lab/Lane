@@ -28,3 +28,11 @@ Clerk owns authentication, organizations and invitations. Retain its working flo
 ## Verification
 
 Verify production components in the running app (Storybook was removed on 2026-10-21): light and dark modes, 390/768/1024/1440 widths, loading/empty/error/success, long content, keyboard operation, focus return and reduced motion. Keyboard focus uses Arc's shared `:focus-visible` outline (`--focus-outline`); pointer focus draws no ring, and fills mark hover, open menus and selection. Keep semantic labels, headings and live regions; correct a demonstrated contrast issue with an existing Arc semantic token and document it. Run TypeScript, lint, relevant behavioral tests and the production build. Local verification is not deployed/provider verification.
+
+## Approvals
+
+Moved unchanged from `AGENTS.md`'s Product UI authority rule (2026-12-06). The 2026-10-07 Linear approval is above, and the Storybook removal is under Verification.
+
+- The old `marketing/` repository was removed from Lane on 2026-10-15; the new marketing site is a separate local project built on the same 2026-10-13 Supabase-derived values.
+- On 2026-10-09 Nikhil activated the Linear primitives in production for the whole app (root `data-visual-system="linear"`, Request detail included), retaining Arc components/motion; the compact Requests rows with saved priority and the folder-tree Project navigation ship with it. See `docs/design-system/linear-primitives-2026-10-13.md`.
+- On 2026-10-10 Nikhil accepted the MVP launch plan (`docs/superpowers/plans/2026-10-10-mvp-launch-linear.md`) with its defaults: the same interaction approval extends to Profile auto-save, onboarding role keys, and keyboard operation of the notifications and search panes; the Arc Pro licence is recorded in `docs/licenses/arc-pro.md`.

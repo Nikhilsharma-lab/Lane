@@ -180,3 +180,13 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
   (native) suites draw no frames.
 - A staging run needs Lane Staging's own `BETTER_AUTH_SECRET` in `.env.staging.local`, which is checked by
   fingerprint (`e2e/helpers/staging-pin.ts`). That file is Nikhil's.
+
+**Comparing base and head** (a split or refactor that must keep the same pass/fail set):
+
+- Run both sides with `--workers=1`. With 4–5 workers, timing-dependent tests fail on `main` too, and not the
+  same ones from run to run ("the Requests list hands focus back to the row…" failed 8 of 8 in parallel, #499).
+- Run `--project perf` only while the 1-minute load average (`uptime`) is under the core count
+  (`sysctl -n hw.ncpu`). At load ~17, sidebar filters at 4x failed on both sides; at ~8 they passed on both.
+- When only `e2e/` differs, one production build serves both sides: put base's specs beside head's as untracked
+  files, or detach the worktree at base, and keep the same server and database.
+- A test that flips between sides is run alternately on base and head, not in batches per side.
