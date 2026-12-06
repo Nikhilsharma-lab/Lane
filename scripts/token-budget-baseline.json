@@ -30,7 +30,6 @@
   "src/lib/auth-server.ts",
   "src/lib/billing.ts",
   "src/lib/data/loaders.test.ts",
-  "src/lib/impact-read-model.test.ts",
   "src/lib/impact-read-model.ts",
   "src/lib/metrics-library.ts"
 ]
