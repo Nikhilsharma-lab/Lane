@@ -182,7 +182,8 @@ moved from Clerk to Better Auth on 2026-12-04 and passed its smoke test that day
 1. Better Auth authentication on Lane's own forms: sign up, email verification, sign in, password recovery, and
    invite acceptance.
 2. Onboarding: workspace creation or joining from a pending invitation → functional label → Requests.
-3. Intake: title, freeform description, Goal (Metric or Verified result), optional Project, Request
+3. Intake: title, freeform description, Goal (three choices, none preselected and never chosen by a label:
+   Metric, Pass/fail check or No measurable impact; #491, #525), optional Project, Request
    type, related link, private attachments, and the AI problem gate. The Goal is implemented locally
    through signed review and save; local checks passed.
 4. Requests board: one shared workspace board grouped Open / In Progress / Done, with an optional status

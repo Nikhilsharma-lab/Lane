@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, ChartNoAxesColumnIncreasing, Check, ListChecks, Plus } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesColumnIncreasing, Check, Plus } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import dynamic from "next/dynamic";
 import type { MetricDefinitionValues } from "@/components/metrics/metric-definition-form";
@@ -58,13 +58,12 @@ export function inlineAddName(metrics: readonly MetricChoice[], query: string): 
   return name && !metrics.some((metric) => !metric.archived && plain(metric.name).includes(plain(name))) ? name : null;
 }
 
-/** The listbox: library options, then the Pass/fail check, then adding what's typed, each as its own group. Roving focus is the picker's. */
+/** The listbox: library options, then adding what's typed, each as its own group. Roving focus is the picker's. The
+ * Pass/fail check is its own Goal card (#525), never an option here. */
 export function MetricOptionList({
   id,
   options,
   selectedId,
-  passFail,
-  passFailSelected,
   onPick,
   addName = null,
   onAdd,
@@ -72,18 +71,15 @@ export function MetricOptionList({
   id: string;
   options: MetricChoice[];
   selectedId: string | null;
-  passFail: boolean;
-  passFailSelected: boolean;
-  onPick: (choice: MetricChoice | "check") => void;
+  onPick: (choice: MetricChoice) => void;
   /** The name inline add offers to add (#199), or null when there's nothing to offer. */
   addName?: string | null;
   onAdd?: () => void;
 }) {
   const [focused, setFocused] = useState<string | null>(null);
-  const keys = [...options.map((option) => option.id), ...(passFail ? ["check"] : []), ...(addName ? ["add"] : [])];
-  const preferred = passFailSelected ? "check" : selectedId;
+  const keys = [...options.map((option) => option.id), ...(addName ? ["add"] : [])];
   const active =
-    focused && keys.includes(focused) ? focused : preferred && keys.includes(preferred) ? preferred : keys[0];
+    focused && keys.includes(focused) ? focused : selectedId && keys.includes(selectedId) ? selectedId : keys[0];
   const focusProps = (key: string) => ({ tabIndex: key === active ? 0 : -1, onFocus: () => setFocused(key) });
   return (
     <>
@@ -128,25 +124,6 @@ export function MetricOptionList({
           })}
         </div>
       )}
-      {passFail && (
-        <div role="group" aria-label="Pass/fail check" className={styles.metricGroup}>
-          <Button
-            {...focusProps("check")}
-            morph="plain"
-            role="option"
-            aria-selected={passFailSelected}
-            type="button"
-            size="sm"
-            variant="ghost"
-            className={`${layout.row} ${styles.metricOption}`}
-            onClick={() => onPick("check")}
-          >
-            <Check className={styles.metricCheck} data-selected={passFailSelected} aria-hidden="true" />
-            <ListChecks className={styles.icon} aria-hidden="true" />
-            <span className={styles.triggerText}>Pass/fail check</span>
-          </Button>
-        </div>
-      )}
       {addName && (
         <div role="group" aria-label="Add to the Metrics library" className={styles.metricGroup}>
           <Button
@@ -173,15 +150,14 @@ export function MetricOptionList({
 
 /**
  * Choosing the main metric or a guardrail from the workspace's Metrics library (#198). The search filters by name as
- * you type; Enter takes the first match; arrows, Home and End move through the options. The main metric can also be a
- * Pass/fail check, which is never a definition. There is no typed metric: one that isn't in the library is added
- * from here (#199), by Members and Admins, with a name and a unit, and selected straight away.
+ * you type; Enter takes the first match; arrows, Home and End move through the options. Only Metric definitions are
+ * listed: the Pass/fail check is its own Goal card (#525). There is no typed metric: one that isn't in the library is
+ * added from here (#199), by Members and Admins, with a name and a unit, and selected straight away.
  */
 export function MeasurementMetricPicker({
   id,
   label,
   selectedId,
-  passFailSelected,
   guardrail,
   disabled,
   error,
@@ -193,12 +169,11 @@ export function MeasurementMetricPicker({
   /** What the trigger shows: the selected metric's name, or nothing yet. */
   label: string | null;
   selectedId: string | null;
-  passFailSelected: boolean;
   guardrail?: boolean;
   disabled?: boolean;
   error?: string;
   library: MetricLibrary;
-  onPick: (choice: MetricChoice | "check") => void;
+  onPick: (choice: MetricChoice) => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -211,7 +186,6 @@ export function MeasurementMetricPicker({
   const offerButton = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const shown = metricPickerOptions(library.metrics, query, selectedId);
-  const passFail = !guardrail && plain("Pass/fail check").includes(plain(query));
   const addName = library.status === "ready" && library.canAddMetrics ? inlineAddName(library.metrics, query) : null;
   const isAdding = adding !== null;
 
@@ -234,8 +208,8 @@ export function MeasurementMetricPicker({
     setAdding({ name });
     setOffer(null);
   };
-  const pick = (choice: MetricChoice | "check") => {
-    if (choice === "check" ? !passFailSelected : choice.id !== selectedId) onPick(choice);
+  const pick = (choice: MetricChoice) => {
+    if (choice.id !== selectedId) onPick(choice);
     setOpen(false);
     setQuery("");
     stopAdding();
@@ -360,7 +334,6 @@ export function MeasurementMetricPicker({
                     if (event.key === "Enter") {
                       event.preventDefault();
                       if (library.status === "ready" && shown[0]) pick(shown[0]);
-                      else if (passFail) pick("check");
                       else if (addName) startAdding(addName);
                     }
                     if (event.key === "ArrowDown") {
@@ -402,8 +375,6 @@ export function MeasurementMetricPicker({
                   id={id}
                   options={library.status === "ready" ? shown : []}
                   selectedId={selectedId}
-                  passFail={passFail}
-                  passFailSelected={passFailSelected}
                   onPick={pick}
                   addName={addName}
                   onAdd={() => addName && startAdding(addName)}

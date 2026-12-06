@@ -155,6 +155,7 @@ test("Review Request acknowledges within 100 ms and an unavailable review keeps 
     await dialog.getByRole("textbox", { name: "Description" }).fill(draft.description);
     // #195: Expected impact is a Metric from the workspace's library. The library is read by a server action,
     // so the Metric is picked before server actions are held.
+    await dialog.getByRole("radio", { name: "Metric", exact: true }).click();
     await dialog.getByRole("combobox", { name: "Metric", exact: true }).click();
     await page
       .getByRole("group", { name: "Metrics library" })

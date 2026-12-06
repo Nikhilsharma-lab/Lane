@@ -68,8 +68,6 @@ describe("the options", () => {
         id: "metric",
         options: [SIGNUPS, SIGNUP_RATE],
         selectedId: "a",
-        passFail: false,
-        passFailSelected: false,
         onPick: () => {},
         ...props,
       }),
@@ -93,22 +91,25 @@ describe("the options", () => {
   });
 
   it("has one tab stop, starting on the selected metric", () => {
-    const html = render({ selectedId: "b", passFail: true, addName: "Another metric" });
+    const html = render({ selectedId: "b", addName: "Another metric" });
     const options = html.match(/<button[^>]*role="option"[^>]*>/g)!;
     expect(options.filter((option) => option.includes('tabindex="0"'))).toHaveLength(1);
     expect(options.find((option) => option.includes('tabindex="0"'))).toContain('aria-label="Signup completion rate"');
   });
 
   it("keeps the list reachable when the selected metric is filtered out", () => {
-    const html = render({ options: [SIGNUPS], selectedId: "b", passFail: true });
+    const html = render({ options: [SIGNUPS], selectedId: "b", addName: "Another metric" });
     expect(html.match(/<button[^>]*tabindex="0"[^>]*>/g)).toHaveLength(1);
   });
 
-  it("keeps the Pass/fail check as its own choice beside the library", () => {
-    const html = render({ passFail: true });
-    expect(html).toMatch(/role="group" aria-label="Metrics library"/);
-    expect(html).toMatch(/role="group" aria-label="Pass\/fail check"[\s\S]*role="option"[\s\S]*Pass\/fail check/);
-    expect(render()).not.toContain("Pass/fail check");
+  // #525: the Pass/fail check is its own Goal card, so the picker lists only Metric definitions.
+  it("never offers the Pass/fail check, whatever is typed or offered", () => {
+    // The props that used to add it are passed on purpose: the list has no way to show it any more.
+    const old = { passFail: true, passFailSelected: true } as never;
+    for (const html of [render(old), render({ ...(old as object), options: [], addName: "pass" })]) {
+      expect(html).not.toMatch(/aria-label="Pass\/fail check"/);
+      expect(text(html)).not.toMatch(/^Pass\/fail check$| Pass\/fail check /);
+    }
   });
 
   it("offers to add what's typed as its own choice after the library (#199)", () => {

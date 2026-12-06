@@ -465,28 +465,20 @@ function MeasurementFields({
         ? "Measurement dates"
         : `${measurement.windowDays} days after release`
       : (windows.find((option) => option.value === String(measurement.windowDays))?.label ?? "Measurement dates");
-  const metricPicker = (
-    metric: Metric,
-    path: string,
-    update: (choice: MetricChoice | "check") => void,
-    guardrail = false,
-  ) => {
+  const metricPicker = (metric: Metric, path: string, update: (choice: MetricChoice) => void, guardrail = false) => {
     const definition =
       metric.key === "definition" ? library.metrics.find((choice) => choice.id === metric.definitionId) : undefined;
     const label =
       metric.key === "definition"
         ? (definition?.name ?? (metric.name.trim() || null))
-        : metric.key === "check"
-          ? "Pass/fail check"
-          : metric.key
-            ? editorMetricLabel(metric)
-            : null;
+        : metric.key && metric.key !== "check"
+          ? editorMetricLabel(metric)
+          : null;
     return (
       <MeasurementMetricPicker
         id={`${prefix}-${path}-key`}
         label={label}
         selectedId={metric.key === "definition" ? (metric.definitionId ?? null) : null}
-        passFailSelected={metric.key === "check"}
         guardrail={guardrail}
         disabled={disabled}
         library={library}
@@ -506,25 +498,23 @@ function MeasurementFields({
       data-layout={layout}
     >
       <fieldset disabled={disabled} className={styles.body}>
+        {/* #525: the Goal card says which kind of goal this is. A Pass/fail check starts with the check itself; a
+            metric keeps its heading, so it reads apart from its guardrails. */}
         <section
           className={`${styles.section} ${styles.primarySection}`}
-          aria-label={primary.key === "check" ? "Pass/fail result" : "Primary metric"}
+          aria-label={primary.key === "check" ? "Pass/fail check" : "Primary metric"}
         >
-          <div className={styles.primaryHeader}>
-            <SectionHeader title={primary.key === "check" ? "Pass/fail result" : "Primary metric"} />
-            <div className={styles.metricRow}>
-              {metricPicker(primary, "primary", (choice) => {
-                setNotice("");
-                onChange({
-                  ...value,
-                  primary:
-                    choice === "check"
-                      ? createMeasurementPrimary("check")
-                      : pickDefinition(createMeasurementPrimary(), choice),
-                });
-              })}
+          {primary.key !== "check" && (
+            <div className={styles.primaryHeader}>
+              <SectionHeader title="Primary metric" />
+              <div className={styles.metricRow}>
+                {metricPicker(primary, "primary", (choice) => {
+                  setNotice("");
+                  onChange({ ...value, primary: pickDefinition(createMeasurementPrimary(), choice) });
+                })}
+              </div>
             </div>
-          </div>
+          )}
           {unresolved.length > 0 && (
             <p
               className={styles.hint}
@@ -534,9 +524,6 @@ function MeasurementFields({
           {primary.key &&
             (primary.key === "check" ? (
               <>
-                <p className={styles.hint}>
-                  Use this for a result you can confirm with a yes or no, rather than a number.
-                </p>
                 <CompactSelect
                   id={`${prefix}-check`}
                   label="Choose an example or describe your own"
@@ -871,10 +858,7 @@ function MeasurementFields({
                 {metricPicker(
                   guardrail,
                   path,
-                  (choice) => {
-                    if (choice !== "check")
-                      changeGuardrail(index, pickDefinition(createMeasurementGuardrail(), choice));
-                  },
+                  (choice) => changeGuardrail(index, pickDefinition(createMeasurementGuardrail(), choice)),
                   true,
                 )}
                 {guardrail.key && (

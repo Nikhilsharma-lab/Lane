@@ -271,6 +271,7 @@ test("instant Create: the row shows at once, sending, under its typed title, tak
       await composer
         .getByRole("textbox", { name: "Description", exact: true })
         .fill("Customers cannot find the receipts they uploaded after returning to checkout.");
+      await composer.getByRole("radio", { name: "Metric", exact: true }).click();
       await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
       await page.getByRole("option", { name: "Conversion rate", exact: true }).click();
       await composer.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");

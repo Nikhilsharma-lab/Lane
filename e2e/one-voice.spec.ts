@@ -123,13 +123,13 @@ test.describe("Goal wording (C2-6, Z3)", () => {
         .getByRole("link", { name: "New Request" })
         .click();
       const composer = page.getByRole("dialog", { name: "New Request" });
-      // #285 (C20): the Goal is a heading over two radio cards for its kind.
+      // #285 (C20), #525: the Goal is a heading over three radio cards for its kind, none chosen yet.
       await expect(composer.getByRole("heading", { name: "Goal", exact: true })).toBeVisible({ timeout: 30_000 });
-      await expect(
-        composer
-          .getByRole("radiogroup", { name: "Goal", exact: true })
-          .getByRole("radio", { name: "Measure a result", exact: true }),
-      ).toBeChecked();
+      await expect(composer.getByRole("radiogroup", { name: "Goal", exact: true }).getByRole("radio")).toHaveText([
+        /^Metric/,
+        /^Pass\/fail check/,
+        /^No measurable impact/,
+      ]);
       await expect(composer).not.toContainText(NOT_GOAL_WORDS);
       await page.keyboard.press("Escape");
 

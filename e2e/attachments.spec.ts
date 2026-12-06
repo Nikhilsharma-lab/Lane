@@ -116,6 +116,7 @@ test("private attachments survive upload and download but reject anonymous and f
       .getByRole("textbox", { name: "Request title", exact: true })
       .fill("Customers cannot find saved drafts after returning to their workspace");
     await pageA.getByRole("textbox", { name: "Description", exact: true }).fill(contents);
+    await pageA.getByRole("radio", { name: "Metric", exact: true }).click();
     await pageA.getByRole("combobox", { name: "Metric", exact: true }).click();
     await pageA.getByRole("option", { name: "Conversion rate", exact: true }).click();
     await pageA.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");

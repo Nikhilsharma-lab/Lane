@@ -146,6 +146,7 @@ test("the New Request composer: the Open group's +, an overflowing paste, × ask
           first: now.getDate() === 1,
         };
       });
+      await composer.getByRole("radio", { name: "Metric", exact: true }).click();
       await composer.getByRole("button", { name: "Measurement window", exact: true }).click();
       const menu = page.getByRole("menu", { name: "Measurement window" });
       await expect(menu.getByRole("menuitemradio", { name: "30 days after release" })).toBeFocused();

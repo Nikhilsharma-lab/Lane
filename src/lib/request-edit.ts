@@ -97,6 +97,11 @@ export const requestEditSourceSchema = z.object({
   expectedImpact: requestEditSchema.shape.expectedImpact,
 });
 
+/** "Set the goal" (#212): the same edit, which can't be sent until a Goal card is chosen (#525). */
+export const setGoalSourceSchema = requestEditSourceSchema.superRefine((value, context) => {
+  if (!value.expectedImpact) context.addIssue({ code: "custom", path: ["expectedImpact"], message: "Choose a goal" });
+});
+
 /**
  * #280 (B9): whether saving `values` changes the Request's content, which clears every review answer while it is
  * Open. The same fields the database's reset_reviews_on_edit trigger compares: the wording, the context, the Project,

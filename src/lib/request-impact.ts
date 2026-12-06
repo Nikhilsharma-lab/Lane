@@ -214,7 +214,7 @@ export function hasImpactWork(impact: z.input<typeof expectedImpactDraftSchema>)
 /** Same permissive input type as the form; only a complete snapshot may pass. */
 export const requiredExpectedImpactSchema = expectedImpactDraftSchema.transform((draft, context) => {
   if (draft === null) {
-    context.addIssue({ code: "custom", message: "Set the goal before reviewing this Request" });
+    context.addIssue({ code: "custom", message: "Choose a goal" });
     return z.NEVER;
   }
   if (draft.kind === "measurement") {

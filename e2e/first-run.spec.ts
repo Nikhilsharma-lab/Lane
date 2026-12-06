@@ -123,6 +123,7 @@ test("a new team's first run: create a workspace, follow the guide, file a Reque
       .fill(
         "When a payment fails with a recoverable error, returning customers have to type their card details again, and many give up.",
       );
+    await composer.getByRole("radio", { name: "Metric", exact: true }).click();
     await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
     await page
       .getByRole("group", { name: "Metrics library" })

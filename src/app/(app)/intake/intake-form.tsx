@@ -75,7 +75,7 @@ import {
   NO_MEASURABLE_IMPACT_REASON_MAX,
   type ExpectedImpactDraft,
 } from "@/lib/request-impact";
-import { createEmptyMeasurementPlan } from "@/lib/request-measurement";
+import { chooseGoalCard, GOAL_CARDS, goalCardOf, NO_GOAL_DRAFTS, type GoalCard } from "@/lib/goal-cards";
 import { MeasurementPlanFields } from "@/components/requests/measurement-plan-fields";
 import { ExpectedImpactSummary } from "@/components/requests/expected-impact-summary";
 import { RequestReviewSupportingDetails } from "@/components/requests/request-review-supporting-details";
@@ -86,10 +86,10 @@ import {
   requestEditValues,
   requestEditSnapshot,
   requestEditSourceSchema,
+  setGoalSourceSchema,
 } from "@/lib/request-edit";
 import { framingChanges } from "@/lib/request-framing";
 import { reviewResetWarning } from "@/lib/review-reset";
-import { EMPTY_METRIC_IMPACT } from "@/lib/request-impact";
 import { saveNewIntake, saveEditedIntake } from "./intake-save";
 import { useOptimisticAction, useServerRefresh } from "@/components/requests/use-optimistic-action";
 
@@ -124,9 +124,8 @@ type Stage =
 const reveal =
   "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 motion-safe:ease-out";
 
-/** The draft's Expected impact as the editors read it; an empty form starts a new measurement plan. */
-const parseExpectedImpact = (value: unknown): ExpectedImpactDraft =>
-  expectedImpactDraftSchema.parse(value) ?? createEmptyMeasurementPlan();
+/** The draft's goal as the editors read it; null until a Goal card is chosen (#525). */
+const parseExpectedImpact = (value: unknown): ExpectedImpactDraft | null => expectedImpactDraftSchema.parse(value);
 const hasText = (value: string | undefined) => Boolean(value);
 /** The fields whose values the compose step renders; the title and description are never among them. */
 const shownFields = [
@@ -157,22 +156,9 @@ const emptyRequest: RequestInput = {
   projectId: null,
   requestType: null,
   priority: "none",
-  expectedImpact: createEmptyMeasurementPlan(),
+  // #525: nothing is chosen on a new Request; the person filing it picks a Goal card.
+  expectedImpact: null,
 };
-
-/** #285 (C20): the Goal section's two choices, each saying what it means. */
-const GOAL_CHOICES = [
-  {
-    value: "measure",
-    label: "Measure a result",
-    description: "A metric or a pass/fail check, compared after release.",
-  },
-  {
-    value: "none",
-    label: "No measurable impact",
-    description: "Operational work. Its reason is kept, and it is left out of every total.",
-  },
-];
 
 const earlierDraftFields = [
   { name: "affectedPeople", label: "Users" },
@@ -317,6 +303,8 @@ export default function RequestEditor({
     backLabel?: string;
     saveInBackground?: (save: BackgroundSave) => void;
     refused?: RefusedSave | null;
+    /** "Set the goal": it can't be sent until a Goal card is chosen (#525). */
+    setsGoal?: boolean;
   };
   /** #78: non-guests can ask people to review while creating. Not offered when editing. */
   canAddReviewers?: boolean;
@@ -329,11 +317,7 @@ export default function RequestEditor({
   const refresh = useServerRefresh();
   const [original] = useState(() => (editing ? requestEditValues(editing.request) : null));
   const [snapshot] = useState(() => (editing ? requestEditSnapshot(editing.request) : null));
-  const [initialValues] = useState<RequestInput>(() =>
-    original
-      ? { ...original, expectedImpact: original.expectedImpact ?? { ...EMPTY_METRIC_IMPACT, unit: "" } }
-      : emptyRequest,
-  );
+  const [initialValues] = useState<RequestInput>(() => original ?? emptyRequest);
   const [refusedOnOpen] = useState(() => editing?.refused ?? null);
   const [savedProblem, setSavedProblem] = useState(original?.reframedProblem ?? null);
   const [savedSolution, setSavedSolution] = useState(original?.extractedSolution ?? null);
@@ -482,7 +466,11 @@ export default function RequestEditor({
   } = useForm<RequestInput, unknown, RequestInput>({
     // A Guest's new Request is checked without a prediction (#212).
     resolver: zodResolver(
-      (editing ? requestEditSourceSchema : newRequestSchemaFor(withoutPrediction)) as typeof requestSchema,
+      (editing
+        ? editing.setsGoal && !withoutPrediction
+          ? setGoalSourceSchema
+          : requestEditSourceSchema
+        : newRequestSchemaFor(withoutPrediction)) as typeof requestSchema,
     ),
     defaultValues: initialValues,
   });
@@ -516,19 +504,13 @@ export default function RequestEditor({
     },
     [isSubmitted, setValue],
   );
-  // Choosing "No measurable impact" keeps the measured plan typed so far; switching back restores it (#153).
-  const measuredPlanBeforeChoice = useRef<ExpectedImpactDraft | null>(null);
-  const chooseImpact = useCallback(
-    (choice: "measure" | "none") => {
-      const current = getValues("expectedImpact");
-      if (choice === "none") {
-        if (current?.kind === "no_measurable_impact") return;
-        if (current) measuredPlanBeforeChoice.current = parseExpectedImpact(current);
-        changeExpectedImpact({ kind: "no_measurable_impact", reason: "" });
-        return;
-      }
-      if (current?.kind !== "no_measurable_impact") return;
-      changeExpectedImpact(measuredPlanBeforeChoice.current ?? createEmptyMeasurementPlan());
+  // Switching Goal cards keeps what each held for the session; only the chosen card's goal is in the form (#153, #525).
+  const goalDrafts = useRef(NO_GOAL_DRAFTS);
+  const chooseGoal = useCallback(
+    (card: GoalCard) => {
+      const chosen = chooseGoalCard(parseExpectedImpact(getValues("expectedImpact")), goalDrafts.current, card);
+      goalDrafts.current = chosen.drafts;
+      changeExpectedImpact(chosen.impact);
     },
     [changeExpectedImpact, getValues],
   );
@@ -1153,6 +1135,8 @@ export default function RequestEditor({
       (savedSolution ?? "").trim() !== (original?.extractedSolution ?? "").trim());
   // Incomplete guardrails and recovered pending changes must be resolved first.
   const guardrailEditing = hasGuardrailEdits(currentValues.expectedImpact);
+  // #525: sent with no Goal card chosen.
+  const goalMissing = !currentValues.expectedImpact && Boolean(errors.expectedImpact);
   const reviewing = stage === "framing" || creating;
   // A review step follows a changed description, which is always a change of content.
   const resetNote =
@@ -1189,13 +1173,14 @@ export default function RequestEditor({
     else setFocus("usefulLink");
   }
 
-  /** A failed submit focuses the shared measurement controls. */
+  /** A failed submit focuses the shared measurement controls, or the Goal cards while none is chosen. */
   function revealImpact() {
     const section = document.getElementById("intake-expected-impact");
     (
       section?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
       section?.querySelector<HTMLElement>('[role="combobox"]') ??
-      section
+      section ??
+      document.querySelector<HTMLElement>('#intake-goal-cards [role="radio"][tabindex="0"]')
     )?.focus();
   }
 
@@ -1533,28 +1518,34 @@ export default function RequestEditor({
                 </p>
               )}
             </div>
-            {!withoutPrediction && currentValues.expectedImpact && (
+            {!withoutPrediction && (
               <div className={styles.impact}>
                 {guided && (
                   <FirstRunHint>
-                    Set the goal: pick the metric from the Metrics library, where it is now and where you want it to go.
+                    Choose what this Request aims for: a number to move, a yes-or-no check, or nothing to measure.
                   </FirstRunHint>
                 )}
                 <h2 id="intake-goal-heading" className={styles.impactHeading}>
                   Goal
                 </h2>
-                {/* #285 (C20): Arc radio cards, so the card that isn't chosen still reads as a choice. */}
+                {/* #285 (C20), #525 (#491): three stacked Arc radio cards, none chosen until the person chooses. */}
                 <RadioCards
+                  id="intake-goal-cards"
                   aria-labelledby="intake-goal-heading"
+                  aria-describedby={goalMissing ? "intake-goal-error" : undefined}
+                  aria-invalid={goalMissing || undefined}
                   name="expected-impact-choice"
+                  layout="list"
                   disabled={checking || metricBusy}
-                  value={currentValues.expectedImpact.kind === "no_measurable_impact" ? "none" : "measure"}
+                  value={goalCardOf(currentValues.expectedImpact)}
                   onValueChange={(next) => {
-                    if (next === "none" || next === "measure") chooseImpact(next);
+                    const card = GOAL_CARDS.find(({ value }) => value === next);
+                    if (card) chooseGoal(card.value);
                   }}
-                  options={GOAL_CHOICES}
+                  options={GOAL_CARDS}
                 />
-                {currentValues.expectedImpact.kind === "no_measurable_impact" ? (
+                <FieldError id="intake-goal-error">{goalMissing ? "Choose a goal" : undefined}</FieldError>
+                {!currentValues.expectedImpact ? null : currentValues.expectedImpact.kind === "no_measurable_impact" ? (
                   <Textarea
                     label="Why there is no measurable impact"
                     value={currentValues.expectedImpact.reason}
@@ -1581,7 +1572,7 @@ export default function RequestEditor({
                       errors.expectedImpact &&
                       errors.expectedImpact.type !== "server" && (
                         <Alert tone="danger" title="Check measurement">
-                          Complete the metric or verified result and measurement window before reviewing.
+                          Complete the metric or Pass/fail check, and the measurement window, before reviewing.
                         </Alert>
                       )}
                     <PlanFields
