@@ -8,14 +8,13 @@ import type { OverviewRequest } from "@/lib/request-overview";
 import * as z from "zod";
 import { requestEditSourceSchema } from "@/lib/request-edit";
 import { and, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 
 import { db, requests, requestAgreements } from "@/db";
 import { triageRequest, type TriageFailureKind, type TriageResult } from "@/lib/ai/triage";
 import { canUseProject } from "@/lib/project-access";
 import type { RequestType } from "@/lib/request-properties";
 import { TEXT_KEPT } from "@/lib/failure-messages";
-import { guardCanContribute, type MemberAuth } from "@/lib/auth-guard";
+import { guardCanContribute } from "@/lib/auth-guard";
 import { checkAiRateLimit } from "@/lib/rate-limit";
 import {
   newRequestSchemaFor,
@@ -27,15 +26,13 @@ import {
 import { impactColumnsOf, impactStateOfChoice } from "@/lib/request-impact";
 import { framingShape, savedFraming } from "@/lib/request-framing";
 import { createTriageToken, verifyTriageToken } from "@/lib/triage-token";
-import { reviewerPickRefusal, type Reviewer } from "@/lib/request-reviewer-rules";
-import { createReviewersSchema } from "@/lib/request-reviewer-schemas";
-import { workspaceRoster } from "@/lib/workspace-roster";
-import { RequestChangeError, insist, type RequestTx } from "@/lib/request-change-store";
-import { appendReviewers, notifyReviewers, type ReviewNotification } from "@/lib/request-reviewers";
+import type { RequestTx } from "@/lib/request-change-store";
+import { notifyReviewers } from "@/lib/request-reviewers";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { checkPredictionMetrics } from "@/lib/metrics-library";
 import { newRequestBlock } from "@/lib/billing";
 import { billingEnforced } from "@/lib/feature-switches";
+import { reviewersForNewRequest, revalidateSavedRequest, savedListRow } from "./intake-save-helpers";
 
 export type IntakeFailureCode =
   | "validation"
@@ -65,38 +62,6 @@ export type SaveResponse =
   | { success: true; requestId: string; created?: OverviewRequest }
   | { success: false; error: IntakeFailure };
 
-/** The saved Request in the list's row shape, so the composer can show it in the
- * Open group before the revalidated list arrives (plan item 1.5). Names come
- * from the client; the server row replaces this one as soon as it lands. */
-function savedListRow(
-  row: { id: string; requestNumber?: number | null; createdAt?: Date | null },
-  payload: {
-    labelKeys?: string[];
-    title: string;
-    projectId: string | null;
-    requestType: OverviewRequest["requestType"];
-    priority: OverviewRequest["priority"];
-  },
-  reframedProblem: string | null,
-): OverviewRequest {
-  return {
-    id: row.id,
-    requestNumber: row.requestNumber ?? undefined,
-    title: payload.title,
-    reframedProblem,
-    status: "open",
-    createdAt: (row.createdAt ?? new Date()).toISOString(),
-    creatorName: null,
-    assigneeName: null,
-    assignedTo: null,
-    projectId: payload.projectId,
-    projectName: null,
-    requestType: payload.requestType ?? null,
-    labelKeys: payload.labelKeys,
-    priority: payload.priority,
-  };
-}
-
 // Plan item 2.3: every way the AI review can fail to finish reads the same,
 // because the next step is the same. A provider 429 is the provider's limit,
 // so it answers "provider": "rate_limited" means Lane's own limiter only.
@@ -112,18 +77,6 @@ const TRIAGE_FAILURES: Record<TriageFailureKind, IntakeFailure> = {
 /** Only the initial guard's explicit expiry marker becomes this. */
 function sessionFailure(): IntakeFailure {
   return { code: "session_expired", message: "Your session ended. Sign in again to continue this Request." };
-}
-
-// The action response then carries the refreshed list and detail, so the
-// client does not refresh the router a second time after a successful save.
-// A cache refresh failure must not claim the committed Request was lost.
-function revalidateSavedRequest(requestId: string) {
-  try {
-    revalidatePath("/");
-    revalidatePath(`/requests/${requestId}`);
-  } catch {
-    console.error("[intake] saved Request cache refresh failed");
-  }
 }
 
 export async function runTriage(
@@ -290,41 +243,6 @@ export async function runTriage(
     // Signing failed (a missing secret): the review can't finish, as for a provider failure.
     console.error("[intake] triage token failed:", error);
     return { success: false, error: TRIAGE_FAILURES.provider };
-  }
-}
-
-/**
- * Reviewers picked while creating a Request, checked with the same rules as
- * adding them from Request detail. They travel outside the signed review
- * token, so they are validated here on their own. Nothing is written yet.
- */
-async function reviewersForNewRequest(
-  input: unknown,
-  auth: MemberAuth,
-): Promise<{ reviewers: Reviewer[]; asked: ReviewNotification[] } | IntakeFailure> {
-  const failure = (message: string): IntakeFailure => ({ code: "validation", field: "reviewers", message });
-  const parsed = createReviewersSchema.safeParse(input);
-  if (!parsed.success)
-    return failure(
-      parsed.error.issues.find((issue) => issue.path[0] === "note")?.message ??
-        reviewerPickRefusal((input as { nominees?: unknown } | null)?.nominees),
-    );
-  const { nominees, note } = parsed.data ?? { nominees: [], note: "" };
-  if (!nominees.length) return { reviewers: [], asked: [] };
-  try {
-    insist(auth.role !== "guest", "Guests can’t add reviewers.");
-    return await appendReviewers({
-      existing: [],
-      nominees,
-      note,
-      auth,
-      requesterId: auth.userId,
-      roster: await workspaceRoster(auth.orgId),
-    });
-  } catch (error) {
-    if (error instanceof RequestChangeError) return failure(error.message);
-    console.error("[intake] reviewer check failed:", error);
-    return { code: "network", field: "reviewers", message: "Lane couldn’t check the reviewers. Try again." };
   }
 }
 
