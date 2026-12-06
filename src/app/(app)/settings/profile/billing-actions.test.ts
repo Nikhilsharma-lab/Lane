@@ -8,13 +8,13 @@ import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addMembers, setMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
-import { recordingPaymentProvider } from "@/lib/payment-provider";
+import { recordingPaymentProvider } from "@/lib/payment-provider-recording";
 
 const ORG = "org_billing_checkout";
 const [ADMIN, MEMBER, GUEST, VIEWER] = ["checkout_admin", "checkout_member", "checkout_guest", "checkout_viewer"];
 const session = vi.hoisted(() => ({ userId: "checkout_admin", orgId: "org_billing_checkout", role: "admin" }));
 const payments = vi.hoisted(() => ({
-  provider: null as ReturnType<typeof import("@/lib/payment-provider").recordingPaymentProvider> | null,
+  provider: null as ReturnType<typeof import("@/lib/payment-provider-recording").recordingPaymentProvider> | null,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => (session.userId ? { ...session } : null) }));

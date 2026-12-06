@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { paymentProvider, stripePaymentProvider, type CheckoutRequest } from "./payment-provider";
+import { paymentProvider, type CheckoutRequest } from "./payment-provider";
+import { stripePaymentProvider } from "./payment-provider-stripe";
 
 /**
  * #214: the Stripe adapter, against a stand-in for Stripe's API (no network). What it asks Stripe for, and which

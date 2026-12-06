@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { setMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 import { queryCounter } from "@/db";
-import { recordingPaymentProvider } from "./payment-provider";
+import { recordingPaymentProvider } from "./payment-provider-recording";
 
 /** The member rows can't be read, for as long as a test says so. */
 const roster = vi.hoisted(() => ({ down: false }));

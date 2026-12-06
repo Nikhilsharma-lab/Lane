@@ -33,6 +33,5 @@
   "src/lib/data/loaders.test.ts",
   "src/lib/impact-read-model.test.ts",
   "src/lib/impact-read-model.ts",
-  "src/lib/metrics-library.ts",
-  "src/lib/payment-provider.ts"
+  "src/lib/metrics-library.ts"
 ]

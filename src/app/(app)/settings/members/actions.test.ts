@@ -10,7 +10,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { guardOwnerOrAdmin } from "@/lib/auth-guard";
 import { AUTH_ERROR_COPY } from "@/lib/auth-error-copy";
 import { loadMembers } from "@/lib/data/members";
-import { recordingPaymentProvider, type PaymentProvider, type SeatChange } from "@/lib/payment-provider";
+import type { PaymentProvider, SeatChange } from "@/lib/payment-provider";
+import { recordingPaymentProvider } from "@/lib/payment-provider-recording";
 import { readSession } from "@/lib/session";
 import {
   AuthBrowser,

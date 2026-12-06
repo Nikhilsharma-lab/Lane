@@ -112,7 +112,7 @@ beforeAll(async () => {
 
   // The workspace pays (at the list price: this workspace outlives the file, so it takes no founding place), and
   // files more Requests than its Free Requests while it does.
-  const { recordingPaymentProvider } = await import("@/lib/payment-provider");
+  const { recordingPaymentProvider } = await import("@/lib/payment-provider-recording");
   const provider = recordingPaymentProvider();
   await billing.recordPaymentEvent({
     kind: "checkout_completed",

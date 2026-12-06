@@ -173,7 +173,7 @@ describe("the 5th Request", () => {
     await fileMany("org_fr_paid", 4);
     expect(await review("org_fr_paid")).toEqual(blocked("This workspace has used its 4 Free Requests\\."));
     const { recordPaymentEvent, startCheckout } = await import("@/lib/billing");
-    const { recordingPaymentProvider } = await import("@/lib/payment-provider");
+    const { recordingPaymentProvider } = await import("@/lib/payment-provider-recording");
     const provider = recordingPaymentProvider();
     await startCheckout(
       { orgId: "org_fr_paid" },

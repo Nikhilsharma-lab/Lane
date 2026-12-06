@@ -6,7 +6,7 @@
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { requireTestDatabase } from "@/test/test-database";
-import { recordingPaymentProvider } from "./payment-provider";
+import { recordingPaymentProvider } from "./payment-provider-recording";
 
 const PREFIX = "org_billing_pay_";
 const [NEW, PAID, FAILS, AGAIN, FULL, RETURNING] = ["new", "paid", "fails", "again", "full", "returning"].map(
