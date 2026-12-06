@@ -56,6 +56,8 @@ export type RequestDetail = {
   observedEvidence: string | null;
   uncertainty: string | null;
   usefulLink: string | null;
+  /** The PRD as a link (#532), or null. Optional only for older fixtures. */
+  prdUrl?: string | null;
   expectedImpact?: ExpectedImpact | null;
   measurementDraft?: IncompleteMeasurement | null;
   /** The current name of each Metric definition the prediction names, by reference (#198); the plan keeps the name copied at prediction time. */

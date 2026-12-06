@@ -20,6 +20,7 @@ const source = {
   observedEvidence: "",
   uncertainty: "",
   usefulLink: "",
+  prdUrl: "",
   projectId: null,
   requestType: null,
   labelKeys: [],

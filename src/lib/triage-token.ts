@@ -38,6 +38,8 @@ const tokenPayloadSchema = z.object({
   observedEvidence: z.string().max(CONTEXT_MAX),
   uncertainty: z.string().max(CONTEXT_MAX),
   usefulLink: z.string().max(USEFUL_LINK_MAX),
+  // #532: the PRD link. A review signed before it existed has none.
+  prdUrl: z.string().max(USEFUL_LINK_MAX).default(""),
   classification: z.enum(["problem", "solution", "hybrid"]),
   extractedSolution: z.string().max(DESCRIPTION_MAX).nullable(),
   issuedAt: z.number().int().nonnegative(),
@@ -100,6 +102,7 @@ export function createTriageToken(
     observedEvidence: input.observedEvidence,
     uncertainty: input.uncertainty,
     usefulLink: input.usefulLink,
+    prdUrl: input.prdUrl ?? "",
     classification: triage.classification,
     extractedSolution: triage.extractedSolution,
     issuedAt: Date.now(),
