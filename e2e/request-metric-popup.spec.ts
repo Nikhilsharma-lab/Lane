@@ -171,9 +171,7 @@ test("#526: the metric popup searches, moves a highlight with the keys, adds in 
       await expect(adding).not.toContainText("→");
       await adding.getByRole("radio", { name: "How many times?" }).click();
       await expect(name).toHaveValue("Refunds requested");
-      await expect(
-        adding.getByText("Say what it counts, like “Checkout completion rate”.", { exact: true }),
-      ).toBeVisible();
+      await expect(name).toHaveAccessibleDescription("Say what it counts, like “Checkout completion rate”.");
       await expect(
         adding.getByText(
           "You don’t need any numbers yet. You’ll enter them on the Request. Lane doesn’t collect them for you.",

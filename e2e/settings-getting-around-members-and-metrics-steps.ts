@@ -79,7 +79,7 @@ export async function definitionFromGuide(page: Page) {
   await expect(metric.getByRole("textbox", { name: "Name" })).toBeEditable();
 }
 
-export async function addMetricCancelAndBack(page: Page) {
+export async function addMetricOnePage(page: Page) {
   await page.goto("/settings/metrics");
   const add = page.getByRole("button", { name: "Add metric" });
   await add.click();

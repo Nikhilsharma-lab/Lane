@@ -74,7 +74,12 @@ test.describe("#281 menus outside the Request page (B37)", () => {
       // Choosing by keyboard closes the list and hands focus back to it, inside a popup that takes input again.
       await page.keyboard.press("Enter");
       await expectOnlyTheMenu(page, "listbox");
-      await page.keyboard.press("ArrowUp");
+      // #528: the list opens on the chosen unit (Minutes, the default), and may focus it again as it settles; Seconds
+      // is the first option, so ArrowUp until it holds focus.
+      await expect(async () => {
+        await page.keyboard.press("ArrowUp");
+        await expect(page.getByRole("option", { name: "Seconds" })).toBeFocused({ timeout: 250 });
+      }).toPass();
       await page.keyboard.press("Enter");
       await expect(page.getByRole("listbox")).toHaveCount(0);
       await expect(unit).toBeFocused();
