@@ -1,6 +1,6 @@
 # Lane — coding standards
 
-Read during review. These are judgement calls; a rule a linter can check belongs in `eslint.config.mjs`
+Read during review. These are judgement calls; a rule a linter can check belongs in `oxlint.config.mts`
 or `pnpm design:check` instead. Also binding: the working rules in `AGENTS.md`, the vocabulary in
 `GLOSSARY.md`, and `DESIGN.md` with `docs/design-system/theme-file.md` for UI.
 

@@ -4,7 +4,7 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, type Reac
 import { useRouter } from "next/navigation";
 
 type Router = ReturnType<typeof useRouter>;
-/** What the list's rows and the composer use. `refresh` is for useServerRefresh only (the ESLint ban on refresh). */
+/** What the list's rows and the composer use. `refresh` is for useServerRefresh only (the lint ban on refresh). */
 export type StableRouter = Pick<Router, "push" | "prefetch" | "refresh">;
 
 const StableRouterContext = createContext<StableRouter | null>(null);

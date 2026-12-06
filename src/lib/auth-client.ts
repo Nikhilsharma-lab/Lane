@@ -1,6 +1,6 @@
 /**
  * #377 (spec #376): Lane's browser auth client. One Better Auth client from its browser entry, with the email-code
- * and organization client plugins, talking to increment 3's server at `/api/auth`. Lint (eslint.config.mjs) names the
+ * and organization client plugins, talking to increment 3's server at `/api/auth`. Lint (oxlint.config.mts) names the
  * files that may import it.
  *
  * Each call answers an `AuthAnswer` (`auth-answer.ts`): `{ ok: true, data }` or `{ ok: false, code }`. The code is read

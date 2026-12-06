@@ -1,8 +1,8 @@
 import { defineConfig } from "oxlint";
 import nextPresets from "./scripts/lint/oxlint-next-presets.mts";
 
-// Ported from eslint.config.mjs (#430). Its blocks, messages and comments carry over word for word; where oxlint
-// needs something different, a comment says why. Until ESLint goes (#463), a change to one config goes in both.
+// Ported from Lane's ESLint config (#430), which #463 removed. Its blocks, messages and comments carried over word
+// for word; where oxlint needs something different, a comment says why.
 
 // ESLint matches import patterns case-insensitively (it compiles `regex` with the `iu` flags). Rust regex takes
 // `(?i)`; oxlint 1.96's `caseSensitive: false` doesn't reach `regex` patterns.

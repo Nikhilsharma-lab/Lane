@@ -191,7 +191,7 @@ export async function runOptimisticBatch(
 }
 
 /** The router refresh for failure paths and the explicit Refresh control. It
- * lives here so the ESLint ban on router.refresh() has a single exception
+ * lives here so the lint ban on router.refresh() has a single exception
  * (stable-router.tsx only holds the router it calls, #296).
  * #260: offline it does nothing, because the refresh would fail and Next.js
  * would fall back to a full page load onto the browser's "No internet" page. */

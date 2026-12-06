@@ -1,7 +1,7 @@
 import { defineConfig } from "oxlint";
 
-// eslint.config.mjs's presets, eslint-config-next/core-web-vitals and eslint-config-next/typescript, ported rule for
-// rule at the same levels and on the same files (#430): 80 of their 86 rules. oxlint.config.mts extends this.
+// Lane's ESLint presets, eslint-config-next/core-web-vitals and eslint-config-next/typescript, ported rule for rule
+// at the same levels and on the same files (#430): 80 of their 86 rules. oxlint.config.mts extends this.
 export default defineConfig({
   plugins: ["typescript", "react", "nextjs", "import", "jsx-a11y"],
   // Only the rules below: none of oxlint's own defaults.
