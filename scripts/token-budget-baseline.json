@@ -6,7 +6,6 @@
   "src/app/(app)/intake/intake-uploads.ts",
   "src/components/requests/measurement-plan-fields.tsx",
   "src/components/requests/new-request-provider.tsx",
-  "src/components/requests/pending-mutations-provider.tsx",
   "src/components/requests/request-reviews.tsx",
   "src/components/requests/request-timeline-model.ts",
   "src/components/settings/workspace-members-view.tsx",

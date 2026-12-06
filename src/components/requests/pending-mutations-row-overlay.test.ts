@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPendingMutationsStore } from "./pending-mutations-provider";
+import { createPendingMutationsStore } from "./pending-mutations-provider-store";
 import { row, setup } from "./pending-mutations-fixtures";
 
 describe("pending-mutation overlay: apply()", () => {

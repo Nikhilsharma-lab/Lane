@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPendingMutationsStore } from "./pending-mutations-provider";
+import { createPendingMutationsStore } from "./pending-mutations-provider-store";
 
 describe("pending-mutation overlay: comments", () => {
   const server = (...ids: string[]) =>
