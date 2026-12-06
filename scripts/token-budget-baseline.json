@@ -16,7 +16,6 @@
   "src/components/requests/request-reviews.tsx",
   "src/components/requests/request-timeline-model.ts",
   "src/components/requests/request-timeline.tsx",
-  "src/components/requests/tasks/data-table.tsx",
   "src/components/settings/workspace-members-view.tsx",
   "src/components/shell/sidebar-view.tsx",
   "src/components/shell/workspace-search-results.tsx",
