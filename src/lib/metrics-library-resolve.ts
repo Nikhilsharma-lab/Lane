@@ -7,9 +7,9 @@ import { STARTER_METRIC_KEYS } from "@/lib/metric-definition-rules";
 import { savedMetricsOf, type SavedMetric } from "@/lib/saved-metrics";
 import { isUuid } from "@/lib/uuid";
 import {
+  allDefinitions,
   definitionOf,
-  STARTER_METRICS,
-  workspaceDefinitions,
+  STARTER_UNITS,
   type DefinitionRow,
   type MetricDefinition,
   type MetricsWorkspace,
@@ -36,7 +36,7 @@ export async function resolveSavedMetrics(
   return (await resolveWith(workspace, impacts)).resolved;
 }
 
-/** resolveSavedMetrics, also handing back the workspace's definitions it read (filled with the starters). */
+/** resolveSavedMetrics, also handing back the workspace's definitions it read. */
 export async function resolveWith(
   workspace: MetricsWorkspace,
   impacts: readonly unknown[],
@@ -52,7 +52,7 @@ export async function resolveWith(
     unit: ref.unit,
   }));
   const [rows, aliases] = await Promise.all([
-    rowsRead ?? workspaceDefinitions(workspace.orgId),
+    rowsRead ?? allDefinitions(workspace.orgId),
     db.execute<{ i: number; definition_id: string }>(sql`
       select r.i, a.definition_id from jsonb_to_recordset(${JSON.stringify(lookups)}::jsonb) as r(i int, builtin_key text, typed_name text, unit text)
       join ${metricDefinitionAliases} a on a.org_id = ${workspace.orgId} and a.unit = public.metric_alias_unit(r.unit)
@@ -75,7 +75,7 @@ export async function resolveWith(
         return { ...metric, definition: current(ref.id) };
       }
       const starter =
-        ref.kind === "builtin" && ref.unit === STARTER_METRICS[ref.key].unit
+        ref.kind === "builtin" && ref.unit === STARTER_UNITS[ref.key]
           ? rows.find((row) => row.starterKey === ref.key)?.id
           : undefined;
       return { ...metric, definition: current(mapped.get(index++) ?? starter) };
@@ -133,7 +133,7 @@ export async function currentMetricNames(
 export function savedMetricNameMatches(workspace: MetricsWorkspace, query: string, impact: SQLWrapper): SQL {
   const org = workspace.orgId;
   const starterUnit = sql`case s.key ${sql.join(
-    STARTER_METRIC_KEYS.map((key) => sql`when ${key} then ${STARTER_METRICS[key].unit}`),
+    STARTER_METRIC_KEYS.map((key) => sql`when ${key} then ${STARTER_UNITS[key]}`),
     sql` `,
   )} end`;
   const array = (value: SQL) => sql`case when jsonb_typeof(${value}) = 'array' then ${value} else '[]'::jsonb end`;

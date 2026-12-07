@@ -7,11 +7,11 @@ import { metricUnitName, type MetricChoice, type MetricUnit } from "@/lib/metric
 import type { MetricDefinitionInput } from "@/lib/metric-definition-schema";
 import { isUuid } from "@/lib/uuid";
 import {
+  allDefinitions,
   choiceOf,
   definitionColumns,
   isActive,
   snapshotOf,
-  workspaceDefinitions,
   type DefinitionRow,
   type MetricsWorkspace,
 } from "./metrics-library";
@@ -56,12 +56,11 @@ export async function addMetricDefinition(
 }
 
 /**
- * The active definition with this name, ignoring case and extra spaces, as the picker offers it. Reads through the
- * workspace's definitions, so a starter metric the library hasn't been filled with yet still counts.
+ * The active definition with this name, ignoring case and extra spaces, as the picker offers it.
  */
 async function activeChoiceNamed(orgId: string, name: string): Promise<MetricChoice | null> {
   const plain = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
-  const row = (await workspaceDefinitions(orgId)).find(
+  const row = (await allDefinitions(orgId)).find(
     (definition) => isActive(definition) && plain(definition.name) === plain(name),
   );
   return row ? choiceOf(row) : null;

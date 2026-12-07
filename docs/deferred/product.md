@@ -72,6 +72,14 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
   Trigger: the first pilot team that asks to measure NPS or SUS, or Nikhil's decision, whichever comes first.
   — [#494](https://github.com/Nikhilsharma-lab/Lane/issues/494), Nikhil, 2026-12-05.
 
+## NEEDS A PRD VIEW — when people ask to find the Requests that need a PRD
+
+- **A "Needs a PRD or brief" status view or filter.** What: a way to list only the Open, measured Requests without
+  a PRD, beside the status views and saved views. Why deferred: the PRD rule (#497) ships with the list's warning
+  badge on those rows and pickup's refusal message, and the spec chose no new filter or status view
+  ([#523](https://github.com/Nikhilsharma-lab/Lane/issues/523)). Trigger: people ask to find these Requests, or
+  Nikhil's decision, whichever comes first. — #523 (ticket #534), 2026-12-07.
+
 ## SLUG ROUTING — when workspace slugs enter URLs
 
 - **Reserved-slug guard.** What: block workspace names that slugify to reserved app paths (`app`, `api`,

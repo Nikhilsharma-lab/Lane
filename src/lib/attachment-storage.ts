@@ -47,6 +47,12 @@ export async function blockPath(path: string, mimeType: string): Promise<void> {
   if (verificationError || !data || data.size !== 0) throw new Error("Storage did not confirm upload cancellation");
 }
 
+/** Copies a stored file to a new path: a Follow-up's copy of its parent's PRD file (#535). */
+export async function copyObject(from: string, to: string): Promise<void> {
+  const { error } = await bucket().copy(from, to);
+  if (error) throw error;
+}
+
 /** Removes stored files. Their rows are already gone, so the caller logs a failure rather than failing. */
 export async function removeObjects(paths: string[]): Promise<{ error: { name: string } | null }> {
   if (!paths.length) return { error: null };

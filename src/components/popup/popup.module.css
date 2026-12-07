@@ -24,3 +24,14 @@
 .sheet :is(button[aria-label="Close"]) {
   min-width: var(--size-inner-xlarge);
 }
+
+/* #527 (#505): a fixed panel keeps one height whatever it holds. It stops short of the form's panel (the largest detent,
+   --sheet-max) so the form's top shows behind it; while the on-screen keyboard is up it takes the full height. Its
+   content ends where the keyboard starts (--keyboard-inset, keyboard-inset.ts). The attribute outranks Arc's sheet rule. */
+.fixed[data-layout] {
+  height: calc((var(--sheet-max) - 0.06) * 100dvh + var(--sheet-extension));
+  padding-bottom: calc(var(--sheet-extension) + max(env(safe-area-inset-bottom, 0px), var(--keyboard-inset, 0px)));
+}
+:global(html[data-keyboard]) .fixed[data-layout] {
+  height: calc(var(--sheet-max) * 100dvh + var(--sheet-extension));
+}

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { cleanupTestWorkspace, e2eDatabase, provisionTestWorkspace } from "./helpers/cleanup";
 import { nextActionResponse } from "./helpers/action-response";
 import { registerBrowserTestOrganization, testEmail } from "./helpers/fixtures";
+import { seedMetricDefinitions } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser, readTestSession, signInTestUser } from "./helpers/test-user";
 import { addTestMember } from "./helpers/workspaces";
 
@@ -63,8 +64,9 @@ test("a new team's first run: create a workspace, follow the guide, file a Reque
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page).toHaveURL("/");
 
-    // A teammate is in the workspace, so they can be picked as a Reviewer.
+    // A teammate is in the workspace, so they can be picked as a Reviewer; the empty library (#530) gets a metric to pick.
     await addTestMember(orgId, teammate.id, "member");
+    await seedMetricDefinitions(orgId, founder.id);
     const sql = e2eDatabase();
     try {
       await sql`update profiles set full_name = 'Riley Reviewer' where id = ${teammate.id}`;
@@ -123,10 +125,13 @@ test("a new team's first run: create a workspace, follow the guide, file a Reque
       .fill(
         "When a payment fails with a recoverable error, returning customers have to type their card details again, and many give up.",
       );
+    await composer.getByRole("radio", { name: "Metric", exact: true }).click();
     await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
     await page
-      .getByRole("group", { name: "Metrics library" })
+      .getByRole("dialog", { name: "Choose a metric" })
       .getByRole("option", { name: "Conversion rate", exact: true })
+      // The library's definition, listed above the Standard metric of the same name (#529).
+      .first()
       .click();
     await composer.getByRole("spinbutton", { name: "Current value" }).fill("62");
     await composer.getByRole("spinbutton", { name: /^Goal after release/ }).fill("80");

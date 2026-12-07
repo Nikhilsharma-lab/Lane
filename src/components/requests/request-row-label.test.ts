@@ -41,6 +41,11 @@ describe("requestRowLabel", () => {
       "LAN-12, Signup drops at the phone step. In progress, High priority, Website, Bug, Assignee Sam Lee",
     );
   });
+  it("reads the PRD badge after the status, on a row that needs one (#534)", () => {
+    expect(requestRowLabel({ ...request, status: "open", needsPrd: true }, { code: "LAN-12", priority: "high" })).toBe(
+      "LAN-12, Signup drops at the phone step. Open, Needs a PRD or brief, High priority, Website, Bug, Assignee Sam Lee",
+    );
+  });
   it("names empty values and leaves out an unset type", () => {
     expect(
       requestRowLabel(

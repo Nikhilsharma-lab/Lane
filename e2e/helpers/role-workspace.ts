@@ -3,6 +3,7 @@ import { expect, type Browser, type BrowserContext, type Locator, type Page } fr
 import { WORKSPACE_ROLES } from "../../src/lib/role-rules";
 import { cleanupTestWorkspace, finishFirstRuns, provisionTestWorkspace } from "./cleanup";
 import { withE2EDatabase } from "./database";
+import { seedConversionStarter } from "./metric-definitions";
 import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "./test-user";
 import { addTestMember, type WorkspaceRole } from "./workspaces";
 
@@ -85,15 +86,20 @@ export async function createRoleWorkspace(
   }
 }
 
-/** A person's Open Request, ready for pickup; a Guest's is filed as a Guest files one, with no goal. Returns its id. */
+/** A person's Open Request with a measured goal; a Guest's is filed as a Guest files one, with no goal. With `prd` it
+ * also has a PRD link, so it is ready for pickup (#534). Returns its id. */
 export async function seedRoleRequest(
   orgId: string,
   author: Pick<Person, "id">,
   title: string,
-  { guestSubmission = false } = {},
+  { guestSubmission = false, prd = false } = {},
 ): Promise<string> {
   return withE2EDatabase(async (sql) => {
-    const goal = guestSubmission ? { guest_submission: true } : { expected_impact: sql.json(GOAL) };
+    // The goal's older plan names the built-in "conversion": the workspace has its starter metric, as before #530.
+    if (!guestSubmission) await seedConversionStarter(sql, orgId);
+    const goal = guestSubmission
+      ? { guest_submission: true }
+      : { expected_impact: sql.json(GOAL), ...(prd ? { prd_url: "https://docs.example.test/prd" } : {}) };
     const [{ id }] = await sql<{ id: string }[]>`
       insert into requests ${sql({ org_id: orgId, title, description: "Returning customers give up when checkout asks for their card again.", created_by: author.id, ...goal })}
       returning id`;

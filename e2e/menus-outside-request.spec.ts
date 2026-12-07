@@ -54,12 +54,13 @@ test.describe("#281 menus outside the Request page (B37)", () => {
       await behaviourReady(page);
       await page.getByRole("button", { name: "Add metric", exact: true }).click();
       const create = page.getByRole("dialog", { name: "Add metric", exact: true });
-      await create.getByText("How long does it take?", { exact: true }).click();
-      await create.getByRole("button", { name: "Continue", exact: true }).click();
-      const name = create.getByRole("textbox", { name: "Name this metric" });
-      await expect(name).toBeFocused();
+      // #529: Add metric opens on the Standard metrics; the one-page Add is "Describe your own".
+      await create.getByRole("button", { name: /^Describe your own/ }).click();
+      await create.getByRole("radio", { name: "How long?" }).click();
+      const name = create.getByRole("textbox", { name: "Name", exact: true });
       await name.fill("Checkout time");
-      const unit = create.getByRole("combobox", { name: "Measure in seconds or minutes?" });
+      await create.getByRole("button", { name: "Change", exact: true }).click();
+      const unit = create.getByRole("combobox", { name: "In", exact: true });
 
       await unit.focus();
       await page.keyboard.press("Enter");
@@ -75,7 +76,12 @@ test.describe("#281 menus outside the Request page (B37)", () => {
       // Choosing by keyboard closes the list and hands focus back to it, inside a popup that takes input again.
       await page.keyboard.press("Enter");
       await expectOnlyTheMenu(page, "listbox");
-      await page.keyboard.press("ArrowDown");
+      // #528: the list opens on the chosen unit (Minutes, the default), and may focus it again as it settles; Seconds
+      // is the first option, so ArrowUp until it holds focus.
+      await expect(async () => {
+        await page.keyboard.press("ArrowUp");
+        await expect(page.getByRole("option", { name: "Seconds" })).toBeFocused({ timeout: 250 });
+      }).toPass();
       await page.keyboard.press("Enter");
       await expect(page.getByRole("listbox")).toHaveCount(0);
       await expect(unit).toBeFocused();

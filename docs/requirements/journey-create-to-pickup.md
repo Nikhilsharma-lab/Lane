@@ -13,8 +13,9 @@ Current Intake supports:
 
 - A short title.
 - A freeform description of the need or observed problem, including any useful context or feedback.
-- The Goal as Metric or Verified result, preserved through signed review and saved detail; locally
-  implemented and locally verified. Current value may remain unknown; drafts may remain incomplete.
+- The Goal as one of three choices, none preselected and never chosen by a label: Metric, Pass/fail check or No
+  measurable impact (#491, #525). It is preserved through signed review and saved detail; locally implemented and
+  locally verified. Current value may remain unknown; drafts may remain incomplete.
 - Optional Project and multiple Labels.
 - An optional **Add link** control revealing the **Related link** field.
 - Optional private attachments.
@@ -26,7 +27,19 @@ data keys, draft schema and signed-review tokens remain intact; nonempty earlier
 read-only **Details from your earlier draft** section during composition and review. This is a form
 simplification, not a deletion of the target readiness/evidence contract or a backend migration.
 
-A PRD, research file, design brief, or other document may support a Request but is never universally required.
+**PRD rule — 2026-12-04 ([#497](https://github.com/Nikhilsharma-lab/Lane/issues/497), narrowed by #496 and #515):**
+a Request whose Goal is measured (a Metric or a Pass/fail check) needs a **PRD** ("PRD or brief": one file or one
+https link, such as a PRD, design brief or campaign brief) before it can be picked up. No measurable impact needs
+none; its reason stands in. The rule reads only the Goal, never labels. The PRD is optional while writing, so drafts
+and quick filings still work; only the Requester (the creator, or the Member who took on a Guest submission) or an
+Admin adds, replaces or removes it, only while the Request is Open, and it is fixed from pickup. A Guest may add one
+until their submission is taken on. Pickup (single, bulk and ⌘K) refuses a measured Open Request without one with
+"This Request requires a PRD or brief.", after the Guest, goal and measurement-plan reasons; the server and the
+database both enforce it. The list shows "Needs a PRD or brief" on such Requests ("Waiting to be taken on" instead
+on a Guest submission not yet taken on). Lane checks only that a PRD exists, never reads or judges it. It applied
+to Open Requests straight away, with nothing backfilled; Requests picked up before the rule stay without one and
+show no warning. A Follow-up's Requester may copy the parent's PRD with one click. Research files and other
+documents may still support any Request as attachments or links.
 
 **Approved bounded increment — 2026-10-05:** Projects are persistent workspace work areas such as B2B App,
 B2C App, Website or Marketing. Anyone in the active workspace can create one from the Request composer.

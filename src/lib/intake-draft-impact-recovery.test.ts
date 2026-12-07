@@ -23,6 +23,9 @@ describe("Intake draft recovery", () => {
       savedAt: NOW,
       source: {
         ...source("No", "Still shaping this"),
+        prdUrl: "",
+        prdFile: false,
+        prdFromParent: false,
         projectId: null,
         requestType: null,
         priority: "none",

@@ -1,7 +1,9 @@
 import "server-only";
 
 import { changeableColumn, seeable } from "@/lib/request-access";
-import { and, asc, desc, eq, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, not, or, sql, type SQL } from "drizzle-orm";
+import { prdFileColumn, prdUpload } from "@/lib/request-prd-file";
+import { parentPrdColumn } from "@/lib/request-prd-reuse";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db, comments, profiles, projects, requestAgreements, requestAttachments, requests } from "@/db";
@@ -9,7 +11,6 @@ import type { MemberAuth } from "@/lib/auth-guard";
 import type { Reviewer, ReviewerOutline, ReviewState } from "@/lib/request-reviewer-rules";
 import { answeredReviewsOf } from "@/lib/review-reset";
 import { outstandingReviewers, reviewerStanding, reviewStateFrom, reviewStatesOf } from "@/lib/request-reviewers";
-import { measurementReadiness } from "@/lib/request-measurement";
 import { currentMetricNames } from "@/lib/metrics-library-resolve";
 import { FORMER_MEMBER, journeyActions, journeyStatus } from "@/lib/request-journey";
 import { agreedAudience } from "@/lib/measurement-audience";
@@ -19,7 +20,8 @@ import { dueSoonOrOverdueCondition, journeyStatusCondition } from "@/lib/request
 import type { FinishedView } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
 import type { FinishedCounts } from "@/lib/request-overview";
-import { guestPickupRefusal, type GuestSubmissionState, type PickupBlock } from "@/lib/guest-submission";
+import type { GuestSubmissionState, PickupBlock } from "@/lib/guest-submission";
+import { missingPrd, pickupBlock, type PickupFacts } from "@/lib/request-pickup";
 import type { RequestAttachment, RequestComment, RequestDetail } from "@/components/requests/detail-view";
 
 // Plan item 1.9: the Requests workspace reads moved here from
@@ -59,8 +61,8 @@ type ListRowRecord = Awaited<ReturnType<ReturnType<typeof listRows>["execute"]>>
  * outstanding, never its measurement plan or its reviewers. */
 export type RequestListRow = Omit<
   ListRowRecord,
-  "expectedImpact" | "reviewers" | "noMeasurableImpactReason" | "finishedCounts"
-> & { pickupBlockedReason: PickupBlock | null; reviewState: ReviewState | null };
+  "expectedImpact" | "reviewers" | "noMeasurableImpactReason" | "finishedCounts" | "prdUrl" | "prdAttachmentId"
+> & { pickupBlockedReason: PickupBlock | null; reviewState: ReviewState | null; needsPrd: boolean };
 
 /** Each saved reviewer's shape, at any status, so the Request page holds their rows while they load (#295): whether
  * they were asked with a note, raised a concern (each a line under the row) and are the reader (who answers on the row). */
@@ -77,18 +79,9 @@ const openReviewers = sql<
 /** #212: a Guest submission still waiting to be taken on, one a Member took on, or not a Guest submission (null). */
 const guestSubmissionState = sql<GuestSubmissionState | null>`case when ${requests.guestSubmission} then case when ${requests.takenOnBy} is null then 'waiting' else 'taken_on' end end`;
 
-/** The pickup readiness every surface shows and the server enforces (request-lifecycle.ts), a Guest submission's first (#212). */
-function pickupBlockedReason(request: {
-  status: string;
-  expectedImpact: unknown;
-  requestType: string | null;
-  guestSubmission: GuestSubmissionState | null;
-  noMeasurableImpactReason: string | null;
-}): PickupBlock | null {
-  if (request.status !== "open") return null;
-  const plan = measurementReadiness(request.expectedImpact, request.requestType);
-  return guestPickupRefusal(request) ?? (plan ? { code: "plan", reason: plan } : null);
-}
+/** The pickup readiness every surface shows and the server enforces (request-pickup.ts); none once picked up. */
+const pickupBlockedReason = (request: PickupFacts & { status: string }): PickupBlock | null =>
+  request.status === "open" ? pickupBlock(request) : null;
 
 /** The saved reviewers stay on the server; screens get the review state. */
 function withoutReviewers<T extends { reviewers: unknown }>({ reviewers, ...rest }: T): Omit<T, "reviewers"> {
@@ -140,11 +133,14 @@ function outlineFor(
  * the workspace (reviewStatesOf), the same rule as the reviewers panel. */
 async function toListRows(auth: MemberAuth, rows: ListRowRecord[]): Promise<RequestListRow[]> {
   const states = await reviewStatesOf(auth.orgId, rows);
-  return rows.map(({ expectedImpact, noMeasurableImpactReason, finishedCounts, ...row }) => {
+  return rows.map(({ expectedImpact, noMeasurableImpactReason, finishedCounts, prdUrl, prdAttachmentId, ...row }) => {
     void finishedCounts;
+    const facts = { ...row, expectedImpact, noMeasurableImpactReason, prdUrl, prdAttachmentId };
     return {
       ...withoutReviewers(row),
-      pickupBlockedReason: pickupBlockedReason({ ...row, expectedImpact, noMeasurableImpactReason }),
+      pickupBlockedReason: pickupBlockedReason(facts),
+      // #534: the badge; a waiting Guest submission shows "Waiting to be taken on" instead.
+      needsPrd: row.status === "open" && row.guestSubmission !== "waiting" && missingPrd(facts),
       reviewState: states.get(row.id) ?? null,
     };
   });
@@ -207,6 +203,8 @@ function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = fa
       expectedImpact: requests.expectedImpact,
       noMeasurableImpactReason: requests.noMeasurableImpactReason,
       guestSubmission: guestSubmissionState,
+      prdUrl: requests.prdUrl,
+      prdAttachmentId: requests.prdAttachmentId,
       finishedCounts: counts ? finishedCountsOf(auth) : sql<FinishedCounts | null>`null::jsonb`,
     })
     .from(requests)
@@ -315,6 +313,10 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         observedEvidence: requests.observedEvidence,
         uncertainty: requests.uncertainty,
         usefulLink: requests.usefulLink,
+        prdUrl: requests.prdUrl,
+        prdAttachmentId: requests.prdAttachmentId,
+        prdFile: prdFileColumn,
+        parentPrd: parentPrdColumn(auth),
         expectedImpact: requests.expectedImpact,
         measurementDraft: requests.measurementDraft,
         noMeasurableImpactReason: requests.noMeasurableImpactReason,
@@ -369,6 +371,7 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
           eq(requestAttachments.requestId, requestId),
           eq(requestAttachments.orgId, auth.orgId),
           isNotNull(requestAttachments.uploadedAt),
+          not(prdUpload),
           visible,
         ),
       )

@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { seedStarterMetrics } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack";
 import type { WorkspaceContext } from "@/lib/ensure-workspace";
@@ -75,6 +76,9 @@ beforeAll(async () => {
   connection = postgres(url.toString(), { max: 1, prepare: false });
   await connection`insert into organizations (id,name,slug) values (${ORG},'Metric page','metric-page'),(${OTHER},'Other','metric-page-other')`;
   await connection`insert into profiles (id,full_name,email) values (${PAT},'Pat Lee','pat-metric@example.test'),(${SAM},'Sam Ortiz','sam-metric@example.test')`;
+  // Workspaces from before #530, which still have the starter metrics.
+  await seedStarterMetrics(connection, ORG);
+  await seedStarterMetrics(connection, OTHER);
   const { addMetricDefinition, editMetricDefinition } = await libraryEdits();
   const added = await addMetricDefinition({ orgId: ORG }, PAT, {
     name: "Trial starts",

@@ -39,8 +39,12 @@ const schema = (db: Scratch["sql"]) => publicSchema(db, { constraints: true });
 
 describe("lane_test after the reset", () => {
   it("runs 0056 straight after 0055", () => {
+    // Later migrations may follow; 0056 is the one right after 0055, and the plan runs it once.
     const names = migrationPlan().map((file) => path.basename(file));
-    expect(names.slice(-2)).toEqual(["0055_better_auth.sql", MIGRATION]);
+    const at = names.indexOf("0055_better_auth.sql");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(names.slice(at, at + 2)).toEqual(["0055_better_auth.sql", MIGRATION]);
+    expect(names.filter((name) => name.startsWith("0056_"))).toEqual([MIGRATION]);
   });
 
   it("has no profiles.avatar_url", async () => {

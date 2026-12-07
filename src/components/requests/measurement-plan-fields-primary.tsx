@@ -45,7 +45,7 @@ export function MeasurementPlanFieldsPrimary({
   value: EditorPlan;
   onChange: (value: EditorPlan) => void;
   primary: EditorPrimary;
-  metricPicker: (metric: Metric, path: string, update: (choice: MetricChoice | "check") => void) => ReactNode;
+  metricPicker: (metric: Metric, path: string, update: (choice: MetricChoice) => void) => ReactNode;
   setNotice: (notice: string) => void;
   unresolved: string[];
   prefix: string;
@@ -61,25 +61,23 @@ export function MeasurementPlanFieldsPrimary({
   typeIssue: string | null;
 }) {
   return (
+    // #525: the Goal card says which kind of goal this is. A Pass/fail check starts with the check itself; a metric
+    // keeps its heading, so it reads apart from its guardrails.
     <section
       className={`${styles.section} ${styles.primarySection}`}
-      aria-label={primary.key === "check" ? "Pass/fail result" : "Primary metric"}
+      aria-label={primary.key === "check" ? "Pass/fail check" : "Primary metric"}
     >
-      <div className={styles.primaryHeader}>
-        <SectionHeader title={primary.key === "check" ? "Pass/fail result" : "Primary metric"} />
-        <div className={styles.metricRow}>
-          {metricPicker(primary, "primary", (choice) => {
-            setNotice("");
-            onChange({
-              ...value,
-              primary:
-                choice === "check"
-                  ? createMeasurementPrimary("check")
-                  : pickDefinition(createMeasurementPrimary(), choice),
-            });
-          })}
+      {primary.key !== "check" && (
+        <div className={styles.primaryHeader}>
+          <SectionHeader title="Primary metric" />
+          <div className={styles.metricRow}>
+            {metricPicker(primary, "primary", (choice) => {
+              setNotice("");
+              onChange({ ...value, primary: pickDefinition(createMeasurementPrimary(), choice) });
+            })}
+          </div>
         </div>
-      </div>
+      )}
       {unresolved.length > 0 && (
         <p
           className={styles.hint}
@@ -89,7 +87,6 @@ export function MeasurementPlanFieldsPrimary({
       {primary.key &&
         (primary.key === "check" ? (
           <>
-            <p className={styles.hint}>Use this for a result you can confirm with a yes or no, rather than a number.</p>
             <CompactSelect
               id={`${prefix}-check`}
               label="Choose an example or describe your own"

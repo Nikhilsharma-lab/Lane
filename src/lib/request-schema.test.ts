@@ -121,6 +121,7 @@ describe("requestSchema", () => {
       observedEvidence: "",
       uncertainty: "",
       usefulLink: "",
+      prdUrl: "  https://docs.example.test/prd  ",
       expectedImpact: validImpact,
     });
     expect(result.success).toBe(true);
@@ -137,8 +138,30 @@ describe("requestSchema", () => {
       observedEvidence: "",
       uncertainty: "",
       usefulLink: "",
+      prdUrl: "https://docs.example.test/prd",
+      prdFile: false,
+      prdFromParent: false,
       expectedImpact: validImpact,
     });
+  });
+
+  it("refuses a PRD file and a PRD link together (#533)", () => {
+    const result = requestSchema.safeParse({
+      title: "Export flow",
+      description: "People lose their filters during export.",
+      affectedPeople: "",
+      desiredChange: "",
+      observedEvidence: "",
+      uncertainty: "",
+      usefulLink: "",
+      prdUrl: "https://docs.example.test/prd",
+      prdFile: true,
+      expectedImpact: validImpact,
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ path: ["prdUrl"], message: "The PRD or brief is a file or a link, not both." }),
+    ]);
   });
 
   it("requires useful links to use HTTPS", () => {

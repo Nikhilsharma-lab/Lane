@@ -136,12 +136,19 @@ export interface DialogContentProps extends ArcDialogContentProps {
   sheetClassName?: string;
   /** A phone drag springs back before a close owner handles a busy operation or a confirmation. */
   canDismiss?: () => boolean;
+  /**
+   * On a phone the panel keeps one height whatever it holds, a little shorter than the form's panel so the form shows
+   * behind it, and its content ends at the top of the on-screen keyboard (#527). The content fills the panel and
+   * scrolls itself.
+   */
+  fixedSheet?: boolean;
 }
 
 export function DialogContent({
   returnFocus,
   sheetClassName,
   canDismiss,
+  fixedSheet = false,
   onOpenAutoFocus,
   onCloseAutoFocus,
   children,
@@ -231,6 +238,7 @@ export function DialogContent({
         title,
         description,
         layout: layout === "composer" ? "composer" : "fit",
+        fixed: fixedSheet,
         className: [styles.sheet, sheetClassName].filter(Boolean).join(" "),
         confirmDismiss: () => dismissible && !losesText() && (canDismiss?.() ?? true),
         contentProps: { ...panelProps, onOpenAutoFocus: opened, onCloseAutoFocus: closed },

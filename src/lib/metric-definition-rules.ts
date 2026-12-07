@@ -14,6 +14,11 @@ const UNIT_NAMES: Record<MetricUnit, string> = {
   minutes: "Minutes",
 };
 
+/** Typed text with its ends trimmed and every run of spaces one space, as names are saved and compared. */
+export const tidyText = (text: string) => text.trim().replace(/\s+/g, " ");
+/** `tidyText`, ignoring case: what a search or a name is matched on. */
+export const tidyKey = (text: string) => tidyText(text).toLowerCase();
+
 /** A unit as the Metrics page names it. */
 export function metricUnitName(unit: MetricUnit): string {
   return UNIT_NAMES[unit];

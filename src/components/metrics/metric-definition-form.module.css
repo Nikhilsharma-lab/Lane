@@ -63,10 +63,6 @@
   gap: var(--space-2);
   padding-top: var(--space-2);
 }
-/* The guide's Back sits at the start of its footer, apart from Cancel and the step's primary action. */
-.back {
-  margin-inline-end: auto;
-}
 .saved {
   margin-inline-end: auto;
   color: var(--text-secondary);
@@ -104,11 +100,76 @@
   }
 }
 
-.step {
+/* The one-page Add (#528): the defaults in one line with "Change", and a name the library already has. */
+.defaults {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.known {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+.known span {
+  color: var(--text-secondary);
+}
+/* #529: Back (Settings → Metrics' Add, from a Standard metric or "Describe your own") sits apart, at the start. */
+.back {
+  margin-inline-end: auto;
+}
+/* #529: Settings → Metrics' Add metric opens on the Standard metrics, one row each, then "Describe your own". */
+.starts {
+  display: grid;
+  gap: var(--border-width);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .start:hover {
+    background: var(--interaction-hover);
+  }
+}
+.start > svg {
+  color: var(--text-muted);
+}
+.startMain {
+  display: grid;
   min-width: 0;
 }
-.step[hidden] {
-  display: none;
+.startName {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-body);
+}
+.startLine {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
 }

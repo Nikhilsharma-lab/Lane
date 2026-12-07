@@ -11,12 +11,16 @@ import {
 import type { ReleaseState } from "./request-release";
 import type { RequestPriority, RequestType } from "./request-properties";
 import type { RequestProjectFilter, RequestStatusFilter } from "./request-workspace";
-import type { PickupBlock } from "@/lib/guest-submission";
+import { WAITING_TO_BE_TAKEN_ON, type PickupBlock } from "@/lib/guest-submission";
+import { NEEDS_PRD } from "./request-prd";
 
 export type OverviewRequest = {
   agreementBlocked?: boolean;
   /** Why it can't be picked up yet (measurementReadiness), from the loader. */
   pickupBlockedReason?: PickupBlock | null;
+  /** #534: Open, measured and without a PRD, so the row shows "Needs a PRD or brief". From the loader, which leaves
+   * it false on a Guest submission waiting to be taken on: that row shows "Waiting to be taken on" instead. */
+  needsPrd?: boolean;
   /** Saved reviews: open concerns and the unanswered count (#77). Optional only for older fixtures. */
   reviewState?: import("@/lib/request-reviewer-rules").ReviewState | null;
   id: string;
@@ -49,6 +53,12 @@ export type OverviewRequest = {
 /** A row's one status, read through the journey module: Open, In progress, Done, Measuring or Closed. */
 export function rowJourney(row: OverviewRequest): Journey {
   return journeyStatus(journeyFactsOf(row));
+}
+
+/** The one tag a row shows while it waits on someone (#212, #534): "Waiting to be taken on", or "Needs a PRD or brief". */
+export function rowBlockedTag(row: OverviewRequest): { property: "waiting" | "needs-prd"; label: string } | null {
+  if (row.guestSubmission === "waiting") return { property: "waiting", label: WAITING_TO_BE_TAKEN_ON };
+  return row.needsPrd ? { property: "needs-prd", label: NEEDS_PRD } : null;
 }
 
 /** A row's due tag on `now`'s UTC date: "Due in N days", "Due today", "Overdue N days" or none. */

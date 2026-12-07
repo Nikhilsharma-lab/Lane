@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createServiceClient } from "../src/lib/supabase/admin";
 import { provisionAndSignIn } from "./helpers/auth";
 import { cleanupTestWorkspace } from "./helpers/cleanup";
+import { seedMetricDefinitions } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 
 type CapturedAction = {
@@ -73,6 +74,7 @@ test("private attachments survive upload and download but reject anonymous and f
       name: "Attachment Owner",
       workspaceName: "Attachment Workspace A",
     });
+    await seedMetricDefinitions(orgA, userA.id);
     const pageB = await contextB.newPage();
     const orgB = await provisionAndSignIn(pageB, userB, {
       name: "Attachment Outsider",
@@ -116,8 +118,10 @@ test("private attachments survive upload and download but reject anonymous and f
       .getByRole("textbox", { name: "Request title", exact: true })
       .fill("Customers cannot find saved drafts after returning to their workspace");
     await pageA.getByRole("textbox", { name: "Description", exact: true }).fill(contents);
+    await pageA.getByRole("radio", { name: "Metric", exact: true }).click();
     await pageA.getByRole("combobox", { name: "Metric", exact: true }).click();
-    await pageA.getByRole("option", { name: "Conversion rate", exact: true }).click();
+    // The library's definition (seeded above), listed above the Standard metric of the same name (#529).
+    await pageA.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
     await pageA.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
     await pageA.locator('input[type="file"]').setInputFiles({
       name: filename,

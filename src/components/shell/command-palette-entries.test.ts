@@ -6,6 +6,7 @@ import {
   type PaletteInput,
   type PaletteRequest,
 } from "./command-palette-entries";
+import { PRD_REQUIRED } from "@/lib/request-prd";
 
 const projects = [
   { id: "p1", name: "Checkout redesign" },
@@ -183,6 +184,13 @@ describe("paletteEntries", () => {
           request: { ...request, pickupBlockedReason: { code: "plan", reason: "Add the current values first." } },
         }),
       ).toEqual(["change-priority", "copy-link", "copy-code"]);
+    });
+    it("hides Pick up from a measured Request without a PRD (#534)", () => {
+      expect(actions({ request: { ...request, pickupBlockedReason: PRD_REQUIRED } })).toEqual([
+        "change-priority",
+        "copy-link",
+        "copy-code",
+      ]);
     });
     it("hides priority when the viewer can't edit the Request", () => {
       expect(actions({ request: { ...request, canEdit: false } })).toEqual(["pick-up", "copy-link", "copy-code"]);

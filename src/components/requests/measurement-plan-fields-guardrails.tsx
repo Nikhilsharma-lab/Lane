@@ -45,7 +45,7 @@ export function MeasurementPlanFieldsGuardrails({
   metricPicker: (
     metric: Metric,
     path: string,
-    update: (choice: MetricChoice | "check") => void,
+    update: (choice: MetricChoice) => void,
     guardrail?: boolean,
   ) => ReactNode;
   changeGuardrail: (index: number, next: Partial<EditorGuardrail>) => void;
@@ -89,9 +89,7 @@ export function MeasurementPlanFieldsGuardrails({
               {metricPicker(
                 guardrail,
                 path,
-                (choice) => {
-                  if (choice !== "check") changeGuardrail(index, pickDefinition(createMeasurementGuardrail(), choice));
-                },
+                (choice) => changeGuardrail(index, pickDefinition(createMeasurementGuardrail(), choice)),
                 true,
               )}
               {guardrail.key && (

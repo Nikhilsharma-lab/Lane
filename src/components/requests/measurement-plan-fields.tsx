@@ -21,7 +21,7 @@ import {
   type EditorPrimary,
   type EditorGuardrail,
 } from "@/lib/request-measurement-editor";
-import { MeasurementMetricPicker } from "./measurement-metric-picker";
+import { MetricPopup } from "./metric-popup";
 import { useMetricLibrary, type MetricLibrary } from "./use-metric-library";
 import styles from "./measurement-plan-fields.module.css";
 import { passFailDetails } from "@/lib/pass-fail-check";
@@ -205,28 +205,20 @@ function MeasurementFields({
   function changeMeasurement(next: Partial<EditorPlan["measurement"]>) {
     onChange({ ...value, measurement: { ...measurement, ...next } });
   }
-  const metricPicker = (
-    metric: Metric,
-    path: string,
-    update: (choice: MetricChoice | "check") => void,
-    guardrail = false,
-  ) => {
+  const metricPicker = (metric: Metric, path: string, update: (choice: MetricChoice) => void, guardrail = false) => {
     const definition =
       metric.key === "definition" ? library.metrics.find((choice) => choice.id === metric.definitionId) : undefined;
     const label =
       metric.key === "definition"
         ? (definition?.name ?? (metric.name.trim() || null))
-        : metric.key === "check"
-          ? "Pass/fail check"
-          : metric.key
-            ? editorMetricLabel(metric)
-            : null;
+        : metric.key && metric.key !== "check"
+          ? editorMetricLabel(metric)
+          : null;
     return (
-      <MeasurementMetricPicker
+      <MetricPopup
         id={`${prefix}-${path}-key`}
         label={label}
         selectedId={metric.key === "definition" ? (metric.definitionId ?? null) : null}
-        passFailSelected={metric.key === "check"}
         guardrail={guardrail}
         disabled={disabled}
         library={library}

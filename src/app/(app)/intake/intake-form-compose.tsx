@@ -18,6 +18,8 @@ import { DESCRIPTION_MAX, TITLE_MAX, type RequestInput } from "@/lib/request-sch
 import type { useWorkspaceProjects } from "@/components/requests/request-property-pickers";
 import type { ReviewerChoice } from "@/components/requests/request-reviewers-picker";
 import type { ExpectedImpactDraft } from "@/lib/request-impact";
+import type { GoalCard } from "@/lib/goal-cards";
+import { PrdField } from "@/components/requests/prd-field";
 
 import styles from "./intake-form.module.css";
 import { LimitedTextarea } from "./limited-text";
@@ -31,6 +33,8 @@ import { earlierDraftFields, type Stage, type shownFields } from "./intake-form-
 import { EarlierDraftDetails, FirstRunHint, IntakeNotice } from "./intake-form-notices";
 import { IntakeFormProperties } from "./intake-form-properties";
 import { IntakeFormGoal } from "./intake-form-goal";
+import { withoutPrdFile } from "./prd-file-choice";
+import { useIntakeFormPrd } from "./use-intake-form-prd";
 
 export function IntakeFormCompose({
   formId,
@@ -70,7 +74,7 @@ export function IntakeFormCompose({
   fileInputRef,
   withoutPrediction,
   editing,
-  chooseImpact,
+  chooseGoal,
   isSubmitted,
   changeExpectedImpact,
   active,
@@ -86,6 +90,7 @@ export function IntakeFormCompose({
   previousProblem,
   fileFailure,
   attachments,
+  setAttachments,
   removeQueuedFile,
   gateNotice,
   failureRef,
@@ -107,7 +112,7 @@ export function IntakeFormCompose({
   register: UseFormRegister<RequestInput>;
   guided: boolean;
   context: { orgId: string };
-  currentValues: Pick<RequestInput, (typeof shownFields)[number]> & { expectedImpact: ExpectedImpactDraft };
+  currentValues: Pick<RequestInput, (typeof shownFields)[number]> & { expectedImpact: ExpectedImpactDraft | null };
   setValue: UseFormSetValue<RequestInput>;
   projects: ReturnType<typeof useWorkspaceProjects>;
   onProjectBusyChange: (value: boolean) => void;
@@ -128,7 +133,7 @@ export function IntakeFormCompose({
   fileInputRef: RefObject<HTMLInputElement | null>;
   withoutPrediction: boolean;
   editing: ComponentProps<typeof RequestEditor>["editing"];
-  chooseImpact: (choice: "measure" | "none") => void;
+  chooseGoal: (card: GoalCard) => void;
   isSubmitted: boolean;
   changeExpectedImpact: (value: ExpectedImpactDraft) => void;
   active: boolean;
@@ -144,11 +149,23 @@ export function IntakeFormCompose({
   previousProblem: string;
   fileFailure: string | null;
   attachments: QueuedAttachment[];
+  setAttachments: Dispatch<SetStateAction<QueuedAttachment[]>>;
   removeQueuedFile: (key: string) => void;
   gateNotice: GateNotice | null;
   failureRef: RefObject<HTMLDivElement | null>;
   preserveDraftForSignIn: () => void;
 }) {
+  const { prd, prdReuse } = useIntakeFormPrd({
+    control,
+    setValue,
+    isSubmitted,
+    draftEditedRef,
+    attachments,
+    setAttachments,
+    editing,
+  });
+  // #533: the PRD file waits with the attachments but is never one of them.
+  const ordinaryAttachments = withoutPrdFile(attachments);
   return (
     <form
       id={formId}
@@ -279,13 +296,13 @@ export function IntakeFormCompose({
           </p>
         )}
       </div>
-      {!withoutPrediction && currentValues.expectedImpact && (
+      {!withoutPrediction && (
         <IntakeFormGoal
           guided={guided}
           checking={checking}
           metricBusy={metricBusy}
           currentValues={currentValues}
-          chooseImpact={chooseImpact}
+          chooseGoal={chooseGoal}
           isSubmitted={isSubmitted}
           changeExpectedImpact={changeExpectedImpact}
           errors={errors}
@@ -293,8 +310,12 @@ export function IntakeFormCompose({
           active={active}
           context={context}
           onMetricBusyChange={onMetricBusyChange}
+          prd={prd}
+          prdReuse={prdReuse}
         />
       )}
+      {/* #532: a Guest's form has the same field in the same spot, without the hint. */}
+      {withoutPrediction && <PrdField hint={false} error={errors.prdUrl?.message} disabled={checking} {...prd} />}
       {editing && savedProblem !== null && (
         <Textarea
           ref={problemFieldRef}
@@ -336,13 +357,13 @@ export function IntakeFormCompose({
 
       {fileFailure && <IntakeNotice error>{fileFailure}</IntakeNotice>}
       <IntakeAttachmentList
-        items={attachments}
+        items={ordinaryAttachments}
         mode="queued"
         disabled={checking}
         onRemove={(item) => removeQueuedFile(item.key)}
         emptyFocusRef={attachFilesButtonRef}
       />
-      {attachments.length > 0 && (
+      {ordinaryAttachments.length > 0 && (
         <p className="text-xs text-muted-foreground">
           Up to {MAX_ATTACHMENT_FILES} files, 10 MB each and 25 MB together. Files upload after saving. Choose them
           again if you reload.

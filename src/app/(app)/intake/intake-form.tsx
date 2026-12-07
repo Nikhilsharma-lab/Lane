@@ -21,7 +21,6 @@ import type { RequestDetail } from "@/components/requests/detail-view";
 import { requestEditValues, requestEditSnapshot } from "@/lib/request-edit";
 import { framingChanges } from "@/lib/request-framing";
 import { reviewResetWarning } from "@/lib/review-reset";
-import { EMPTY_METRIC_IMPACT } from "@/lib/request-impact";
 import { useOptimisticAction, useServerRefresh } from "@/components/requests/use-optimistic-action";
 
 import styles from "./intake-form.module.css";
@@ -89,6 +88,8 @@ export default function RequestEditor({
     backLabel?: string;
     saveInBackground?: (save: BackgroundSave) => void;
     refused?: RefusedSave | null;
+    /** "Set the goal": it can't be sent until a Goal card is chosen (#525). */
+    setsGoal?: boolean;
   };
   /** #78: non-guests can ask people to review while creating. Not offered when editing. */
   canAddReviewers?: boolean;
@@ -101,11 +102,7 @@ export default function RequestEditor({
   const refresh = useServerRefresh();
   const [original] = useState(() => (editing ? requestEditValues(editing.request) : null));
   const [snapshot] = useState(() => (editing ? requestEditSnapshot(editing.request) : null));
-  const [initialValues] = useState<RequestInput>(() =>
-    original
-      ? { ...original, expectedImpact: original.expectedImpact ?? { ...EMPTY_METRIC_IMPACT, unit: "" } }
-      : emptyRequest,
-  );
+  const [initialValues] = useState<RequestInput>(() => original ?? emptyRequest);
   const [refusedOnOpen] = useState(() => editing?.refused ?? null);
   const [savedProblem, setSavedProblem] = useState(original?.reframedProblem ?? null);
   const [savedSolution, setSavedSolution] = useState(original?.extractedSolution ?? null);
@@ -223,7 +220,7 @@ export default function RequestEditor({
     hasLink,
     valuesChangeContent,
     changeExpectedImpact,
-    chooseImpact,
+    chooseGoal,
     currentValues,
     finishLink,
   } = useIntakeFormFields({
@@ -552,7 +549,7 @@ export default function RequestEditor({
             fileInputRef={fileInputRef}
             withoutPrediction={withoutPrediction}
             editing={editing}
-            chooseImpact={chooseImpact}
+            chooseGoal={chooseGoal}
             isSubmitted={isSubmitted}
             changeExpectedImpact={changeExpectedImpact}
             active={active}
@@ -568,6 +565,7 @@ export default function RequestEditor({
             previousProblem={previousProblem}
             fileFailure={fileFailure}
             attachments={attachments}
+            setAttachments={setAttachments}
             removeQueuedFile={removeQueuedFile}
             gateNotice={gateNotice}
             failureRef={failureRef}

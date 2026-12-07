@@ -1,5 +1,36 @@
 # Shared Claude / Codex handoff
 
+## December 7 — Saying what a Request aims for: Goal cards, the metric popup, Standard metrics and the PRD rule (#523)
+
+Spec [#523](https://github.com/Nikhilsharma-lab/Lane/issues/523) (map
+[#490](https://github.com/Nikhilsharma-lab/Lane/issues/490)) is built on `metric-goal-prd`, draft
+[PR #537](https://github.com/Nikhilsharma-lab/Lane/pull/537): tickets #525–#535, one branch each, then a merge of
+`main` after #524's splits and a two-axis code review whose fixes are on the branch too. Not released.
+
+- **What it built:** three Goal cards, Metric, Pass/fail check and No measurable impact, none preselected (#525). The
+  metric popup over the Request form, for the main metric and guardrails (#526), as a fixed-height second sheet on a
+  phone (#527). One-page Add metric (#528). Seven Standard metrics in the popup and in Settings → Metrics' Add metric
+  (#529). An empty Metrics library for new workspaces, and unused starters archived in existing ones (#530). Standard
+  metric switches, per person and workspace (#531). The PRD ("PRD or brief": one link or one file) on Intake and the
+  Request page (#532, #533), needed before a measured Request is picked up, with the "Needs a PRD or brief" badge
+  (#534). A Follow-up can copy its parent's PRD, and the page says "Same as ‹parent›’s PRD" (#535).
+- **Migrations:** 0057 the PRD columns, their at-most-one check, the same-Request file key and the PRD locks. 0058 the
+  four-argument `request_measurement_ready()` with the PRD; the two-argument one stays for the app deployed before
+  #523, and dropping it waits in `DEFERRED.md` ("#523 DEPLOYED TO PRODUCTION"). 0059 the
+  `standard_metrics_switched_off` table. 0060 archives unused, unrenamed starter metrics. Applied only by the local
+  test reset so far.
+- **Release order:** a verified export, then 0057–0060 on Lane Staging, verified, then production, as every migration
+  goes (`AGENTS.md`). 0058 is safe to apply ahead of the deploy: until the new app is live, pickup doesn't ask for a
+  PRD. Tell the pilot teams before the PRD rule reaches production: from then on, their Open measured Requests
+  without a PRD can't be picked up until one is added.
+- **Owed by hand:** the real phone keyboard walk of the metric popup, as a Member and an Admin on an iPhone and an
+  Android phone (`docs/agents/local-browser-checks.md` §8). A PRD walk with real Storage, as a Requester, an Admin and
+  a Guest: add a file, replace it with a link and with another file, download it, and copy a parent's PRD onto a
+  Follow-up. Local runs fake Storage, and `e2e/attachments.spec.ts` writes to Lane Staging's.
+- **Nikhil's calls on the way (2026-12-06 and 07):** the copy as built, the phone sheet's 0.86 and 0.92 heights,
+  `@radix-ui/react-switch` pinned to 1.3.7, 0057's unique (id, request_id) and composite key, cancelled PRD uploads
+  holding the PRD's place for up to 2 hours, and the PRD fields kept as three fields rather than one union.
+
 ## December 7 — The over-budget files split, and oxlint lints in the hook (#524)
 
 Spec [#524](https://github.com/Nikhilsharma-lab/Lane/issues/524) and map

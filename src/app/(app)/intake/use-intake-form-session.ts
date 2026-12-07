@@ -23,6 +23,7 @@ import { callAction } from "@/lib/action-call";
 import { discardAttachmentUpload, finalizeAttachmentUpload, prepareAttachmentUpload } from "./attachment-actions";
 import { createIntakeSession, type QueuedAttachment } from "./intake-uploads";
 import { uploadToSignedUrl } from "./intake-uploads-signed-url";
+import { withoutPrdFile } from "./prd-file-choice";
 import type RequestEditor from "./intake-form";
 import type { Stage } from "./intake-form-model";
 
@@ -164,7 +165,7 @@ export function useIntakeFormSession({
     }
 
     const selection = validateAttachmentSelection([
-      ...attachments.map((attachment) => ({
+      ...withoutPrdFile(attachments).map((attachment) => ({
         fileName: attachment.file.name,
         mimeType: attachment.file.type,
         sizeBytes: attachment.file.size,

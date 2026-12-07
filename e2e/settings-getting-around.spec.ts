@@ -2,6 +2,7 @@ import { test } from "@playwright/test";
 
 import { cleanupTestWorkspace, e2eDatabase, finishFirstRuns, provisionTestWorkspace } from "./helpers/cleanup";
 import { addTestMember } from "./helpers/workspaces";
+import { CONVERSION_RATE, seedMetricDefinitions } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "./helpers/test-user";
 import {
   jumpMarksRow,
@@ -12,7 +13,7 @@ import {
   slashRightAfterLoad,
 } from "./settings-getting-around-search-and-role-steps";
 import {
-  addMetricCancelAndBack,
+  addMetricFromStandardMetrics,
   archiveAndUndo,
   definitionFromGuide,
   inviteFieldSaysWhatsWrong,
@@ -50,6 +51,8 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
     } finally {
       await sql.end();
     }
+    // Two percentage metrics to archive and merge; a new workspace's library starts empty (#530).
+    await seedMetricDefinitions(orgId, admin.id, [CONVERSION_RATE, { name: "Feature adoption rate", unit: "percent" }]);
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/login", { timeout: 120_000 });
@@ -91,8 +94,8 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       await definitionFromGuide(page);
     });
 
-    await test.step("Metrics: Add metric has Cancel on both steps, Back on the second, and ends on Add metric", async () => {
-      await addMetricCancelAndBack(page);
+    await test.step("Metrics: Add metric opens on the Standard metrics; Describe your own is one page, with Back (#528, #529)", async () => {
+      await addMetricFromStandardMetrics(page);
     });
 
     await test.step("Metrics: Archive happens at once, and Undo restores it", async () => {

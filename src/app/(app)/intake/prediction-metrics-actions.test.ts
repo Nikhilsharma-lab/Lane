@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspacePermission } from "@/lib/auth-guard";
+import { seedStarterMetrics } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 import { createTriageToken } from "@/lib/triage-token";
 import { requestEditSnapshot } from "@/lib/request-edit";
@@ -136,6 +137,7 @@ beforeAll(async () => {
   retired = await addDefinition("Retired metric", "count");
   await sql`update metric_definitions set archived_at=now() where id=${retired}`;
   foreign = await addDefinition("Signups", "count", OTHER);
+  await seedStarterMetrics(sql, ORG);
   vi.stubEnv("TRIAGE_TOKEN_SECRET", "prediction-metrics-test-secret".repeat(3));
 });
 beforeEach(() => as(OWNER));
@@ -164,7 +166,7 @@ describe("the picker's library", () => {
       howCounted: "How Signups is counted.",
       archived: false,
     });
-    // The starter metrics are part of every library.
+    // So are the starter metrics a workspace still has.
     expect(result.metrics.map((choice) => choice.name)).toContain("Conversion rate");
   });
 

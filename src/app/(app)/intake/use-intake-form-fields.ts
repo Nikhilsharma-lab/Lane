@@ -14,8 +14,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { requestSchema, newRequestSchemaFor, type RequestInput } from "@/lib/request-schema";
 import type { ExpectedImpactDraft } from "@/lib/request-impact";
-import { createEmptyMeasurementPlan } from "@/lib/request-measurement";
-import { editChangesContent, requestEditSourceSchema, type requestEditValues } from "@/lib/request-edit";
+import { chooseGoalCard, NO_GOAL_DRAFTS, type GoalCard } from "@/lib/goal-cards";
+import {
+  editChangesContent,
+  requestEditSourceSchema,
+  setGoalSourceSchema,
+  type requestEditValues,
+} from "@/lib/request-edit";
 
 import type RequestEditor from "./intake-form";
 import { hasText, parseExpectedImpact, shownFields } from "./intake-form-model";
@@ -52,7 +57,11 @@ export function useIntakeFormFields({
   } = useForm<RequestInput, unknown, RequestInput>({
     // A Guest's new Request is checked without a prediction (#212).
     resolver: zodResolver(
-      (editing ? requestEditSourceSchema : newRequestSchemaFor(withoutPrediction)) as typeof requestSchema,
+      (editing
+        ? editing.setsGoal && !withoutPrediction
+          ? setGoalSourceSchema
+          : requestEditSourceSchema
+        : newRequestSchemaFor(withoutPrediction)) as typeof requestSchema,
     ),
     defaultValues: initialValues,
   });
@@ -86,19 +95,13 @@ export function useIntakeFormFields({
     },
     [isSubmitted, setValue],
   );
-  // Choosing "No measurable impact" keeps the measured plan typed so far; switching back restores it (#153).
-  const measuredPlanBeforeChoice = useRef<ExpectedImpactDraft | null>(null);
-  const chooseImpact = useCallback(
-    (choice: "measure" | "none") => {
-      const current = getValues("expectedImpact");
-      if (choice === "none") {
-        if (current?.kind === "no_measurable_impact") return;
-        if (current) measuredPlanBeforeChoice.current = parseExpectedImpact(current);
-        changeExpectedImpact({ kind: "no_measurable_impact", reason: "" });
-        return;
-      }
-      if (current?.kind !== "no_measurable_impact") return;
-      changeExpectedImpact(measuredPlanBeforeChoice.current ?? createEmptyMeasurementPlan());
+  // Switching Goal cards keeps what each held for the session; only the chosen card's goal is in the form (#153, #525).
+  const goalDrafts = useRef(NO_GOAL_DRAFTS);
+  const chooseGoal = useCallback(
+    (card: GoalCard) => {
+      const chosen = chooseGoalCard(parseExpectedImpact(getValues("expectedImpact")), goalDrafts.current, card);
+      goalDrafts.current = chosen.drafts;
+      changeExpectedImpact(chosen.impact);
     },
     [changeExpectedImpact, getValues],
   );
@@ -147,7 +150,7 @@ export function useIntakeFormFields({
     hasLink,
     valuesChangeContent,
     changeExpectedImpact,
-    chooseImpact,
+    chooseGoal,
     currentValues,
     finishLink,
   };

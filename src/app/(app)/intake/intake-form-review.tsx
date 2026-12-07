@@ -21,6 +21,7 @@ import { RequestReviewSupportingDetails } from "@/components/requests/request-re
 import styles from "./intake-form.module.css";
 
 import type { QueuedAttachment } from "./intake-uploads";
+import { withoutPrdFile } from "./prd-file-choice";
 import type { GateFailure } from "./gate-failure";
 import { SignInAgain } from "./sign-in-again";
 import { OFFLINE_LINE, TEXT_KEPT } from "@/lib/failure-messages";
@@ -266,7 +267,7 @@ export function IntakeFormReview({
           <ExpectedImpactSummary impact={expectedImpactSchema.parse(source.expectedImpact)} />
         </div>
       )}
-      <RequestReviewSupportingDetails relatedLink={source.usefulLink} files={attachments} />
+      <RequestReviewSupportingDetails relatedLink={source.usefulLink} files={withoutPrdFile(attachments)} />
 
       {failure?.code === "offline" && (
         // #285 (C1): one cause, one message, on the review step as on Review Request.

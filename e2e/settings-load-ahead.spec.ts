@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { cleanupTestWorkspace, e2eDatabase, finishFirstRuns, provisionTestWorkspace } from "./helpers/cleanup";
 import { testEmail } from "./helpers/fixtures";
+import { seedMetricDefinitions } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "./helpers/test-user";
 import { addTestMember } from "./helpers/workspaces";
 
@@ -60,6 +61,7 @@ test("the browser asks for no member list, Members' code loads once it is shown 
     } finally {
       await sql.end();
     }
+    await seedMetricDefinitions(orgId, admin.id);
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/login", { timeout: 120_000 }); // the dev server compiles sign-in on first visit
@@ -76,7 +78,7 @@ test("the browser asks for no member list, Members' code loads once it is shown 
         await settled(page);
         expect(asked, `asked for on ${path}`).toEqual([]);
       }
-      // A Metric's own page (/settings/metrics/[id]): a starter metric every workspace has, opened from the list above.
+      // A Metric's own page (/settings/metrics/[id]): the metric seeded above, opened from the list above.
       const metricPath = await page.getByRole("link", { name: "Conversion rate", exact: true }).getAttribute("href");
       expect(metricPath).toMatch(/^\/settings\/metrics\/[0-9a-f-]{36}$/);
       await page.goto(metricPath!);

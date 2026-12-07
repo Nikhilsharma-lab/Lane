@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 
-import { and, count, eq, gt, isNull, or, sql, sum } from "drizzle-orm";
+import { and, count, eq, isNull, not, or, sql, sum } from "drizzle-orm";
 import * as z from "zod";
 
 import { db, requestAttachments, requests } from "@/db";
@@ -13,12 +13,25 @@ import {
   validateAttachmentMetadata,
 } from "@/lib/request-attachments";
 import { blockPath, signUpload, storedObject } from "@/lib/attachment-storage";
+import {
+  attachmentUploadPath,
+  holdsItsPlace,
+  isPrdUploadPath,
+  lockPrdRequest,
+  prdAllowanceRefusal,
+  prdUpload,
+  prdUploadPath,
+  removeReplacedPrdFiles,
+  setRequestPrd,
+} from "@/lib/request-prd-file";
 
 const prepareUploadSchema = z.object({
   requestId: z.string().uuid(),
   fileName: z.string(),
   mimeType: z.string(),
   sizeBytes: z.number().int(),
+  /** The PRD's own upload (#533), outside the attachments' allowance. */
+  prd: z.boolean().optional(),
 });
 
 const attachmentActionSchema = z.object({
@@ -92,7 +105,8 @@ async function managedAttachment(connection: typeof db | Transaction, input: Att
         eq(requestAttachments.requestId, input.requestId),
         eq(requestAttachments.orgId, auth.orgId),
         eq(requestAttachments.uploadedBy, auth.userId),
-        eq(requests.createdBy, auth.userId),
+        // A PRD upload may be an Admin's or a taker's (#533); finalize checks who may change the PRD.
+        or(eq(requests.createdBy, auth.userId), prdUpload),
       ),
     )
     .limit(1);
@@ -122,6 +136,30 @@ async function cancelUpload(input: AttachmentInput, auth: MemberAuth): Promise<D
   return { success: true };
 }
 
+/** Why an attachment can't be reserved: five files and 25 MB a Request, the PRD's file left out (#533). */
+async function attachmentAllowanceRefusal(tx: Transaction, requestId: string, orgId: string, sizeBytes: number) {
+  const [usage] = await tx
+    .select({
+      fileCount: count(requestAttachments.id),
+      totalBytes: sum(requestAttachments.sizeBytes),
+    })
+    .from(requestAttachments)
+    .where(
+      and(
+        eq(requestAttachments.requestId, requestId),
+        eq(requestAttachments.orgId, orgId),
+        not(prdUpload),
+        holdsItsPlace(new Date()),
+      ),
+    );
+
+  const fileCount = Number(usage?.fileCount ?? 0);
+  const totalBytes = Number(usage?.totalBytes ?? 0);
+  return fileCount >= MAX_ATTACHMENT_FILES || totalBytes + sizeBytes > MAX_ATTACHMENTS_TOTAL_BYTES
+    ? "Add up to 5 files and keep them together under 25 MB. Recent cancelled uploads may hold space for up to 2 hours."
+    : null;
+}
+
 async function canManageRequest(requestId: string, orgId: string, userId: string) {
   const [request] = await db
     .select({ id: requests.id })
@@ -138,6 +176,7 @@ export async function prepareAttachmentUpload(
     fileName: string;
     mimeType: string;
     sizeBytes: number;
+    prd?: boolean;
   },
   context: { orgId: string },
 ): Promise<PrepareAttachmentResponse> {
@@ -171,7 +210,12 @@ export async function prepareAttachmentUpload(
     };
   }
 
-  if (!(await canManageRequest(parsed.data.requestId, auth.orgId, auth.userId))) {
+  const prd = parsed.data.prd === true;
+  if (prd) {
+    // The PRD follows the link's rules (#533): the Requester, the Member who took it on, or an Admin, while Open.
+    const allowed = await db.transaction((tx) => lockPrdRequest(tx, parsed.data.requestId, auth));
+    if ("error" in allowed) return { success: false, error: { code: "request_unavailable", message: allowed.error } };
+  } else if (!(await canManageRequest(parsed.data.requestId, auth.orgId, auth.userId))) {
     return {
       success: false,
       error: {
@@ -182,42 +226,17 @@ export async function prepareAttachmentUpload(
   }
 
   const attachmentId = randomUUID();
-  const storagePath = `${auth.orgId}/${parsed.data.requestId}/${attachmentId}`;
+  const storagePath = (prd ? prdUploadPath : attachmentUploadPath)(auth.orgId, parsed.data.requestId, attachmentId);
   let reservationCreated = false;
 
   try {
-    const reservation = await db.transaction(async (tx) => {
+    const reservation = await db.transaction(async (tx): Promise<string | true> => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${parsed.data.requestId}))`);
 
-      const [usage] = await tx
-        .select({
-          fileCount: count(requestAttachments.id),
-          totalBytes: sum(requestAttachments.sizeBytes),
-        })
-        .from(requestAttachments)
-        .where(
-          and(
-            eq(requestAttachments.requestId, parsed.data.requestId),
-            eq(requestAttachments.orgId, auth.orgId),
-            // Cancelled paths are reusable in quota only after both provider
-            // expiry and a confirmed non-overwritable zero-byte placeholder.
-            or(
-              isNull(requestAttachments.discardedAt),
-              isNull(requestAttachments.uploadBlockedAt),
-              isNull(requestAttachments.uploadExpiresAt),
-              gt(requestAttachments.uploadExpiresAt, new Date()),
-            ),
-          ),
-        );
-
-      const fileCount = Number(usage?.fileCount ?? 0);
-      const totalBytes = Number(usage?.totalBytes ?? 0);
-      if (
-        fileCount >= MAX_ATTACHMENT_FILES ||
-        totalBytes + validation.metadata.sizeBytes > MAX_ATTACHMENTS_TOTAL_BYTES
-      ) {
-        return false;
-      }
+      const refusal = prd
+        ? await prdAllowanceRefusal(tx, parsed.data.requestId, auth.orgId)
+        : await attachmentAllowanceRefusal(tx, parsed.data.requestId, auth.orgId, validation.metadata.sizeBytes);
+      if (refusal) return refusal;
 
       await tx.insert(requestAttachments).values({
         id: attachmentId,
@@ -233,16 +252,7 @@ export async function prepareAttachmentUpload(
       return true;
     });
 
-    if (!reservation) {
-      return {
-        success: false,
-        error: {
-          code: "limit_reached",
-          message:
-            "Add up to 5 files and keep them together under 25 MB. Recent cancelled uploads may hold space for up to 2 hours.",
-        },
-      };
-    }
+    if (reservation !== true) return { success: false, error: { code: "limit_reached", message: reservation } };
     reservationCreated = true;
 
     const data = await signUpload(storagePath);
@@ -343,7 +353,8 @@ export async function finalizeAttachmentUpload(
       };
     }
 
-    return await db.transaction(async (tx) => {
+    type Finalized = FinalizeAttachmentResponse | { success: true; replaced: string[] } | { refused: string };
+    const finalized = await db.transaction(async (tx): Promise<Finalized> => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${parsed.data.requestId}))`);
       const current = await managedAttachment(tx, parsed.data, auth);
       if (!current || current.discardedAt)
@@ -351,13 +362,21 @@ export async function finalizeAttachmentUpload(
           success: false as const,
           error: { code: "upload_incomplete" as const, message: "This upload was cancelled. Choose the file again." },
         };
-      if (!current.uploadedAt)
-        await tx
-          .update(requestAttachments)
-          .set({ uploadedAt: new Date() })
-          .where(eq(requestAttachments.id, current.id));
-      return { success: true as const };
+      if (current.uploadedAt) return { success: true as const, replaced: [] };
+      // #533: a PRD upload becomes the Request's PRD as it lands, in place of a link or an earlier file, under the
+      // link's rules. One that may no longer be the PRD (picked up meanwhile, or taken on) is cancelled.
+      const prd = isPrdUploadPath(current.storagePath) ? await lockPrdRequest(tx, parsed.data.requestId, auth) : null;
+      if (prd && "error" in prd) return { refused: prd.error };
+      await tx.update(requestAttachments).set({ uploadedAt: new Date() }).where(eq(requestAttachments.id, current.id));
+      const replaced = prd ? await setRequestPrd(tx, prd.request, { prdUrl: null, prdAttachmentId: current.id }) : [];
+      return { success: true as const, replaced };
     });
+    if ("refused" in finalized) {
+      await cancelUpload(parsed.data, auth);
+      return { success: false, error: { code: "request_unavailable", message: finalized.refused } };
+    }
+    if ("replaced" in finalized && finalized.replaced.length) await removeReplacedPrdFiles(finalized.replaced);
+    return finalized.success ? { success: true } : finalized;
   } catch (error) {
     console.error("[intake/attachments] finalize failed:", error);
     return {

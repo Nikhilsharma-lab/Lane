@@ -77,9 +77,11 @@ export async function createRequestThroughIntake(
     observedEvidence: "Pilot walkthrough fixture",
     uncertainty: "Recovery support in the current provider",
     usefulLink: "",
+    // #534: a measured Request needs a PRD before pickup.
+    prdUrl: "https://docs.example.test/prd",
     projectId: null,
     requestType: null,
-    // New Requests take a measurement plan only; a current value makes it ready to pick up.
+    // New Requests take a measurement plan only; a current value and the PRD make it ready to pick up.
     expectedImpact: {
       kind: "measurement" as const,
       version: 2 as const,

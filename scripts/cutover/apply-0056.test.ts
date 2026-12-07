@@ -23,6 +23,7 @@ import {
   type KitRun,
   type Scratch,
 } from "./test-kit";
+import { missingAfter, missingOf } from "./test-kit-migrations";
 
 const MIGRATION_0056 = path.resolve(__dirname, "../../src/db/migrations/0056_drop_profile_avatar_url.sql");
 const SHA_0056 = sha256(readFileSync(MIGRATION_0056));
@@ -69,7 +70,9 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
     const state = await kit(scratch).state();
     expect(state.code).toBe(0);
     expect(state.stdout).toMatch(/^Latest migration: 0055$/m);
-    expect(state.stdout).toMatch(/^Missing: 0056 /m);
+    // 0056 first, then every migration the kit probes after it.
+    expect(missingOf(state.stdout)).toBe(missingAfter("0055"));
+    expect(missingAfter("0055")).toMatch(/^0056\b/);
 
     expect((await kit(scratch).export()).code).toBe(0);
     const run = await kit(scratch).rehearse();
@@ -112,7 +115,9 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
 
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0056$/m);
-    expect(state.stdout).toMatch(/^Missing: none /m);
+    // Nothing up to 0056 is missing; only the migrations after it, which the kit doesn't apply.
+    expect(missingOf(state.stdout)).toBe(missingAfter("0056"));
+    expect(missingOf(state.stdout)).not.toMatch(/\b0056\b/);
 
     const after = { schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) };
     const rerun = await kit(scratch).apply();

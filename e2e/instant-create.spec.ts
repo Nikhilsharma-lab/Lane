@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { cleanupTestWorkspace, e2eDatabase, seedTestRequest } from "./helpers/cleanup";
 import { provisionAndSignIn } from "./helpers/auth";
 import { compiledActionId } from "./helpers/held-action";
+import { seedMetricDefinitions } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser, readTestSession, type TestUser } from "./helpers/test-user";
 import { intakeDraftScope, intakeDraftStorageKey, type IntakeDraft } from "../src/lib/intake-draft";
 import { createTriageToken } from "../src/lib/triage-token";
@@ -141,6 +142,7 @@ test("instant Create: the row shows at once, sending, under its typed title, tak
       role: "pm",
     });
     await seedTestRequest(user.id, "An older Open Request");
+    await seedMetricDefinitions(orgId, user.id);
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const composer = page.getByRole("dialog", { name: "New Request", exact: true });
     const create = composer.getByRole("button", { name: "Create Request", exact: true });
@@ -271,8 +273,10 @@ test("instant Create: the row shows at once, sending, under its typed title, tak
       await composer
         .getByRole("textbox", { name: "Description", exact: true })
         .fill("Customers cannot find the receipts they uploaded after returning to checkout.");
+      await composer.getByRole("radio", { name: "Metric", exact: true }).click();
       await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
-      await page.getByRole("option", { name: "Conversion rate", exact: true }).click();
+      // The library's definition (seeded above), listed above the Standard metric of the same name (#529).
+      await page.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
       await composer.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
       await composer
         .locator('input[type="file"]')

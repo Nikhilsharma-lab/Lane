@@ -1,7 +1,7 @@
 import postgres from "postgres";
 import { requireTestDatabase } from "@/test/test-database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { listMetricDefinitions } from "@/lib/metrics-library";
+import { seedStarterMetrics } from "@/test/starter-metrics";
 import { loadWorkspaceSearch } from "./search";
 
 const ORG = "org_measurement_search",
@@ -90,7 +90,7 @@ beforeAll(async () => {
   await connection`insert into requests(org_id,title,description,created_by,expected_impact) values(${OTHER},'Request','Plain description',${OWNER},${connection.json(base)})`;
   // #201: the workspace's library, as migration 0038 left it: the starter metrics, plus a definition for each older
   // metric that isn't a starter in its unit (here the count variant of Conversion rate and one typed metric).
-  await listMetricDefinitions({ orgId: ORG });
+  await seedStarterMetrics(connection, ORG);
   const alias = async (definitionId: string, builtinKey: string | null, typedName: string | null, unit: string) =>
     connection`insert into metric_definition_aliases(org_id,definition_id,builtin_key,typed_name,unit) values(${ORG},${definitionId},${builtinKey},${typedName},${unit})`;
   await alias(await definition("Conversions", "count"), "conversion", null, "count");

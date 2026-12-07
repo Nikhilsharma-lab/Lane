@@ -137,6 +137,7 @@ export function EditRequest({
               draftOwnerId={draftOwnerId}
               withoutPrediction={withoutPrediction}
               saveLabel={writePrediction ? "Save goal" : undefined}
+              setsGoal={Boolean(writePrediction)}
               onBusyChange={setBusy}
               registerCloseAttempt={registerCloseAttempt}
               onSaved={() => {

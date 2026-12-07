@@ -9,7 +9,7 @@ Licensed Arc Pro [`settings-page`](https://uiarc.dev/components/blocks/settings-
 - Rows sit in one bordered box on `--surface` with `--radius-surface` (the ticket's "bordered row group"); Arc's `Group` draws rows with hairlines and no box. Hairlines between rows are `--border-subtle`, as Arc's.
 - The section heading is `--text-xl` medium, the largest type in the content (D23); Arc's pane heading is `--text-base`. Group labels keep Arc's small secondary label (`--text-sm`, medium, `--text-secondary`).
 - Row hints keep Settings' current `--text-sm` and `--text-secondary`, not Arc's `--text-xs` and `--text-muted`, so today's sizes and colours stay.
-- Arc's save bar, `Switch` rows, section-pane motion and gliding nav highlight are not used: Lane's settings save on change, and the frame's own navigation is unchanged.
+- Arc's save bar, `Switch` rows, section-pane motion and gliding nav highlight are not used: Lane's settings save on change, and the frame's own navigation is unchanged. (Settings → Metrics' Standard metric switches, #531, later installed Arc `switch` as a row's control; see the #531 entry.)
 - Recorded functional gap: Billing's "How Free Requests work" is a native `details`/`summary` styled as a row (chevron on `--duration-fast`, none under reduced motion, keyboard ring drawn inside the box). Arc's `accordion` is built on Radix Accordion and would add a new Radix dependency to every Settings page's first load for one fold.
 - Coming soon rows carry Arc `badge` (`size="sm"`) instead of a disabled Arc `button` (D24).
 
@@ -37,3 +37,11 @@ The six code boxes on Lane's own sign-in, confirmation and reset screens are the
 ### The date picker's first month, as a lazy initializer (#461, 2026-12-06)
 
 - `src/components/arc/date-picker/date-picker.tsx`: the month state starts from `useState(() => monthStart(value ?? new Date()))` instead of `useState(monthStart(value ?? new Date()))`, so `new Date()` isn't called during render (oxlint's `react-hooks/purity`). React reads an initial state once either way, so the picker still opens on the value's month, or this month when empty.
+
+### Spec #523: Standard metric switches in Settings → Metrics (#531, 2026-12-07)
+
+Settings → Metrics' "Standard metrics" group (#510, variant A) has one switch per Standard metric: the official free [Arc Switch](https://uiarc.dev/components/switch), read through Arc MCP. Its two files were written byte for byte from the registry item `https://uiarc.dev/r/switch.json` (the recorded upstream hashes), without the shadcn CLI, so the CLI could neither rewrite `motion-tokens.ts` and `lib/motion-tokens.ts` nor add an unpinned `@radix-ui/react-switch`. Each switch is a `SettingsRow`'s control, named (`aria-label`) after its Standard metric; it saves on change, as Lane's settings do. API, keyboard operation (Space and Enter) and the reduced-motion branch are unchanged:
+
+- `src/components/arc/switch/switch.tsx`: `motion.span` becomes `m.span` (Build 3, `LazyMotion` strict, where `motion.*` throws).
+- `src/components/arc/switch/switch.module.css`: the 42 × 24px track becomes `calc(var(--space-1) * 10.5)` × `--space-6`, its 3px padding `calc(var(--space-1) * 0.75)`, the 18px thumb `calc(var(--space-1) * 4.5)` (the same sizes, so the TSX's 18px travel still lands), opacity .5 `--lane-opacity-disabled`, and the fill's z-index -1 `--lane-layer-underlay`. Upstream's `outline: none` on `:focus-visible` stays; the foundation's `!important` keyboard ring still draws round the switch.
+- `package.json` pins `@radix-ui/react-switch` to `1.3.7`, past pnpm's release-age limit. Like `react-checkbox@1.3.11` and `react-tabs@1.1.21`, 1.3.7 uses the copies of Radix's shared parts (primitive, context, compose-refs, controllable state, use-size) that Dialog, Select and Checkbox already ship, so it adds one package; 1.4.x brings newer copies of all of them.

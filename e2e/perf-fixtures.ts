@@ -7,7 +7,8 @@ import { expect, type CDPSession, type Page, type Request } from "@playwright/te
  * Skipped unless LANE_PERF_BASE_URL is set; playwright.config.ts then runs only
  * the "perf" project, starts no server and provisions nothing. The spec signs in
  * with a Playwright storage state the operator saved for a member of a workspace
- * that has Requests (LANE_PERF_STORAGE_STATE), and it reads data only, except
+ * that has Requests and a "Conversion rate" Metric definition in its Metrics library (new workspaces start empty,
+ * #530; add it in Settings → Metrics) (LANE_PERF_STORAGE_STATE), and it reads data only, except
  * the Mark Done check, which runs only with LANE_PERF_MUTATE=1 and undoes itself.
  * The workspace's Requests must fit on one page of the list (at most 50): a Request
  * marked Done regroups, and on a longer list it can move onto the next page, out of

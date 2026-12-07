@@ -3,7 +3,6 @@
 import type { TriageResult } from "@/lib/ai/triage";
 import type { RequestInput } from "@/lib/request-schema";
 import { expectedImpactDraftSchema, type ExpectedImpactDraft } from "@/lib/request-impact";
-import { createEmptyMeasurementPlan } from "@/lib/request-measurement";
 
 export type Stage =
   | "compose"
@@ -19,9 +18,9 @@ export type Stage =
 export const reveal =
   "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 motion-safe:ease-out";
 
-/** The draft's Expected impact as the editors read it; an empty form starts a new measurement plan. */
-export const parseExpectedImpact = (value: unknown): ExpectedImpactDraft =>
-  expectedImpactDraftSchema.parse(value) ?? createEmptyMeasurementPlan();
+/** The draft's goal as the editors read it; null until a Goal card is chosen (#525). */
+export const parseExpectedImpact = (value: unknown): ExpectedImpactDraft | null =>
+  expectedImpactDraftSchema.parse(value);
 export const hasText = (value: string | undefined) => Boolean(value);
 /** The fields whose values the compose step renders; the title and description are never among them. */
 export const shownFields = [
@@ -43,25 +42,15 @@ export const emptyRequest: RequestInput = {
   observedEvidence: "",
   uncertainty: "",
   usefulLink: "",
+  prdUrl: "",
+  prdFile: false,
+  prdFromParent: false,
   projectId: null,
   requestType: null,
   priority: "none",
-  expectedImpact: createEmptyMeasurementPlan(),
+  // #525: nothing is chosen on a new Request; the person filing it picks a Goal card.
+  expectedImpact: null,
 };
-
-/** #285 (C20): the Goal section's two choices, each saying what it means. */
-export const GOAL_CHOICES = [
-  {
-    value: "measure",
-    label: "Measure a result",
-    description: "A metric or a pass/fail check, compared after release.",
-  },
-  {
-    value: "none",
-    label: "No measurable impact",
-    description: "Operational work. Its reason is kept, and it is left out of every total.",
-  },
-];
 
 export const earlierDraftFields = [
   { name: "affectedPeople", label: "Users" },

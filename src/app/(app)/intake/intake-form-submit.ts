@@ -400,13 +400,14 @@ export function createIntakeFormSubmit({
     setStage(compose ? "compose" : "framing");
   }
 
-  /** A failed submit focuses the shared measurement controls. */
+  /** A failed submit focuses the shared measurement controls, or the Goal cards while none is chosen. */
   function revealImpact() {
     const section = document.getElementById("intake-expected-impact");
     (
       section?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
       section?.querySelector<HTMLElement>('[role="combobox"]') ??
-      section
+      section ??
+      document.querySelector<HTMLElement>('#intake-goal-cards [role="radio"][tabindex="0"]')
     )?.focus();
   }
 

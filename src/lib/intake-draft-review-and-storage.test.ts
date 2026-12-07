@@ -49,6 +49,24 @@ describe("Intake draft recovery", () => {
     expect(readIntakeDraft(storage, SCOPE, NOW)?.source).toMatchObject(properties);
   });
 
+  it("keeps the PRD link, even as the only change (#532)", () => {
+    const storage = memoryStorage();
+    const prd = { prdUrl: "https://docs.example.test/prd" };
+    writeIntakeDraft(storage, SCOPE, { source: { ...source("", ""), ...prd }, review: null }, NOW);
+    expect(readIntakeDraft(storage, SCOPE, NOW)?.source).toMatchObject(prd);
+  });
+
+  it("keeps whether the PRD is a file, so an Edit keeps or removes its saved file as left (#533)", () => {
+    const storage = memoryStorage();
+    writeIntakeDraft(
+      storage,
+      SCOPE,
+      { source: { ...source("Invoices", "Find them"), prdFile: true }, review: null },
+      NOW,
+    );
+    expect(readIntakeDraft(storage, SCOPE, NOW)?.source).toMatchObject({ prdFile: true, prdUrl: "" });
+  });
+
   it("keeps reviewer picks and their question like the other properties, even as the only change", () => {
     const storage = memoryStorage();
     const reviewers = {
@@ -173,6 +191,7 @@ describe("Intake draft recovery", () => {
         observedEvidence: character.repeat(CONTEXT_MAX),
         uncertainty: character.repeat(CONTEXT_MAX),
         usefulLink: linkPrefix + "a".repeat(USEFUL_LINK_MAX - linkPrefix.length),
+        prdUrl: linkPrefix + "b".repeat(USEFUL_LINK_MAX - linkPrefix.length),
         // The largest plan: definition name copies at their limit and every guardrail (v5, #198).
         expectedImpact: {
           kind: "measurement",

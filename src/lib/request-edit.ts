@@ -6,6 +6,7 @@ import {
   DESCRIPTION_MAX,
   formContext,
   REQUEST_CONTEXT_FIELDS,
+  prdOneIssue,
   type RequestInput,
 } from "./request-schema";
 import { impactStateOf } from "./request-impact";
@@ -25,6 +26,7 @@ export const requestEditSchema = z
     extractedSolution: z.string().trim().max(DESCRIPTION_MAX).nullable(),
   })
   .superRefine((value, context) => {
+    prdOneIssue(value, context);
     if (!value.expectedImpact) return;
     const issue = measurementRequestTypeIssue(value.expectedImpact, sourceRequestType(value));
     if (issue) context.addIssue({ code: "custom", path: ["expectedImpact"], message: issue });
@@ -55,6 +57,8 @@ export function requestEditValues(
     | "observedEvidence"
     | "uncertainty"
     | "usefulLink"
+    | "prdUrl"
+    | "prdAttachmentId"
     | "projectId"
     | "requestType"
     | "priority"
@@ -68,6 +72,8 @@ export function requestEditValues(
     title: request.title,
     description: request.description,
     ...formContext(request),
+    prdUrl: request.prdUrl ?? "",
+    prdFile: Boolean(request.prdAttachmentId),
     labelKeys: requestLabelKeys(request),
     projectId: request.projectId ?? null,
     requestType: request.requestType ?? null,
@@ -95,6 +101,11 @@ export function requestEditSnapshot(request: Parameters<typeof requestEditValues
 export const requestEditSourceSchema = z.object({
   ...requestSchema.shape,
   expectedImpact: requestEditSchema.shape.expectedImpact,
+});
+
+/** "Set the goal" (#212): the same edit, which can't be sent until a Goal card is chosen (#525). */
+export const setGoalSourceSchema = requestEditSourceSchema.superRefine((value, context) => {
+  if (!value.expectedImpact) context.addIssue({ code: "custom", path: ["expectedImpact"], message: "Choose a goal" });
 });
 
 /**

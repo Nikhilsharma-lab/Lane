@@ -7,6 +7,11 @@ import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons";
 import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
 import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
 import { closureLabel } from "@/lib/request-outcome";
+import { hasPrd, sameAsParentPrd } from "@/lib/request-prd";
+import { missingPrd } from "@/lib/request-pickup";
+import { PrdLinkControl } from "@/app/(app)/requests/[id]/prd-link-control";
+import { ParentPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
+import { RequestPrdSection } from "./request-prd-section";
 import { RequestTimeline } from "./request-timeline";
 import { GuestSubmissionNotice } from "./guest-submission-notice";
 import { SameProblemSection } from "./same-problem-section";
@@ -104,6 +109,53 @@ export function RequestDetailPane({
     changes,
   );
   const closure = closureLabel(request);
+  // #532: the PRD is the Requester's or an Admin's to change, only while Open (the database refuses a closure before
+  // pickup); Open measured Requests need one.
+  const open = request.status === "open";
+  // #535: a Follow-up whose immediate parent has a PRD (an Iteration has no parent). Its Requester or an Admin may copy
+  // it while Open with none; anyone reads "Same as ‹parent title›’s PRD" when the PRD is the parent's.
+  const parentPrd = request.parentPrd ?? null;
+  const sameAs = sameAsParentPrd({ prdUrl: request.prdUrl ?? null, file: request.prdFile ?? null }, parentPrd);
+  const prd = (
+    <RequestPrdSection
+      prdUrl={request.prdUrl ?? null}
+      file={request.prdFile}
+      download={
+        request.prdFile && (
+          <AttachmentDownload
+            attachmentId={request.prdFile.id}
+            fileName={request.prdFile.fileName}
+            context={{ orgId }}
+          />
+        )
+      }
+      // The saved goal decides, as the list's badge and pickup do (#534); an unsaved draft doesn't.
+      needed={
+        open &&
+        missingPrd({
+          expectedImpact: request.expectedImpact,
+          prdUrl: request.prdUrl ?? null,
+          prdAttachmentId: request.prdAttachmentId ?? null,
+        })
+      }
+      control={
+        open && changes ? (
+          <PrdLinkControl
+            requestId={request.id}
+            orgId={orgId}
+            value={request.prdUrl ?? ""}
+            fileName={request.prdFile?.fileName ?? null}
+          />
+        ) : null
+      }
+      offer={
+        open && changes && !hasPrd(request) && parentPrd ? (
+          <ParentPrdControl requestId={request.id} orgId={orgId} title={parentPrd.title} />
+        ) : null
+      }
+      sameAs={sameAs ? parentPrd : null}
+    />
+  );
   return (
     <RequestDetailView
       {...props}
@@ -146,6 +198,7 @@ export function RequestDetailPane({
         )
       }
       guestSubmission={guestSubmission}
+      prd={prd}
       editRequest={
         request.status === "open" && changes ? (
           <>

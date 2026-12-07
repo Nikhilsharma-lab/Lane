@@ -50,9 +50,9 @@ async function seedRequest(
   const id = randomUUID();
   try {
     await sql`
-      INSERT INTO requests (id, org_id, title, description, status, created_by, assigned_to, expected_impact, created_at, picked_up_at, done_at)
+      INSERT INTO requests (id, org_id, title, description, status, created_by, assigned_to, expected_impact, prd_url, created_at, picked_up_at, done_at)
       VALUES (${id}, ${orgId}, ${title}, 'Returning customers give up when checkout asks for their card again.', ${more.status ?? "open"}, ${userId},
-        ${more.status === "done" ? userId : null}, ${sql.json(GOAL)}, ${more.createdAt ?? new Date().toISOString()}, ${more.pickedUpAt ?? null}, ${more.doneAt ?? null})
+        ${more.status === "done" ? userId : null}, ${sql.json(GOAL)}, 'https://docs.example.test/prd', ${more.createdAt ?? new Date().toISOString()}, ${more.pickedUpAt ?? null}, ${more.doneAt ?? null})
     `;
     return id;
   } finally {

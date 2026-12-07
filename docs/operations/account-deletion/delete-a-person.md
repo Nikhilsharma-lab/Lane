@@ -104,12 +104,13 @@ WHERE p.id = :'person_id'
   AND v.identifier IN ('email-verification-otp-' || lower(p.email), 'sign-in-otp-' || lower(p.email), 'forget-password-otp-' || lower(p.email));
 
 -- 5. Their notifications and their own settings, in every workspace: how Needs-you items reach them, their first-run
---    guide, their saved views (a view has a typed name) and the record of what was sent to them. The profile stays,
---    so the CASCADEs do not fire; delete explicitly.
+--    guide, their saved views (a view has a typed name), the Standard metrics they switched off and the record of
+--    what was sent to them. The profile stays, so the CASCADEs do not fire; delete explicitly.
 DELETE FROM public.notifications WHERE user_id = :'person_id' OR actor_id = :'person_id';
 DELETE FROM public.delivery_preferences WHERE user_id = :'person_id';
 DELETE FROM public.first_run_progress WHERE user_id = :'person_id';
 DELETE FROM public.saved_views WHERE owner_id = :'person_id';
+DELETE FROM public.standard_metrics_switched_off WHERE user_id = :'person_id';
 DELETE FROM public.delivery_log WHERE user_id = :'person_id';
 
 -- 6. Open assignments: unassign so the Request can be picked up by someone else.

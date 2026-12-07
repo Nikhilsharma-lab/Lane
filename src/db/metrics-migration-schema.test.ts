@@ -2,6 +2,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { listMetricDefinitions } from "@/lib/metrics-library";
 import { resolveSavedMetrics } from "@/lib/metrics-library-resolve";
+import { STARTER_METRICS } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 
 // #200: migration 0038 moves the metrics saved on existing Requests into each workspace's Metrics library.
@@ -51,18 +52,13 @@ describe("Moving saved metrics into the Metrics library", () => {
     expect(errors.definition?.id).toBe(starters.find((definition) => definition.starter_key === "error")?.id);
   });
 
-  it("adds the same starter metrics the library adds to a new workspace", async () => {
-    const fresh = "org_metrics_migration_fresh";
-    await connection`insert into organizations (id,name,slug) values (${fresh},'Fresh','metrics-migration-fresh')`;
-    try {
-      const shape = (definitions: { name: string; unit: string; howCounted: string | null }[]) =>
-        definitions.map(({ name, unit, howCounted }) => ({ name, unit, howCounted }));
-      const migrated = await listMetricDefinitions({ orgId: ORG });
-      const added = await listMetricDefinitions({ orgId: fresh });
-      expect(shape(migrated.filter((definition) => STARTER_NAMES.includes(definition.name)))).toEqual(shape(added));
-    } finally {
-      await connection`delete from organizations where id = ${fresh}`;
-    }
+  it("adds the same starter metrics the library added to a new workspace before #530", async () => {
+    const shape = (definitions: { name: string; unit: string; howCounted: string | null }[]) =>
+      definitions.map(({ name, unit, howCounted }) => ({ name, unit, howCounted }));
+    // 0060 has since archived the ones no Request uses.
+    const migrated = await listMetricDefinitions({ orgId: ORG }, { includeArchived: true });
+    const added = [...STARTER_METRICS].sort((a, b) => a.name.localeCompare(b.name));
+    expect(shape(migrated.filter((definition) => STARTER_NAMES.includes(definition.name)))).toEqual(shape(added));
   });
 
   it("makes one definition per typed name and unit, adding the unit to names that clash across units", async () => {

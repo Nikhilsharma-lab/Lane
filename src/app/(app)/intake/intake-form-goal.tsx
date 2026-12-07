@@ -8,11 +8,16 @@ import { RadioCards } from "@/components/arc/radio-cards/radio-cards";
 import type { RequestInput } from "@/lib/request-schema";
 import { NO_MEASURABLE_IMPACT_REASON_MAX, type ExpectedImpactDraft } from "@/lib/request-impact";
 import { MeasurementPlanFields } from "@/components/requests/measurement-plan-fields";
+import { FieldError } from "@/components/forms/field-error";
+import { GOAL_CARDS, goalCardOf, type GoalCard } from "@/lib/goal-cards";
+import { goalNeedsPrd } from "@/lib/request-prd";
+import { PrdField } from "@/components/requests/prd-field";
 
 import styles from "./intake-form.module.css";
 import type RequestEditor from "./intake-form";
-import { GOAL_CHOICES, type shownFields } from "./intake-form-model";
+import type { shownFields } from "./intake-form-model";
 import { FirstRunHint } from "./intake-form-notices";
+import type { IntakeFormPrd } from "./use-intake-form-prd";
 
 // The measurement editor (four Radix selects, a menu, number fields and a date dialog) is the
 // largest part of the form. It renders only when its own value, the Request type or the step
@@ -25,7 +30,7 @@ export function IntakeFormGoal({
   checking,
   metricBusy,
   currentValues,
-  chooseImpact,
+  chooseGoal,
   isSubmitted,
   changeExpectedImpact,
   errors,
@@ -33,12 +38,14 @@ export function IntakeFormGoal({
   active,
   context,
   onMetricBusyChange,
+  prd,
+  prdReuse,
 }: {
   guided: boolean;
   checking: boolean;
   metricBusy: boolean;
-  currentValues: Pick<RequestInput, (typeof shownFields)[number]> & { expectedImpact: ExpectedImpactDraft };
-  chooseImpact: (choice: "measure" | "none") => void;
+  currentValues: Pick<RequestInput, (typeof shownFields)[number]> & { expectedImpact: ExpectedImpactDraft | null };
+  chooseGoal: (card: GoalCard) => void;
   isSubmitted: boolean;
   changeExpectedImpact: (value: ExpectedImpactDraft) => void;
   errors: FieldErrors<RequestInput>;
@@ -46,29 +53,42 @@ export function IntakeFormGoal({
   active: boolean;
   context: { orgId: string };
   onMetricBusyChange: (value: boolean) => void;
+  prd: IntakeFormPrd["prd"];
+  prdReuse: IntakeFormPrd["prdReuse"];
 }) {
+  // #525: sent with no Goal card chosen.
+  const goalMissing = !currentValues.expectedImpact && Boolean(errors.expectedImpact);
   return (
     <div className={styles.impact}>
       {guided && (
         <FirstRunHint>
-          Set the goal: pick the metric from the Metrics library, where it is now and where you want it to go.
+          Choose what this Request aims for: a number to move, a yes-or-no check, or nothing to measure.
         </FirstRunHint>
       )}
       <h2 id="intake-goal-heading" className={styles.impactHeading}>
         Goal
       </h2>
-      {/* #285 (C20): Arc radio cards, so the card that isn't chosen still reads as a choice. */}
+      {/* #285 (C20), #525 (#491): three stacked Arc radio cards, none chosen until the person chooses. */}
       <RadioCards
+        id="intake-goal-cards"
         aria-labelledby="intake-goal-heading"
+        aria-describedby={goalMissing ? "intake-goal-error" : undefined}
+        aria-invalid={goalMissing || undefined}
         name="expected-impact-choice"
+        layout="list"
         disabled={checking || metricBusy}
-        value={currentValues.expectedImpact.kind === "no_measurable_impact" ? "none" : "measure"}
+        value={goalCardOf(currentValues.expectedImpact)}
         onValueChange={(next) => {
-          if (next === "none" || next === "measure") chooseImpact(next);
+          const card = GOAL_CARDS.find(({ value }) => value === next);
+          if (card) chooseGoal(card.value);
         }}
-        options={GOAL_CHOICES}
+        options={GOAL_CARDS}
       />
-      {currentValues.expectedImpact.kind === "no_measurable_impact" ? (
+      <FieldError id="intake-goal-error">{goalMissing ? "Choose a goal" : undefined}</FieldError>
+      {goalNeedsPrd(currentValues.expectedImpact) && (
+        <PrdField hint error={errors.prdUrl?.message} disabled={checking} {...prd} {...prdReuse} />
+      )}
+      {!currentValues.expectedImpact ? null : currentValues.expectedImpact.kind === "no_measurable_impact" ? (
         <Textarea
           label="Why there is no measurable impact"
           value={currentValues.expectedImpact.reason}
@@ -93,7 +113,7 @@ export function IntakeFormGoal({
             errors.expectedImpact &&
             errors.expectedImpact.type !== "server" && (
               <Alert tone="danger" title="Check measurement">
-                Complete the metric or verified result and measurement window before reviewing.
+                Complete the metric or Pass/fail check, and the measurement window, before reviewing.
               </Alert>
             )}
           <PlanFields

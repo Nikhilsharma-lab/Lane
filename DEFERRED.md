@@ -33,12 +33,14 @@ The entries live in `docs/deferred/`. Each open trigger is listed here by its he
 | COMMAND PALETTE BUTTON — when phone users need the palette                                           | [product.md](docs/deferred/product.md)                             |
 | RELEASED OPERATIONAL WORK — when a team wants to report operational work as released                 | [product.md](docs/deferred/product.md)                             |
 | SCORE UNIT — when a pilot team asks for NPS or SUS                                                   | [product.md](docs/deferred/product.md)                             |
+| NEEDS A PRD VIEW — when people ask to find the Requests that need a PRD                              | [product.md](docs/deferred/product.md)                             |
 | SLUG ROUTING — when workspace slugs enter URLs                                                       | [product.md](docs/deferred/product.md)                             |
 | AUTH SURFACE TOUCH — next time auth routes are modified                                              | [platform.md](docs/deferred/platform.md)                           |
 | E2E BRING-UP — Playwright uses Lane Staging                                                          | [platform.md](docs/deferred/platform.md)                           |
 | CACHE COMPONENTS — when a later re-measure misses after the follow-up fixes, or Vercel Pro is bought | [platform.md](docs/deferred/platform.md)                           |
 | PHONE FIRST-LOAD SIZE — on Nikhil's go for a code diet                                               | [platform.md](docs/deferred/platform.md)                           |
 | AFTER THE BETTER AUTH CUTOVER — when auth email or account changes outgrow the first version         | [platform.md](docs/deferred/platform.md)                           |
+| #523 DEPLOYED TO PRODUCTION — when the Goal, Metrics and PRD release is live on production           | [platform.md](docs/deferred/platform.md)                           |
 
 Resolved entries are in [docs/deferred/resolved.md](docs/deferred/resolved.md), under their original trigger headings. So
 are the triggers with nothing left open: PRE-GTM MUST-BUILD, RLS BACKSTOP (PATH 1) and LOW PRIORITY / maybe never.

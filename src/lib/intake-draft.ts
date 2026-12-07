@@ -43,6 +43,13 @@ const sourceSchema = z.object({
   observedEvidence: z.string().max(CONTEXT_MAX).default(""),
   uncertainty: z.string().max(CONTEXT_MAX).default(""),
   usefulLink: z.string().max(USEFUL_LINK_MAX).default(""),
+  // #532: the PRD link. Older drafts have none.
+  prdUrl: z.string().max(USEFUL_LINK_MAX).default(""),
+  // #533: whether the PRD is a file, so an Edit keeps or removes its saved file as the person left it. A file chosen
+  // to upload can't survive a reload, like an attachment; upload recovery names it once the Request is saved.
+  prdFile: z.boolean().default(false),
+  // #535: an Edit's choice of the parent's PRD, copied when it saves.
+  prdFromParent: z.boolean().default(false),
 });
 
 const triageDraftSchema = z
@@ -164,6 +171,7 @@ export function writeIntakeDraft(
     draft.source.title.trim().length > 0 ||
     draft.source.description.trim().length > 0 ||
     REQUEST_CONTEXT_FIELDS.some((field) => draft.source[field].trim().length > 0) ||
+    Boolean(draft.source.prdUrl?.trim()) ||
     (draft.reviewers?.people.length ?? 0) > 0 ||
     Boolean(draft.reviewers?.question.trim());
 

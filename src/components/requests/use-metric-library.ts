@@ -5,6 +5,7 @@ import { addPredictionMetric, listPredictionMetrics, type InlineMetricResult } f
 import { callAction } from "@/lib/action-call";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
 import { savedMetricsOf } from "@/lib/saved-metrics";
+import type { StandardMetricKey } from "@/lib/standard-metrics";
 
 /** The Metrics library as the prediction form reads it (#198). */
 export type MetricLibrary = {
@@ -15,6 +16,8 @@ export type MetricLibrary = {
   canOpenLibrary: boolean;
   /** Whether this person can add a metric from the form (#199; not Guests). */
   canAddMetrics: boolean;
+  /** The Standard metrics listed under the library (#529): none for Viewers and Guests, as the server sends them. */
+  standardMetrics: StandardMetricKey[];
   error: string | null;
   reload: () => void;
   /** Adds a metric with a name and a unit (#199). The definition that comes back, new or already there, joins `metrics`. */
@@ -52,6 +55,7 @@ export function useMetricLibrary(orgId: string | undefined, impact: unknown): Me
     saved: [],
     canOpenLibrary: false,
     canAddMetrics: false,
+    standardMetrics: [],
     error: null,
   });
   const asked = useRef<Set<string> | null>(null);
@@ -77,6 +81,7 @@ export function useMetricLibrary(orgId: string | undefined, impact: unknown): Me
             saved: result.saved,
             canOpenLibrary: result.canOpenLibrary,
             canAddMetrics: result.canAddMetrics,
+            standardMetrics: result.standardMetrics,
             error: null,
           });
       },

@@ -54,7 +54,7 @@ export function IntakeFormProperties({
   addFiles,
 }: {
   context: { orgId: string };
-  currentValues: Pick<RequestInput, (typeof shownFields)[number]> & { expectedImpact: ExpectedImpactDraft };
+  currentValues: Pick<RequestInput, (typeof shownFields)[number]> & { expectedImpact: ExpectedImpactDraft | null };
   draftEditedRef: RefObject<boolean>;
   setValue: UseFormSetValue<RequestInput>;
   checking: boolean;
