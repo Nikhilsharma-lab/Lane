@@ -577,5 +577,19 @@
     "file": "src/components/arc/otp-input/otp-input.module.css",
     "upstreamSha256": "36871739c1772c80f32e511d3d9cf49e589f6f060a6a079f8c4ec4b07e8339c3",
     "localSha256": "43425e3838937bed0456f1b934a8d7dbce410faffb70febb75f36fe9c28e1b66"
+  },
+  {
+    "id": "switch",
+    "source": "https://uiarc.dev/r/switch.json",
+    "file": "src/components/arc/switch/switch.tsx",
+    "upstreamSha256": "e8a4fa5782ceb350fbd84289b1fb1c4609e7b54e28a4e397ecb75f16d6d830f4",
+    "localSha256": "f991cffb9e632cefb9ed71c3cdb3ae24d480fa8dd84c968dd33962617446f871"
+  },
+  {
+    "id": "switch",
+    "source": "https://uiarc.dev/r/switch.json",
+    "file": "src/components/arc/switch/switch.module.css",
+    "upstreamSha256": "3793e7ee1a4c2db46fce615c3fd76212c3c78ea005e23ae07c24b53453c1b6f7",
+    "localSha256": "1ad2eca5079f3681bf12f98dea382e40e16ec9abd7239d10155201f0c70da7af"
   }
 ]
