@@ -1,5 +1,46 @@
 # Shared Claude / Codex handoff
 
+## December 7 — The over-budget files split, and oxlint lints in the hook (#524)
+
+Spec [#524](https://github.com/Nikhilsharma-lab/Lane/issues/524) and map
+[#426](https://github.com/Nikhilsharma-lab/Lane/issues/426) are done in
+[PR #536](https://github.com/Nikhilsharma-lab/Lane/pull/536): 32 tickets, one commit each on `token-budget-splits`,
+each a pure move with its proof as a PR comment. The token budget's baseline went from 48 files to 6, and #524's
+whole-repo check prints 6. Full `pnpm test`: 4,588 passed, 1 skipped.
+
+- **What split:** the 19 Vitest files (#457–#460); 13 source files and the account-deletion runbook (#464–#476); the
+  intake form's views and logic (#477, #478); the impact read model, workspace search results, metrics library and
+  measurement plan fields (#479–#482); `REQUIREMENTS.md`, `DEFERRED.md`, `lane-roadmap.md` and
+  `phase-0-ux-skeleton.md`, now indexes over `docs/requirements/`, `docs/deferred/`, `docs/roadmap/` and
+  `docs/ux-skeleton/` (#483–#486); the token-contract check and `arc-sources.md` (#488, #489).
+- **Lint:** oxlint `1.96.0`, pinned, is the only linter. The hook runs it on staged files after Biome, and CI runs
+  `pnpm lint`. Config: `oxlint.config.mts`, the presets and the six dropped rules in
+  `scripts/lint/oxlint-next-presets.mts`, and the syntax fences through `scripts/lint/oxlint-lane-plugin.mjs`, so
+  `eslint` stays a dependency. `src/test/auth-fences.test.ts` runs on oxlint. 11 `exhaustive-deps` warnings are
+  accepted; the one disable comment is `intake-form.tsx:401`.
+- **What waits:** `src/lib/auth-server.ts`, `docs/operations/better-auth-cutover.md`, `scripts/cutover/test-kit.ts`
+  and `kit.test.ts` until the cutover ends (#517), then a decision: split or exempt. `intake-uploads.ts` (5,452 tokens)
+  until `createIntakeSession`'s closure is redesigned. `intake-form.tsx` (6,167) until a decision revisits #432's
+  one-prop-per-line rule. `theme.css` stays exempt (ADR 0007).
+- **Split rules Nikhil set (2026-12-06), for the next split:**
+  - Re-indenting code moved into a component or function is fine. Review with
+    `git diff --color-moved=dimmed-zebra --color-moved-ws=allow-indentation-change -M`. Biome joining or rewrapping a
+    moved line is fine too; list each one.
+  - When `react/immutability` refuses a moved write to a ref that now arrives as a parameter, name the parameter
+    `<name>Ref` inside the part only. No disable comments.
+  - New `exhaustive-deps` warnings from refs or setters becoming hook parameters are accepted and listed.
+  - A part may import the original at runtime one way when it shares helpers kept there. A cycle is a stop-and-ask.
+  - A constant moves beside its only runtime user when keeping it would make a cycle.
+  - Walks use the made-up `.env.local`.
+  - Practice since #457: when adding `export` would make Biome rewrap a moved line, export through one
+    `export { … }` list at the end of the file.
+- **A slip:** the walks for #470 and #474 used a copy of the main checkout's `.env.local` (DATABASE_URL on the local
+  database), which the work's brief ruled out: one real invitation to Resend's test address, and real Anthropic and KV
+  calls for the AI check. Both reset to the made-up template; no value reached a proof.
+- **Open:** the PR's "For Nikhil to confirm" list.
+- **Local tests:** a stopped run on macOS leaves its lock in `/tmp/lane-test-run-locks`, which automatic recovery
+  refuses (`kern.boottime`'s microseconds drift). Remove it by `docs/operations/local-test-databases.md` step 4.
+
 ## December 5 — The e2e files split under the token budget (#499)
 
 Spec [#499](https://github.com/Nikhilsharma-lab/Lane/issues/499) is closed: all eleven e2e files on the token budget's
