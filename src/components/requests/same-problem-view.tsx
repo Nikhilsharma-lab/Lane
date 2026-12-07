@@ -4,7 +4,7 @@ import { Badge } from "@/components/arc/badge/badge";
 import { Button } from "@/components/arc/button/button";
 import { actualText, goalText } from "@/lib/impact-presenter";
 import { changeAmountText } from "@/lib/result-phrasing";
-import type { IterationEntry, Iterations } from "@/lib/impact-read-model";
+import type { IterationEntry, Iterations } from "@/lib/impact-read-model-iterations";
 import { formatRequestCode } from "@/lib/request-code";
 import { plannedDay } from "@/lib/dates";
 import { LocalTime } from "./local-time";

@@ -1,7 +1,7 @@
 import postgres from "postgres";
 import { requireTestDatabase } from "@/test/test-database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mergeMetricDefinitions } from "@/lib/metrics-library";
+import { mergeMetricDefinitions } from "@/lib/metrics-library-edits";
 import { loadImpactPage } from "./impact";
 
 // #201: the Impact page totals results by the Metric definition each Request's metric resolves to now, through the

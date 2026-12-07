@@ -4,7 +4,8 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db, firstRunProgress, requests, workspaces } from "@/db";
 import type { MemberAuth, WorkspacePerson } from "./auth-guard";
-import { readFreeRequests, type WorkspaceFreeRequests } from "./billing";
+import type { WorkspaceFreeRequests } from "./billing";
+import { readFreeRequests } from "./billing-free-requests";
 import {
   backTo,
   firstRunGuideFor,

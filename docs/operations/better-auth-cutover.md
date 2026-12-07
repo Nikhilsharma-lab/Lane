@@ -243,8 +243,9 @@ Nikhil, on `app.uselane.app`, with Google and three plus-addresses (`+member`, `
 7. Draft recovery survives a reload.
 8. Remove `+guest`: their next click loses access.
 
-Afterwards, delete the `+member`, `+guest` and `+b` accounts (section 3 of `docs/operations/account-deletion.md`) and
-workspace B (its section 4), which also tests that procedure. Record each in its section 8. Viewer and the
+Afterwards, delete the `+member`, `+guest` and `+b` accounts (section 3 of `docs/operations/account-deletion/delete-a-person.md`) and
+workspace B (section 4, `delete-a-workspace.md`), which also tests that procedure. Record each in section 8
+(`retention-and-privacy.md`). Viewer and the
 Member/Guest edge cases are covered on staging only. Better Auth counts `get-session` per address (100): a burst of
 429s from one address during the smoke test points to that, not the cutover.
 

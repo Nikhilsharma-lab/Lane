@@ -107,14 +107,15 @@ beforeAll(async () => {
     await connection`insert into profiles(id,full_name,email) values (${id},${"Name " + id},${id + "@lapsed.example"}) on conflict (id) do nothing`;
   await connection`insert into organizations(id,name,slug) values (${ORG},'Lapsed plan','lapsed-plan')`;
   await addMembers(ORG, ROLES);
-  const billing = await import("@/lib/billing");
-  await billing.claimFreeRequests(ctx, "founder@lapsed-plan.example");
+  const billingFreeRequests = await import("@/lib/billing-free-requests");
+  const billingCheckout = await import("@/lib/billing-checkout");
+  await billingFreeRequests.claimFreeRequests(ctx, "founder@lapsed-plan.example");
 
   // The workspace pays (at the list price: this workspace outlives the file, so it takes no founding place), and
   // files more Requests than its Free Requests while it does.
-  const { recordingPaymentProvider } = await import("@/lib/payment-provider");
+  const { recordingPaymentProvider } = await import("@/lib/payment-provider-recording");
   const provider = recordingPaymentProvider();
-  await billing.recordPaymentEvent({
+  await billingCheckout.recordPaymentEvent({
     kind: "checkout_completed",
     orgId: ORG,
     checkoutId: "cs_lapsed_plan",
@@ -142,7 +143,7 @@ beforeAll(async () => {
     new Date(),
   );
   if (!ended.ok || !ended.event) throw Error("The stand-in should report the plan ended");
-  await billing.recordPaymentEvent(ended.event);
+  await billingCheckout.recordPaymentEvent(ended.event);
   before = await requestCount();
 });
 beforeEach(() => {

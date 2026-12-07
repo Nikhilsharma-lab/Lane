@@ -68,7 +68,7 @@ describe("What we learned on the closing forms", () => {
     expect(box).toMatch(/^<textarea/);
     expect(box).not.toContain("required");
   });
-  // The Correction form's choices only open in the browser; outcome-actions.test.ts covers correcting What we learned.
+  // The Correction form's choices only open in the browser; outcome-actions-corrections.test.ts covers correcting What we learned.
 });
 
 describe("closing is permanent, and says so before you press", () => {

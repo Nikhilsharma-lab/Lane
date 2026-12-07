@@ -8,7 +8,7 @@ import { db, projects, requests } from "@/db";
 import type { MemberAuth } from "@/lib/auth-guard";
 import { accessibleProjectsWhere } from "@/lib/project-access";
 import { parseRequestCode } from "@/lib/request-code";
-import { savedMetricNameMatches } from "@/lib/metrics-library";
+import { savedMetricNameMatches } from "@/lib/metrics-library-resolve";
 import { closedWithoutResultCondition, journeyStatusColumn, journeyStatusCondition } from "@/lib/request-journey-sql";
 import {
   WORKSPACE_SEARCH_PAGE_SIZE,

@@ -1,4 +1,4 @@
-import { recordPaymentEvent } from "@/lib/billing";
+import { recordPaymentEvent } from "@/lib/billing-checkout";
 import { paymentProvider } from "@/lib/payment-provider";
 
 /**

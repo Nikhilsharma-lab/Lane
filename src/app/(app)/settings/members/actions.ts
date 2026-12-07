@@ -7,7 +7,7 @@ import type { AuthAnswer } from "@/lib/auth-answer";
 import { AUTH_ERROR_COPY, isAuthErrorCode, type AuthErrorCode } from "@/lib/auth-error-copy";
 import { activeMemberOrCode, guardOwnerOrAdmin } from "@/lib/auth-guard";
 import { askAuthServer } from "@/lib/auth-server";
-import { followSeatChanges } from "@/lib/billing";
+import { followSeatChanges } from "@/lib/billing-seats";
 import { billingEnforced } from "@/lib/feature-switches";
 import {
   addsPaidSeat,

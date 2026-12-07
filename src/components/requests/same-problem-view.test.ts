@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { Iterations, Prediction, ResultView } from "@/lib/impact-read-model";
+import type { Prediction, ResultView } from "@/lib/impact-read-model";
+import type { Iterations } from "@/lib/impact-read-model-iterations";
 import type { SameProblemHistoryLine } from "@/lib/same-problem-rules";
 import { SameProblemView, type SameProblemViewProps } from "./same-problem-view";
 

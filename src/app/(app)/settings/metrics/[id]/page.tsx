@@ -16,12 +16,8 @@ import { loadDefinitionUses } from "@/lib/data/impact";
 import { readMetricPage } from "@/lib/data/metric-page";
 import { getWorkspace, sendAwayMemberless } from "@/lib/ensure-workspace";
 import { metricUnitName } from "@/lib/metric-definition-rules";
-import {
-  listMetricDefinitions,
-  metricDefinitionUnitLocked,
-  readMetricDefinition,
-  readMetricDefinitionHistory,
-} from "@/lib/metrics-library";
+import { listMetricDefinitions, readMetricDefinition, readMetricDefinitionHistory } from "@/lib/metrics-library";
+import { metricDefinitionUnitLocked } from "@/lib/metrics-library-changes";
 import { ProfileForm } from "../../profile/profile-form";
 import { ThemePreference } from "../../profile/theme-preference";
 import { sharedPanels } from "../../profile/shared-panels";

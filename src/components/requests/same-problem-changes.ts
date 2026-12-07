@@ -1,4 +1,4 @@
-import type { Iterations } from "@/lib/impact-read-model";
+import type { Iterations } from "@/lib/impact-read-model-iterations";
 import { iterationLabel } from "@/lib/same-problem-rules";
 
 /**

@@ -1,7 +1,7 @@
 import postgres from "postgres";
 import { requireTestDatabase } from "@/test/test-database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mergeMetricDefinitions } from "@/lib/metrics-library";
+import { mergeMetricDefinitions } from "@/lib/metrics-library-edits";
 import { loadDefinitionUses } from "./impact";
 
 // #203: a Metric definition's page lists every Request that used it, from the Impact read model. The Requests come

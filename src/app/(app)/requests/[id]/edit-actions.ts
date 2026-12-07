@@ -21,7 +21,7 @@ import { verifyTriageToken } from "@/lib/triage-token";
 import { framingShape, savedFraming, storedShape } from "@/lib/request-framing";
 import { nameReviewResetActor } from "@/lib/request-reviewers";
 import { recordExpectedImpactRevision } from "@/lib/request-impact-history";
-import { checkPredictionMetrics } from "@/lib/metrics-library";
+import { checkPredictionMetrics } from "@/lib/metrics-library-predictions";
 import { isDeepStrictEqual } from "node:util";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
 const editSchema = z.object({

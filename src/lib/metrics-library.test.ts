@@ -5,7 +5,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
 import { requireTestDatabase } from "@/test/test-database";
-import { listMetricDefinitions, readMetricDefinitionHistory, resolveSavedMetrics } from "./metrics-library";
+import { listMetricDefinitions, readMetricDefinitionHistory } from "./metrics-library";
+import { resolveSavedMetrics } from "./metrics-library-resolve";
 
 const PREFIX = "org_metrics_library_";
 const MAKER = "user_metrics_library_maker";

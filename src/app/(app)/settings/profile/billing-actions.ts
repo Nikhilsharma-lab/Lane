@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import * as z from "zod";
 import { db, profiles } from "@/db";
 import { guardOwnerOrAdmin } from "@/lib/auth-guard";
-import { openBillingPage as openProviderPage, startCheckout } from "@/lib/billing";
+import { openBillingPage as openProviderPage, startCheckout } from "@/lib/billing-checkout";
 import { BILLING_PAGES_UNAVAILABLE, NOTHING_TO_PAY, PAYING_UNAVAILABLE, paidSeats } from "@/lib/billing-plan-rules";
 import { appOrigin, billingEnforced } from "@/lib/feature-switches";
 import { PORTAL_FLOWS, paymentProvider, type PortalFlow } from "@/lib/payment-provider";

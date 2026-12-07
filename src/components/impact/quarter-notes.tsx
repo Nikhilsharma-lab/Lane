@@ -4,7 +4,7 @@ import { lazy, Suspense, useState } from "react";
 import { Button } from "@/components/arc/button/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/popup/adaptive-dialog";
 import { quarterStarted } from "@/lib/impact-period";
-import type { QuarterNoteSlot } from "@/lib/impact-read-model";
+import type { QuarterNoteSlot } from "@/lib/impact-read-model-outcome-report";
 import { LinkedText } from "@/components/linked-text";
 import { LocalTime } from "@/components/requests/local-time";
 import { Placeholder } from "@/components/loading/placeholder";

@@ -8,7 +8,7 @@ import popupStyles from "@/components/popup/popup.module.css";
 import { saveQuarterNote } from "@/app/(app)/impact/quarter-note-actions";
 import { callAction } from "@/lib/action-call";
 import { TEXT_KEPT, thrownMessage } from "@/lib/failure-messages";
-import type { QuarterNoteSlot } from "@/lib/impact-read-model";
+import type { QuarterNoteSlot } from "@/lib/impact-read-model-outcome-report";
 import { QUARTER_NOTE_MAX_LENGTH } from "@/lib/quarter-note-rules";
 import styles from "./outcome-report.module.css";
 

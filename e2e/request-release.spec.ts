@@ -23,7 +23,7 @@ import {
 // #127: the release is recorded from "Is it live?" right after Mark Done, with the shortest agreed window (7 days;
 // new Requests take a measurement plan, which offers 7/14/30/90). Recorded today, the result is due in 7 days: outside
 // the 3-day due-soon range, so the list row carries no due tag. Due-soon/overdue tags are proven with a controlled
-// clock in request-journey.test.ts and release-actions.test.ts.
+// clock in request-journey.test.ts and release-actions-recording.test.ts.
 test("Is it live? records the release; the timeline, due tag, correction and handover survive reloads", async ({
   browser,
   page,
@@ -50,7 +50,7 @@ test("Is it live? records the release; the timeline, due tag, correction and han
           "Mark Done when the work is finished.",
         );
         // Exposure cannot predate the agreement made moments ago, so this run records today and checks the live
-        // countdown. Due/overdue boundaries are proven with a controlled clock in release-actions.test.ts.
+        // countdown. Due/overdue boundaries are proven with a controlled clock in release-actions-recording.test.ts.
         await page.getByRole("button", { name: "Mark Done", exact: true }).click();
         await answerIsItLive(page, "yes");
         await recordReleaseInPrompt(page, "Staging acceptance: agreed audience exposure log");

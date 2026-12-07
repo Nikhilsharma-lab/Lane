@@ -1,6 +1,6 @@
 "use client";
 
-// The one place Lane imports Next's Link (eslint.config.mjs points everyone else here).
+// The one place Lane imports Next's Link (oxlint.config.mts points everyone else here).
 // eslint-disable-next-line no-restricted-imports
 import NextLink from "next/link";
 import { useState, useSyncExternalStore, type ComponentProps } from "react";

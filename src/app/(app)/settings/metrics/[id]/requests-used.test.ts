@@ -96,7 +96,7 @@ beforeAll(async () => {
   await connection`insert into requests (org_id,title,description,created_by,project_id,expected_impact) values
     (${ORG},'Shorter trial form','Fixture',${USER},${growth.id},${connection.json(v5(kept, "Trials started") as never)}),
     (${ORG},'Trial reminder email','Fixture',${USER},null,${connection.json(v5(merged, "Trial starts") as never)})`;
-  const { mergeMetricDefinitions } = await import("@/lib/metrics-library");
+  const { mergeMetricDefinitions } = await import("@/lib/metrics-library-edits");
   const merging = await mergeMetricDefinitions({ orgId: ORG }, USER, { keptId: kept, mergedId: merged });
   if (!("changed" in merging)) throw new Error(merging.error);
 });

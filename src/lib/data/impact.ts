@@ -7,14 +7,10 @@ import { db, profiles, projects, quarterNotes, requests, sameProblemMembers } fr
 import type { MemberAuth } from "@/lib/auth-guard";
 import { quarterOf, quartersOf, type ImpactPeriod, type Quarter } from "@/lib/impact-period";
 import {
-  buildDefinitionUses,
   buildImpactDashboard,
-  buildIterations,
   buildTeammateWork,
   teammateIdsOf,
-  type DefinitionUses,
   type ImpactDashboard,
-  type Iterations,
   type ImpactDefinition,
   type ImpactViewer,
   type ImpactOptions,
@@ -23,7 +19,9 @@ import {
   type QuarterNote,
   type Teammate,
 } from "@/lib/impact-read-model";
-import { resolveSavedMetrics, type ResolvedSavedMetric } from "@/lib/metrics-library";
+import { buildDefinitionUses, type DefinitionUses } from "@/lib/impact-read-model-definition-uses";
+import { buildIterations, type Iterations } from "@/lib/impact-read-model-iterations";
+import { resolveSavedMetrics, type ResolvedSavedMetric } from "@/lib/metrics-library-resolve";
 import { FORMER_MEMBER } from "@/lib/request-journey";
 
 // Loads the Requests the viewer may see (every Request in the workspace, or only the guest's own) and hands

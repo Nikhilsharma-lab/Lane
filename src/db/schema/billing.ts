@@ -3,7 +3,8 @@ import { boolean, check, index, integer, pgTable, text, timestamp, uniqueIndex }
 import { organizations } from "./users";
 
 /**
- * Migration 0046 (#213). Only the billing module (src/lib/billing.ts) reads or writes these.
+ * Migration 0046 (#213). Only the billing module (src/lib/billing.ts and its billing-free-requests, billing-checkout and
+ * billing-seats parts) reads or writes these.
  *
  * `workspace_billing`: one row per workspace. `freeRequestsUsed` is kept by database triggers on `requests` (every
  * Request created, deleted ones included; a Guest submission once taken on) and never goes down. `allowanceKey` /

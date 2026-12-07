@@ -1,20 +1,17 @@
 /**
  * What lint keeps apart around sign-in: Lane's browser auth client (#377, #388), the session read (#387), Better
- * Auth's server and its door (#371, #389), Clerk (#398) and testUtils (#399). Each case lints a one-line file at a path, with the repo's own ESLint config.
+ * Auth's server and its door (#371, #389), Clerk (#398) and testUtils (#399). Each case lints a one-line file at a path, with the repo's own oxlint config.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
-
-const eslint = new ESLint({ cwd: process.cwd() });
+import { describe } from "vitest";
+import { expect, it, lint } from "./auth-fences-oxlint";
 
 /** The import rules' messages for `source` written at `filePath`. */
 async function refusals(filePath: string, source: string) {
-  const [result] = await eslint.lintText(`${source}\nexport const used = imported\n`, { filePath });
-  return result.messages
-    .filter((message) => message.ruleId === "no-restricted-imports" || message.ruleId === "no-restricted-syntax")
-    .map((message) => message.message);
+  return (await lint(filePath, `${source}\nexport const used = imported\n`))
+    .filter(({ code }) => code === "eslint(no-restricted-imports)" || code === "lane(no-restricted-syntax)")
+    .map(({ help, message }) => help ?? message); // oxlint puts the fence's own message in `help`; the plugin's in `message`.
 }
 const importing = (path: string) => `import * as imported from "${path}"`;
 const loading = (path: string) => `const imported = await import("${path}")`;
@@ -260,6 +257,36 @@ describe("the auth screens' mount (#388)", () => {
 
   it("still lets the auth route use Better Auth's server", async () => {
     expect(await refusals("src/app/api/auth/[...all]/route.ts", importing("@/lib/auth-server"))).toEqual([]);
+  });
+});
+
+// #430: ESLint matched the import patterns whatever their case; oxlint does with `(?i)`. One case per pattern.
+describe("the import patterns ignore case", () => {
+  it.each([
+    ["src/lib/billing.ts", `import * as imported from "@CLERK/NEXTJS"`, "Clerk is out of the app"],
+    ["src/lib/billing.ts", `import * as imported from "BETTER-AUTH/PLUGINS"`, "load Better Auth's server"],
+    ["src/lib/billing.ts", `import * as imported from "@/LIB/AUTH-SERVER"`, "AUTH_SERVER_DOOR_FILES"],
+    ["src/lib/auth-guard.ts", `import * as imported from "@/LIB/BETTER-AUTH-SESSION"`, "Only the session seam"],
+    ["src/components/shell/sidebar.tsx", `import * as imported from "@/LIB/AUTH-CLIENT"`, "browser auth client"],
+    [
+      "src/app/(app)/workspace-actions.ts",
+      `import { handleAuthRequest as imported } from "@/LIB/AUTH-SERVER"`,
+      "AUTH_SERVER_DOOR_FILES",
+    ],
+  ])("refuses in %s: %s", async (filePath, source, refusal) => {
+    expect((await refusals(filePath, source)).join("\n")).toContain(refusal);
+  });
+});
+
+// #430: oxlint has no react/jsx-uses-vars; its no-unused-vars reads JSX itself.
+describe("the unused-variable rule", () => {
+  it("counts a variable used only in JSX as used", async () => {
+    const unused = async (text: string) =>
+      (await lint("src/components/requests/jsx-only.tsx", text)).filter(
+        ({ code }) => code === "eslint(no-unused-vars)",
+      );
+    expect(await unused("const Label = () => <b />\nexport const View = () => <Label />\n")).toEqual([]);
+    expect(await unused("const Label = () => <b />\nexport const View = () => null\n")).not.toEqual([]);
   });
 });
 

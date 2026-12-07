@@ -1,5 +1,6 @@
 import { BillingAccountCard, type BillingAccountCardProps } from "@/components/settings/billing-account-card";
-import { readBillingAccount, readSeats } from "@/lib/billing";
+import { readBillingAccount } from "@/lib/billing-checkout";
+import { readSeats } from "@/lib/billing-seats";
 import { money } from "@/lib/billing-plan-rules";
 import type { PlanState } from "@/lib/free-request-rules";
 import { paymentProvider } from "@/lib/payment-provider";

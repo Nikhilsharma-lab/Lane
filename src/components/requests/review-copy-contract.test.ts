@@ -19,8 +19,12 @@ describe("Review copy", () => {
       "src/components/inbox/inbox-view.tsx",
       "src/components/shell/notification-copy.ts",
       "src/components/requests/pending-mutations-provider.tsx",
+      "src/components/requests/pending-mutations-provider-store.ts",
       "src/components/requests/detail-view.tsx",
       "src/components/requests/request-reviews.tsx",
+      "src/components/requests/use-request-reviews.ts",
+      "src/components/requests/request-reviews-placeholder.tsx",
+      "src/components/requests/request-reviews-row.tsx",
     ]) {
       const file = source(path);
       expect(file, path).not.toContain("Changes requested");

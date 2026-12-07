@@ -1,6 +1,6 @@
-# Budget: three seconds. TypeScript 7 checks the whole project while lint-staged formats and sizes the staged files.
-# tsconfig.pre-commit.json keeps its own build info, so pnpm typecheck (TypeScript 5.9) and the hook don't throw away
-# each other's cache, and leaves out the route types `next dev` writes, which go stale across branches.
+# Budget: three seconds. TypeScript 7 checks the whole project while lint-staged formats, lints (oxlint) and sizes the
+# staged files. tsconfig.pre-commit.json keeps its own build info, so pnpm typecheck (TypeScript 5.9) and the hook
+# don't throw away each other's cache, and leaves out the route types `next dev` writes, which go stale across branches.
 [ -f next-env.d.ts ] && [ -f .next/types/routes.d.ts ] || next typegen > /dev/null
 types=$(mktemp)
 node node_modules/typescript-7/bin/tsc --noEmit -p tsconfig.pre-commit.json > "$types" 2>&1 &
