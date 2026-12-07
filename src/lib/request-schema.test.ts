@@ -140,6 +140,7 @@ describe("requestSchema", () => {
       usefulLink: "",
       prdUrl: "https://docs.example.test/prd",
       prdFile: false,
+      prdFromParent: false,
       expectedImpact: validImpact,
     });
   });
