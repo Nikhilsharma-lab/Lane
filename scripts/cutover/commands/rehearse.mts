@@ -258,7 +258,7 @@ export const rehearse: Command = {
     const stop = (problems: string[], detail: string, found?: FoundExport) =>
       stopWith(
         problems,
-        "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 or 0056 until a rehearsal passes.",
+        "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply any of 0055–0060 until a rehearsal passes.",
         { ...(found ? { export: found.name } : {}), detail },
       );
     const found = latestExport(workingFolder, environment);
