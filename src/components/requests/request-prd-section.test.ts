@@ -147,4 +147,19 @@ describe("the Request page's PRD or brief section", () => {
     const none = { ...open, expectedImpact: null, noMeasurableImpactReason: "A copy change" } as RequestDetail;
     expect(prdSection(render(none))).toBeNull();
   });
+
+  it("asks for one only from the saved goal, as the list badge and pickup do, not from an unsaved draft", () => {
+    const primary = { key: "conversion", name: "", unit: "percent", current: null, target: 80, noBaseline: false };
+    const measurement = {
+      audience: "all",
+      platform: "all",
+      windowDays: 30,
+      exactDates: false,
+      startDate: "",
+      endDate: "",
+    };
+    const draft = { kind: "measurement", version: 2, primary, measurement, guardrails: [] };
+    const unsaved = { ...open, expectedImpact: null, measurementDraft: draft } as unknown as RequestDetail;
+    expect(prdSection(render(unsaved))).toBeNull();
+  });
 });

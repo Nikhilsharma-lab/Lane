@@ -7,7 +7,8 @@ import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons";
 import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
 import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
 import { closureLabel } from "@/lib/request-outcome";
-import { goalNeedsPrd, sameAsParentPrd } from "@/lib/request-prd";
+import { sameAsParentPrd } from "@/lib/request-prd";
+import { missingPrd } from "@/lib/request-pickup";
 import { PrdLinkControl } from "@/app/(app)/requests/[id]/prd-link-control";
 import { ParentPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
 import { RequestPrdSection } from "./request-prd-section";
@@ -129,7 +130,15 @@ export function RequestDetailPane({
           />
         )
       }
-      needed={open && goalNeedsPrd(request.expectedImpact ?? request.measurementDraft)}
+      // The saved goal decides, as the list's badge and pickup do (#534); an unsaved draft doesn't.
+      needed={
+        open &&
+        missingPrd({
+          expectedImpact: request.expectedImpact,
+          prdUrl: request.prdUrl ?? null,
+          prdAttachmentId: request.prdAttachmentId ?? null,
+        })
+      }
       control={
         open && changes ? (
           <PrdLinkControl
