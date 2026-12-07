@@ -60,6 +60,8 @@ export const SIGNS: Readonly<Record<string, string>> = {
   // 0058 gives request_measurement_ready() the Request's PRD: its sign is the four-argument function.
   "0058":
     "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='request_measurement_ready' and p.pronargs=4",
+  "0059":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='standard_metrics_switched_off'",
 };
 
 /** The migrations whose signs are present, in order. */

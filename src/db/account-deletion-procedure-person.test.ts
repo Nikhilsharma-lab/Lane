@@ -263,6 +263,7 @@ describe("deleting a person's account", () => {
         await sql`insert into delivery_preferences (org_id, user_id, channel) values (${orgId}, ${userId}, 'off')`;
         await sql`insert into first_run_progress (org_id, user_id, guide) values (${orgId}, ${userId}, 'joined')`;
         await sql`insert into saved_views (org_id, owner_id, name, filters) values (${orgId}, ${userId}, 'Mine', ${sql.json({ status: "done" })})`;
+        await sql`insert into standard_metrics_switched_off (org_id, user_id, metric_key) values (${orgId}, ${userId}, 'csat')`;
         await sql`insert into delivery_log (org_id, user_id, request_id, item_key, channel, outcome) values (${orgId}, ${userId}, ${requestId}, 'review', 'email', 'would_send')`;
       }
     }
@@ -272,10 +273,17 @@ describe("deleting a person's account", () => {
           (select count(*)::int from delivery_preferences where user_id = ${userId}) as delivery_preferences,
           (select count(*)::int from first_run_progress where user_id = ${userId}) as first_run_progress,
           (select count(*)::int from saved_views where owner_id = ${userId}) as saved_views,
+          (select count(*)::int from standard_metrics_switched_off where user_id = ${userId}) as standard_metrics_switched_off,
           (select count(*)::int from delivery_log where user_id = ${userId}) as delivery_log`;
       return { ...rows };
     };
-    const everyTable = { delivery_preferences: 2, first_run_progress: 2, saved_views: 2, delivery_log: 2 };
+    const everyTable = {
+      delivery_preferences: 2,
+      first_run_progress: 2,
+      saved_views: 2,
+      standard_metrics_switched_off: 2,
+      delivery_log: 2,
+    };
     for (const { userId } of leavers) expect(await settingsOf(userId)).toEqual(everyTable);
 
     for (let time = 0; time < 2; time++) for (const leaver of leavers) await run("delete-person", variablesFor(leaver));
@@ -285,6 +293,7 @@ describe("deleting a person's account", () => {
         delivery_preferences: 0,
         first_run_progress: 0,
         saved_views: 0,
+        standard_metrics_switched_off: 0,
         delivery_log: 0,
       });
     expect(await settingsOf(stayer.userId)).toEqual(everyTable);

@@ -119,6 +119,7 @@ describe("deleting a workspace", () => {
     await sql`insert into saved_views (org_id, owner_id, name, filters) values (${orgId}, ${memberId}, 'Mine', ${sql.json({ status: "done", project: "all" })})`;
     await sql`insert into quarter_notes (org_id, year, quarter, body, edited_by) values (${orgId}, 2026, 4, 'Note', ${userId})`;
     await sql`insert into first_run_progress (org_id, user_id, guide) values (${orgId}, ${memberId}, 'joined')`;
+    await sql`insert into standard_metrics_switched_off (org_id, user_id, metric_key) values (${orgId}, ${memberId}, 'csat')`;
     await sql`insert into delivery_preferences (org_id, user_id, channel) values (${orgId}, ${memberId}, 'off')`;
     await sql`insert into delivery_log (org_id, user_id, request_id, item_key, channel, outcome) values (${orgId}, ${memberId}, ${open}, 'review', 'email', 'would_send')`;
     await sql`insert into slack_connections (org_id, team_id, team_name, token_ciphertext, connected_by) values (${orgId}, 'T1', 'Team', 'v1:a:b:c', ${userId})`;
