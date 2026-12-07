@@ -21,6 +21,11 @@ vi.mock("@/app/(app)/requests/[id]/actions", () => ({
   getAttachmentDownloadUrl: vi.fn(),
 }));
 vi.mock("@/app/(app)/requests/[id]/prd-actions", () => ({ setRequestPrdLink: vi.fn() }));
+vi.mock("@/app/(app)/intake/attachment-actions", () => ({
+  prepareAttachmentUpload: vi.fn(),
+  finalizeAttachmentUpload: vi.fn(),
+  discardAttachmentUpload: vi.fn(),
+}));
 
 import { RequestDetailPane } from "./request-detail-pane";
 
@@ -122,6 +127,20 @@ describe("the Request page's PRD or brief section", () => {
     const shown = text(prdSection(render({ ...pickedUp, prdUrl: LINK } as RequestDetail, { isAdmin: true })));
     expect(shown).toContain("docs.google.com");
     expect(shown).not.toContain("Add PRD or brief");
+  });
+
+  it("shows a PRD file by its name, with its download, and keeps it shown once picked up (#533)", () => {
+    const prdFile = { id: "file-1", fileName: "Invoices PRD.pdf", sizeBytes: 2 * 1024 * 1024 };
+    const shown = prdSection(render({ ...someoneElses, prdAttachmentId: "file-1", prdFile } as RequestDetail));
+    expect(text(shown)).toContain("Invoices PRD.pdf");
+    expect(shown).toContain('aria-label="Download Invoices PRD.pdf"');
+    expect(text(shown)).not.toContain("Needed before this can be picked up.");
+    const locked = prdSection(
+      render({ ...pickedUp, prdAttachmentId: "file-1", prdFile } as RequestDetail, { isAdmin: true }),
+    );
+    expect(text(locked)).toContain("Invoices PRD.pdf");
+    expect(locked).toContain('aria-label="Download Invoices PRD.pdf"');
+    expect(text(locked)).not.toContain("Add PRD or brief");
   });
 
   it("shows no section on an Open Request with No measurable impact and no PRD", () => {

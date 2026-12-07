@@ -16,6 +16,8 @@ export type QueuedAttachment = {
   progress: number;
   attachmentId: string | null;
   error: string | null;
+  /** The PRD's file (#533): it uploads as the PRD, outside the attachments' allowance. */
+  prd?: true;
 };
 
 type AttachmentTransport = {
@@ -25,6 +27,7 @@ type AttachmentTransport = {
     fileName: string;
     mimeType: string;
     sizeBytes: number;
+    prd?: boolean;
   }) => Promise<PrepareAttachmentResponse>;
   finalize: (input: { requestId: string; attachmentId: string }) => Promise<FinalizeAttachmentResponse>;
   discard: (input: { requestId: string; attachmentId: string }) => Promise<DiscardAttachmentResponse>;
@@ -215,6 +218,7 @@ export function createIntakeSession(deps: IntakeSessionDeps) {
         fileName: attachment.file.name,
         mimeType: attachment.file.type,
         sizeBytes: attachment.file.size,
+        ...(attachment.prd ? { prd: true } : {}),
       });
       if (!prepared.success) {
         updateAttachment(attachment.key, { status: "failed", error: prepared.error.message });

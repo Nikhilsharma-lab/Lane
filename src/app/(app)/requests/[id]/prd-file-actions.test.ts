@@ -148,7 +148,7 @@ describe("A PRD file", () => {
 
     const other = await request();
     expect(await upload(other, { size: 10 * MB })).toMatchObject({ success: true });
-    for (const _ of [1, 2, 3, 4, 5])
+    for (let file = 0; file < 5; file++)
       expect(await upload(other, { name: "notes.txt", type: "text/plain", size: 5 * MB, prd: false })).toMatchObject({
         success: true,
       });
