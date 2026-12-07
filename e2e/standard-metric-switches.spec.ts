@@ -77,12 +77,13 @@ test("#531: a Standard metric switch hides it from the person's own popup at onc
     });
 
     await test.step("the Member's popup leaves CSAT out at once, on the same page", async () => {
-      const { composer, standards } = await openMetricPopup(page);
+      const { composer, popup, standards } = await openMetricPopup(page);
       expect(await standardNames(standards)).toEqual(SEVEN.filter((name) => name !== "CSAT"));
       await standards.scrollIntoViewIfNeeded();
       await page.screenshot({ path: test.info().outputPath("531-popup.png") });
       await page.keyboard.press("Escape");
-      await page.keyboard.press("Escape");
+      await expect(popup).toBeHidden();
+      await composer.getByRole("button", { name: "Close dialog" }).click();
       await expect(composer).toBeHidden();
     });
 
