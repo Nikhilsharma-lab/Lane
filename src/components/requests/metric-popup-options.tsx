@@ -1,5 +1,6 @@
 import { Check, Plus } from "lucide-react";
 import { metricUnitName, type MetricChoice } from "@/lib/metric-definition-rules";
+import type { StandardMetric } from "@/lib/standard-metrics";
 import styles from "./metric-popup.module.css";
 
 /** The Metrics page, which the metric popup links to (#198). */
@@ -51,6 +52,16 @@ export function addRowName(
 /** The row "Add 'X' to the Metrics library" is known by among the metrics' ids. */
 export const ADD_ROW = "add";
 
+/** The row a Standard metric (#529) is known by among the metrics' ids. */
+export const standardRow = (metric: StandardMetric) => `standard:${metric.key}`;
+
+/** Every row, in the list's order: the library's metrics, the Standard metrics, then "Add 'X'". */
+export const rowKeys = (
+  options: readonly MetricChoice[],
+  standards: readonly StandardMetric[],
+  addName: string | null,
+) => [...options.map((option) => option.id), ...standards.map(standardRow), ...(addName ? [ADD_ROW] : [])];
+
 /** The row Enter picks: the one the keys or the pointer moved to, else the selected metric, else the first. */
 export function highlightedRow(keys: readonly string[], moved: string | null, selectedId: string | null) {
   if (moved && keys.includes(moved)) return moved;
@@ -82,8 +93,9 @@ export function rowAfterKey(keys: readonly string[], current: string | null, key
 }
 
 /**
- * The popup's list (#526): the library's metrics, then "Add 'X' to the Metrics library" when there's one to offer.
- * Each row shows the name and unit with how it's counted under the name. Rows never take focus: the search keeps it
+ * The popup's list (#526): the library's metrics, then the Standard metrics this person may add (#529, in a group
+ * with its note), then "Add 'X' to the Metrics library" when there's one to offer. Each row shows the name and unit
+ * with how it's counted (a Standard metric's line) under the name. Rows never take focus: the search keeps it
  * and one row is highlighted. The Pass/fail check is its own Goal card (#525), never a row here.
  */
 export function MetricOptionList({
@@ -92,8 +104,10 @@ export function MetricOptionList({
   options,
   selectedId,
   highlighted,
+  standards = [],
   addName = null,
   onPick,
+  onStandard,
   onAdd,
   onHighlight,
 }: {
@@ -103,14 +117,16 @@ export function MetricOptionList({
   selectedId: string | null;
   /** The row the keys or the pointer moved to, if any. */
   highlighted: string | null;
+  /** The Standard metrics to list under the library's (#529); none for Viewers and Guests. */
+  standards?: readonly StandardMetric[];
   /** The name the add row offers to add (#199), or null when there's nothing to offer. */
   addName?: string | null;
   onPick: (choice: MetricChoice) => void;
+  onStandard?: (metric: StandardMetric) => void;
   onAdd?: (name: string) => void;
   onHighlight: (key: string) => void;
 }) {
-  const keys = [...options.map((option) => option.id), ...(addName ? [ADD_ROW] : [])];
-  const current = highlightedRow(keys, highlighted, selectedId);
+  const current = highlightedRow(rowKeys(options, standards, addName), highlighted, selectedId);
   const row = (key: string) => ({
     id: `${id}-${key}`,
     "data-key": key,
@@ -154,6 +170,43 @@ export function MetricOptionList({
           </li>
         );
       })}
+      {standards.length > 0 && (
+        <li role="group" aria-labelledby={`${id}-standard`}>
+          <div className={styles.group}>
+            <span id={`${id}-standard`}>Standard metrics</span>
+            <span className={styles.groupNote}>Answer one question to add</span>
+          </div>
+          <ul role="none" className={styles.options}>
+            {standards.map((metric) => {
+              const key = standardRow(metric);
+              return (
+                <li
+                  key={key}
+                  {...row(key)}
+                  role="option"
+                  aria-selected={false}
+                  aria-label={metric.name}
+                  aria-describedby={`${id}-${key}-how ${id}-${key}-unit`}
+                  onClick={() => onStandard?.(metric)}
+                >
+                  <span className={styles.check} aria-hidden="true" />
+                  <span className={styles.rowMain}>
+                    <span className={styles.rowName}>
+                      <span className={styles.cut}>{metric.name}</span>
+                    </span>
+                    <span id={`${id}-${key}-how`} className={styles.how} title={metric.line}>
+                      {metric.line}
+                    </span>
+                  </span>
+                  <span id={`${id}-${key}-unit`} className={styles.unit}>
+                    {metric.unit === "time" ? "Time" : metricUnitName(metric.unit)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </li>
+      )}
       {addName && (
         <li {...row(ADD_ROW)} role="option" aria-selected={false} onClick={() => onAdd?.(addName)}>
           <Plus className={styles.check} data-selected="true" aria-hidden="true" />

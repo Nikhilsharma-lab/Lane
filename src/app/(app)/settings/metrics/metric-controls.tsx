@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/popup/adaptive-dialog";
 import { PermanentActionConfirmation } from "@/components/popup/permanent-action-confirmation";
@@ -17,7 +16,6 @@ import { callAction } from "@/lib/action-call";
 import { thrownMessage } from "@/lib/failure-messages";
 import type { MetricUnit } from "@/lib/metric-definition-rules";
 import {
-  addMetricDefinition,
   archiveMetricDefinition,
   editMetricDefinition,
   mergeMetricDefinitions,
@@ -31,53 +29,6 @@ const GuidedMetricForm = dynamic(
 );
 
 /** Settings → Metrics controls (#197) that save through the library's actions. */
-
-/** "Add metric" and its dialog. The new definition appears in the list once saved; focus returns to the button. */
-export function AddMetricDialog({ orgId }: { orgId: string }) {
-  const [open, setOpen] = useState(false);
-  const [added, setAdded] = useState("");
-  const [pending, setPending] = useState(false);
-  return (
-    <>
-      <Dialog
-        guardTypedText
-        dismissible={!pending}
-        open={open}
-        onOpenChange={(next) => {
-          if (pending) return;
-          setOpen(next);
-          if (next) setAdded("");
-        }}
-      >
-        <DialogTrigger asChild>
-          <Button>
-            <Plus data-icon-size="sm" aria-hidden="true" />
-            Add metric
-          </Button>
-        </DialogTrigger>
-        <DialogContent
-          className={styles.createDialog}
-          title="Add metric"
-          description="Define it once so your team can reuse it on Requests."
-        >
-          <GuidedMetricForm
-            onPendingChange={setPending}
-            onCancel={() => setOpen(false)}
-            onSubmit={async (values) => {
-              const result = await callAction(() => addMetricDefinition(values, { orgId }));
-              if ("ok" in result) setAdded(`Added ${values.name.trim()}.`);
-              return result;
-            }}
-            onSaved={() => setOpen(false)}
-          />
-        </DialogContent>
-      </Dialog>
-      <span className="sr-only" role="status">
-        {added}
-      </span>
-    </>
-  );
-}
 
 /**
  * #288 (#318): "Add how it's counted", for a metric saved without a definition, on the list and the metric's page

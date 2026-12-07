@@ -6,6 +6,7 @@ import type { MetricChoice } from "@/lib/metric-definition-rules";
 import { inlineMetricInputSchema, metricDefinitionFieldErrors } from "@/lib/metric-definition-schema";
 import { addOrOfferMetricDefinition, predictionMetricChoices } from "@/lib/metrics-library";
 import { canChangeThings, readsWholeWorkspace } from "@/lib/role-rules";
+import { STANDARD_METRIC_KEYS, type StandardMetricKey } from "@/lib/standard-metrics";
 
 export type PredictionMetricsResult =
   | {
@@ -13,6 +14,8 @@ export type PredictionMetricsResult =
       saved: (MetricChoice | null)[];
       /** Whether the Metrics page is open to this person (not to Guests). */ canOpenLibrary: boolean;
       /** Whether this person can add a metric from the prediction form (#199; not Guests). */ canAddMetrics: boolean;
+      /** The Standard metrics the popup lists under the library (#529): Members and Admins only. */
+      standardMetrics: StandardMetricKey[];
     }
   | { error: string; sessionExpired?: true };
 
@@ -20,7 +23,8 @@ export type PredictionMetricsResult =
  * The Metrics library as the prediction picker offers it (#198), for anyone who can write a prediction in the
  * workspace. `impact` is the prediction already in the form (the Request being edited, or a recovered draft): any
  * definition it names stays offered, and its older metrics are resolved by position. Nothing is written beyond the
- * starter metrics a library is filled with the first time it is read.
+ * starter metrics a library is filled with the first time it is read. Members and Admins are also sent the Standard
+ * metrics (#529), which they add by answering a question; Viewers and Guests, who can't add, get none.
  */
 export async function listPredictionMetrics(
   input: { impact: unknown },
@@ -33,6 +37,7 @@ export async function listPredictionMetrics(
       ...(await predictionMetricChoices(auth, input?.impact ?? null)),
       canOpenLibrary: readsWholeWorkspace(auth.role),
       canAddMetrics: canChangeThings(auth.role),
+      standardMetrics: canChangeThings(auth.role) ? [...STANDARD_METRIC_KEYS] : [],
     };
   } catch (error) {
     console.error("[intake] Metrics library read failed:", error);
