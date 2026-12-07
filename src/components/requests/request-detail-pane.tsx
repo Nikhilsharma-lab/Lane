@@ -7,8 +7,9 @@ import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons";
 import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
 import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
 import { closureLabel } from "@/lib/request-outcome";
-import { goalNeedsPrd } from "@/lib/request-prd";
+import { goalNeedsPrd, sameAsParentPrd } from "@/lib/request-prd";
 import { PrdLinkControl } from "@/app/(app)/requests/[id]/prd-link-control";
+import { ParentPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
 import { RequestPrdSection } from "./request-prd-section";
 import { RequestTimeline } from "./request-timeline";
 import { GuestSubmissionNotice } from "./guest-submission-notice";
@@ -110,6 +111,11 @@ export function RequestDetailPane({
   // #532: the PRD is the Requester's or an Admin's to change, only while Open (the database refuses a closure before
   // pickup); Open measured Requests need one.
   const open = request.status === "open";
+  // #535: a Follow-up whose immediate parent has a PRD (an Iteration has no parent). Its Requester or an Admin may copy
+  // it while Open with none; anyone reads "Same as ‹parent title›’s PRD" when the PRD is the parent's.
+  const parentPrd = request.parentPrd ?? null;
+  const hasPrd = Boolean(request.prdUrl || request.prdFile);
+  const sameAs = sameAsParentPrd({ prdUrl: request.prdUrl ?? null, file: request.prdFile ?? null }, parentPrd);
   const prd = (
     <RequestPrdSection
       prdUrl={request.prdUrl ?? null}
@@ -134,6 +140,12 @@ export function RequestDetailPane({
           />
         ) : null
       }
+      offer={
+        open && changes && !hasPrd && parentPrd ? (
+          <ParentPrdControl requestId={request.id} orgId={orgId} title={parentPrd.title} />
+        ) : null
+      }
+      sameAs={sameAs ? parentPrd : null}
     />
   );
   return (

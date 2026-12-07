@@ -67,6 +67,7 @@ describe("Intake draft recovery", () => {
         ...source("No", "Still shaping this"),
         prdUrl: "",
         prdFile: false,
+        prdFromParent: false,
         projectId: null,
         requestType: null,
         priority: "none",

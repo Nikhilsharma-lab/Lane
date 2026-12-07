@@ -25,6 +25,7 @@ import { checkPredictionMetrics } from "@/lib/metrics-library";
 import { isDeepStrictEqual } from "node:util";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { removeReplacedPrdFiles, setRequestPrd } from "@/lib/request-prd-file";
+import { copyParentPrd } from "@/lib/request-prd-reuse";
 const editSchema = z.object({
   snapshot: z.string().max(100000),
   changes: requestEditSchema,
@@ -51,6 +52,8 @@ export async function saveRequestEdits(
   const parsed = editSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { changes, snapshot, token } = parsed.data;
+  // A Follow-up's copy of its parent's PRD file, removed again if the save doesn't commit (#535).
+  const copied: string[] = [];
   try {
     if (!(await canUseLabels(changes.labelKeys, auth.orgId, changes.projectId ?? null)))
       return {
@@ -145,9 +148,15 @@ export async function saveRequestEdits(
       const preservedContext = Object.fromEntries(
         REQUEST_CONTEXT_FIELDS.filter((key) => stored[key] === null && changes[key] === "").map((key) => [key, null]),
       );
+      const { prdUrl, prdFile, prdFromParent, ...content } = changes;
+      // #535: a Follow-up's "Use the PRD from ‹parent title›", copied before anything else is written, so a refusal
+      // saves nothing.
+      if (prdFromParent) {
+        const copy = await copyParentPrd(tx, stored, auth, copied);
+        if ("error" in copy) return copy;
+      }
       // Content edits reset reviews; the notification names this editor.
       await nameReviewResetActor(tx, auth.userId);
-      const { prdUrl, prdFile, ...content } = changes;
       await tx
         .update(requests)
         .set({
@@ -161,10 +170,12 @@ export async function saveRequestEdits(
         .where(and(eq(requests.id, requestId), changeable(auth), eq(requests.status, "open")));
       // #532, #533: the PRD rides along. A link replaces a saved file; the saved file stays while the form says the
       // PRD is a file (one chosen here lands after saving), and goes when it doesn't. lock_request_prd keeps it Open-only.
-      const replaced = await setRequestPrd(tx, stored, {
-        prdUrl: prdUrl || null,
-        prdAttachmentId: prdFile ? stored.prdAttachmentId : null,
-      });
+      const replaced = prdFromParent
+        ? []
+        : await setRequestPrd(tx, stored, {
+            prdUrl: prdUrl || null,
+            prdAttachmentId: prdFile ? stored.prdAttachmentId : null,
+          });
       if (impactChanged && nextState.kind === "measured")
         await recordExpectedImpactRevision(tx, {
           orgId: auth.orgId,
@@ -190,6 +201,7 @@ export async function saveRequestEdits(
     if (result.replaced.length) await removeReplacedPrdFiles(result.replaced);
     return { success: true };
   } catch {
+    if (copied.length) await removeReplacedPrdFiles(copied);
     return { error: "Couldn’t save the Request. Your edits are still here. Try again." };
   }
 }

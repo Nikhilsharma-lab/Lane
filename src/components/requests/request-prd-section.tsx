@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 import { PRD_LABEL, PRD_NEEDED, type PrdFile } from "@/lib/request-prd";
 import detailStyles from "./detail.module.css";
 import { PrdFileName } from "./prd-file-name";
@@ -10,7 +11,8 @@ import { SectionHeading } from "./section-heading";
  * The Request page's "PRD or brief" section (#532, #496), under the goal summary: the PRD link with its domain, or
  * the PRD file by its name with `download` (#533), or, while an Open measured Request has none, "Needed before this
  * can be picked up." `control` is the PRD button, which the page gives only the Requester or an Admin while the
- * Request is Open. A Request picked up without a PRD has no section.
+ * Request is Open; `offer` beside it is a Follow-up's "Use the PRD from ‹parent title›" (#535). `sameAs` names the
+ * parent whose PRD this one is, for "Same as ‹parent title›’s PRD". A Request picked up without a PRD has no section.
  */
 export function RequestPrdSection({
   prdUrl,
@@ -18,12 +20,16 @@ export function RequestPrdSection({
   download,
   needed,
   control,
+  offer,
+  sameAs = null,
 }: {
   prdUrl: string | null;
   file?: PrdFile | null;
   download?: ReactNode;
   needed: boolean;
   control?: ReactNode;
+  offer?: ReactNode;
+  sameAs?: { id: string; title: string } | null;
 }) {
   if (!prdUrl && !file && !needed) return null;
   return (
@@ -38,7 +44,17 @@ export function RequestPrdSection({
       ) : (
         <p className={detailStyles.secondaryText}>{PRD_NEEDED}</p>
       )}
-      {control && <div className={styles.row}>{control}</div>}
+      {sameAs && (
+        <p className={detailStyles.secondaryText}>
+          Same as <Link href={`/requests/${sameAs.id}`}>{sameAs.title}</Link>’s PRD
+        </p>
+      )}
+      {(control || offer) && (
+        <div className={styles.row}>
+          {control}
+          {offer}
+        </div>
+      )}
     </section>
   );
 }

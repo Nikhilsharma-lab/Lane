@@ -1,6 +1,7 @@
 "use client";
+import { Button } from "@/components/arc/button/button";
 import { FieldError } from "@/components/forms/field-error";
-import { PRD_HINT, PRD_LABEL } from "@/lib/request-prd";
+import { PRD_HINT, PRD_LABEL, type ParentPrd, parentPrdOffer } from "@/lib/request-prd";
 import { PrdFileName } from "./prd-file-name";
 import { PrdLink } from "./prd-link";
 import { PrdLinkPopover } from "./prd-link-popover";
@@ -10,7 +11,8 @@ import styles from "./prd.module.css";
  * The Request form's "PRD or brief" field (#532), under the Goal cards for a Metric or a Pass/fail check, and in the
  * same spot on a Guest's form without the hint. Optional while writing; the value lives outside the goal, so switching
  * to No measurable impact hides the field and keeps what was entered. The PRD is a link or a file (#533): a chosen
- * file uploads as the PRD after saving, with the attachments.
+ * file uploads as the PRD after saving, with the attachments. In a Follow-up's Edit Request, `parent` offers "Use the
+ * PRD from ‹parent title›" while there is none (#535); `fromParent` says it was chosen, and the edit copies it on save.
  */
 export function PrdField({
   value,
@@ -20,6 +22,9 @@ export function PrdField({
   disabled,
   onChange,
   onFile,
+  parent = null,
+  fromParent = false,
+  onUseParent,
 }: {
   value: string;
   /** The PRD file's name: one chosen here, or the saved one an Edit keeps. */
@@ -29,7 +34,12 @@ export function PrdField({
   disabled?: boolean;
   onChange: (link: string) => void;
   onFile: (file: File) => void;
+  parent?: ParentPrd | null;
+  fromParent?: boolean;
+  onUseParent?: () => void;
 }) {
+  const link = fromParent && parent ? (parent.prdUrl ?? "") : value;
+  const file = fromParent && parent ? (parent.file?.fileName ?? null) : fileName;
   return (
     <div
       id="intake-prd"
@@ -46,22 +56,27 @@ export function PrdField({
           {PRD_HINT}
         </p>
       )}
-      {value ? <PrdLink url={value} /> : fileName && <PrdFileName name={fileName} />}
+      {link ? <PrdLink url={link} /> : file && <PrdFileName name={file} />}
       <div className={styles.row}>
         <PrdLinkPopover
-          value={value}
-          fileName={fileName}
+          value={link}
+          fileName={file}
           disabled={disabled}
           invalid={Boolean(error)}
-          onSave={(link) => {
-            onChange(link);
+          onSave={(next) => {
+            onChange(next);
             return null;
           }}
-          onFile={(file) => {
-            onFile(file);
+          onFile={(chosen) => {
+            onFile(chosen);
             return null;
           }}
         />
+        {parent && onUseParent && !link && !file && (
+          <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={onUseParent}>
+            {parentPrdOffer(parent.title)}
+          </Button>
+        )}
       </div>
       <FieldError id="intake-prd-error">{error}</FieldError>
     </div>
