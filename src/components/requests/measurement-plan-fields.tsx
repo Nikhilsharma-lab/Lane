@@ -1,35 +1,14 @@
 "use client";
 
-import { plannedDay } from "@/lib/dates";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, Check, ListChecks, Monitor, Plus, Users } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/arc/button/button";
-import { Checkbox } from "@/components/arc/checkbox/checkbox";
-import { Input } from "@/components/arc/input/input";
-import { Textarea } from "@/components/arc/textarea/textarea";
-import {
-  IMPACT_SOURCE_MAX,
-  IMPACT_RESULT_MAX,
-  guardrailSchema,
-  expectedImpactDraftSchema,
-  type PlanImpactDraft,
-} from "@/lib/request-impact";
-import { Select } from "@/components/arc/select/select";
-import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu";
-import { MeasurementDateDialog } from "./measurement-date-dialog";
-import { GUARDRAIL_COMPARISONS } from "@/lib/guardrail-comparison";
-import { preloadDateRangePicker } from "@/components/date-range-picker-lazy";
+import { guardrailSchema, expectedImpactDraftSchema, type PlanImpactDraft } from "@/lib/request-impact";
 import type { RequestType } from "@/lib/request-constants";
 import {
   changeMetricUnit,
-  createMeasurementGuardrail,
-  createMeasurementPrimary,
-  MAX_MEASUREMENT_GUARDRAILS,
-  MEASUREMENT_SCOPE_NAME_MAX,
   measurementPlanSchema,
   measurementRequestTypeIssue,
   measurementUnitOptions,
-  pickDefinition,
 } from "@/lib/request-measurement";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
 import {
@@ -41,244 +20,15 @@ import {
   type EditorPlan,
   type EditorPrimary,
   type EditorGuardrail,
-  type EditorMetric,
 } from "@/lib/request-measurement-editor";
 import { MetricPopup } from "./metric-popup";
 import { useMetricLibrary, type MetricLibrary } from "./use-metric-library";
 import styles from "./measurement-plan-fields.module.css";
-import { FieldError } from "@/components/forms/field-error";
-import { PASS_FAIL_EXAMPLES, PASS_FAIL_RESULT_MAX, PASS_FAIL_DETAIL_MAX, passFailDetails } from "@/lib/pass-fail-check";
-import { AUDIENCE_LABELS } from "@/lib/measurement-audience";
-
-type Metric = EditorMetric;
-type Option = { value: string; label: string; disabled?: boolean; icon?: ReactNode; trailing?: ReactNode };
-const audiences = [
-  ...Object.entries(AUDIENCE_LABELS).map(([value, label]) => ({ value, label })),
-  { value: "custom", label: "Add custom audience…" },
-];
-const platforms = [
-  { value: "all", label: "All platforms" },
-  { value: "web", label: "Web" },
-  { value: "ios", label: "iOS" },
-  { value: "android", label: "Android" },
-  { value: "custom", label: "Add custom platform…" },
-];
-const windows = [7, 14, 30, 90].map((days) => ({ value: String(days), label: `${days} days after release` }));
-const boundaries = GUARDRAIL_COMPARISONS;
-const checkOptions = Object.entries(PASS_FAIL_EXAMPLES).map(([value, check]) => ({ value, label: check.result }));
-
-/** Arc owns popup positioning, typeahead, arrow keys, Escape and focus return. */
-function CompactSelect({
-  id,
-  label,
-  value,
-  options,
-  onChange,
-  disabled,
-  error,
-  icon,
-  placeholder = "Choose an option",
-  selectedLabel,
-  hideLabel = false,
-  indicatorPosition,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  options: Option[];
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  error?: string;
-  icon?: ReactNode;
-  placeholder?: string;
-  selectedLabel?: string;
-  hideLabel?: boolean;
-  indicatorPosition?: "left" | "right";
-}) {
-  const shown = selectedLabel ?? options.find((option) => option.value === value)?.label ?? placeholder;
-  return (
-    <div className={styles.field}>
-      {!hideLabel && (
-        <div className={styles.labelRow}>
-          <span id={`${id}-label`} className={styles.label}>
-            {label}
-          </span>
-        </div>
-      )}
-      <Select
-        indicatorPosition={indicatorPosition}
-        id={id}
-        label={label}
-        value={value}
-        options={options}
-        disabled={disabled}
-        onValueChange={(next) => {
-          // Radix's native form bridge can emit an empty change when dependent
-          // options mount. Only a real option may replace the controlled value.
-          if (options.some((option) => option.value === next && !option.disabled)) onChange(next);
-        }}
-        onContentKeyDown={(event) => event.stopPropagation()}
-        trigger={
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={disabled}
-            className={styles.compactButton}
-            aria-label={hideLabel ? label : undefined}
-            aria-labelledby={hideLabel ? undefined : `${id}-label`}
-            aria-invalid={Boolean(error) || undefined}
-            aria-describedby={`${id}-value${error ? ` ${id}-error` : ""}`}
-            title={shown}
-          >
-            <span className={styles.triggerContent}>
-              {icon}
-              <span id={`${id}-value`} className={styles.triggerText}>
-                {shown}
-              </span>
-            </span>
-          </Button>
-        }
-      />
-      <FieldError id={`${id}-error`}>{error}</FieldError>
-    </div>
-  );
-}
-
-function NumberField({
-  id,
-  label,
-  value,
-  onChange,
-  metricKey,
-  unit,
-  unitOptions,
-  onUnitChange,
-  unitLabel,
-  unitLocked = false,
-  disabled,
-  noBaseline = false,
-  error,
-  unrestricted = false,
-  hideLabel = false,
-}: {
-  id: string;
-  label: string;
-  value: number | null;
-  onChange: (value: number | null) => void;
-  metricKey: Metric["key"];
-  unit: Metric["unit"];
-  unitOptions?: Option[];
-  onUnitChange?: (unit: Metric["unit"]) => void;
-  unitLabel?: string;
-  /** The unit is the Metric definition's (#198): shown, not chosen. */
-  unitLocked?: boolean;
-  disabled?: boolean;
-  noBaseline?: boolean;
-  error?: string;
-  unrestricted?: boolean;
-  hideLabel?: boolean;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [initialValue] = useState(() => (value === null ? "" : String(value)));
-  const syncedRevision = useRef(0);
-  const [entry, setEntry] = useState({ value, unit, metricKey, noBaseline, invalid: false, revision: 0 });
-  if (
-    entry.value !== value ||
-    entry.unit !== unit ||
-    entry.metricKey !== metricKey ||
-    entry.noBaseline !== noBaseline
-  ) {
-    setEntry({ value, unit, metricKey, noBaseline, invalid: false, revision: entry.revision + 1 });
-  }
-  useEffect(() => {
-    const input = inputRef.current;
-    if (!input) return;
-    // Preserve the browser's intermediate numeric text (such as 1e) while
-    // typing. Only external model/unit changes replace the visible entry.
-    if (syncedRevision.current !== entry.revision) {
-      input.value = entry.noBaseline || entry.value === null ? "" : String(entry.value);
-      syncedRevision.current = entry.revision;
-    }
-    input.setCustomValidity(entry.invalid ? "Enter a valid number." : "");
-  }, [entry]);
-  const message = entry.invalid ? "Enter a valid number." : error;
-  return (
-    <div className={styles.field}>
-      <div className={hideLabel ? styles.srOnly : styles.labelRow}>
-        <label id={`${id}-label`} htmlFor={id} className={styles.label}>
-          {label}
-        </label>
-      </div>
-      <div className={styles.valueControl}>
-        <Input
-          ref={inputRef}
-          id={id}
-          label={label}
-          hideLabel
-          className={styles.numericInput}
-          type="number"
-          inputMode={unit === "count" ? "numeric" : "decimal"}
-          min={unrestricted ? undefined : 0}
-          max={!unrestricted && unit === "percent" ? 100 : undefined}
-          step={!unrestricted && unit === "count" ? 1 : "any"}
-          disabled={disabled || !unit || noBaseline}
-          placeholder={
-            noBaseline ? "No existing data" : unit ? (hideLabel ? "Value" : "Enter value") : "Choose a metric and unit"
-          }
-          defaultValue={initialValue}
-          aria-labelledby={`${id}-label`}
-          error={message}
-          onInput={(event) => {
-            // Invalid numeric text and a cleared field both expose value="".
-            // onInput also catches that validity-only edit; onChange skips it.
-            const input = event.currentTarget;
-            const invalid = input.validity.badInput;
-            const next = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null;
-            input.setCustomValidity(invalid ? "Enter a valid number." : "");
-            setEntry({ ...entry, value: next, invalid });
-            onChange(next);
-          }}
-        />
-        <div className={styles.unitControl}>
-          <CompactSelect
-            id={`${id}-unit`}
-            label={unitLabel ?? `${label} unit`}
-            hideLabel
-            value={unit}
-            options={unitOptions ?? []}
-            selectedLabel={
-              unit === "percent"
-                ? "%"
-                : unit === "seconds"
-                  ? "sec"
-                  : unit === "minutes"
-                    ? "min"
-                    : unit === "count"
-                      ? "Count"
-                      : undefined
-            }
-            placeholder="Unit"
-            disabled={disabled || unitLocked || !unitOptions?.length}
-            onChange={(next) => onUnitChange?.(next as Metric["unit"])}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SectionHeader({ title, action, optional }: { title: string; action?: ReactNode; optional?: boolean }) {
-  return (
-    <header className={styles.sectionHeader}>
-      <h2>
-        {title}
-        {optional && <span className={styles.optional}>Optional</span>}
-      </h2>
-      {action}
-    </header>
-  );
-}
+import { passFailDetails } from "@/lib/pass-fail-check";
+import type { Metric } from "./measurement-plan-fields-controls";
+import { MeasurementPlanFieldsPrimary } from "./measurement-plan-fields-primary";
+import { MeasurementPlanFieldsMeasurement } from "./measurement-plan-fields-measurement";
+import { MeasurementPlanFieldsGuardrails } from "./measurement-plan-fields-guardrails";
 
 /** All saved formats use this one renderer and its controls. */
 export function MeasurementPlanFields<T extends PlanImpactDraft>({
@@ -455,16 +205,6 @@ function MeasurementFields({
   function changeMeasurement(next: Partial<EditorPlan["measurement"]>) {
     onChange({ ...value, measurement: { ...measurement, ...next } });
   }
-  const windowLabel = measurement.exactDates
-    ? measurement.startDate && measurement.endDate
-      ? `${plannedDay(measurement.startDate)} to ${plannedDay(measurement.endDate)}`
-      : "Custom date range"
-    : // The default 30-day window names itself like any other (critique 2.3); only a missing window reads as the placeholder.
-      legacy
-      ? measurement.windowDays === null
-        ? "Measurement dates"
-        : `${measurement.windowDays} days after release`
-      : (windows.find((option) => option.value === String(measurement.windowDays))?.label ?? "Measurement dates");
   const metricPicker = (metric: Metric, path: string, update: (choice: MetricChoice) => void, guardrail = false) => {
     const definition =
       metric.key === "definition" ? library.metrics.find((choice) => choice.id === metric.definitionId) : undefined;
@@ -498,425 +238,58 @@ function MeasurementFields({
       data-layout={layout}
     >
       <fieldset disabled={disabled} className={styles.body}>
-        {/* #525: the Goal card says which kind of goal this is. A Pass/fail check starts with the check itself; a
-            metric keeps its heading, so it reads apart from its guardrails. */}
-        <section
-          className={`${styles.section} ${styles.primarySection}`}
-          aria-label={primary.key === "check" ? "Pass/fail check" : "Primary metric"}
-        >
-          {primary.key !== "check" && (
-            <div className={styles.primaryHeader}>
-              <SectionHeader title="Primary metric" />
-              <div className={styles.metricRow}>
-                {metricPicker(primary, "primary", (choice) => {
-                  setNotice("");
-                  onChange({ ...value, primary: pickDefinition(createMeasurementPrimary(), choice) });
-                })}
-              </div>
-            </div>
-          )}
-          {unresolved.length > 0 && (
-            <p
-              className={styles.hint}
-              role="status"
-            >{`Pick ${unresolved.map((name) => `“${name}”`).join(", ")} again from the Metrics library. ${unresolved.length === 1 ? "It isn’t" : "They aren’t"} in the library in the unit saved here.`}</p>
-          )}
-          {primary.key &&
-            (primary.key === "check" ? (
-              <>
-                <CompactSelect
-                  id={`${prefix}-check`}
-                  label="Choose an example or describe your own"
-                  value={legacy && !primary.check && value.verificationResult !== undefined ? "saved" : primary.check}
-                  options={
-                    legacy
-                      ? [
-                          ...(value.verificationResult !== undefined
-                            ? [{ value: "saved", label: "Saved verified result" }]
-                            : []),
-                          ...checkOptions,
-                        ]
-                      : [...checkOptions, { value: "custom", label: "Describe another result…" }]
-                  }
-                  placeholder="Choose a result to check"
-                  disabled={disabled}
-                  error={error("primary.check")}
-                  onChange={(check) => {
-                    const next = { ...primary, check: check === "saved" ? "" : (check as EditorPrimary["check"]) };
-                    if (check === "custom") next.checkDetails = { result: "", steps: "", pass: "" };
-                    else delete next.checkDetails;
-                    onChange({
-                      ...value,
-                      primary: next,
-                      ...(legacy && check !== "saved" ? { verificationResult: passFailDetails(next).pass } : {}),
-                    });
-                  }}
-                  icon={<ListChecks className={styles.icon} aria-hidden="true" />}
-                />
-                {legacy && !primary.check && value.verificationResult !== undefined && (
-                  <Textarea
-                    label="Verified result"
-                    value={value.verificationResult}
-                    maxLength={IMPACT_RESULT_MAX}
-                    disabled={disabled}
-                    onChange={(event) => onChange({ ...value, verificationResult: event.target.value })}
-                  />
-                )}
-                {primary.check === "custom" ? (
-                  <div className={styles.checkDefinition}>
-                    <Input
-                      label="What should work?"
-                      description="Example: Download an invoice from an order."
-                      value={primary.checkDetails?.result ?? ""}
-                      maxLength={PASS_FAIL_RESULT_MAX}
-                      disabled={disabled}
-                      required
-                      error={error("primary.checkDetails.result")}
-                      onChange={(event) =>
-                        changePrimary({ checkDetails: { ...checkDetails, result: event.target.value } })
-                      }
-                    />
-                    <Textarea
-                      className={styles.checkAnswer}
-                      rows={2}
-                      label="How will you check it?"
-                      description="Example: Open an order and choose Download invoice."
-                      value={primary.checkDetails?.steps ?? ""}
-                      maxLength={PASS_FAIL_DETAIL_MAX}
-                      disabled={disabled}
-                      required
-                      error={error("primary.checkDetails.steps")}
-                      onChange={(event) =>
-                        changePrimary({ checkDetails: { ...checkDetails, steps: event.target.value } })
-                      }
-                    />
-                    <Textarea
-                      className={styles.checkAnswer}
-                      rows={2}
-                      label="What must happen for it to pass?"
-                      description="Example: A PDF opens with the matching order number and amount. Describe something another person can verify."
-                      value={primary.checkDetails?.pass ?? ""}
-                      maxLength={PASS_FAIL_DETAIL_MAX}
-                      disabled={disabled}
-                      required
-                      error={error("primary.checkDetails.pass")}
-                      onChange={(event) =>
-                        changePrimary({ checkDetails: { ...checkDetails, pass: event.target.value } })
-                      }
-                    />
-                  </div>
-                ) : (
-                  primary.check && (
-                    <div className={styles.checkDefinition}>
-                      <h3>How to check</h3>
-                      <p>{checkDetails.steps}</p>
-                      <h3>It passes when</h3>
-                      <p>{checkDetails.pass}</p>
-                    </div>
-                  )
-                )}
-              </>
-            ) : (
-              <>
-                <div
-                  className={styles.valueComparison}
-                  role="group"
-                  aria-label="Current value and goal for the primary metric"
-                >
-                  <NumberField
-                    unrestricted={legacy}
-                    id={`${prefix}-current`}
-                    label="Current value"
-                    value={primary.current}
-                    metricKey={primary.key}
-                    unit={primary.unit}
-                    disabled={disabled}
-                    noBaseline={primaryException}
-                    error={error("primary.current", primary.current !== null)}
-                    onChange={(current) => changePrimary({ current })}
-                    unitOptions={unitOptionsOf(primary)}
-                    unitLocked={!legacy}
-                    onUnitChange={(unit) =>
-                      changeUnit(primary, unit, (metric) => onChange({ ...value, primary: metric as EditorPrimary }))
-                    }
-                  />
-                  <ArrowRight className={styles.valueDirection} data-icon-size="md" aria-hidden="true" />
-                  <NumberField
-                    unrestricted={legacy}
-                    id={`${prefix}-target`}
-                    label="Goal after release (optional)"
-                    value={primary.target}
-                    metricKey={primary.key}
-                    unit={primary.unit}
-                    disabled={disabled}
-                    error={error("primary.target", primary.target !== null)}
-                    onChange={(target) => changePrimary({ target })}
-                    unitOptions={unitOptionsOf(primary)}
-                    unitLocked={!legacy}
-                    onUnitChange={(unit) =>
-                      changeUnit(primary, unit, (metric) => onChange({ ...value, primary: metric as EditorPrimary }))
-                    }
-                  />
-                </div>
-                {(requestType === "new_feature" || primary.noBaseline) && primary.key && (
-                  <Checkbox
-                    label="No existing data. This is a brand-new feature."
-                    checked={primary.noBaseline}
-                    disabled={disabled}
-                    onCheckedChange={(checked) =>
-                      changePrimary({
-                        noBaseline: checked === true,
-                        current: checked === true ? null : primary.current,
-                      })
-                    }
-                  />
-                )}
-                <FieldError>{typeIssue}</FieldError>
-              </>
-            ))}
-        </section>
+        <MeasurementPlanFieldsPrimary
+          value={value}
+          onChange={onChange}
+          primary={primary}
+          metricPicker={metricPicker}
+          setNotice={setNotice}
+          unresolved={unresolved}
+          prefix={prefix}
+          legacy={legacy}
+          disabled={disabled}
+          error={error}
+          changePrimary={changePrimary}
+          checkDetails={checkDetails}
+          primaryException={primaryException}
+          unitOptionsOf={unitOptionsOf}
+          changeUnit={changeUnit}
+          requestType={requestType}
+          typeIssue={typeIssue}
+        />
 
-        <section className={styles.section} aria-label="Measurement">
-          <SectionHeader title="Define measurement" />
-          <div className={styles.measurementPills}>
-            <CompactSelect
-              id={`${prefix}-audience`}
-              label="Audience"
-              placeholder="Audience"
-              hideLabel
-              value={measurement.audience}
-              options={audiences}
-              disabled={disabled}
-              selectedLabel={
-                measurement.audience === "custom" ? measurement.audienceName?.trim() || "Custom audience" : undefined
-              }
-              icon={<Users className={styles.icon} aria-hidden="true" />}
-              onChange={(audience) => changeMeasurement({ audience: audience as typeof measurement.audience })}
-            />
-            <CompactSelect
-              id={`${prefix}-platform`}
-              label="Platform"
-              placeholder="Platform"
-              hideLabel
-              value={measurement.platform}
-              options={platforms}
-              disabled={disabled}
-              selectedLabel={
-                measurement.platform === "custom" ? measurement.platformName?.trim() || "Custom platform" : undefined
-              }
-              icon={<Monitor className={styles.icon} aria-hidden="true" />}
-              onChange={(platform) => changeMeasurement({ platform: platform as typeof measurement.platform })}
-            />
-            <DropdownMenu
-              label="Measurement window"
-              onContentKeyDown={(event) => event.stopPropagation()}
-              onCloseAutoFocus={(event) => {
-                if (!openDatesAfterMenu.current) return;
-                event.preventDefault();
-                openDatesAfterMenu.current = false;
-                setDatesOpen(true);
-              }}
-              trigger={
-                <Button
-                  ref={windowRef}
-                  id={`${prefix}-window`}
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={disabled}
-                  className={styles.compactButton}
-                  aria-label="Measurement window"
-                  aria-describedby={`${prefix}-window-value`}
-                  title={windowLabel}
-                  onPointerEnter={preloadDateRangePicker}
-                  onFocus={preloadDateRangePicker}
-                >
-                  <span className={styles.triggerContent}>
-                    <CalendarDays className={styles.icon} aria-hidden="true" />
-                    <span id={`${prefix}-window-value`} className={styles.triggerText}>
-                      {windowLabel}
-                    </span>
-                  </span>
-                </Button>
-              }
-              items={[
-                ...(legacy &&
-                measurement.windowDays !== null &&
-                !windows.some((option) => Number(option.value) === measurement.windowDays)
-                  ? [
-                      ...windows,
-                      { value: String(measurement.windowDays), label: `${measurement.windowDays} days after release` },
-                    ]
-                  : windows
-                ).map((option) => ({
-                  label: option.label,
-                  icon: <CalendarDays className={styles.icon} aria-hidden="true" />,
-                  checked: !measurement.exactDates && option.value === String(measurement.windowDays),
-                  trailingIcon: (
-                    <Check
-                      className={styles.menuCheck}
-                      data-selected={!measurement.exactDates && option.value === String(measurement.windowDays)}
-                      aria-hidden="true"
-                    />
-                  ),
-                  onSelect: () =>
-                    changeMeasurement({
-                      windowDays: Number(option.value) as typeof measurement.windowDays,
-                      exactDates: false,
-                    }),
-                })),
-                {
-                  label: "Custom date range…",
-                  separatorBefore: true,
-                  checked: measurement.exactDates,
-                  icon: <CalendarDays className={styles.icon} aria-hidden="true" />,
-                  trailingIcon: (
-                    <Check className={styles.menuCheck} data-selected={measurement.exactDates} aria-hidden="true" />
-                  ),
-                  onSelect: () => {
-                    openDatesAfterMenu.current = true;
-                  },
-                },
-              ]}
-            />
-          </div>
-          {legacy && (
-            <Input
-              label="Evidence source"
-              value={value.evidenceSource ?? ""}
-              maxLength={IMPACT_SOURCE_MAX}
-              disabled={disabled}
-              onChange={(event) => onChange({ ...value, evidenceSource: event.target.value })}
-            />
-          )}
-          {(measurement.audience === "custom" || measurement.platform === "custom") && (
-            <div className={styles.twoColumns}>
-              {measurement.audience === "custom" && (
-                <Input
-                  label="Custom audience"
-                  value={measurement.audienceName ?? ""}
-                  maxLength={MEASUREMENT_SCOPE_NAME_MAX}
-                  disabled={disabled}
-                  error={error("measurement.audienceName")}
-                  onChange={(event) => changeMeasurement({ audienceName: event.target.value })}
-                />
-              )}
-              {measurement.platform === "custom" && (
-                <Input
-                  label="Custom platform"
-                  value={measurement.platformName ?? ""}
-                  maxLength={MEASUREMENT_SCOPE_NAME_MAX}
-                  disabled={disabled}
-                  error={error("measurement.platformName")}
-                  onChange={(event) => changeMeasurement({ platformName: event.target.value })}
-                />
-              )}
-            </div>
-          )}
-          <FieldError>{error("measurement.startDate") || error("measurement.endDate")}</FieldError>
-          <MeasurementDateDialog
-            open={datesOpen}
-            onOpenChange={setDatesOpen}
-            startDate={measurement.startDate}
-            endDate={measurement.endDate}
-            returnFocusRef={windowRef}
-            onApply={(startDate, endDate) => {
-              changeMeasurement({ exactDates: true, startDate, endDate });
-              setDatesOpen(false);
-            }}
-          />
-        </section>
+        <MeasurementPlanFieldsMeasurement
+          value={value}
+          onChange={onChange}
+          measurement={measurement}
+          prefix={prefix}
+          legacy={legacy}
+          disabled={disabled}
+          error={error}
+          changeMeasurement={changeMeasurement}
+          openDatesAfterMenuRef={openDatesAfterMenu}
+          datesOpen={datesOpen}
+          setDatesOpen={setDatesOpen}
+          windowRef={windowRef}
+        />
 
-        {value.guardrails.map((guardrail, index) => {
-          const path = `guardrails.${index}`;
-          return (
-            <section key={guardrailRows.keys[index]} className={styles.section} aria-label={`Guardrail ${index + 1}`}>
-              <SectionHeader
-                title="Guardrail"
-                optional
-                action={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={disabled}
-                    aria-label={`Remove guardrail ${index + 1}`}
-                    onClick={() => {
-                      focusAfterRemove.current = true;
-                      setGuardrailRows({
-                        ...guardrailRows,
-                        keys: guardrailRows.keys.filter((_, position) => position !== index),
-                      });
-                      onChange({ ...value, guardrails: value.guardrails.filter((_, position) => position !== index) });
-                    }}
-                  >
-                    Remove
-                  </Button>
-                }
-              />
-              <div className={styles.guardrailControls}>
-                {metricPicker(
-                  guardrail,
-                  path,
-                  (choice) => changeGuardrail(index, pickDefinition(createMeasurementGuardrail(), choice)),
-                  true,
-                )}
-                {guardrail.key && (
-                  <div className={styles.thresholdRow}>
-                    <CompactSelect
-                      id={`${prefix}-${path}-boundary`}
-                      label="Comparison"
-                      hideLabel
-                      value={guardrail.operator}
-                      indicatorPosition="left"
-                      options={boundaries.map((option) => ({ ...option, trailing: option.symbol }))}
-                      disabled={disabled}
-                      onChange={(operator) =>
-                        changeGuardrail(index, { operator: operator as EditorGuardrail["operator"] })
-                      }
-                    />
-                    <NumberField
-                      hideLabel
-                      unrestricted={legacy}
-                      id={`${prefix}-${path}-limit`}
-                      label="Value"
-                      value={guardrail.limit}
-                      metricKey={guardrail.key}
-                      unit={guardrail.unit}
-                      disabled={disabled}
-                      error={error(`${path}.limit`, guardrail.limit !== null)}
-                      onChange={(limit) => changeGuardrail(index, { limit })}
-                      unitOptions={unitOptionsOf(guardrail)}
-                      unitLocked={!legacy}
-                      onUnitChange={(unit) =>
-                        changeUnit(guardrail, unit, (metric) => changeGuardrail(index, metric as EditorGuardrail))
-                      }
-                    />
-                  </div>
-                )}
-              </div>
-            </section>
-          );
-        })}
-        <Button
-          ref={addRef}
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={styles.addGuardrail}
-          disabled={disabled || value.guardrails.length >= MAX_MEASUREMENT_GUARDRAILS}
-          onClick={() => {
-            focusAfterAdd.current = `${prefix}-guardrails.${value.guardrails.length}-key`;
-            setGuardrailRows({
-              keys: [...guardrailRows.keys, guardrailRows.nextKey],
-              nextKey: guardrailRows.nextKey + 1,
-            });
-            onChange({ ...value, guardrails: [...value.guardrails, createMeasurementGuardrail()] });
-          }}
-        >
-          <Plus className={styles.icon} aria-hidden="true" />
-          {value.guardrails.length ? "Add another guardrail" : "Add guardrail"}
-        </Button>
+        <MeasurementPlanFieldsGuardrails
+          value={value}
+          onChange={onChange}
+          guardrailRows={guardrailRows}
+          setGuardrailRows={setGuardrailRows}
+          focusAfterRemove={focusAfterRemove}
+          focusAfterAddRef={focusAfterAdd}
+          addRef={addRef}
+          metricPicker={metricPicker}
+          changeGuardrail={changeGuardrail}
+          prefix={prefix}
+          legacy={legacy}
+          disabled={disabled}
+          error={error}
+          unitOptionsOf={unitOptionsOf}
+          changeUnit={changeUnit}
+        />
         {notice && (
           <p className={styles.hint} role="status">
             {notice}

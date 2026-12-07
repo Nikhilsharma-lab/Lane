@@ -13,7 +13,7 @@ import type {
   DefinitionUseGroup,
   DefinitionUseOutcome,
   DefinitionUses,
-} from "@/lib/impact-read-model";
+} from "@/lib/impact-read-model-definition-uses";
 import { formatRequestCode } from "@/lib/request-code";
 import { requestDetailHref } from "@/lib/request-workspace";
 import styles from "./definition-uses.module.css";

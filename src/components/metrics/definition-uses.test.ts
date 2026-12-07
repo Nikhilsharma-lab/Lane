@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { buildDefinitionUses, type ImpactDefinition, type ImpactRow } from "@/lib/impact-read-model";
+import type { ImpactDefinition, ImpactRow } from "@/lib/impact-read-model";
+import { buildDefinitionUses } from "@/lib/impact-read-model-definition-uses";
 import type { ExpectedImpact } from "@/lib/request-impact";
 import type { OutcomeClosure, OutcomeException } from "@/lib/request-outcome";
 import type { ReleaseFact, ReleaseState } from "@/lib/request-release";

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack";
 import { AppProviders } from "@/test/app-providers";
 import { journeyActions, journeyFactsOf, journeyStatus } from "@/lib/request-journey";
-import { journeyOutline } from "./request-timeline-model";
+import { journeyOutline } from "./request-timeline-model-outline";
 import type { RequestDetail } from "./detail-view";
 
 // #295: what the Request page draws before the Journey's, the Reviewers' and the Iterations' reads arrive. Those reads

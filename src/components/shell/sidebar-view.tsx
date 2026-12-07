@@ -6,7 +6,6 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -20,14 +19,13 @@ import { isSameTabRequestLink, useRequestNavigation } from "@/components/request
 import { NewRequestLink } from "@/components/requests/new-request-link";
 import type { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { ListAnnouncerProvider } from "@/components/requests/list-announcer";
-import { useLoadedRequests, useRequestListContext } from "@/components/requests/list-view-state";
+import { useRequestListContext } from "@/components/requests/list-view-state";
 import { requestListHref } from "@/lib/request-workspace";
 import type { ProjectOption } from "@/lib/request-constants";
-import type { LocalSearchSource, WorkspaceSearchInput, WorkspaceSearchResponse } from "@/lib/workspace-search";
-import { rowJourney } from "@/lib/request-overview";
+import type { WorkspaceSearchInput, WorkspaceSearchResponse } from "@/lib/workspace-search";
 import { FIRST_RUN_HELP } from "@/lib/first-run-help-link";
-import { openSavedView, savedViewHref, viewInNavigation, type SavedView } from "@/lib/saved-view-nav";
-import { preloadWorkspaceSearch, WorkspaceSearchPane } from "./workspace-search-pane-lazy";
+import { savedViewHref, type SavedView } from "@/lib/saved-view-nav";
+import { WorkspaceSearchPane } from "./workspace-search-pane-lazy";
 import { SidebarControlsProvider, SidebarExpandButton } from "./sidebar-controls";
 import { PageStripProvider, type PageStripCrumb } from "./page-strip";
 import { useSidebarResize } from "./use-sidebar-resize";
@@ -36,9 +34,9 @@ import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { JumpBar } from "./jump-bar";
 import { openShellSurface, useShellOpener } from "./shell-openers";
 import { onOutsidePress, swallowPress } from "@/lib/outside-press";
-import { holdsOffline } from "@/lib/offline-navigation";
 import type { WorkspacePermission } from "@/lib/auth-guard";
-import { afterPageLoad } from "@/lib/after-page-load";
+import { useSidebarSearch } from "./use-sidebar-search";
+import { sidebarViewModel, VIEW_ID } from "./sidebar-view-model";
 import styles from "./workspace-shell.module.css";
 
 export interface SidebarViewProps {
@@ -68,8 +66,6 @@ export interface SidebarViewProps {
 }
 
 const noViews: SavedView[] = [];
-/** Saved view rows share the navigation with Projects, so their ids carry a prefix. */
-const VIEW_ID = "view:";
 const noProjects: ProjectOption[] = [];
 const unavailableSearch = async (): Promise<WorkspaceSearchResponse> => ({
   success: false,
@@ -191,131 +187,24 @@ export function SidebarView({
     [navigation],
   );
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchVisited, setSearchVisited] = useState(false);
-  const [previousLocation, setPreviousLocation] = useState(`${pathname}?${filter}&${projectFilter}`);
-  const location = `${pathname}?${filter}&${projectFilter}`;
-  if (location !== previousLocation) {
-    setPreviousLocation(location);
-    setSearchOpen(false);
-  }
-  // Plan item 2.8: the pane (and the ⌘K palette with it) loads on demand; fetch it once the page has loaded and is
-  // idle, so the first / or ⌘K finds it ready. Never before `load`: on a slow phone it held the page back (after-page-load.ts).
-  useEffect(() => afterPageLoad(preloadWorkspaceSearch), []);
-  function openSearch() {
-    navigation.invalidate();
-    preloadWorkspaceSearch();
-    dismissPeek();
-    setSearchVisited(true);
-    setSearchOpen(true);
-    if (searchOpen && !mobileOpen) document.querySelector<HTMLInputElement>('#lane-main input[type="search"]')?.focus();
-  }
-  function closeSearch(restoreFocus = true) {
-    setSearchOpen(false);
-    if (restoreFocus)
-      navigation.deferFocus(() => {
-        const selector = phone
-          ? '[aria-label="Open navigation"]'
-          : collapsed
-            ? "[data-sidebar-expand]"
-            : '[aria-label="Search workspace"]';
-        document.querySelector<HTMLButtonElement>(`button${selector}`)?.focus({ preventScroll: true });
-      });
-  }
-  // Preview links and keyboard commands share one routing owner.
-  function openFromSearch(href: string) {
-    // #269 (A127): offline, the search stays open where it was; the frame's offline line says why.
-    if (holdsOffline(href)) return;
-    const moved = navigation.open(href);
-    closeSearch(!moved);
-  }
-  useEffect(() => () => navigation.invalidate(), [navigation]);
-  // Plan item 2.8: the loaded Requests and the sidebar's Projects, read on each keystroke for instant matches.
-  const loadedRequests = useLoadedRequests();
-  const loadedProjects = useRef(projects);
-  useLayoutEffect(() => {
-    loadedProjects.current = projects;
-  }, [projects]);
-  const getLoaded = useCallback(
-    (): LocalSearchSource => ({
-      requests: loadedRequests().map((row) => ({
-        id: row.id,
-        requestNumber: row.requestNumber,
-        title: row.title,
-        reframedProblem: row.reframedProblem,
-        status: rowJourney(row).status,
-        withoutResult: rowJourney(row).withoutResult,
-        projectId: row.projectId ?? null,
-        projectName: row.projectName ?? null,
-        requestType: row.requestType ?? null,
-        createdAt: row.createdAt,
-      })),
-      projects: loadedProjects.current.map((project) => ({
-        id: project.id,
-        name: project.name,
-        description: project.description ?? null,
-      })),
-    }),
-    [loadedRequests],
-  );
-  const searchShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (pathname.startsWith("/settings/")) return;
-    const target = event.target instanceof HTMLElement ? event.target : null;
-    if (
-      event.key !== "/" ||
-      event.defaultPrevented ||
-      event.repeat ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      mobileOpen ||
-      switchingWorkspace ||
-      target?.isContentEditable ||
-      target?.closest('input,textarea,select,[role="dialog"],[role="menu"],[role="textbox"]')
-    )
-      return;
-    event.preventDefault();
-    openSearch();
+  const { searchOpen, searchVisited, openSearch, closeSearch, openFromSearch, getLoaded } = useSidebarSearch({
+    pathname,
+    filter,
+    projectFilter,
+    navigation,
+    dismissPeek,
+    mobileOpen,
+    phone,
+    collapsed,
+    projects,
+    switchingWorkspace,
   });
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => searchShortcut(event);
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
-  }, []);
   // #269 (A123): the account menu's Keyboard shortcuts opens the ? list through the shell's opener; focus goes back to the account button.
   const showShortcuts = () =>
     openShellSurface("shortcuts", { returnFocus: document.querySelector<HTMLElement>("[data-account]") });
   // Issue #102: the palette opens search as / does. Settings has no search pane, so no opener there.
   useShellOpener("search", () => openSearch(), !pathname.startsWith("/settings/"));
-  const isRequests = pathname === "/" || pathname.startsWith("/requests/");
-  // #219: an open saved view is the list's place in the navigation, and its name the list's crumb.
-  const viewActive = viewInNavigation(savedViews, openViewId, pathname);
-  const openView = openSavedView(savedViews, openViewId);
-  const active = viewActive
-    ? VIEW_ID + viewActive
-    : isRequests
-      ? projectFilter === "all"
-        ? "requests"
-        : projectFilter
-      : pathname;
-  const project = projects.find((item) => item.id === projectFilter);
-  const section = pathname.startsWith("/settings/")
-    ? "Settings"
-    : pathname === "/intake"
-      ? "New Request"
-      : (openView?.name ?? project?.name ?? (projectFilter === "none" ? "No Project" : "Requests"));
-  const page =
-    pathname === "/settings/profile"
-      ? "Profile"
-      : pathname === "/settings/members"
-        ? "Members"
-        : pathname.startsWith("/requests/")
-          ? "Request detail"
-          : pathname === "/impact"
-            ? "Impact"
-            : pathname === "/inbox"
-              ? "Inbox"
-              : null;
+  const { active, section, page } = sidebarViewModel({ pathname, savedViews, openViewId, projectFilter, projects });
   // Plan item 2.0: the ancestors the topbar used to show. Each page's strip adds
   // its own name as the current crumb. Memoised, so typing in the list filter
   // does not re-render the strips (plan item 1.14).

@@ -62,8 +62,9 @@ design tools, profile labels, theme); read the matching record before changing o
   membership row, read only through the session seam `src/lib/session.ts` (#350; lint enforces it) — the httpOnly session cookie is
   unforgeable. Actions use the guard's returned `auth.userId` for every identity field (assignedTo, authorId,
   createdBy). No other Lane table duplicates membership, role or invitation state.
-- **Deferred work is tracked in DEFERRED.md**, by trigger. Daily reviews feed it. Nothing deferred may
-  vanish — pre-launch items are built or deleted before the first paying customer.
+- **Deferred work is tracked in DEFERRED.md** (an index; the entries live in `docs/deferred/`), by trigger.
+  Daily reviews feed it. Nothing deferred may vanish — pre-launch items are built or deleted before the first
+  paying customer.
 - **Migrations are canonical.** Schema files describe intent.
 - **Decisions live in their canonical doc.** When Nikhil changes a decision, edit it into the canonical doc that states it (runbook, REQUIREMENTS, roadmap, ADR) in the same session; the plan issue links to it.
 - **One record of production problems.** Before touching production for a problem, read `docs/operations/INCIDENT.md` and add a line (who, what, since when); remove it when the problem is closed.
@@ -105,7 +106,7 @@ The confirmed Request success/readiness/outcome/follow-up contract supersedes th
   Current implementation is not the confirmed target pipeline. Release evidence remains in the cutover plan;
   operational gates and the alignment-first sequence live in `lane-roadmap.md` §3.
   Full sequence + the thesis filter (adopt / reconceive / refuse) live in `lane-roadmap.md`.
-- **Canonical planning docs** (re-read at the start of a new phase): `REQUIREMENTS.md` (product behaviour and decision status), `lane-roadmap.md` (sequence),
+- **Canonical planning docs** (re-read at the start of a new phase): `REQUIREMENTS.md` (product behaviour and decision status; an index: read it and the parts your work touches), `lane-roadmap.md` (sequence),
   `conventions-plan.md` (IA / roles / invites wiring), `phase-0-ux-skeleton.md`
   (journeys / screens / states).
 - **Phase checkpoint (so later phases aren't forgotten):** a phase is done only when it ships AND real design

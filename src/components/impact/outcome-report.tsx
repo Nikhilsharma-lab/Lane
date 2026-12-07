@@ -22,18 +22,16 @@ import {
 } from "@/lib/impact-presenter";
 import { changeAmountText, resultValueText } from "@/lib/result-phrasing";
 import { iterationsHref } from "@/lib/same-problem-rules";
+import type { LearnedLine, ResultLine, ResultView } from "@/lib/impact-read-model";
 import type {
   CorrectedValue,
-  IterationNote,
-  LearnedLine,
   OutcomeReport,
   OutcomeReportEntry,
   OutcomeReportSection,
   ReportClosedGroup,
   ReportGuardrail,
-  ResultLine,
-  ResultView,
-} from "@/lib/impact-read-model";
+} from "@/lib/impact-read-model-outcome-report";
+import type { IterationNote } from "@/lib/impact-read-model-iterations";
 import { formatRequestCode } from "@/lib/request-code";
 import { plannedDay } from "@/lib/dates";
 import { requestDetailHref } from "@/lib/request-workspace";

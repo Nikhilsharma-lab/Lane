@@ -21,6 +21,13 @@ describe("The Metrics library boundary", () => {
       .filter((file) => TABLES.test(readFileSync(file, "utf8")))
       .map((file) => relative(ROOT, file))
       .sort();
-    expect(naming).toEqual(["db/schema/metric-definitions.ts", "lib/metrics-library.ts"]);
+    expect(naming).toEqual([
+      "db/schema/metric-definitions.ts",
+      "lib/metrics-library-changes.ts",
+      "lib/metrics-library-edits.ts",
+      "lib/metrics-library-predictions.ts",
+      "lib/metrics-library-resolve.ts",
+      "lib/metrics-library.ts",
+    ]);
   });
 });

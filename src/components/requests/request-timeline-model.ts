@@ -9,7 +9,6 @@
  */
 import { plannedDay } from "@/lib/dates";
 import { audienceInSentence } from "@/lib/measurement-audience";
-import { reopenEndsAt } from "@/lib/reopen-window";
 import {
   FORMER_MEMBER,
   JOURNEY_STATUSES,
@@ -23,9 +22,9 @@ import {
 import type { RequestStatus } from "@/lib/request-lifecycle";
 import { EXCEPTION_REASON_OPTIONS, type ExceptionReason } from "@/lib/request-outcome-options";
 import type { OutcomeClosure, OutcomeException } from "@/lib/request-outcome";
-import { valueBeforeReleaseFor } from "@/lib/request-release-facts";
 import { releaseMeasurement } from "@/lib/request-release-facts";
 import type { ReleaseEvent, ReleaseFact, ReleaseState } from "@/lib/request-release";
+import { stepActions } from "./request-timeline-model-step-actions";
 
 export type TimelineClosure =
   | { kind: "measured"; actorId: string; closedAt: string; release: ReleaseFact }
@@ -108,53 +107,6 @@ export type TimelineStep = {
   more: TimelineAction[];
 };
 
-export const ACTION_LABELS: Record<JourneyAction, string> = {
-  release: "Record release",
-  correctRelease: "Correct release",
-  voidRelease: "Void incorrect release",
-  close: "Close Request",
-  closeWithoutResult: "Close without a result",
-  correctClosure: "Add correction",
-  handover: "Hand over to a new Requester",
-  followUp: "Create follow-up Request",
-};
-
-export const REOPEN_LABEL = "Reopen";
-
-/**
- * Per step, the actions in the order shown. `quiet` ones only appear when available. A step fills at most its one
- * `primary` action (#241: one main button); Add correction never is, and Close without a result only on the Done step of
- * a Request with no measurable impact (#309), which has no release to record. `more` ones sit behind the step's "More"
- * button, Void incorrect release last and set apart (#235 item 16).
- */
-type Slot = { action: StepAction; quiet?: true; primary?: true; more?: true; separated?: true };
-const STEP_ACTIONS: Partial<Record<JourneyStatus, Slot[]>> = {
-  in_progress: [{ action: "closeWithoutResult" }, { action: "handover", quiet: true }],
-  done: [
-    { action: "release", primary: true },
-    { action: "reopen", quiet: true },
-    { action: "closeWithoutResult" },
-    { action: "handover", quiet: true },
-  ],
-  measuring: [
-    { action: "close", primary: true },
-    { action: "closeWithoutResult", more: true },
-    { action: "correctRelease", more: true },
-    { action: "followUp", quiet: true, more: true },
-    { action: "handover", quiet: true, more: true },
-    { action: "voidRelease", more: true, separated: true },
-  ],
-  closed: [{ action: "correctClosure" }, { action: "followUp", quiet: true }, { action: "handover", quiet: true }],
-};
-const NO_MEASURABLE_IMPACT_DONE: Slot[] = [
-  { action: "closeWithoutResult", primary: true },
-  { action: "release" },
-  { action: "reopen", quiet: true },
-  { action: "handover", quiet: true },
-];
-const slotsFor = (status: JourneyStatus, noMeasurableImpact: boolean) =>
-  status === "done" && noMeasurableImpact ? NO_MEASURABLE_IMPACT_DONE : (STEP_ACTIONS[status] ?? []);
-
 const ORDER = JOURNEY_STATUSES.map((s) => s.status);
 
 /** Where a Request closed without a result stopped: the last step it reached. */
@@ -167,75 +119,6 @@ function stoppedAt(
   // A close not read back yet (`liveJourney`) stopped where the release, if any, had taken it.
   if (input.closure?.release || input.release) return "measuring";
   return input.workStatus === "done" ? "done" : "in_progress";
-}
-
-/** The saved release facts under the Measuring step, as the timeline words them; null holds the value before release. */
-function measuringFacts(fact: ReleaseFact, hasValueBefore: boolean, isCurrent: boolean, now: Date): OutlineLine[] {
-  return [
-    evidenceLine(fact.evidence),
-    ...(hasValueBefore ? [null] : []),
-    ...(fact.windowKind === "fixed" ? [fixedWindowLine(fact, now)] : []),
-    ...(isCurrent ? [DUE_DATE_LINE] : []),
-  ];
-}
-
-/**
- * Reopen, for whoever may record the release (an active Member or Admin: the server's undo-Mark-Done rule), until 15
- * minutes after the saved Done time. Recording the release moves the Request on to Measuring, which ends it. A Request
- * with no measurable impact refuses its release to everyone that rule lets in, and only to them (#309).
- */
-function canReopen({
-  actions: { release },
-  doneAt,
-  clock,
-}: Pick<TimelineInput, "actions" | "doneAt" | "clock">): boolean {
-  return (
-    (release.allowed || release.code === "no_measurable_impact") &&
-    doneAt !== null &&
-    clock.getTime() < reopenEndsAt(doneAt)
-  );
-}
-
-type StepActionsInput = Pick<
-  TimelineInput,
-  "isGuest" | "readOnly" | "actions" | "hasAgreedResult" | "noMeasurableImpact"
-> &
-  Partial<Pick<TimelineInput, "doneAt" | "clock">>;
-
-function stepActions(input: StepActionsInput, status: JourneyStatus): Pick<TimelineStep, "actions" | "more"> {
-  if (input.isGuest || input.readOnly) return { actions: [], more: [] };
-  const shown: TimelineAction[] = [];
-  const more: TimelineAction[] = [];
-  for (const { action, quiet, primary, more: behindMore, separated } of slotsFor(status, input.noMeasurableImpact)) {
-    // Reopen shows only while it can be used: it never says why not.
-    if (action === "reopen") {
-      if (input.clock && canReopen({ actions: input.actions, doneAt: input.doneAt ?? null, clock: input.clock }))
-        shown.push({ action, label: REOPEN_LABEL, emphasis: "secondary", available: true });
-      continue;
-    }
-    let availability = input.actions[action];
-    if (action === "close" && availability.allowed && !input.hasAgreedResult)
-      availability = { allowed: false, reason: "There is no agreed goal to measure against." };
-    const placed = {
-      action,
-      label: ACTION_LABELS[action],
-      emphasis: primary && availability.allowed ? ("primary" as const) : ("secondary" as const),
-      ...(separated ? { separated } : {}),
-    };
-    if (availability.allowed) {
-      (behindMore ? more : shown).push({ ...placed, available: true });
-      continue;
-    }
-    // One reason is enough: the same refusal twice in a step says nothing new. A refusal is never hidden in a menu.
-    if (quiet || shown.some((a) => !a.available && a.reason === availability.reason)) continue;
-    shown.push({
-      ...placed,
-      available: false,
-      reason: availability.reason,
-      ...(availability.opensOn ? { opensOn: availability.opensOn } : {}),
-    });
-  }
-  return { actions: shown, more };
 }
 
 const inProgressNext = (assigneeName: string | null) =>
@@ -415,75 +298,4 @@ export type OutlineInput = Pick<
  */
 export type JourneyOutline = { steps: OutlineStep[]; history: boolean };
 
-export function journeyOutline(input: OutlineInput): JourneyOutline {
-  const states = stepStates(input);
-  const release = input.releaseState?.release ?? input.closure?.release ?? null;
-  const now = input.now ?? new Date();
-  return {
-    steps: JOURNEY_STATUSES.map(({ status, label }, index) => {
-      const state = states[index];
-      const isCurrent = state === "current";
-      const reached = isCurrent || state === "finished";
-      const happened: OutlineLine[] = [];
-      const after: OutlineLine[] = [];
-      if (status === "open") {
-        happened.push([`Requested by ${input.requestedBy} on `, { at: input.requestedAt }, "."]);
-        if (isCurrent) after.push(OPEN_NEXT);
-      }
-      if (status === "in_progress" && reached) {
-        happened.push(null);
-        if (isCurrent) after.push(inProgressNext(input.assigneeName));
-      }
-      // When it was marked Done arrives with the reads.
-      if (status === "done" && reached) {
-        happened.push(null);
-        if (isCurrent) after.push(doneNext(input.audience, input.noMeasurableImpact));
-      }
-      if (status === "measuring" && reached && release) {
-        happened.push(null);
-        after.push(
-          ...measuringFacts(
-            release,
-            valueBeforeReleaseFor(input.releaseState, input.releaseState?.release ?? null) !== null,
-            isCurrent,
-            now,
-          ),
-        );
-        // The countdown follows the reader's clock, and what is next names the Requester.
-        if (isCurrent) after.push(null, null);
-      }
-      if (status === "closed" && isCurrent && input.closure) {
-        const closure = input.closure;
-        // Who closed it is a name the reads bring.
-        if (closure.kind === "measured") {
-          happened.push(null);
-          // The expected and actual results, and each guardrail, are worded against the agreed prediction the reads bring.
-          after.push(
-            null,
-            null,
-            ...closure.guardrails.map(() => null),
-            evidenceLine(closure.evidence),
-            observedLine(closure, now),
-          );
-        } else {
-          happened.push(withoutResultLine(ORDER.indexOf(stoppedAt(input)), closure.reasonCode), null);
-          if (closure.reason) after.push(closure.reason);
-        }
-        if (closure.learned) after.push(learnedLine(closure.learned));
-        after.push(CLOSED_NEXT);
-      }
-      return {
-        status,
-        label: stepLabel(input.journey, status, label),
-        state,
-        happened,
-        reviews: status === "open",
-        after,
-        ...(isCurrent && input.actions
-          ? stepActions({ ...input, actions: input.actions }, status)
-          : { actions: [], more: [] }),
-      };
-    }),
-    history: !!input.releaseState?.history.length,
-  };
-}
+export { ORDER, stoppedAt, stepStates, OPEN_NEXT, inProgressNext, doneNext, stepLabel, withoutResultLine };

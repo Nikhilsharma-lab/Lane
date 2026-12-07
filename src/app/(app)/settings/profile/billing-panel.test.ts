@@ -9,12 +9,14 @@ import type { PlanState } from "@/lib/free-request-rules";
 
 const reads = vi.hoisted(() => ({ planState: "free" as PlanState, seats: vi.fn(), account: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/billing", () => ({
+vi.mock("@/lib/billing-free-requests", () => ({
   decideFreeRequests: async () => {},
   readFreeRequests: async () => ({
     planState: reads.planState,
     free: { total: 4, used: 1, left: 3, usedElsewhere: null },
   }),
+}));
+vi.mock("@/lib/billing", () => ({
   readPlan: async () => ({
     planState: reads.planState,
     period: reads.planState === "paying" ? "yearly" : null,
@@ -23,7 +25,11 @@ vi.mock("@/lib/billing", () => ({
     endsAt: null,
     founding: { offered: false, endsAt: null },
   }),
+}));
+vi.mock("@/lib/billing-seats", () => ({
   readSeats: reads.seats,
+}));
+vi.mock("@/lib/billing-checkout", () => ({
   readBillingAccount: reads.account,
 }));
 vi.mock("@/lib/payment-provider", () => ({ paymentProvider: () => null }));

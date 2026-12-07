@@ -111,7 +111,7 @@ describe("the zod schemas for Metric definitions", () => {
     expect(users).toEqual([
       "app/(app)/intake/metric-actions.ts",
       "app/(app)/settings/metrics/actions.ts",
-      "lib/metrics-library.ts",
+      "lib/metrics-library-edits.ts",
     ]);
   });
 });

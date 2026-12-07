@@ -28,6 +28,7 @@ import rowStyles from "../request-rows.module.css";
 import styles from "./data-table-toolbar.module.css";
 import { StatusPills } from "./status-pills";
 import { matchCountText } from "../request-row-label";
+import { useDueNow } from "../due-tag";
 
 // A214: a funnel, as a magnifier means workspace search. list-focus.ts finds the button by this name.
 const TITLE_FILTER_LABEL = "Filter by title";
@@ -91,7 +92,8 @@ export function DataTableToolbar({
   while (projects.some((item) => item.name === noProject))
     noProject = noProject === "No Project" ? "Requests without a Project" : `${noProject} (unassigned)`;
   // #133: the five journey statuses and Due soon or overdue, counted the way the list filters them.
-  const now = new Date();
+  // The rows' due clock: it turns over at UTC midnight, the only moment time alone changes a due count.
+  const now = useDueNow();
   const statusHint = (view: RequestStatusFilter) =>
     summaryOpen !== undefined ? data.filter((row) => matchesStatusView(row, view, now)).length : undefined;
   const fields = [

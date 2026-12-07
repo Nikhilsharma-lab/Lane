@@ -5,7 +5,7 @@ import {
   finalizeAttachmentUpload,
   prepareAttachmentUpload,
 } from "../../intake/attachment-actions";
-import { uploadToSignedUrl } from "../../intake/intake-uploads";
+import { uploadToSignedUrl } from "../../intake/intake-uploads-signed-url";
 
 /**
  * The Request page's PRD file (#533): prepared as the PRD's own upload, stored at its signed URL, then finalized,

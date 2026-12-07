@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { listMetricDefinitions, resolveSavedMetrics } from "@/lib/metrics-library";
+import { listMetricDefinitions } from "@/lib/metrics-library";
+import { resolveSavedMetrics } from "@/lib/metrics-library-resolve";
 import { requireTestDatabase } from "@/test/test-database";
 
 // #200: migration 0038 moves the metrics saved on existing Requests into each workspace's Metrics library.

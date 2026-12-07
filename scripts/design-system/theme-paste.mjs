@@ -7,7 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { laneAdditionsMarker } from "./token-contract.mjs";
+import { laneAdditionsMarker } from "./token-contract-theme.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const themePath = resolve(root, "src/styles/theme.css");

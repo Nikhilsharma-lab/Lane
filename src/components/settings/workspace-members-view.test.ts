@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PendingInvitation, WorkspaceMember } from "@/lib/member-role-rules";
 import { Dialog } from "@/components/popup/adaptive-dialog";
-import { InvitePeopleForm, WorkspaceMembersView, type WorkspaceMembersViewProps } from "./workspace-members-view";
+import { WorkspaceMembersView, type WorkspaceMembersViewProps } from "./workspace-members-view";
+import { InvitePeopleForm } from "./workspace-members-view-invite-form";
 
 // Radix renders a Select's list only once it opens in a browser, so the test reads each role picker's options instead.
 const pickers = vi.hoisted(() => new Map<string, { label: string; disabled?: boolean }[]>());

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { IterationEntry, Iterations } from "@/lib/impact-read-model";
+import type { IterationEntry, Iterations } from "@/lib/impact-read-model-iterations";
 import { withoutIteration } from "./same-problem-changes";
 
 // #279 (story 68): Remove shows at once, and keeps what Undo needs to re-link the Request to the same group.

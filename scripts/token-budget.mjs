@@ -50,7 +50,7 @@ How to split:
 3. Name each new file for what it does, next to the original. Update imports at the call sites; don't add a
    barrel or pass-through file that only re-exports.
 4. Leave headroom: aim for under ~3,000 tokens a file, so the next change doesn't trip the budget again.
-5. Find everything that names the old path (git grep -F '<path>'): tests that read source, eslint.config.mjs,
+5. Find everything that names the old path (git grep -F '<path>'): tests that read source, oxlint.config.mts,
    scripts and doc links. Point each at the file that now holds what it checks.
 6. Run pnpm typecheck and the tests for the files you touched (pnpm vitest run <files>), then commit again.
 

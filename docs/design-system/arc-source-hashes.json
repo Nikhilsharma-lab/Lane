@@ -527,7 +527,7 @@
     "source": "https://uiarc.dev/r/date-picker.json",
     "file": "src/components/arc/date-picker/date-picker.tsx",
     "upstreamSha256": "996d6b6703f7478c9ce286a3bbcd49a10aac0cb489b0d8915dfd89dad9c4efb8",
-    "localSha256": "6d44b6ed93f6ee3a62493136e0684cd93975f133b967904616e019f492c09310"
+    "localSha256": "e5d9197bd20163b542ab4ef7b7d05b3305793b11a1da7fd6755da939cf6417f9"
   },
   {
     "id": "date-picker",

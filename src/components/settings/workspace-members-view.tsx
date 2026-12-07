@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type Ref } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { couldNotOpen, popupCode, usePopupCode } from "@/components/popup/lazy-popup";
-import { Dialog, DialogClose, DialogContent } from "@/components/popup/adaptive-dialog";
-import { PermanentActionConfirmation } from "@/components/popup/permanent-action-confirmation";
+import { Dialog, DialogContent } from "@/components/popup/adaptive-dialog";
 import { Alert } from "@/components/arc/alert/alert";
 import { Avatar } from "@/components/arc/avatar/avatar";
-import { Badge } from "@/components/arc/badge/badge";
 import { Button } from "@/components/arc/button/button";
-import { Input } from "@/components/arc/input/input";
-import { RadioGroup } from "@/components/arc/radio-group/radio-group";
 import { SearchField } from "@/components/arc/search-field/search-field";
-import { Select } from "@/components/arc/select/select";
 import { callAction } from "@/lib/action-call";
 import type { AuthAnswer } from "@/lib/auth-answer";
 import { emailAddressProblem } from "@/lib/email-address-rules";
@@ -19,18 +14,18 @@ import { thrownMessage, TRY_AGAIN } from "@/lib/failure-messages";
 import type { WorkspacePermission } from "@/lib/auth-guard";
 import {
   addsPaidSeat,
-  INVITE_SEAT_NOTE,
-  ROLE_DESCRIPTIONS,
   type PaidSeatChange,
   type PendingInvitation,
   type WorkspaceMember,
 } from "@/lib/member-role-rules";
-import { isWorkspacePermission, ROLE_NAMES, WORKSPACE_ROLES } from "@/lib/role-rules";
 import { followPeopleList, PEOPLE_LIST } from "./people-list";
 import { RoleGuide } from "./role-guide";
 import { SettingsBlock, SettingsGroup, SettingsRow, SettingsRowFailure, SettingsRowList } from "./settings-group";
 import { createConfirmation } from "./workspace-rows-state";
-import styles from "./settings.module.css";
+import { InvitePeopleForm } from "./workspace-members-view-invite-form";
+import { matches, withArticle } from "./workspace-members-view-model";
+import { RemovePersonConfirmation } from "./workspace-members-view-remove-confirmation";
+import { memberRow } from "./workspace-members-view-rows";
 import members from "./members.module.css";
 
 /** #215: loaded the first time a paid seat is confirmed, so the confirmation adds nothing to any first load. */
@@ -63,20 +58,6 @@ export type WorkspaceMembersViewProps = {
 };
 
 const FAILED = "Couldn’t reach Lane. Try again.";
-const OWN_ROLE = "Your own role can’t be changed here. Ask another Admin to change it.";
-const roleName = (role: WorkspacePermission | null) => (role ? ROLE_NAMES[role] : "Another role");
-/** The roles an Admin can give (#393: all four, in every workspace), as the role picker and the invite's Role choice list them. */
-const ROLE_OPTIONS = WORKSPACE_ROLES.map((role) => ({
-  value: role,
-  label: ROLE_NAMES[role],
-  description: ROLE_DESCRIPTIONS[role],
-}));
-const withArticle = (role: WorkspacePermission) => `${role === "admin" ? "an" : "a"} ${ROLE_NAMES[role]}`;
-/** The accepted prototype's rule (#346): a person's first name is their name up to its first space. */
-const firstName = (name: string) => name.trim().split(" ")[0];
-/** The accepted prototype's matching (#325): a person's shown name or address contains what was typed. */
-const matches = (person: WorkspaceMember, needle: string) =>
-  !needle || `${person.name} ${person.email}`.toLowerCase().includes(needle);
 
 /** Runs one change, so every answer is `{ success }` or `{ error }`. */
 async function attempt(run: () => Promise<Answer>): Promise<Answer> {
@@ -289,80 +270,7 @@ export function WorkspaceMembersView({
         {state === "ready" &&
           (shown.length ? (
             <SettingsRowList label="People in this workspace">
-              {shown.map((person) => {
-                const self = person.userId === selfId;
-                const label = `Role for ${person.name}`;
-                // An Admin's own role shows greyed, and its row says why (#325: no one changes their own role).
-                const ownNote = canManage && self ? `own-role-${person.userId}` : undefined;
-                const role =
-                  canManage && person.role ? (
-                    <Select
-                      label={label}
-                      value={person.role}
-                      options={ROLE_OPTIONS}
-                      disabled={self || busy === person.userId}
-                      onContentKeyDown={(event) => event.stopPropagation()}
-                      onValueChange={(next) => {
-                        if (next !== person.role && isWorkspacePermission(next)) changeRole(person, next);
-                      }}
-                      trigger={
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          disabled={self}
-                          loading={busy === person.userId}
-                          aria-label={`${label}: ${roleName(person.role)}`}
-                          aria-describedby={ownNote}
-                          data-seat-return={person.userId}
-                        >
-                          {roleName(person.role)}
-                        </Button>
-                      }
-                    />
-                  ) : (
-                    <Badge>{roleName(person.role)}</Badge>
-                  );
-                return (
-                  <SettingsRow
-                    as="li"
-                    key={person.userId}
-                    leading={<Avatar name={person.name} size="sm" />}
-                    label={
-                      <>
-                        {person.name}
-                        {self && <span className={members.you}> (you)</span>}
-                      </>
-                    }
-                    hint={person.email}
-                    control={
-                      canManage && !self ? (
-                        <>
-                          {role}
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Remove ${person.name}`}
-                            onClick={() => removal.ask(person)}
-                          >
-                            Remove
-                          </Button>
-                        </>
-                      ) : (
-                        role
-                      )
-                    }
-                  >
-                    {ownNote && (
-                      <p id={ownNote} className={styles.note}>
-                        {OWN_ROLE}
-                      </p>
-                    )}
-                    {failure(person.userId)}
-                  </SettingsRow>
-                );
-              })}
+              {shown.map((person) => memberRow(person, { selfId, canManage, busy, changeRole, removal, failure }))}
             </SettingsRowList>
           ) : (
             <SettingsBlock>
@@ -498,119 +406,5 @@ export function WorkspaceMembersView({
         />
       )}
     </>
-  );
-}
-
-/** #381 (#346): "Remove <name>?", in the accepted prototype's words, with a red Remove <first name>. */
-function RemovePersonConfirmation({
-  person,
-  workspaceName,
-  open,
-  busy,
-  error,
-  returnFocus,
-  onOpenChange,
-  onConfirm,
-}: {
-  person: WorkspaceMember;
-  workspaceName: string;
-  open: boolean;
-  busy: boolean;
-  error: string | null;
-  returnFocus: () => HTMLElement | null;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: (person: WorkspaceMember) => void;
-}) {
-  return (
-    <PermanentActionConfirmation
-      open={open}
-      onOpenChange={onOpenChange}
-      busy={busy}
-      returnFocus={returnFocus}
-      title={`Remove ${person.name}?`}
-      description={`${person.name} loses access to ${workspaceName} straight away. Their Requests, comments and history stay.`}
-      confirmLabel={`Remove ${firstName(person.name)}`}
-      onConfirm={() => onConfirm(person)}
-    >
-      {error && <Alert role="alert" tone="danger" title={error} />}
-    </PermanentActionConfirmation>
-  );
-}
-
-/**
- * #288 (D26, D27, D28): the one-person invite inside Invite people. The address takes the full width and shows its
- * problem on the field.
- */
-export function InvitePeopleForm({
-  email,
-  role,
-  confirmPaidSeats,
-  busy,
-  fieldError,
-  error,
-  emailRef,
-  onEmail,
-  onRole,
-  onSubmit,
-}: {
-  email: string;
-  role: WorkspacePermission;
-  confirmPaidSeats: boolean;
-  busy: boolean;
-  fieldError: string | null;
-  error: string | null;
-  emailRef?: Ref<HTMLInputElement>;
-  onEmail: (value: string) => void;
-  onRole: (role: WorkspacePermission) => void;
-  onSubmit: (event: FormEvent) => void;
-}) {
-  return (
-    <form
-      className={members.inviteForm}
-      onSubmit={onSubmit}
-      noValidate
-      aria-label="Invite people"
-      aria-busy={busy || undefined}
-    >
-      <Input
-        ref={emailRef}
-        label="Email address"
-        type="email"
-        name="email"
-        autoComplete="off"
-        spellCheck={false}
-        value={email}
-        readOnly={busy}
-        error={fieldError ?? undefined}
-        onChange={(event) => onEmail(event.target.value)}
-      />
-      <RadioGroup
-        label="Role"
-        name="invite-role"
-        value={role}
-        onValueChange={(value) => {
-          if (isWorkspacePermission(value)) onRole(value);
-        }}
-        options={ROLE_OPTIONS}
-      />
-      <div className={members.inviteNotes}>
-        <p>
-          {INVITE_SEAT_NOTE}
-          {confirmPaidSeats ? " You’ll confirm each paid seat before it’s added." : ""}
-        </p>
-        <p>PM, Designer and Developer are profile labels. They don’t change what anyone can do.</p>
-      </div>
-      {error && <Alert role="alert" tone="danger" title={error} />}
-      <div className={members.inviteActions}>
-        <DialogClose asChild>
-          <Button type="button" variant="secondary" disabled={busy}>
-            Cancel
-          </Button>
-        </DialogClose>
-        <Button type="submit" loading={busy} data-seat-return="invite">
-          Send invitation
-        </Button>
-      </div>
-    </form>
   );
 }

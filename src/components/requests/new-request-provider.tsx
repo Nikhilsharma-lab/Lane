@@ -19,22 +19,13 @@ import { Dialog, DialogContent } from "@/components/popup/adaptive-dialog";
 import { couldNotOpen, popupCode, usePopupCode } from "@/components/popup/lazy-popup";
 import type { IntakeCloseAttempt, RegisterIntakeCloseAttempt } from "./intake-navigation-guard";
 import { NewRequestContext } from "./new-request-context";
-import {
-  listFiltersOf,
-  listViewHref,
-  revealRequest,
-  useListViewSnapshot,
-  useRequestListContext,
-  useSetRequestListView,
-} from "./list-view-state";
-import { requestCreatedToast } from "./request-created-toast";
-import { matchesListFilters, type OverviewRequest } from "@/lib/request-overview";
+import { useListViewSnapshot, useRequestListContext, useSetRequestListView } from "./list-view-state";
 import { projectIdOrNull } from "@/lib/request-constants";
 import { readLostUploads, unfinishedUploadsScope } from "@/lib/unfinished-uploads";
 import { hasIntakeDraft, intakeDraftScope } from "@/lib/intake-draft-key";
 import { hasTypedText } from "@/components/popup/typed-text";
 import { isTypingTarget, overlayOpen } from "@/lib/keyboard-guards";
-import { parseRequestListContext, requestDetailHref, type RequestListContext } from "@/lib/request-workspace";
+import { parseRequestListContext, type RequestListContext } from "@/lib/request-workspace";
 import { requestRowSelector } from "./list-focus";
 import { isRequestPopoverEvent } from "./request-popover-events";
 import { useShellOpener } from "@/components/shell/shell-openers";
@@ -42,6 +33,7 @@ import { afterPageLoad } from "@/lib/after-page-load";
 import { Placeholder } from "@/components/loading/placeholder";
 import { useStableRouter } from "@/components/shell/stable-router";
 import { RequestNavigationContext } from "./request-navigation";
+import { useNewRequestCreated } from "./use-new-request-created";
 
 export { NewRequestLink } from "./new-request-link";
 
@@ -220,89 +212,22 @@ export function NewRequestProvider({
   // Issue #102: the palette opens the composer as C does, naming the element that had focus before it.
   useShellOpener("composer", ({ returnFocus }) => openComposer(returnFocus ?? undefined));
 
-  // #285: while the form is busy, X and Esc are holdOpen's; otherwise typed text asks "Discard what you typed?" first.
-  const [busyNow, setBusyNow] = useState(false);
-  const onBusyChange = useCallback((value: boolean) => {
-    busy.current = value;
-    setBusyNow(value);
-  }, []);
-  const onCancelCheckChange = useCallback((cancel: (() => void) | null) => {
-    cancelCheck.current = cancel;
-  }, []);
-  /** X/Escape cancel a check, confirm leaving saved uploads, or hold other busy work open. */
-  const holdOpen = useCallback(() => {
-    if (cancelCheck.current) {
-      cancelCheck.current();
-      return true;
-    }
-    if (closeAttempt.current) {
-      closeAttempt.current(() => {
-        // Leave retires this saved generation without announcing completion.
-        // Its owner keeps the in-flight transfer and recovery lease.
-        completed.current = true;
-        busy.current = false;
-        setBusyNow(false);
-        setOpen(false);
-      });
-      return true;
-    }
-    return busy.current;
-  }, []);
-  // saveRequest revalidates the list and the new detail path, so its response
-  // already carries the created Request; the composer has already put the row
-  // in the Open group through the pending overlay (plan item 2.3). A router
-  // refresh would render twice.
-  const onCreated = useCallback(
-    (
-      requestId: string,
-      { open: openRequest, created, sending }: { open: boolean; created?: OverviewRequest; sending?: boolean },
-    ) => {
-      // #286: Create with no files closes at once while the save runs; the composer keeps its draft, and reopens with it if the save fails.
-      if (sending) return setOpen(false);
-      createdId.current = requestId;
-      completed.current = true;
-      busy.current = false;
-      setBusyNow(false);
-      setOpen(false);
-      const href = requestDetailHref(requestId, returnContext.current.status, returnContext.current.project);
-      if (openRequest) {
-        // #263, #285 (C22): an arrival the navigation prepared, so the new Request's page puts focus on its title.
-        navigation?.prepareDetail(requestId);
-        router.push(href);
-        return;
-      }
-      // /intake is a launcher with no list to show the new Request in. As 2.3's
-      // /intake page did, creating there opens the Request.
-      if (pathname === "/intake") {
-        toast(requestCreatedToast({}));
-        navigation?.prepareDetail(requestId);
-        router.push(href);
-        return;
-      }
-      // Plan item 2.3 (S4): on the list, say when the current filters leave the
-      // new Request out, and offer to show it. Filters never clear silently.
-      const view = pathname === "/" && created?.id === requestId ? listSnapshot?.() : undefined;
-      const hidden = Boolean(view && created && !matchesListFilters(created, listFiltersOf(view)));
-      toast(
-        requestCreatedToast({
-          hidden,
-          onOpen: () => router.push(href),
-          onShow:
-            view && created
-              ? () => {
-                  setListView((previous) => revealRequest(previous, created));
-                  // The toast outlives the page. Away from the list, Show it goes back to
-                  // it, in the view that holds the new Request, and the list consumes the reveal there.
-                  if (onList.current) return;
-                  const revealed = revealRequest(listSnapshot?.() ?? view, created);
-                  router.push(listViewHref(revealed));
-                }
-              : undefined,
-        }),
-      );
-    },
-    [listSnapshot, navigation, pathname, router, setListView, toast],
-  );
+  const { busyNow, onBusyChange, onCancelCheckChange, holdOpen, onCreated } = useNewRequestCreated({
+    busyRef: busy,
+    cancelCheckRef: cancelCheck,
+    closeAttemptRef: closeAttempt,
+    completedRef: completed,
+    createdIdRef: createdId,
+    setOpen,
+    returnContextRef: returnContext,
+    navigation,
+    router,
+    pathname,
+    toast,
+    listSnapshot,
+    setListView,
+    onListRef: onList,
+  });
 
   // After hydration, the composer opens by itself for what this tab kept.
   // Plan item 2.3 (S3): a reload interrupted uploads after a Request was

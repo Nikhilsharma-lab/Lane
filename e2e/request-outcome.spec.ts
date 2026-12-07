@@ -7,7 +7,7 @@ import { expectOpenFormSurvivesReturn, observeJourneyReads } from "./helpers/jou
 // Hosted acceptance gate: requires verified backup and staging migrations 0028–0034 (#127 adds 0034).
 // Fixtures are retained with receipts by createReviewTeam, never silently erased.
 // A hosted run cannot reach a real measurement deadline (exposure cannot predate today's agreement), so measured
-// closure, the due-date gate and guardrail results are proven with a controlled clock in outcome-actions.test.ts
+// closure, the due-date gate and guardrail results are proven with a controlled clock in outcome-actions-closing.test.ts
 // (Storybook was removed). This journey covers exception, correction, follow-up and transfer.
 async function releasedRequest(team: ReviewTeam, page: Page, title: string) {
   const request = await createRequestThroughIntake(team, title, { windowDays: 14 });

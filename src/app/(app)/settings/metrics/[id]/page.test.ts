@@ -65,6 +65,7 @@ const text = (html: string) =>
 const historyOf = (html: string) =>
   /<ol[^>]*aria-label="Changes to this metric"[^>]*>([\s\S]*?)<\/ol>/.exec(html)?.[1] ?? "";
 const library = () => import("@/lib/metrics-library");
+const libraryEdits = () => import("@/lib/metrics-library-edits");
 
 let connection: ReturnType<typeof postgres>;
 let trials = "";
@@ -74,7 +75,7 @@ beforeAll(async () => {
   connection = postgres(url.toString(), { max: 1, prepare: false });
   await connection`insert into organizations (id,name,slug) values (${ORG},'Metric page','metric-page'),(${OTHER},'Other','metric-page-other')`;
   await connection`insert into profiles (id,full_name,email) values (${PAT},'Pat Lee','pat-metric@example.test'),(${SAM},'Sam Ortiz','sam-metric@example.test')`;
-  const { addMetricDefinition, editMetricDefinition } = await library();
+  const { addMetricDefinition, editMetricDefinition } = await libraryEdits();
   const added = await addMetricDefinition({ orgId: ORG }, PAT, {
     name: "Trial starts",
     unit: "count",
@@ -153,7 +154,7 @@ describe("A Metric definition's page", () => {
   it("offers an Admin archive, and restore once archived", async () => {
     session.workspace = as("admin");
     expect(text(await open(trials))).toContain("Archive metric");
-    const { archiveMetricDefinition, restoreMetricDefinition } = await library();
+    const { archiveMetricDefinition, restoreMetricDefinition } = await libraryEdits();
     await archiveMetricDefinition({ orgId: ORG }, PAT, trials);
     try {
       const html = text(await open(trials));
@@ -188,7 +189,7 @@ describe("A Metric definition's page", () => {
 
   it("tells an Admin when no other metric shares the unit", async () => {
     session.workspace = as("admin");
-    const added = await (await library()).addMetricDefinition({ orgId: ORG }, PAT, {
+    const added = await (await libraryEdits()).addMetricDefinition({ orgId: ORG }, PAT, {
       name: "Time on task",
       unit: "minutes",
       link: null,
@@ -202,7 +203,7 @@ describe("A Metric definition's page", () => {
 
   it("shows a merged-away definition as merged into the kept one, with a link to it, and offers nothing to change", async () => {
     session.workspace = as("admin");
-    const { addMetricDefinition, mergeMetricDefinitions } = await library();
+    const { addMetricDefinition, mergeMetricDefinitions } = await libraryEdits();
     const kept = await addMetricDefinition({ orgId: ORG }, PAT, {
       name: "Demo bookings",
       unit: "count",

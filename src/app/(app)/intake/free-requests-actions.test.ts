@@ -48,7 +48,7 @@ requireTestDatabase(process.env.DATABASE_URL);
 const connection = postgres(url.toString(), { max: 2, prepare: false, onnotice: () => {} });
 
 beforeAll(async () => {
-  const { claimFreeRequests } = await import("@/lib/billing");
+  const { claimFreeRequests } = await import("@/lib/billing-free-requests");
   for (const id of Object.keys(ROLES))
     await connection`insert into profiles(id,full_name,email) values (${id},${"Name " + id},${id + "@example.test"})`;
   for (const org of ORGS) {
@@ -172,8 +172,8 @@ describe("the 5th Request", () => {
   it("lets a workspace that pays (#214) create Requests beyond its Free Requests", async () => {
     await fileMany("org_fr_paid", 4);
     expect(await review("org_fr_paid")).toEqual(blocked("This workspace has used its 4 Free Requests\\."));
-    const { recordPaymentEvent, startCheckout } = await import("@/lib/billing");
-    const { recordingPaymentProvider } = await import("@/lib/payment-provider");
+    const { recordPaymentEvent, startCheckout } = await import("@/lib/billing-checkout");
+    const { recordingPaymentProvider } = await import("@/lib/payment-provider-recording");
     const provider = recordingPaymentProvider();
     await startCheckout(
       { orgId: "org_fr_paid" },
@@ -201,7 +201,7 @@ describe("Guest submissions", () => {
     });
   };
   const left = async () =>
-    (await (await import("@/lib/billing")).readFreeRequests({ orgId: "org_fr_guests" })).free.left;
+    (await (await import("@/lib/billing-free-requests")).readFreeRequests({ orgId: "org_fr_guests" })).free.left;
 
   it("count once taken on, and taking one on is refused once the Free Requests are used", async () => {
     await fileMany("org_fr_guests", 2);
@@ -260,7 +260,7 @@ describe("with billing not enforced", () => {
     vi.stubEnv("LANE_BILLING_ENFORCED", "");
     await fileMany("org_fr_off", 6);
     expect(await requestCount("org_fr_off")).toBe(6);
-    const { readFreeRequests } = await import("@/lib/billing");
+    const { readFreeRequests } = await import("@/lib/billing-free-requests");
     expect((await readFreeRequests({ orgId: "org_fr_off" })).free).toEqual({
       total: 4,
       used: 6,

@@ -24,7 +24,7 @@ vi.mock("@/lib/ai/triage", () => ({
 }));
 vi.mock("@/lib/rate-limit", () => ({ checkAiRateLimit: async () => boundary.limit }));
 // No database here: the Metrics library check (#198) passes the prediction through.
-vi.mock("@/lib/metrics-library", () => ({
+vi.mock("@/lib/metrics-library-predictions", () => ({
   checkPredictionMetrics: async (_workspace: unknown, impact: unknown) => ({ impact }),
 }));
 

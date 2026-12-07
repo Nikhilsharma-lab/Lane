@@ -3,7 +3,7 @@ import { saveEditedIntake, saveNewIntake } from "./intake-save";
 import { saveRequest, runTriage } from "./actions";
 import { saveRequestEdits } from "../requests/[id]/edit-actions";
 import { runOptimistic, type OptimisticOptions } from "@/components/requests/use-optimistic-action";
-import { createPendingMutationsStore } from "@/components/requests/pending-mutations-provider";
+import { createPendingMutationsStore } from "@/components/requests/pending-mutations-provider-store";
 import type { RequestInput } from "@/lib/request-schema";
 
 vi.mock("./actions", () => ({ saveRequest: vi.fn(), runTriage: vi.fn() }));

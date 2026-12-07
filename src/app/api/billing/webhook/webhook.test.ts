@@ -6,11 +6,11 @@
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { requireTestDatabase } from "@/test/test-database";
-import { recordingPaymentProvider } from "@/lib/payment-provider";
+import { recordingPaymentProvider } from "@/lib/payment-provider-recording";
 
 const ORG = "org_billing_webhook";
 const payments = vi.hoisted(() => ({
-  provider: null as ReturnType<typeof import("@/lib/payment-provider").recordingPaymentProvider> | null,
+  provider: null as ReturnType<typeof import("@/lib/payment-provider-recording").recordingPaymentProvider> | null,
 }));
 vi.mock("@/lib/payment-provider", async (actual) => ({
   ...(await actual<typeof import("@/lib/payment-provider")>()),

@@ -112,7 +112,8 @@ describe("Settings → Metrics", () => {
   );
 
   it("keeps archived definitions behind the Archived filter (#197)", async () => {
-    const { listMetricDefinitions, archiveMetricDefinition } = await import("@/lib/metrics-library");
+    const { listMetricDefinitions } = await import("@/lib/metrics-library");
+    const { archiveMetricDefinition } = await import("@/lib/metrics-library-edits");
     await connection`insert into profiles (id,full_name,email) values ('user_metrics_page_archiver','Archiver','archiver@example.test') on conflict do nothing`;
     const action = (await listMetricDefinitions({ orgId: ORG })).find(
       (definition) => definition.name === "Action count",
