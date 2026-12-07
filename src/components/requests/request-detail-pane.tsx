@@ -113,9 +113,26 @@ export function RequestDetailPane({
   const prd = (
     <RequestPrdSection
       prdUrl={request.prdUrl ?? null}
+      file={request.prdFile}
+      download={
+        request.prdFile && (
+          <AttachmentDownload
+            attachmentId={request.prdFile.id}
+            fileName={request.prdFile.fileName}
+            context={{ orgId }}
+          />
+        )
+      }
       needed={open && goalNeedsPrd(request.expectedImpact ?? request.measurementDraft)}
       control={
-        open && changes ? <PrdLinkControl requestId={request.id} orgId={orgId} value={request.prdUrl ?? ""} /> : null
+        open && changes ? (
+          <PrdLinkControl
+            requestId={request.id}
+            orgId={orgId}
+            value={request.prdUrl ?? ""}
+            fileName={request.prdFile?.fileName ?? null}
+          />
+        ) : null
       }
     />
   );

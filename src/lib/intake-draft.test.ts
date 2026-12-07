@@ -66,6 +66,7 @@ describe("Intake draft recovery", () => {
       source: {
         ...source("No", "Still shaping this"),
         prdUrl: "",
+        prdFile: false,
         projectId: null,
         requestType: null,
         priority: "none",
@@ -296,6 +297,17 @@ describe("Intake draft recovery", () => {
     const prd = { prdUrl: "https://docs.example.test/prd" };
     writeIntakeDraft(storage, SCOPE, { source: { ...source("", ""), ...prd }, review: null }, NOW);
     expect(readIntakeDraft(storage, SCOPE, NOW)?.source).toMatchObject(prd);
+  });
+
+  it("keeps whether the PRD is a file, so an Edit keeps or removes its saved file as left (#533)", () => {
+    const storage = memoryStorage();
+    writeIntakeDraft(
+      storage,
+      SCOPE,
+      { source: { ...source("Invoices", "Find them"), prdFile: true }, review: null },
+      NOW,
+    );
+    expect(readIntakeDraft(storage, SCOPE, NOW)?.source).toMatchObject({ prdFile: true, prdUrl: "" });
   });
 
   it("keeps reviewer picks and their question like the other properties, even as the only change", () => {

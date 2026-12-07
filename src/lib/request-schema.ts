@@ -61,12 +61,21 @@ export const requestSchema = z
     usefulLink: httpsLinkSchema,
     /** The PRD as a link ("PRD or brief", #532). Optional while writing; older drafts and reviews have none. */
     prdUrl: httpsLinkSchema.default(""),
+    /** The PRD as a file (#533): the saved one is kept, or one chosen here uploads after saving. Never with a link. */
+    prdFile: z.boolean().default(false),
     expectedImpact: newRequestImpactSchema,
   })
   .superRefine((value, context) => {
     const issue = measurementRequestTypeIssue(value.expectedImpact, sourceRequestType(value));
     if (issue) context.addIssue({ code: "custom", path: ["expectedImpact", "primary", "noBaseline"], message: issue });
+    prdOneIssue(value, context);
   });
+
+/** A file and a link together are refused: a Request has one PRD (#533, #496). */
+export function prdOneIssue(value: { prdUrl?: string; prdFile?: boolean }, context: z.RefinementCtx) {
+  if (value.prdFile && value.prdUrl)
+    context.addIssue({ code: "custom", path: ["prdUrl"], message: "The PRD or brief is a file or a link, not both." });
+}
 
 export type RequestInput = z.input<typeof requestSchema>;
 

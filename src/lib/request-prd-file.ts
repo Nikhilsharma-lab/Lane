@@ -1,0 +1,113 @@
+import "server-only";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { type db, requestAttachments, requests } from "@/db";
+import type { MemberAuth } from "./auth-guard";
+import { removeObjects } from "./attachment-storage";
+import { MAX_ATTACHMENT_FILES } from "./request-attachments";
+import { changeable } from "./request-access";
+import { journeyStatus } from "./request-journey";
+import { PRD_LOCKED, type PrdFile } from "./request-prd";
+
+/**
+ * A Request's PRD as a file (#533; decided on #496). It is a request_attachments row, uploaded through the attachment
+ * actions into the same private bucket, and `requests.prd_attachment_id` names it. A PRD upload is marked by its
+ * Storage path, `<workspace>/<Request>/prd/<id>`, from the moment it is reserved: no column says so (#496 refused a
+ * role column), and the path is set by the server only. The mark keeps PRD uploads out of the attachments' five
+ * files and 25 MB, and out of the Request's Files.
+ */
+export function prdUploadPath(orgId: string, requestId: string, attachmentId: string): string {
+  return `${orgId}/${requestId}/prd/${attachmentId}`;
+}
+
+/** Whether a stored path is a PRD upload's. */
+export function isPrdUploadPath(path: string): boolean {
+  return path.split("/")[2] === "prd";
+}
+
+/** `isPrdUploadPath` as a condition on request_attachments. */
+export const prdUpload = sql`split_part(${requestAttachments.storagePath}, '/', 3) = 'prd'`;
+
+/** The Request's PRD file, as a column of a statement on `requests`: its id, name and size, or null. */
+export const prdFileColumn = sql<PrdFile | null>`(select json_build_object('id', f.id, 'fileName', f.file_name, 'sizeBytes', f.size_bytes)
+  from public.request_attachments f where f.id = ${requests.prdAttachmentId} and f.uploaded_at is not null)`;
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type PrdRow = { id: string; prdAttachmentId: string | null };
+
+/**
+ * Sets a Request's PRD to a link, a file or nothing; one replaces the other. A file it replaces is deleted once the
+ * Request lets go of it (requests_prd_attachment_fk would refuse it first). Returns the replaced file's stored path,
+ * for `removeReplacedPrdFiles` after the transaction commits. The caller has checked the Request is Open; the
+ * lock_request_prd trigger refuses the change otherwise.
+ */
+export async function setRequestPrd(
+  tx: Transaction,
+  request: PrdRow,
+  next: { prdUrl: string | null; prdAttachmentId: string | null },
+): Promise<string[]> {
+  await tx.update(requests).set(next).where(eq(requests.id, request.id));
+  const replaced = request.prdAttachmentId;
+  if (!replaced || replaced === next.prdAttachmentId) return [];
+  const removed = await tx
+    .delete(requestAttachments)
+    .where(and(eq(requestAttachments.id, replaced), eq(requestAttachments.requestId, request.id)))
+    .returning({ storagePath: requestAttachments.storagePath });
+  return removed.map((file) => file.storagePath);
+}
+
+/** Removes replaced PRD files from Storage. Their rows are gone and the change is saved, so a failure is logged only. */
+export async function removeReplacedPrdFiles(paths: string[]): Promise<void> {
+  const { error } = await removeObjects(paths).catch((thrown: Error) => ({ error: thrown }));
+  if (error) console.error("[request/prd] replaced file cleanup failed", { count: paths.length, kind: error.name });
+}
+
+/** The Request `auth` may change the PRD of, locked for the change, or why not. */
+export async function lockPrdRequest(
+  tx: Transaction,
+  requestId: string,
+  auth: MemberAuth,
+): Promise<{ request: PrdRow } | { error: string; locked?: true }> {
+  const [stored] = await tx
+    .select()
+    .from(requests)
+    .where(and(eq(requests.id, requestId), changeable(auth)))
+    .for("update");
+  if (!stored) return { error: "Request unavailable." };
+  if (journeyStatus(stored).status !== "open") return { error: PRD_LOCKED, locked: true };
+  return { request: stored };
+}
+
+/**
+ * Why a PRD upload can't be reserved now, or null. The PRD's allowance is one file: another PRD upload still in
+ * progress on the Request refuses a second. A cancelled one holds its place, as an attachment's does, until its
+ * upload link expires, up to five at a time, so cancelling can't mint upload links without end.
+ */
+export async function prdAllowanceRefusal(tx: Transaction, requestId: string, orgId: string): Promise<string | null> {
+  const now = new Date();
+  const held = await tx
+    .select({ discardedAt: requestAttachments.discardedAt, uploadExpiresAt: requestAttachments.uploadExpiresAt })
+    .from(requestAttachments)
+    .where(
+      and(
+        eq(requestAttachments.requestId, requestId),
+        eq(requestAttachments.orgId, orgId),
+        prdUpload,
+        isNull(requestAttachments.uploadedAt),
+        or(
+          isNull(requestAttachments.discardedAt),
+          isNull(requestAttachments.uploadBlockedAt),
+          isNull(requestAttachments.uploadExpiresAt),
+          gt(requestAttachments.uploadExpiresAt, now),
+        ),
+      ),
+    );
+  const uploading = held.some(
+    (file) => !file.discardedAt && (!file.uploadExpiresAt || file.uploadExpiresAt.getTime() > now.getTime()),
+  );
+  if (uploading) return PRD_FILE_UPLOADING;
+  if (held.length >= MAX_ATTACHMENT_FILES) return PRD_FILE_HELD;
+  return null;
+}
+
+export const PRD_FILE_UPLOADING = "Another PRD or brief file is still uploading. Try again once it has finished.";
+export const PRD_FILE_HELD = "Recent cancelled PRD or brief uploads hold its place for up to 2 hours. Try again later.";

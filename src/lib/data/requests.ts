@@ -1,7 +1,8 @@
 import "server-only";
 
 import { changeableColumn, seeable } from "@/lib/request-access";
-import { and, asc, desc, eq, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, not, or, sql, type SQL } from "drizzle-orm";
+import { prdFileColumn, prdUpload } from "@/lib/request-prd-file";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db, comments, profiles, projects, requestAgreements, requestAttachments, requests } from "@/db";
@@ -316,6 +317,8 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         uncertainty: requests.uncertainty,
         usefulLink: requests.usefulLink,
         prdUrl: requests.prdUrl,
+        prdAttachmentId: requests.prdAttachmentId,
+        prdFile: prdFileColumn,
         expectedImpact: requests.expectedImpact,
         measurementDraft: requests.measurementDraft,
         noMeasurableImpactReason: requests.noMeasurableImpactReason,
@@ -370,6 +373,7 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
           eq(requestAttachments.requestId, requestId),
           eq(requestAttachments.orgId, auth.orgId),
           isNotNull(requestAttachments.uploadedAt),
+          not(prdUpload),
           visible,
         ),
       )

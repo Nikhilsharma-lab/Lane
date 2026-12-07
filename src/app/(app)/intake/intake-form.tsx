@@ -102,6 +102,7 @@ import { discardAttachmentUpload, finalizeAttachmentUpload, prepareAttachmentUpl
 import { runTriage, type IntakeFailure, type SaveResponse, type TriageResponse } from "./actions";
 import { composerDraft, restoredComposer, reviewedRequestId } from "./intake-session";
 import { createIntakeSession, uploadToSignedUrl, type QueuedAttachment } from "./intake-uploads";
+import { withoutPrdFile, withPrdFile } from "./prd-file-choice";
 import { gateFailureNotice, thrownGateFailure, type GateFailure } from "./gate-failure";
 import { SignInAgain } from "./sign-in-again";
 import { OFFLINE_LINE, TEXT_KEPT, isOfflineError } from "@/lib/failure-messages";
@@ -156,6 +157,7 @@ const emptyRequest: RequestInput = {
   uncertainty: "",
   usefulLink: "",
   prdUrl: "",
+  prdFile: false,
   projectId: null,
   requestType: null,
   priority: "none",
@@ -494,10 +496,21 @@ export default function RequestEditor({
   const hasLink = useWatch({ control, name: "usefulLink", compute: hasText });
   // #532: the PRD link sits outside the goal, so switching Goal cards never loses it.
   const prdUrl = useWatch({ control, name: "prdUrl" }) ?? "";
-  const changePrd = (link: string) => {
+  // #533: or a file, which waits with the attachments and uploads as the PRD after saving; an Edit keeps the saved
+  // file while `prdFile` says the PRD is a file. A link and a file replace each other.
+  const prdIsFile = useWatch({ control, name: "prdFile" }) ?? false;
+  const choosePrd = (link: string, file?: File) => {
     draftEdited.current = true;
+    setAttachments((current) => (file ? withPrdFile(current, file) : withoutPrdFile(current)));
+    setValue("prdFile", Boolean(file), { shouldDirty: true });
     setValue("prdUrl", link, { shouldDirty: true, shouldValidate: isSubmitted });
   };
+  const changePrd = (link: string) => choosePrd(link);
+  const changePrdFile = (file: File) => choosePrd("", file);
+  const prdFileName =
+    attachments.find((attachment) => attachment.prd)?.file.name ??
+    (prdIsFile ? (editing?.request.prdFile?.fileName ?? null) : null);
+  const ordinaryAttachments = withoutPrdFile(attachments);
   // #280 (B9): an edit that changes the Request's content clears every review answer; the footer says whose.
   const valuesChangeContent = useWatch({
     control,
@@ -812,7 +825,7 @@ export default function RequestEditor({
     }
 
     const selection = validateAttachmentSelection([
-      ...attachments.map((attachment) => ({
+      ...ordinaryAttachments.map((attachment) => ({
         fileName: attachment.file.name,
         mimeType: attachment.file.type,
         sizeBytes: attachment.file.size,
@@ -1560,7 +1573,9 @@ export default function RequestEditor({
                     hint
                     error={errors.prdUrl?.message}
                     disabled={checking}
+                    fileName={prdFileName}
                     onChange={changePrd}
+                    onFile={changePrdFile}
                   />
                 )}
                 {!currentValues.expectedImpact ? null : currentValues.expectedImpact.kind === "no_measurable_impact" ? (
@@ -1615,7 +1630,9 @@ export default function RequestEditor({
                 hint={false}
                 error={errors.prdUrl?.message}
                 disabled={checking}
+                fileName={prdFileName}
                 onChange={changePrd}
+                onFile={changePrdFile}
               />
             )}
             {editing && savedProblem !== null && (
@@ -1659,13 +1676,13 @@ export default function RequestEditor({
 
             {fileFailure && <IntakeNotice error>{fileFailure}</IntakeNotice>}
             <IntakeAttachmentList
-              items={attachments}
+              items={ordinaryAttachments}
               mode="queued"
               disabled={checking}
               onRemove={(item) => removeQueuedFile(item.key)}
               emptyFocusRef={attachFilesButtonRef}
             />
-            {attachments.length > 0 && (
+            {ordinaryAttachments.length > 0 && (
               <p className="text-xs text-muted-foreground">
                 Up to {MAX_ATTACHMENT_FILES} files, 10 MB each and 25 MB together. Files upload after saving. Choose
                 them again if you reload.
@@ -1887,7 +1904,7 @@ export default function RequestEditor({
                 <ExpectedImpactSummary impact={expectedImpactSchema.parse(source.expectedImpact)} />
               </div>
             )}
-            <RequestReviewSupportingDetails relatedLink={source.usefulLink} files={attachments} />
+            <RequestReviewSupportingDetails relatedLink={source.usefulLink} files={ordinaryAttachments} />
 
             {failure?.code === "offline" && (
               // #285 (C1): one cause, one message, on the review step as on Review Request.
