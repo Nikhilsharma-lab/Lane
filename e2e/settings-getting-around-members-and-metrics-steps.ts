@@ -59,16 +59,13 @@ export async function definitionFromGuide(page: Page) {
   const dialog = page.getByRole("dialog", { name: "Add how it’s counted" });
   // Asked only what measures in its unit (a count).
   await expect(dialog.getByRole("radio")).toHaveCount(1);
-  await dialog.getByText("How many in total?", { exact: true }).click();
-  await dialog.getByRole("button", { name: "Continue" }).click();
-  await expect(dialog.getByRole("textbox", { name: "Name this metric" })).toHaveValue("Trials started");
-  await dialog.getByRole("textbox", { name: "What happens for the count to go up by one?" }).fill("A trial is started");
-  await dialog.getByRole("combobox", { name: "If one person does it twice, count…" }).click();
-  await page.getByRole("option", { name: "Both times" }).click();
+  await dialog.getByRole("radio", { name: "How many times?" }).click();
+  await expect(dialog.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Trials started");
+  await dialog.getByRole("textbox", { name: "Count one each time" }).fill("A trial is started");
+  await expect(dialog.getByText("Counting every time it happens.", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Save definition" }).click();
   await expect(dialog).toBeHidden();
-  const counted =
-    "Number of times “A trial is started” happens during the measurement period. Include repeat occurrences.";
+  const counted = "Number of times “A trial is started” happens, repeats included.";
   await expect(item.getByText(counted)).toBeVisible();
   await expect(item.getByRole("button", { name: /Add how it’s counted/ })).toHaveCount(0);
   await expect(item.getByRole("link", { name: "Trials started", exact: true })).toBeFocused();
@@ -82,17 +79,17 @@ export async function definitionFromGuide(page: Page) {
   await expect(metric.getByRole("textbox", { name: "Name" })).toBeEditable();
 }
 
-export async function addMetricCancelAndBack(page: Page) {
+export async function addMetricOnePage(page: Page) {
   await page.goto("/settings/metrics");
   const add = page.getByRole("button", { name: "Add metric" });
   await add.click();
   const dialog = page.getByRole("dialog", { name: "Add metric" });
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Back" })).toHaveCount(0);
-  await dialog.getByText("How many in total?", { exact: true }).click();
-  await dialog.getByRole("button", { name: "Continue" }).click();
-  await expect(dialog.getByRole("button", { name: "Back" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Add metric" })).toBeVisible();
+  // #528: one page, so there is no step to go back to.
+  await dialog.getByRole("radio", { name: "How many times?" }).click();
+  await expect(dialog.getByRole("button", { name: "Back" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Continue" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
   await expect(add).toBeFocused();
