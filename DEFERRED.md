@@ -412,6 +412,14 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   Trigger: the first pilot team that asks to measure NPS or SUS, or Nikhil's decision, whichever comes first.
   — [#494](https://github.com/Nikhilsharma-lab/Lane/issues/494), Nikhil, 2026-12-05.
 
+## NEEDS A PRD VIEW — when people ask to find the Requests that need a PRD
+
+- **A "Needs a PRD or brief" status view or filter.** What: a way to list only the Open, measured Requests without
+  a PRD, beside the status views and saved views. Why deferred: the PRD rule (#497) ships with the list's warning
+  badge on those rows and pickup's refusal message, and the spec chose no new filter or status view
+  ([#523](https://github.com/Nikhilsharma-lab/Lane/issues/523)). Trigger: people ask to find these Requests, or
+  Nikhil's decision, whichever comes first. — #523 (ticket #534), 2026-12-07.
+
 ## AFTER THE BETTER AUTH CUTOVER — when auth email or account changes outgrow the first version
 
 - **Resend Pro ($20/mo).** What: move Lane's email from Resend Free (3,000 a month, 100 a day) to Pro (50,000 a
