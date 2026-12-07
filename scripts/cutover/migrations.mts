@@ -57,6 +57,8 @@ export const SIGNS: Readonly<Record<string, string>> = {
     "select count(*) from information_schema.tables t where t.table_schema='public' and t.table_name='profiles' and not exists (select 1 from information_schema.columns c where c.table_schema='public' and c.table_name='profiles' and c.column_name='avatar_url')",
   "0057":
     "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='prd_url'",
+  "0058":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='standard_metrics_switched_off'",
 };
 
 /** The migrations whose signs are present, in order. */

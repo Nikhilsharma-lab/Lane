@@ -6,7 +6,8 @@ import type { MetricChoice } from "@/lib/metric-definition-rules";
 import { inlineMetricInputSchema, metricDefinitionFieldErrors } from "@/lib/metric-definition-schema";
 import { addOrOfferMetricDefinition, predictionMetricChoices } from "@/lib/metrics-library";
 import { canChangeThings, readsWholeWorkspace } from "@/lib/role-rules";
-import { STANDARD_METRIC_KEYS, type StandardMetricKey } from "@/lib/standard-metrics";
+import { standardMetricsSwitchedOn } from "@/lib/standard-metric-switches";
+import type { StandardMetricKey } from "@/lib/standard-metrics";
 
 export type PredictionMetricsResult =
   | {
@@ -14,7 +15,8 @@ export type PredictionMetricsResult =
       saved: (MetricChoice | null)[];
       /** Whether the Metrics page is open to this person (not to Guests). */ canOpenLibrary: boolean;
       /** Whether this person can add a metric from the prediction form (#199; not Guests). */ canAddMetrics: boolean;
-      /** The Standard metrics the popup lists under the library (#529): Members and Admins only. */
+      /** The Standard metrics the popup lists under the library (#529): Members and Admins only, less the ones this
+       * person switched off in this workspace (#531). */
       standardMetrics: StandardMetricKey[];
     }
   | { error: string; sessionExpired?: true };
@@ -24,7 +26,8 @@ export type PredictionMetricsResult =
  * workspace. `impact` is the prediction already in the form (the Request being edited, or a recovered draft): any
  * definition it names stays offered, and its older metrics are resolved by position. Nothing is written beyond the
  * starter metrics a library is filled with the first time it is read. Members and Admins are also sent the Standard
- * metrics (#529), which they add by answering a question; Viewers and Guests, who can't add, get none.
+ * metrics (#529), which they add by answering a question, less the ones they switched off in Settings → Metrics
+ * (#531); Viewers and Guests, who can't add, get none.
  */
 export async function listPredictionMetrics(
   input: { impact: unknown },
@@ -33,11 +36,15 @@ export async function listPredictionMetrics(
   const auth = await guardActiveMember(context.orgId, "You can’t use the Metrics library in this workspace.");
   if ("error" in auth) return auth;
   try {
+    const [choices, standardMetrics] = await Promise.all([
+      predictionMetricChoices(auth, input?.impact ?? null),
+      canChangeThings(auth.role) ? standardMetricsSwitchedOn(auth) : [],
+    ]);
     return {
-      ...(await predictionMetricChoices(auth, input?.impact ?? null)),
+      ...choices,
       canOpenLibrary: readsWholeWorkspace(auth.role),
       canAddMetrics: canChangeThings(auth.role),
-      standardMetrics: canChangeThings(auth.role) ? [...STANDARD_METRIC_KEYS] : [],
+      standardMetrics,
     };
   } catch (error) {
     console.error("[intake] Metrics library read failed:", error);

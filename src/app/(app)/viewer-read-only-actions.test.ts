@@ -50,6 +50,8 @@ async function workspaceState() {
     metrics:
       await connection`select id, name, unit, archived_at, merged_into_id from metric_definitions where org_id = ${ORG} order by id`,
     delivery: await connection`select count(*)::int as n from delivery_preferences where org_id = ${ORG}`,
+    standardSwitches:
+      await connection`select count(*)::int as n from standard_metrics_switched_off where org_id = ${ORG}`,
     quarterNotes: await connection`select count(*)::int as n from quarter_notes where org_id = ${ORG}`,
     slack: await connection`select count(*)::int as n from slack_connections where org_id = ${ORG}`,
     billing: await connection`select plan_state, founding_reserved_until from workspace_billing where org_id = ${ORG}`,
@@ -302,6 +304,14 @@ describe("every change is refused for a Viewer", () => {
       async () =>
         (await import("./settings/metrics/actions")).mergeMetricDefinitions(
           { keptId: definitionId, mergedId: otherDefinitionId },
+          ctx,
+        ),
+    ],
+    [
+      "switch off a Standard metric",
+      async () =>
+        (await import("./settings/metrics/standard-metric-switch-actions")).setStandardMetricSwitch(
+          { key: "csat", on: false },
           ctx,
         ),
     ],
