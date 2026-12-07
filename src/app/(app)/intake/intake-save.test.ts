@@ -22,6 +22,7 @@ const source = {
   usefulLink: "",
   prdUrl: "",
   prdFile: false,
+  prdFromParent: false,
   projectId: null,
   requestType: null,
   labelKeys: [],

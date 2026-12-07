@@ -273,7 +273,8 @@ test("instant Create: the row shows at once, sending, under its typed title, tak
         .fill("Customers cannot find the receipts they uploaded after returning to checkout.");
       await composer.getByRole("radio", { name: "Metric", exact: true }).click();
       await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
-      await page.getByRole("option", { name: "Conversion rate", exact: true }).click();
+      // The library's starter, listed above the Standard metric of the same name (#529).
+      await page.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
       await composer.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
       await composer
         .locator('input[type="file"]')

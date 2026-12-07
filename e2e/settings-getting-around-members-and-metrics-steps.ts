@@ -79,17 +79,35 @@ export async function definitionFromGuide(page: Page) {
   await expect(metric.getByRole("textbox", { name: "Name" })).toBeEditable();
 }
 
-export async function addMetricOnePage(page: Page) {
+export async function addMetricFromStandardMetrics(page: Page) {
   await page.goto("/settings/metrics");
   const add = page.getByRole("button", { name: "Add metric" });
   await add.click();
   const dialog = page.getByRole("dialog", { name: "Add metric" });
+  // #529: it opens on the seven Standard metrics, then "Describe your own".
+  await expect(dialog.getByText("Pick the closest standard metric, or describe your own.")).toBeVisible();
+  const starts = dialog.getByRole("listitem").getByRole("button");
+  await expect(starts).toHaveCount(8);
+  await expect(starts.first()).toHaveAccessibleName("Task completion rate How many people who start a task finish it.");
+  await expect(starts.last()).toHaveAccessibleName("Describe your own A few questions about what to count.");
+  // A Standard metric asks its question, with Back to the list.
+  await dialog.getByRole("button", { name: /^Conversion rate/ }).click();
+  const conversion = page.getByRole("dialog", { name: "Conversion rate" });
+  await conversion.getByRole("textbox", { name: "First step" }).fill("Pricing page");
+  await conversion.getByRole("textbox", { name: "Step you want them to reach" }).fill("Trial started");
+  await expect(conversion.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
+    "Pricing page to trial started conversion rate",
+  );
+  await conversion.getByRole("button", { name: "Back" }).click();
+  await expect(dialog.getByRole("button", { name: /^Conversion rate/ })).toBeFocused();
+  // #528: "Describe your own" is one page, so there is no step to go back to, only Back to the Standard metrics.
+  await dialog.getByRole("button", { name: /^Describe your own/ }).click();
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Add metric" })).toBeVisible();
-  // #528: one page, so there is no step to go back to.
   await dialog.getByRole("radio", { name: "How many times?" }).click();
-  await expect(dialog.getByRole("button", { name: "Back" })).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Continue" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Back" }).click();
+  await expect(dialog.getByRole("button", { name: /^Describe your own/ })).toBeFocused();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();
   await expect(add).toBeFocused();

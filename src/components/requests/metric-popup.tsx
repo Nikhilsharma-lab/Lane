@@ -8,6 +8,7 @@ import { FieldError } from "@/components/forms/field-error";
 import type { MetricDefinitionValues } from "@/components/metrics/metric-definition-form";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/popup/adaptive-dialog";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
+import type { StandardMetric } from "@/lib/standard-metrics";
 import { PHONE_PANEL } from "@/lib/use-media-query";
 import { MetricPopupList } from "./metric-popup-list";
 import { activeMetricNamed } from "./metric-popup-options";
@@ -15,6 +16,10 @@ import type { MetricLibrary } from "./use-metric-library";
 import plan from "./measurement-plan-fields.module.css";
 import styles from "./metric-popup.module.css";
 
+const StandardMetricForm = dynamic(
+  () => import("@/components/metrics/standard-metric-form").then((module) => module.StandardMetricForm),
+  { loading: () => <p role="status">Loading metric setup…</p> },
+);
 const GuidedMetricForm = dynamic(
   () => import("@/components/metrics/guided-metric-form").then((module) => module.GuidedMetricForm),
   { loading: () => <p role="status">Loading metric setup…</p> },
@@ -38,7 +43,8 @@ function focusList(
  * views: the list (metric-popup-list.tsx), and Add, which "Add 'X' to the Metrics library" swaps in. Cancel or Escape
  * in Add returns to the list with the search kept; picking or saving closes the popup; Escape or × on the list closes
  * it with nothing changed. Only Metric definitions are listed: the Pass/fail check is its own Goal card (#525). Add is the
- * one-page Add (#528); a name the library already has offers that metric ("Use this metric") in place of adding.
+ * one-page Add (#528); a name the library already has offers that metric ("Use this metric") in place of adding. A
+ * Standard metric row (#529) swaps in a third view, its questions, which saves and offers the same way as Add.
  *
  * On a phone (#527, decided in #505) it is a second sheet over the form's sheet, one height in every view, ending at
  * the top of the on-screen keyboard (adaptive-dialog.tsx `fixedSheet`); its stylesheet hides the description, the
@@ -70,16 +76,21 @@ export function MetricPopup({
   const [query, setQuery] = useState("");
   /** The name being added, while the Add view replaces the list. */
   const [adding, setAdding] = useState<string | null>(null);
+  /** The Standard metric whose questions replace the list (#529). */
+  const [standard, setStandard] = useState<StandardMetric | null>(null);
   const [pending, setPending] = useState(false);
   const search = useRef<HTMLInputElement>(null);
-  const isAdding = adding !== null;
+  const isAdding = adding !== null || standard !== null;
 
   // Back from Add, the list has focus again, the search's text as it was.
   useEffect(() => {
     if (open && !isAdding) focusList(search.current);
   }, [open, isAdding]);
 
-  const backToList = () => setAdding(null);
+  const backToList = () => {
+    setAdding(null);
+    setStandard(null);
+  };
   const pick = (choice: MetricChoice) => {
     if (choice.id !== selectedId) onPick(choice);
     setOpen(false);
@@ -92,6 +103,17 @@ export function MetricPopup({
     if (!result.existing) pick(result.metric);
     return { ok: true as const };
   }
+  /** Add and a Standard metric's questions save the same way, and offer a name the library already has. */
+  const addProps = {
+    existingNamed: (name: string) => activeMetricNamed(library.metrics, name),
+    onUseExisting: pick,
+    onCancel: backToList,
+    onSubmit: addMetric,
+    onPendingChange: (busy: boolean) => {
+      setPending(busy);
+      onBusyChange?.(busy);
+    },
+  };
 
   return (
     <div className={plan.field}>
@@ -127,7 +149,15 @@ export function MetricPopup({
           </Button>
         </DialogTrigger>
         <DialogContent
-          title={isAdding ? "Add a metric" : guardrail ? "Choose a guardrail metric" : "Choose a metric"}
+          title={
+            standard
+              ? standard.name
+              : isAdding
+                ? "Add a metric"
+                : guardrail
+                  ? "Choose a guardrail metric"
+                  : "Choose a metric"
+          }
           description={
             isAdding
               ? "Saved to your Metrics library and chosen for this Request."
@@ -151,19 +181,13 @@ export function MetricPopup({
             }
           }}
         >
-          {isAdding ? (
+          {standard ? (
             <div className={styles.add}>
-              <GuidedMetricForm
-                initialName={adding}
-                existingNamed={(name) => activeMetricNamed(library.metrics, name)}
-                onUseExisting={pick}
-                onCancel={backToList}
-                onSubmit={addMetric}
-                onPendingChange={(busy) => {
-                  setPending(busy);
-                  onBusyChange?.(busy);
-                }}
-              />
+              <StandardMetricForm metric={standard} {...addProps} />
+            </div>
+          ) : adding !== null ? (
+            <div className={styles.add}>
+              <GuidedMetricForm initialName={adding} {...addProps} />
             </div>
           ) : (
             <MetricPopupList
@@ -174,6 +198,7 @@ export function MetricPopup({
               guardrail={guardrail}
               searchRef={search}
               onPick={pick}
+              onStandard={setStandard}
               onAdd={setAdding}
             />
           )}

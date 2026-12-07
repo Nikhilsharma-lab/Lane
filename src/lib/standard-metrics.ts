@@ -1,0 +1,206 @@
+/**
+ * The seven Standard metrics (#494, wording final in #495's table). Client-safe, beside the Metrics library's rules
+ * (metric-definition-rules.ts). A Standard metric is not stored: answering its question or questions makes an ordinary
+ * Metric definition, saved through the library's add-or-offer path, and nothing records which Standard metric it came
+ * from. The metric popup lists them to Members and Admins (the server sends their keys with the popup's choices), and
+ * Settings → Metrics' Add metric opens on them.
+ */
+import { metricDefinitionProblems, type MetricUnit } from "./metric-definition-rules";
+
+export const STANDARD_METRIC_KEYS = [
+  "task_completion",
+  "time_on_task",
+  "error_rate",
+  "conversion",
+  "feature_adoption",
+  "csat",
+  "retention",
+] as const;
+export type StandardMetricKey = (typeof STANDARD_METRIC_KEYS)[number];
+
+export type StandardQuestion = {
+  label: string;
+  placeholder: string;
+  hint?: string;
+  /** Retention rate's "After how many days?": a whole number of days. */
+  days?: true;
+};
+
+export type StandardMetric = {
+  key: StandardMetricKey;
+  name: string;
+  /** The one line under its name, in the popup and in Settings. */
+  line: string;
+  questions: StandardQuestion[];
+  /** "time" offers seconds or minutes beside the question (Time on task); the rest have one unit. */
+  unit: MetricUnit | "time";
+  suggestedName: (answers: string[]) => string;
+  countingLine: (answers: string[], unit: MetricUnit) => string;
+};
+
+/** "checkout" → "Checkout"; a word that is already mixed case ("iOS") stays as typed. */
+const cap = (text: string) => (/^[a-z](?![A-Z])/.test(text) ? text[0].toUpperCase() + text.slice(1) : text);
+/** "Checkout" → "checkout" inside a sentence; "SSO login" stays as typed. */
+const low = (text: string) => (/^[A-Z](?![A-Z])/.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+
+const task: StandardQuestion = {
+  label: "Which task?",
+  placeholder: "Checkout",
+  hint: "Like checkout, or creating a project.",
+};
+
+export const STANDARD_METRICS: readonly StandardMetric[] = [
+  {
+    key: "task_completion",
+    name: "Task completion rate",
+    line: "How many people who start a task finish it.",
+    questions: [task],
+    unit: "percent",
+    suggestedName: ([a]) => `${cap(a)} task completion rate`,
+    countingLine: ([a]) =>
+      `Percentage of people who start ${low(a)} and finish it, in the measurement period. Each person counts once.`,
+  },
+  {
+    key: "time_on_task",
+    name: "Time on task",
+    line: "How long a task takes, start to finish.",
+    questions: [task],
+    unit: "time",
+    suggestedName: ([a]) => `${cap(a)} time on task`,
+    countingLine: ([a], unit) =>
+      `Median time from starting ${low(a)} to finishing it, in ${unit}. Unfinished attempts don’t count.`,
+  },
+  {
+    key: "error_rate",
+    name: "Error rate",
+    line: "How many attempts at a task hit an error.",
+    questions: [task],
+    unit: "percent",
+    suggestedName: ([a]) => `${cap(a)} error rate`,
+    countingLine: ([a]) => `Percentage of ${low(a)} attempts that show an error, in the measurement period.`,
+  },
+  {
+    key: "conversion",
+    name: "Conversion rate",
+    line: "How many people who reach one step go on to the next.",
+    questions: [
+      { label: "First step", placeholder: "Visit" },
+      { label: "Step you want them to reach", placeholder: "Sign-up" },
+    ],
+    unit: "percent",
+    suggestedName: ([a, b]) => `${cap(a)} to ${low(b)} conversion rate`,
+    countingLine: ([a, b]) =>
+      `Percentage of people at “${a}” who reach “${b}”, in the measurement period. Each person counts once.`,
+  },
+  {
+    key: "feature_adoption",
+    name: "Feature adoption rate",
+    line: "How many active people use a feature.",
+    questions: [{ label: "Which feature?", placeholder: "Saved views" }],
+    unit: "percent",
+    suggestedName: ([a]) => `${cap(a)} adoption rate`,
+    countingLine: ([a]) => `Percentage of active people who use ${a} at least once in the measurement period.`,
+  },
+  {
+    key: "csat",
+    name: "CSAT",
+    line: "How many people answer 4 or 5 to “How satisfied are you?”",
+    questions: [
+      {
+        label: "Which survey?",
+        placeholder: "Support chat",
+        hint: "Where people are asked, like after a support chat.",
+      },
+    ],
+    unit: "percent",
+    suggestedName: ([a]) => `${cap(a)} CSAT`,
+    countingLine: ([a]) =>
+      `Percentage of answers to the ${low(a)} survey that are 4 or 5 out of 5, in the measurement period.`,
+  },
+  {
+    key: "retention",
+    name: "Retention rate",
+    line: "How many new people come back after a set number of days.",
+    questions: [{ label: "After how many days?", placeholder: "30", days: true }],
+    unit: "percent",
+    suggestedName: ([days]) => `${days}-day retention rate`,
+    countingLine: ([days]) =>
+      `Of the people who first use the product in a period, the percentage who use it again ${days} ${days === "1" ? "day" : "days"} later.`,
+  },
+];
+
+export function standardMetric(key: StandardMetricKey): StandardMetric {
+  return STANDARD_METRICS.find((metric) => metric.key === key)!;
+}
+
+/** The Standard metrics with these keys, in the list's order. */
+export function standardMetricsOf(keys: readonly StandardMetricKey[]): StandardMetric[] {
+  return STANDARD_METRICS.filter((metric) => keys.includes(metric.key));
+}
+
+const plain = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** The Standard metrics the popup lists for what's typed: the typed text in the name or the line, ignoring case. */
+export function standardMetricsMatching(metrics: readonly StandardMetric[], query: string): StandardMetric[] {
+  const wanted = plain(query);
+  return metrics.filter((metric) => plain(metric.name).includes(wanted) || plain(metric.line).includes(wanted));
+}
+
+/** The unit a Standard metric starts in: Time on task in minutes, as #495's example. */
+export const startingUnit = (metric: StandardMetric): MetricUnit => (metric.unit === "time" ? "minutes" : metric.unit);
+
+const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
+const ANSWER_MISSING = "Answer this to add the metric.";
+const DAYS = "Enter a number of days, such as 30.";
+const SHORTEN = "Shorten the name or answers so the definition fits.";
+
+/** The answers as they'll be saved, or what's wrong with each (by position). */
+function readAnswers(metric: StandardMetric, answers: readonly string[]) {
+  const problems: Record<number, string> = {};
+  const clean = metric.questions.map((question, at) => {
+    const answer = tidy(answers[at] ?? "");
+    if (!answer) problems[at] = ANSWER_MISSING;
+    else if (question.days) {
+      if (!/^\d{1,3}$/.test(answer) || Number(answer) < 1) problems[at] = DAYS;
+      else return String(Number(answer));
+    }
+    return answer;
+  });
+  return { clean, problems };
+}
+
+/** The name Lane suggests for these answers, or "" until every question is answered. */
+export function suggestedStandardName(metric: StandardMetric, answers: readonly string[]): string {
+  const { clean, problems } = readAnswers(metric, answers);
+  return Object.keys(problems).length ? "" : metric.suggestedName(clean);
+}
+
+export type StandardMetricResult =
+  | { ok: true; values: { name: string; unit: MetricUnit; link: string; howCounted: string } }
+  | { ok: false; answers: Record<number, string>; name?: string };
+
+/**
+ * An ordinary Metric definition from a Standard metric's answers: the suggested name unless the person typed one, the
+ * unit (Time on task's seconds or minutes), and the counting line with the answers in it.
+ */
+export function buildStandardMetric(
+  metric: StandardMetric,
+  input: { answers: readonly string[]; unit?: MetricUnit; name?: string },
+): StandardMetricResult {
+  const { clean, problems } = readAnswers(metric, input.answers);
+  const unit = metric.unit === "time" ? (input.unit === "seconds" ? "seconds" : "minutes") : metric.unit;
+  const answered = !Object.keys(problems).length;
+  const name = tidy(input.name ?? (answered ? metric.suggestedName(clean) : ""));
+  const values = { name, unit, link: "", howCounted: answered ? metric.countingLine(clean, unit) : "" };
+  const found = metricDefinitionProblems(values);
+  // Until every question is answered, a suggested name has nothing to be wrong about.
+  const named = answered || input.name !== undefined ? (found.name ?? (found.howCounted && SHORTEN)) : undefined;
+  if (!answered || named) return { ok: false, answers: problems, ...(named ? { name: named } : {}) };
+  return { ok: true, values };
+}
+
+/** The counting line Lane will save for these answers, shown before saving; null until every question is answered. */
+export function standardCountingLine(metric: StandardMetric, answers: readonly string[], unit: MetricUnit) {
+  const { clean, problems } = readAnswers(metric, answers);
+  return Object.keys(problems).length ? null : metric.countingLine(clean, metric.unit === "time" ? unit : metric.unit);
+}

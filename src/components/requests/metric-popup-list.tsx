@@ -6,6 +6,7 @@ import { Button } from "@/components/arc/button/button";
 import { SearchField } from "@/components/arc/search-field/search-field";
 import { Placeholder } from "@/components/loading/placeholder";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
+import { standardMetricsMatching, standardMetricsOf, type StandardMetric } from "@/lib/standard-metrics";
 import {
   ADD_ROW,
   addRowName,
@@ -14,6 +15,8 @@ import {
   MetricOptionList,
   metricPickerOptions,
   rowAfterKey,
+  rowKeys,
+  standardRow,
 } from "./metric-popup-options";
 import type { MetricLibrary } from "./use-metric-library";
 import styles from "./metric-popup.module.css";
@@ -31,6 +34,7 @@ export function MetricPopupList({
   guardrail,
   searchRef,
   onPick,
+  onStandard,
   onAdd,
 }: {
   library: MetricLibrary;
@@ -40,6 +44,7 @@ export function MetricPopupList({
   guardrail: boolean;
   searchRef: RefObject<HTMLInputElement | null>;
   onPick: (choice: MetricChoice) => void;
+  onStandard: (metric: StandardMetric) => void;
   onAdd: (name: string) => void;
 }) {
   const [moved, setMoved] = useState<string | null>(null);
@@ -47,7 +52,9 @@ export function MetricPopupList({
   const scroll = useRef<HTMLDivElement>(null);
   const shown = library.status === "ready" ? metricPickerOptions(library.metrics, query, selectedId) : [];
   const addName = addRowName(library, query);
-  const keys = [...shown.map((option) => option.id), ...(addName ? [ADD_ROW] : [])];
+  const standards =
+    library.status === "ready" ? standardMetricsMatching(standardMetricsOf(library.standardMetrics), query) : [];
+  const keys = rowKeys(shown, standards, addName);
   const current = highlightedRow(keys, moved, selectedId);
   // The list shows the highlight when it opens and when the keys move it; a pointer's highlight stays put.
   const reveal = (key: string | null) =>
@@ -61,6 +68,8 @@ export function MetricPopupList({
     if (key === ADD_ROW && addName) onAdd(addName);
     const metric = shown.find((option) => option.id === key);
     if (metric) onPick(metric);
+    const standard = standards.find((option) => standardRow(option) === key);
+    if (standard) onStandard(standard);
   };
   const typed = query.trim().replace(/\s+/g, " ");
   const count = library.metrics.filter((metric) => !metric.archived).length;
@@ -103,10 +112,12 @@ export function MetricPopupList({
           id={listId}
           guardrail={guardrail}
           options={shown}
+          standards={standards}
           selectedId={selectedId}
           highlighted={current}
           addName={addName}
           onPick={onPick}
+          onStandard={onStandard}
           onAdd={onAdd}
           onHighlight={setMoved}
         />
@@ -128,7 +139,7 @@ export function MetricPopupList({
               </Button>
             </>
           )}
-          {library.status === "ready" && !shown.length && (
+          {library.status === "ready" && !shown.length && !standards.length && (
             <p role="status">
               {typed
                 ? `No metric in the library is called “${typed}”.`

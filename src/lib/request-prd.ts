@@ -20,6 +20,35 @@ export const PRD_REQUIRED: PickupBlock = { code: "prd", reason: "This Request re
 /** The PRD as a file (#533): the Request page names it, and it downloads through the attachments' signed path. */
 export type PrdFile = { id: string; fileName: string; sizeBytes: number };
 
+/**
+ * A Follow-up's immediate parent, when it has a PRD (#535, decided on #515): its title for "Use the PRD from ‹title›"
+ * and "Same as ‹title›’s PRD", and its PRD to compare with. Iterations have no parent here.
+ */
+export type ParentPrd = {
+  id: string;
+  title: string;
+  prdUrl: string | null;
+  file: Pick<PrdFile, "fileName" | "sizeBytes"> | null;
+};
+
+export const parentPrdOffer = (title: string) => `Use the PRD from ${title}`;
+export const PRD_ALREADY_SET = "This Request already has a PRD or brief.";
+export const PARENT_HAS_NO_PRD = "The Request this follows up has no PRD or brief to use.";
+
+/**
+ * Whether a Request's PRD is its parent's (#535): the same link, or a file with the same name and size. Worked out
+ * whenever the page loads and never stored, so it holds however the PRD got there and goes once it is replaced.
+ */
+export function sameAsParentPrd(
+  prd: { prdUrl: string | null; file: Pick<PrdFile, "fileName" | "sizeBytes"> | null },
+  parent: ParentPrd | null | undefined,
+): boolean {
+  if (!parent) return false;
+  if (prd.prdUrl) return prd.prdUrl === parent.prdUrl;
+  const [mine, theirs] = [prd.file, parent.file];
+  return Boolean(mine && theirs && mine.fileName === theirs.fileName && mine.sizeBytes === theirs.sizeBytes);
+}
+
 /** Whether a goal needs a PRD: a Metric or a Pass/fail check, saved or still a draft. No measurable impact doesn't. */
 export function goalNeedsPrd(goal: ExpectedImpactDraft | null | undefined): boolean {
   const card = goalCardOf(goal);

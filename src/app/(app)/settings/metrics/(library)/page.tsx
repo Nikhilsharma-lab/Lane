@@ -12,7 +12,8 @@ import { listMetricDefinitions } from "@/lib/metrics-library";
 import { ProfileForm } from "../../profile/profile-form";
 import { ThemePreference } from "../../profile/theme-preference";
 import { sharedPanels } from "../../profile/shared-panels";
-import { AddHowCountedDialog, AddMetricDialog, MetricLibraryFilter } from "../metric-controls";
+import { AddMetricDialog } from "../add-metric-dialog";
+import { AddHowCountedDialog, MetricLibraryFilter } from "../metric-controls";
 import styles from "../metrics.module.css";
 import { settingsMetadata } from "../../settings-metadata";
 

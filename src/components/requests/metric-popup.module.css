@@ -116,6 +116,22 @@
   }
 }
 
+/* #529: the Standard metrics' group heading, its note at the end of the line. */
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.groupNote {
+  color: var(--text-muted);
+  font-weight: var(--weight-normal);
+}
+
 .status {
   display: grid;
   gap: var(--space-2);
