@@ -69,4 +69,13 @@ describe("request_measurement_ready() and the PRD", () => {
     const missing = { ...metric, primary: { ...metric.primary, current: null } };
     expect(await ready(missing, LINK, null)).toBe(false);
   });
+
+  it("keeps the two-argument function, without the PRD, for the app deployed before #523", async () => {
+    const before = async (impact: object) =>
+      (
+        await connection`select public.request_measurement_ready(${connection.json(impact as never)}::jsonb, null::text) as ready`
+      )[0].ready as boolean;
+    expect(await before(metric)).toBe(true);
+    expect(await before({ ...metric, primary: { ...metric.primary, current: null } })).toBe(false);
+  });
 });
