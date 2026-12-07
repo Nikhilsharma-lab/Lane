@@ -1,50 +1,20 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 import { provisionAndSignIn } from "./helpers/auth";
 import { cleanupTestWorkspace } from "./helpers/cleanup";
 import { withE2EDatabase } from "./helpers/database";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
+import { height, LIBRARY, openComposer, seedLibrary } from "./request-metric-popup-fixtures";
 
 // #526 (#492): choosing a metric, for the primary metric or a guardrail, opens one popup over the Request form. Focus
 // stays in the search while the keys move a highlight; the list keeps its height whatever is typed; "Add 'X'" replaces
 // the list in the same popup. #528: Add is one page, and a name the library has offers "Use this metric".
 
-/** A long library, so the list scrolls and Page Down has somewhere to go. */
-const LIBRARY = Array.from({ length: 24 }, (_, index) => ({
-  name: `Popup step ${String(index + 1).padStart(2, "0")} completion rate`,
-  howCounted: `Share of people who finish popup step ${index + 1}, within the measurement window.`,
-}));
-
-async function seedLibrary(orgId: string, userId: string) {
-  await withE2EDatabase(async (sql) => {
-    for (const { name, howCounted } of LIBRARY)
-      await sql`
-        INSERT INTO metric_definitions (org_id, name, unit, how_counted, created_by)
-        VALUES (${orgId}, ${name}, 'percent', ${howCounted}, ${userId})
-      `;
-  });
-}
-
-/** The popup's height and its list area's, as laid out (the opening spring scales the box, not the layout). */
-const height = (popup: Locator) =>
-  popup.evaluate((element) => {
-    const list = element.querySelector('[role="listbox"]')?.parentElement;
-    return [(element as HTMLElement).offsetHeight, list?.offsetHeight];
-  });
 /** The row Enter would pick: the search names it as its active descendant. */
 const highlighted = async (search: Locator, list: Locator) => {
   const id = await search.getAttribute("aria-activedescendant");
   return id ? list.locator(`[id="${id}"]`).getAttribute("aria-label") : null;
 };
-
-async function openComposer(page: Page) {
-  await page.goto("/");
-  await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 60_000 });
-  await page.keyboard.press("c");
-  const composer = page.getByRole("dialog", { name: "New Request" });
-  await composer.getByRole("radio", { name: "Metric", exact: true }).click();
-  return composer;
-}
 
 test("#526: the metric popup searches, moves a highlight with the keys, adds in place, and serves guardrails", async ({
   page,

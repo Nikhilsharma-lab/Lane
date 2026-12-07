@@ -8,6 +8,7 @@ import { FieldError } from "@/components/forms/field-error";
 import type { MetricDefinitionValues } from "@/components/metrics/metric-definition-form";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/popup/adaptive-dialog";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
+import { PHONE_PANEL } from "@/lib/use-media-query";
 import { MetricPopupList } from "./metric-popup-list";
 import { activeMetricNamed } from "./metric-popup-options";
 import type { MetricLibrary } from "./use-metric-library";
@@ -20,12 +21,28 @@ const GuidedMetricForm = dynamic(
 );
 
 /**
+ * Where focus rests on the list. On wider screens it's the search. On a phone (#505) the list opens with the keyboard
+ * down so 5 or 6 metrics show, so focus rests on the popup itself; tapping the search raises the keyboard.
+ */
+function focusList(
+  search: HTMLInputElement | null,
+  popup: EventTarget | null = search?.closest('[role="dialog"]') ?? null,
+) {
+  if (!window.matchMedia(PHONE_PANEL).matches) search?.focus();
+  else if (popup instanceof HTMLElement) popup.focus({ preventScroll: true });
+}
+
+/**
  * Choosing the main metric or a guardrail (#526, decided in #492): the form's field is a button naming the metric, and
  * it opens one popup over the Request form, nested over the composer as "Custom date range…" is. The popup has two
  * views: the list (metric-popup-list.tsx), and Add, which "Add 'X' to the Metrics library" swaps in. Cancel or Escape
  * in Add returns to the list with the search kept; picking or saving closes the popup; Escape or × on the list closes
  * it with nothing changed. Only Metric definitions are listed: the Pass/fail check is its own Goal card (#525). Add is the
  * one-page Add (#528); a name the library already has offers that metric ("Use this metric") in place of adding.
+ *
+ * On a phone (#527, decided in #505) it is a second sheet over the form's sheet, one height in every view, ending at
+ * the top of the on-screen keyboard (adaptive-dialog.tsx `fixedSheet`); its stylesheet hides the description, the
+ * count line and the rows' second lines while the keyboard is up, and pins Add's actions. Back closes only this sheet.
  */
 export function MetricPopup({
   id,
@@ -57,9 +74,9 @@ export function MetricPopup({
   const search = useRef<HTMLInputElement>(null);
   const isAdding = adding !== null;
 
-  // Back from Add, the search has focus again, its text as it was.
+  // Back from Add, the list has focus again, the search's text as it was.
   useEffect(() => {
-    if (open && !isAdding) search.current?.focus();
+    if (open && !isAdding) focusList(search.current);
   }, [open, isAdding]);
 
   const backToList = () => setAdding(null);
@@ -118,9 +135,11 @@ export function MetricPopup({
           }
           className={styles.popup}
           overlayClassName={styles.overlay}
+          fixedSheet
+          sheetClassName={styles.sheet}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            search.current?.focus();
+            focusList(search.current, event.target);
           }}
           // The composer underneath hears none of the popup's keys, and Escape closes only the popup.
           onKeyDown={(event) => event.stopPropagation()}
