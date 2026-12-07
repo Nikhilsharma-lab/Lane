@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspacePermission } from "@/lib/auth-guard";
+import { seedStarterMetrics } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 import { createTriageToken } from "@/lib/triage-token";
 
@@ -90,7 +91,8 @@ describe("adding a metric inline", () => {
     expect(await readMetricDefinitionHistory({ orgId: ORG }, first.metric.id)).toHaveLength(1);
   });
 
-  it("offers a starter metric by name, even in a workspace whose library hasn't been opened yet", async () => {
+  it("offers a starter metric the workspace still has, by name", async () => {
+    await seedStarterMetrics(sql, OTHER);
     session.orgId = OTHER;
     session.role = "admin";
     const result = await add({ name: "conversion rate", unit: "count" }, OTHER);

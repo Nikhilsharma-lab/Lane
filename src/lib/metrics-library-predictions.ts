@@ -6,7 +6,7 @@ import { db, metricDefinitions } from "@/db";
 import { metricUnitName, type MetricChoice } from "@/lib/metric-definition-rules";
 import { savedMetricsOf } from "@/lib/saved-metrics";
 import { isUuid } from "@/lib/uuid";
-import { choiceOf, definitionColumns, isActive, workspaceDefinitions, type MetricsWorkspace } from "./metrics-library";
+import { allDefinitions, choiceOf, definitionColumns, isActive, type MetricsWorkspace } from "./metrics-library";
 import type { MetricsLibraryRefusal } from "./metrics-library-changes";
 import { definitionRefs, idArray, resolveWith } from "./metrics-library-resolve";
 
@@ -23,7 +23,7 @@ export async function predictionMetricChoices(
   const {
     resolved: [metrics],
     rows,
-  } = await resolveWith(workspace, [impact], workspaceDefinitions(workspace.orgId));
+  } = await resolveWith(workspace, [impact], allDefinitions(workspace.orgId));
   const named = new Set(definitionRefs(impact).map((ref) => ref.id));
   const saved: (MetricChoice | null)[] = [];
   for (const metric of metrics) saved[metric.position] = metric.definition ? choiceOf(metric.definition) : null;
@@ -63,7 +63,7 @@ export async function checkPredictionMetrics(
       typeof impact === "object" &&
       impact !== null &&
       ["metric", "verification"].includes(String((impact as { kind?: unknown }).kind));
-    const active = legacy ? (await workspaceDefinitions(workspace.orgId)).filter(isActive) : [];
+    const active = legacy ? (await allDefinitions(workspace.orgId)).filter(isActive) : [];
     const sameName = (a: string, b: string) =>
       a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
     const unitKey = (unit: string) => (unit.trim() === "%" ? "percent" : unit.trim().toLowerCase());

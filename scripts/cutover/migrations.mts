@@ -62,6 +62,9 @@ export const SIGNS: Readonly<Record<string, string>> = {
     "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='request_measurement_ready' and p.pronargs=4",
   "0059":
     "select count(*) from information_schema.tables where table_schema='public' and table_name='standard_metrics_switched_off'",
+  // 0060 archives unused starter metrics; its sign is the widened history author check.
+  "0060":
+    "select count(*) from pg_constraint where conname='metric_definition_history_author_check' and pg_get_constraintdef(oid) like '%archived%'",
 };
 
 /** The migrations whose signs are present, in order. */

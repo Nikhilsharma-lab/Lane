@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { seedStarterMetrics } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -16,6 +17,8 @@ beforeAll(async () => {
   requireTestDatabase(process.env.DATABASE_URL);
   sql = postgres(u.toString(), { max: 2 });
   await sql`insert into organizations(id,name,slug) values ('org-edit','Edit','edit-test')`;
+  // Older Requests name starter metrics, which a workspace from before #530 still has.
+  await seedStarterMetrics(sql, "org-edit");
   await sql`insert into profiles(id,full_name,email) values ('edit-owner','Owner','edit@example.test'), ('edit-admin','Admin','edit-admin@example.test')`;
   vi.stubEnv("TRIAGE_TOKEN_SECRET", "edit-test-secret".repeat(4));
 });

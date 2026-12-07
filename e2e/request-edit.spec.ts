@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 import { cleanupTestWorkspace, e2eDatabase, getProfileFullName } from "./helpers/cleanup";
+import { seedConversionStarter } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 import { runningActionManifestPath } from "./helpers/server-action-identity";
@@ -41,6 +42,7 @@ async function seedHybrid(
   const sql = e2eDatabase();
   try {
     const id = randomUUID();
+    await seedConversionStarter(sql, orgId);
     await sql`INSERT INTO requests ${sql({
       id,
       org_id: orgId,

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { provisionAndSignIn } from "./helpers/auth";
 import { cleanupTestWorkspace } from "./helpers/cleanup";
+import { seedMetricDefinitions } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 
 // #525 (#491): the Goal section offers three cards, Metric, Pass/fail check and No measurable impact. Nothing is chosen
@@ -13,7 +14,8 @@ test("#525: no Goal card is preselected, “Choose a goal” shows, and switchin
   test.setTimeout(240_000);
   const user = await createTestUser("goal-cards");
   try {
-    await provisionAndSignIn(page, user, { name: "Gia Goalcards", workspaceName: "Goal cards" });
+    const orgId = await provisionAndSignIn(page, user, { name: "Gia Goalcards", workspaceName: "Goal cards" });
+    await seedMetricDefinitions(orgId, user.id);
     await page.goto("/");
     await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 60_000 });
     await page.keyboard.press("c");
@@ -48,7 +50,7 @@ test("#525: no Goal card is preselected, “Choose a goal” shows, and switchin
       await expect(composer.getByText("Choose a goal", { exact: true })).toHaveCount(0);
       await expect(composer.getByRole("heading", { name: "Primary metric", exact: true })).toBeVisible();
       await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
-      // The library's starter, listed above the Standard metric of the same name (#529).
+      // The library's definition (seeded above), listed above the Standard metric of the same name (#529).
       await page.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
       await composer.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
       await composer.getByRole("combobox", { name: "Platform", exact: true }).click();

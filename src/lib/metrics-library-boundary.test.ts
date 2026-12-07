@@ -10,7 +10,8 @@ const TABLES =
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "migrations" ? [] : sources(path);
+    // Tests and their support (src/test: fixtures, seeding helpers) may read and write rows directly.
+    if (statSync(path).isDirectory()) return name === "migrations" || path === join(ROOT, "test") ? [] : sources(path);
     return /\.(tsx?|sql)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
   });
 }

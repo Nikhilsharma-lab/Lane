@@ -33,7 +33,10 @@ export const metricDefinitions = pgTable(
     howCounted: text("how_counted"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     mergedIntoId: uuid("merged_into_id"),
-    /** Set only on the seven starter metrics Lane adds; one row per key per workspace. */
+    /**
+     * Set only on the seven starter metrics Lane added before #530 (new workspaces start empty); one row per key per
+     * workspace. Kept so those rows stay identifiable and older plans' built-in keys still resolve to them.
+     */
     starterKey: text("starter_key").$type<StarterMetricKey>(),
     /** Null only for a starter metric. */
     createdBy: text("created_by").references(() => profiles.id),
@@ -95,7 +98,10 @@ export const metricDefinitionHistory = pgTable(
     /** Null only for a creation. */
     before: jsonb("before").$type<Record<string, unknown>>(),
     after: jsonb("after").$type<Record<string, unknown>>().notNull(),
-    /** Null only for a creation Lane made: a starter metric, or a metric moved in from saved Requests (0038). */
+    /**
+     * Null only for a change Lane made (database check, widened in 0060): a creation (a starter metric, or a metric
+     * moved in from saved Requests, 0038), or the archive of a starter metric no Request used (0060, #530).
+     */
     authorId: text("author_id").references(() => profiles.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -3,12 +3,7 @@ import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 
 import { db, metricDefinitionHistory, metricDefinitions, profiles, type MetricDefinitionHistoryKind } from "@/db";
-import {
-  STARTER_METRIC_KEYS,
-  type MetricChoice,
-  type MetricUnit,
-  type StarterMetricKey,
-} from "@/lib/metric-definition-rules";
+import type { MetricChoice, MetricUnit, StarterMetricKey } from "@/lib/metric-definition-rules";
 import type { WorkspaceScope } from "@/lib/auth-guard";
 import { isUuid } from "@/lib/uuid";
 
@@ -29,7 +24,7 @@ export type MetricDefinition = {
   howCounted: string | null;
   archivedAt: Date | null;
   mergedIntoId: string | null;
-  /** Null for a starter metric, which Lane added. */
+  /** Null for a starter metric, which Lane added before #530. */
   createdBy: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -40,51 +35,31 @@ export type MetricDefinitionHistoryEntry = {
   kind: MetricDefinitionHistoryKind;
   before: Record<string, unknown> | null;
   after: Record<string, unknown>;
-  /** Null only for a creation Lane made: a starter metric, or a metric moved in from saved Requests (0038). */
+  /**
+   * Null only for a change Lane made: a starter metric's creation, a metric moved in from saved Requests (0038), or an
+   * unused starter metric Lane archived when starters were retired (#530).
+   */
   authorId: string | null;
-  /** The author's profile name; null for a starter metric's creation (or a profile without a name). */
+  /** The author's profile name; null when Lane made the change (or for a profile without a name). */
   authorName: string | null;
   createdAt: Date;
 };
 
 export type MetricsWorkspace = WorkspaceScope;
 
-const STARTER_METRICS: Record<StarterMetricKey, { name: string; unit: MetricUnit; howCounted: string }> = {
-  conversion: {
-    name: "Conversion rate",
-    unit: "percent",
-    howCounted: "Share of people who start the step and finish it, within the measurement window.",
-  },
-  adoption: {
-    name: "Feature adoption rate",
-    unit: "percent",
-    howCounted: "Share of active users who use the feature at least once within the measurement window.",
-  },
-  error: {
-    name: "User error rate",
-    unit: "percent",
-    howCounted: "Share of people who hit an error while doing the task, within the measurement window.",
-  },
-  support: {
-    name: "Support contact rate",
-    unit: "percent",
-    howCounted: "Share of users who contact support about this area, within the measurement window.",
-  },
-  csat: {
-    name: "Customer satisfaction",
-    unit: "percent",
-    howCounted: "Share of survey responses that rate their experience as satisfied.",
-  },
-  duration: {
-    name: "Median time to convert",
-    unit: "seconds",
-    howCounted: "Median time from starting the step to finishing it.",
-  },
-  events: {
-    name: "Action count",
-    unit: "count",
-    howCounted: "Number of times people take the action within the measurement window.",
-  },
+/**
+ * The unit each built-in key of an older measurement plan (v2–v4) was saved in, so such a plan still resolves to its
+ * workspace's starter metric (the row with that `starter_key`). Read only: Lane no longer adds starter metrics, and a
+ * new workspace's library starts empty (#494, #530).
+ */
+const STARTER_UNITS: Record<StarterMetricKey, MetricUnit> = {
+  conversion: "percent",
+  adoption: "percent",
+  error: "percent",
+  support: "percent",
+  csat: "percent",
+  duration: "seconds",
+  events: "count",
 };
 
 const definitionColumns = {
@@ -124,51 +99,15 @@ function allDefinitions(orgId: string) {
 }
 
 /**
- * Adds whichever starter metrics the workspace has never had. Safe to run more than once and at once:
- * the database keeps one row per starter per workspace, and a renamed or archived starter still counts.
- */
-async function fillStarterMetrics(orgId: string, missing: StarterMetricKey[]) {
-  await db.transaction(async (tx) => {
-    const added = await tx
-      .insert(metricDefinitions)
-      .values(missing.map((key) => ({ orgId, starterKey: key, createdBy: null, ...STARTER_METRICS[key] })))
-      .onConflictDoNothing()
-      .returning(definitionColumns);
-    if (!added.length) return;
-    await tx.insert(metricDefinitionHistory).values(
-      added.map((definition) => ({
-        orgId,
-        definitionId: definition.id,
-        revision: 1,
-        kind: "created" as const,
-        before: null,
-        after: snapshotOf(definition),
-        authorId: null,
-      })),
-    );
-  });
-}
-
-/**
  * A workspace's Metric definitions, by name. Active ones only (not archived, not merged away), unless
- * `includeArchived` asks for every definition. Fills the starter metrics the first time it is read.
+ * `includeArchived` asks for every definition. Reading adds nothing: a new workspace's library is empty (#530).
  */
 export async function listMetricDefinitions(
   workspace: MetricsWorkspace,
   options: { includeArchived?: boolean } = {},
 ): Promise<MetricDefinition[]> {
-  const rows = await workspaceDefinitions(workspace.orgId);
+  const rows = await allDefinitions(workspace.orgId);
   return rows.filter((row) => options.includeArchived || (!row.archivedAt && !row.mergedIntoId)).map(definitionOf);
-}
-
-/** Every definition of the workspace, merged and archived ones included, after filling any missing starter metrics. */
-async function workspaceDefinitions(orgId: string) {
-  const rows = await allDefinitions(orgId);
-  const present = new Set(rows.map((row) => row.starterKey).filter(Boolean));
-  const missing = STARTER_METRIC_KEYS.filter((key) => !present.has(key));
-  if (!missing.length) return rows;
-  await fillStarterMetrics(orgId, missing);
-  return allDefinitions(orgId);
 }
 
 function definitionOf(row: Awaited<ReturnType<typeof allDefinitions>>[number]): MetricDefinition {
@@ -238,12 +177,12 @@ export async function readMetricDefinitionHistory(
 }
 
 export {
+  allDefinitions,
   choiceOf,
   definitionColumns,
   definitionOf,
   isActive,
   snapshotOf,
-  STARTER_METRICS,
-  workspaceDefinitions,
+  STARTER_UNITS,
   type DefinitionRow,
 };
