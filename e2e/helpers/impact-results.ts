@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { e2eDatabase, getTestWorkspaceId } from "./cleanup";
 import { journey, journeyPopup, journeyStep, pickEarliestReleaseDay } from "./journey";
+import { seedConversionStarter } from "./metric-definitions";
 
 // #282, shared with #283: Requests with real results. A hosted run can't reach a result's date, so each Request was
 // picked up weeks ago (seeded), released on its pickup day and closed through the Journey, as
@@ -32,6 +33,8 @@ export async function seedPickedUp(userId: string, title: string) {
   const now = new Date();
   const pickedUp = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 40, 12));
   try {
+    // The older plan's built-in "conversion" counts under the workspace's starter metric on Impact.
+    await seedConversionStarter(sql, orgId);
     const [{ request_number: number }] = await sql<{ request_number: number }[]>`
       INSERT INTO requests (id, org_id, title, description, status, created_by, assigned_to, expected_impact, created_at, picked_up_at, done_at)
       VALUES (${id}, ${orgId}, ${title}, 'Returning customers give up when checkout asks for their card again.', 'done', ${userId}, ${userId},

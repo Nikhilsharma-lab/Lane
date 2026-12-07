@@ -140,7 +140,7 @@ test("Review Request acknowledges within 100 ms and an unavailable review keeps 
   const draft = {
     title: "Perf check: the review answers at once",
     description: "A held review must show its checking status within a frame and keep this text when it fails.",
-    metric: "Conversion rate", // one of the starter Metrics every workspace's library begins with
+    metric: "Conversion rate", // a definition the perf workspace's library must have (perf-fixtures.ts)
     current: "62",
   };
   const timings: number[] = [];
@@ -160,7 +160,7 @@ test("Review Request acknowledges within 100 ms and an unavailable review keeps 
     await page
       .getByRole("dialog", { name: "Choose a metric" })
       .getByRole("option", { name: draft.metric, exact: true })
-      // The library's starter, listed above the Standard metric of the same name (#529).
+      // The library's definition, listed above the Standard metric of the same name (#529).
       .first()
       .click();
     await dialog.getByRole("spinbutton", { name: "Current value" }).fill(draft.current);
