@@ -49,6 +49,11 @@ export function sameAsParentPrd(
   return Boolean(mine && theirs && mine.fileName === theirs.fileName && mine.sizeBytes === theirs.sizeBytes);
 }
 
+/** Whether a Request has a PRD: a link or a file. */
+export function hasPrd(request: { prdUrl?: string | null; prdAttachmentId?: string | null }): boolean {
+  return Boolean(request.prdUrl || request.prdAttachmentId);
+}
+
 /** Whether a goal needs a PRD: a Metric or a Pass/fail check, saved or still a draft. No measurable impact doesn't. */
 export function goalNeedsPrd(goal: ExpectedImpactDraft | null | undefined): boolean {
   const card = goalCardOf(goal);

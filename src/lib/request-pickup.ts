@@ -1,6 +1,6 @@
 import { guestPickupRefusal, type GuestSubmissionState, type PickupBlock } from "./guest-submission";
 import { measurementReadiness } from "./request-measurement";
-import { PRD_REQUIRED } from "./request-prd";
+import { PRD_REQUIRED, hasPrd } from "./request-prd";
 
 /** The saved facts pickup readiness reads. */
 export type PickupFacts = {
@@ -18,7 +18,7 @@ export type PickupFacts = {
  * request_measurement_ready() (0058).
  */
 export function missingPrd(request: Pick<PickupFacts, "expectedImpact" | "prdUrl" | "prdAttachmentId">): boolean {
-  return request.expectedImpact != null && !request.prdUrl && !request.prdAttachmentId;
+  return request.expectedImpact != null && !hasPrd(request);
 }
 
 /**

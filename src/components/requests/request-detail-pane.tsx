@@ -7,7 +7,7 @@ import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons";
 import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
 import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
 import { closureLabel } from "@/lib/request-outcome";
-import { sameAsParentPrd } from "@/lib/request-prd";
+import { hasPrd, sameAsParentPrd } from "@/lib/request-prd";
 import { missingPrd } from "@/lib/request-pickup";
 import { PrdLinkControl } from "@/app/(app)/requests/[id]/prd-link-control";
 import { ParentPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
@@ -115,7 +115,6 @@ export function RequestDetailPane({
   // #535: a Follow-up whose immediate parent has a PRD (an Iteration has no parent). Its Requester or an Admin may copy
   // it while Open with none; anyone reads "Same as ‹parent title›’s PRD" when the PRD is the parent's.
   const parentPrd = request.parentPrd ?? null;
-  const hasPrd = Boolean(request.prdUrl || request.prdFile);
   const sameAs = sameAsParentPrd({ prdUrl: request.prdUrl ?? null, file: request.prdFile ?? null }, parentPrd);
   const prd = (
     <RequestPrdSection
@@ -150,7 +149,7 @@ export function RequestDetailPane({
         ) : null
       }
       offer={
-        open && changes && !hasPrd && parentPrd ? (
+        open && changes && !hasPrd(request) && parentPrd ? (
           <ParentPrdControl requestId={request.id} orgId={orgId} title={parentPrd.title} />
         ) : null
       }

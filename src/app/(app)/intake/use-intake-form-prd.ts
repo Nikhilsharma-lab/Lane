@@ -3,6 +3,7 @@
 import type { ComponentProps, Dispatch, RefObject, SetStateAction } from "react";
 import { useWatch, type Control, type UseFormSetValue } from "react-hook-form";
 
+import { hasPrd } from "@/lib/request-prd";
 import type { RequestInput } from "@/lib/request-schema";
 
 import type RequestEditor from "./intake-form";
@@ -43,7 +44,7 @@ export function useIntakeFormPrd({
   // #535: a Follow-up's Edit offers its parent's PRD while the saved Request has none; the edit copies it on save.
   const prdParent = editing?.request;
   const prdReuse = {
-    parent: prdParent && !prdParent.prdUrl && !prdParent.prdAttachmentId ? (prdParent.parentPrd ?? null) : null,
+    parent: prdParent && !hasPrd(prdParent) ? (prdParent.parentPrd ?? null) : null,
     fromParent,
     onUseParent: () => choosePrd("", undefined, true),
   };
