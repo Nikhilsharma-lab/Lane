@@ -190,3 +190,29 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
 - When only `e2e/` differs, one production build serves both sides: put base's specs beside head's as untracked
   files, or detach the worktree at base, and keep the same server and database.
 - A test that flips between sides is run alternately on base and head, not in batches per side.
+
+## 8. The metric popup on a real phone keyboard (#527)
+
+Playwright's phone spec (`e2e/request-metric-popup-phone.spec.ts`) fakes the keyboard with a stand-in
+`visualViewport`. Only a real phone shows what its keyboard does, so walk this by hand on an iPhone (Safari) and on
+an Android phone (Chrome). A phone can't open the Mac's `localhost`, so walk it on Lane Staging once the release is
+there.
+
+Walk it twice on each phone, signed in as a Member and as an Admin. Viewers and Guests never reach a Goal form: a
+Viewer changes nothing, and a Guest files without a goal (#212), so they have nothing to walk here.
+
+1. New Request, choose Metric, press its field. The popup opens as a second sheet over the form's, with the keyboard
+   down, and shows 5 or 6 metrics.
+2. Tap the search. The keyboard comes up, the popup's content ends at the top of the keyboard, and the description,
+   the count line and the rows' second lines are hidden.
+3. With the keyboard up, tap a row. The keyboard stays up until the pick, then the popup closes and the field names
+   the metric.
+4. Search for a name the library doesn't have and choose "Add “…” to the Metrics library". Cancel and Add metric sit
+   just above the keyboard, and the field you type in stays in sight as you move from field to field. A Standard
+   metric's questions (pick "Task completion rate") behave the same way.
+5. With the popup open, go back (Android's Back, or the iOS swipe back). Only the popup closes; the Request form stays
+   open with what you typed.
+
+iOS Safari may pan the page when a field gets focus; the stand-in can't show that, so note it if it happens. Record
+each phone's model, system and browser version, the role, and pass or fail per step, with screenshots outside the
+repo.

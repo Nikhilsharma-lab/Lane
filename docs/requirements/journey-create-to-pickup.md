@@ -13,8 +13,9 @@ Current Intake supports:
 
 - A short title.
 - A freeform description of the need or observed problem, including any useful context or feedback.
-- The Goal as Metric or Verified result, preserved through signed review and saved detail; locally
-  implemented and locally verified. Current value may remain unknown; drafts may remain incomplete.
+- The Goal as one of three choices, none preselected and never chosen by a label: Metric, Pass/fail check or No
+  measurable impact (#491, #525). It is preserved through signed review and saved detail; locally implemented and
+  locally verified. Current value may remain unknown; drafts may remain incomplete.
 - Optional Project and multiple Labels.
 - An optional **Add link** control revealing the **Related link** field.
 - Optional private attachments.
