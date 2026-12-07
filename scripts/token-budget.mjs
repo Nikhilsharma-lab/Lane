@@ -54,6 +54,15 @@ How to split:
    scripts and doc links. Point each at the file that now holds what it checks.
 6. Run pnpm typecheck and the tests for the files you touched (pnpm vitest run <files>), then commit again.
 
+When a move can't stay byte for byte:
+- Code moved into a new component or function gets re-indented. That's fine; review it with
+  git diff --color-moved=dimmed-zebra --color-moved-ws=allow-indentation-change -M.
+- If adding export would make Biome rewrap a moved line, export through one export { … } list at the end instead.
+- If oxlint refuses a moved write to a ref that now arrives as a parameter, name that parameter <name>Ref inside
+  the new file. No disable comments.
+- A new file may import the original one way. If the two would import each other, cut a different seam or move the
+  shared constant beside its only user.
+
 By file type:
 - .tsx component: subcomponents into sibling files; state and effects into use-<name>.ts; pure derivation into
   <name>-model.ts, tested without React.
