@@ -133,6 +133,8 @@ export function MetricPopup({
           <Button
             role="combobox"
             id={id}
+            aria-expanded={open}
+            aria-controls={`${id}-popup`}
             type="button"
             size="sm"
             variant="secondary"
@@ -163,6 +165,7 @@ export function MetricPopup({
               ? "Saved to your Metrics library and chosen for this Request."
               : "From your workspace’s Metrics library."
           }
+          id={`${id}-popup`}
           className={styles.popup}
           overlayClassName={styles.overlay}
           fixedSheet
