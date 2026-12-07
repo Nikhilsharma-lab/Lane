@@ -6,13 +6,14 @@ import SegmentedControl from "@/components/arc/segmented-control/segmented-contr
 import type { MetricChoice, MetricUnit } from "@/lib/metric-definition-rules";
 import {
   buildStandardMetric,
+  isTimeMetric,
   standardCountingLine,
-  startingUnit,
+  standardUnit,
   suggestedStandardName,
   type StandardMetric,
 } from "@/lib/standard-metrics";
 import type { MetricDefinitionValues, MetricFormResult } from "./metric-definition-form";
-import { MetricFormActions, NameOutcome, NumbersLaterNote } from "./metric-form-parts";
+import { MetricFormActions, NameOutcome, NumbersLaterNote, useMetricSave } from "./metric-form-parts";
 import styles from "./metric-definition-form.module.css";
 
 const TIME_UNITS = [
@@ -47,12 +48,10 @@ export function StandardMetricForm({
   onPendingChange?: (pending: boolean) => void;
 }) {
   const [answers, setAnswers] = useState(() => metric.questions.map(() => ""));
-  const [unit, setUnit] = useState<MetricUnit>(startingUnit(metric));
+  const [unit, setUnit] = useState<MetricUnit>(standardUnit(metric));
   /** What the person typed over the suggested name; null while the name follows the answers. */
   const [typedName, setTypedName] = useState<string | null>(null);
   const [problems, setProblems] = useState<{ answers: Record<number, string>; name?: string }>({ answers: {} });
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (window.matchMedia("(pointer: fine)").matches) form.current?.querySelector<HTMLInputElement>("input")?.focus();
@@ -62,6 +61,10 @@ export function StandardMetricForm({
   const known = name.trim() ? (existingNamed?.(name) ?? null) : null;
   const focus = (selector: string) =>
     requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(selector)?.focus());
+  const { pending, error, save } = useMetricSave({ onSubmit, onSaved, onPendingChange }, (refused) => {
+    setProblems({ answers: {}, name: refused });
+    focus('[data-field="name"] input');
+  });
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -74,24 +77,7 @@ export function StandardMetricForm({
       focus(first === undefined ? '[data-field="name"] input' : `[data-field="answer-${first}"] input`);
       return;
     }
-    setPending(true);
-    onPendingChange?.(true);
-    setError("");
-    try {
-      const saved = await onSubmit(result.values);
-      if ("error" in saved) {
-        setError(saved.error);
-        if (saved.fields?.name) {
-          setProblems({ answers: {}, name: saved.fields.name });
-          focus('[data-field="name"] input');
-        }
-      } else onSaved?.();
-    } catch {
-      setError("The metric couldn’t be saved. Your answers are still here. Try again.");
-    } finally {
-      setPending(false);
-      onPendingChange?.(false);
-    }
+    await save(result.values);
   }
 
   return (
@@ -121,7 +107,7 @@ export function StandardMetricForm({
             />
           </div>
         ))}
-        {metric.unit === "time" && (
+        {isTimeMetric(metric) && (
           <SegmentedControl
             label="Measure in"
             options={TIME_UNITS}

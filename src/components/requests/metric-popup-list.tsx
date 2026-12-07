@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { SearchField } from "@/components/arc/search-field/search-field";
 import { Placeholder } from "@/components/loading/placeholder";
-import type { MetricChoice } from "@/lib/metric-definition-rules";
+import { tidyText, type MetricChoice } from "@/lib/metric-definition-rules";
 import { standardMetricsMatching, standardMetricsOf, type StandardMetric } from "@/lib/standard-metrics";
 import {
   ADD_ROW,
@@ -71,7 +71,7 @@ export function MetricPopupList({
     const standard = standards.find((option) => standardRow(option) === key);
     if (standard) onStandard(standard);
   };
-  const typed = query.trim().replace(/\s+/g, " ");
+  const typed = tidyText(query);
   const count = library.metrics.filter((metric) => !metric.archived).length;
 
   return (

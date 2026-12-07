@@ -1,12 +1,10 @@
 import { Check, Plus } from "lucide-react";
-import { metricUnitName, type MetricChoice } from "@/lib/metric-definition-rules";
-import type { StandardMetric } from "@/lib/standard-metrics";
+import { metricUnitName, tidyKey, tidyText, type MetricChoice } from "@/lib/metric-definition-rules";
+import { isTimeMetric, standardUnit, type StandardMetric } from "@/lib/standard-metrics";
 import styles from "./metric-popup.module.css";
 
 /** The Metrics page, which the metric popup links to (#198). */
 export const METRICS_PAGE = "/settings/metrics";
-
-const plain = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
 
 /**
  * The definitions the popup lists for what's typed (#198): active ones whose name contains the typed text, ignoring
@@ -18,15 +16,15 @@ export function metricPickerOptions(
   query: string,
   selectedId: string | null,
 ): MetricChoice[] {
-  const wanted = plain(query);
-  const matches = (metric: MetricChoice) => plain(metric.name).includes(wanted);
+  const wanted = tidyKey(query);
+  const matches = (metric: MetricChoice) => tidyKey(metric.name).includes(wanted);
   const kept = metrics.filter((metric) => metric.archived && metric.id === selectedId && matches(metric));
   return [...kept, ...metrics.filter((metric) => !metric.archived && matches(metric))];
 }
 
 /** The active definition with exactly this name, ignoring case and extra spaces (#199). */
 export function activeMetricNamed(metrics: readonly MetricChoice[], name: string): MetricChoice | null {
-  return metrics.find((metric) => !metric.archived && plain(metric.name) === plain(name)) ?? null;
+  return metrics.find((metric) => !metric.archived && tidyKey(metric.name) === tidyKey(name)) ?? null;
 }
 
 /**
@@ -34,8 +32,10 @@ export function activeMetricNamed(metrics: readonly MetricChoice[], name: string
  * while any active definition matches it (#285, C11): the list shows those, so nobody adds a near-copy of one.
  */
 export function inlineAddName(metrics: readonly MetricChoice[], query: string): string | null {
-  const name = query.trim().replace(/\s+/g, " ");
-  return name && !metrics.some((metric) => !metric.archived && plain(metric.name).includes(plain(name))) ? name : null;
+  const name = tidyText(query);
+  return name && !metrics.some((metric) => !metric.archived && tidyKey(metric.name).includes(tidyKey(name)))
+    ? name
+    : null;
 }
 
 /**
@@ -199,7 +199,7 @@ export function MetricOptionList({
                     </span>
                   </span>
                   <span id={`${id}-${key}-unit`} className={styles.unit}>
-                    {metric.unit === "time" ? "Time" : metricUnitName(metric.unit)}
+                    {isTimeMetric(metric) ? "Time" : metricUnitName(standardUnit(metric))}
                   </span>
                 </li>
               );

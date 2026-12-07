@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Button } from "@/components/arc/button/button";
 import { metricUnitName, type MetricChoice } from "@/lib/metric-definition-rules";
+import type { MetricDefinitionValues, MetricFormResult } from "./metric-definition-form";
 import styles from "./metric-definition-form.module.css";
 
 /**
@@ -25,6 +27,45 @@ export function NameOutcome({ known, howCounted }: { known: MetricChoice | null;
       <p>{howCounted}</p>
     </section>
   );
+}
+
+/**
+ * Saving the definition, as both forms do once their own answers check out: pending while `onSubmit` runs (and told to
+ * `onPendingChange`), then `onSaved`, or the refusal shown, with a refused name handed to `onNameRefused`. A throw
+ * keeps the answers and says so.
+ */
+export function useMetricSave(
+  {
+    onSubmit,
+    onSaved,
+    onPendingChange,
+  }: {
+    onSubmit: (values: MetricDefinitionValues) => Promise<MetricFormResult>;
+    onSaved?: () => void;
+    onPendingChange?: (pending: boolean) => void;
+  },
+  onNameRefused: (message: string) => void,
+) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  async function save(values: MetricDefinitionValues) {
+    setPending(true);
+    onPendingChange?.(true);
+    setError("");
+    try {
+      const saved = await onSubmit(values);
+      if ("error" in saved) {
+        setError(saved.error);
+        if (saved.fields?.name) onNameRefused(saved.fields.name);
+      } else onSaved?.();
+    } catch {
+      setError("The metric couldn’t be saved. Your answers are still here. Try again.");
+    } finally {
+      setPending(false);
+      onPendingChange?.(false);
+    }
+  }
+  return { pending, error, save };
 }
 
 export function NumbersLaterNote() {

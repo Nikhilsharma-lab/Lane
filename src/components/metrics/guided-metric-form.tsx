@@ -16,7 +16,7 @@ import {
   type GuideField,
 } from "./guided-metric";
 import type { MetricDefinitionValues, MetricFormResult } from "./metric-definition-form";
-import { MetricFormActions, NameOutcome, NumbersLaterNote } from "./metric-form-parts";
+import { MetricFormActions, NameOutcome, NumbersLaterNote, useMetricSave } from "./metric-form-parts";
 import styles from "./metric-definition-form.module.css";
 
 /** The answers that need words, per question (#495): at most two, and the name after them. */
@@ -70,13 +70,15 @@ export function GuidedMetricForm({
   const [values, setValues] = useState({ ...blankGuide, name: initialName });
   const [changing, setChanging] = useState(false);
   const [fields, setFields] = useState<Partial<Record<GuideField, string>>>({});
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (window.matchMedia("(pointer: fine)").matches)
       form.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
   }, []);
+  const { pending, error, save } = useMetricSave({ onSubmit, onSaved, onPendingChange }, (refused) => {
+    setFields({ name: refused });
+    focus("name");
+  });
   const result = buildMetricDefinition(values);
   const known = values.name.trim() ? (existingNamed?.(values.name) ?? null) : null;
   const set = (key: GuideField, value: string) => {
@@ -121,24 +123,7 @@ export function GuidedMetricForm({
       focus(Object.keys(result.fields)[0]);
       return;
     }
-    setPending(true);
-    onPendingChange?.(true);
-    setError("");
-    try {
-      const saved = await onSubmit(result.values);
-      if ("error" in saved) {
-        setError(saved.error);
-        if (saved.fields?.name) {
-          setFields({ name: saved.fields.name });
-          focus("name");
-        }
-      } else onSaved?.();
-    } catch {
-      setError("The metric couldn’t be saved. Your answers are still here. Try again.");
-    } finally {
-      setPending(false);
-      onPendingChange?.(false);
-    }
+    await save(result.values);
   }
   const kind = values.kind;
   return (
