@@ -57,6 +57,9 @@ export const SIGNS: Readonly<Record<string, string>> = {
     "select count(*) from information_schema.tables t where t.table_schema='public' and t.table_name='profiles' and not exists (select 1 from information_schema.columns c where c.table_schema='public' and c.table_name='profiles' and c.column_name='avatar_url')",
   "0057":
     "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='prd_url'",
+  // 0058 archives unused starter metrics; its sign is the widened history author check.
+  "0058":
+    "select count(*) from pg_constraint where conname='metric_definition_history_author_check' and pg_get_constraintdef(oid) like '%archived%'",
 };
 
 /** The migrations whose signs are present, in order. */

@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { seedStarterMetrics } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mergeMetricDefinitions } from "@/lib/metrics-library";
@@ -95,8 +96,11 @@ beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL!);
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(url.toString(), { max: 1, prepare: false });
-  for (const org of ORGS)
+  for (const org of ORGS) {
     await connection`insert into organizations (id,name,slug) values (${org},'Impact definitions',${org.replaceAll("_", "-")})`;
+    // Workspaces from before #530, which still have the starter metrics.
+    await seedStarterMetrics(connection, org);
+  }
   await connection`insert into profiles (id,full_name,email) values (${USER},'Impact','impact-definitions@example.test')`;
 });
 afterAll(async () => {

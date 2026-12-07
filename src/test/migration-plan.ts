@@ -22,6 +22,7 @@ export const FIXTURES_BEFORE: Record<string, string[]> = {
   "0040_retire_reminder_types.sql": ["retired-reminders-fixtures.sql"],
   "0044_retire_invitation_reviewers.sql": ["invitation-reviewers-fixtures.sql"],
   "0046_free_requests.sql": ["free-requests-fixtures.sql"],
+  "0058_archive_unused_starter_metrics.sql": ["starter-archive-fixtures.sql"],
 };
 
 const MIGRATION_FILE = /^\d{4}_[a-z0-9_]+\.sql$/;
@@ -30,7 +31,7 @@ const MIGRATION_FILE = /^\d{4}_[a-z0-9_]+\.sql$/;
  * The SQL files a fresh lane_test runs after the baseline, in order: every
  * migration from 0013 in the migrations folder, each preceded by its fixtures.
  * A new migration joins the reset by being added to the folder. A gap, a
- * repeated number or a fixture whose migration is missing stops the reset
+ * repeated number or a fixture whose migration is skipped stops the reset
  * instead of testing an incomplete schema.
  */
 export function migrationPlan(files: string[] = readdirSync(MIGRATIONS_DIR)): string[] {
@@ -47,8 +48,11 @@ export function migrationPlan(files: string[] = readdirSync(MIGRATIONS_DIR)): st
       throw new Error(`[test-setup] Expected migration ${String(expected).padStart(4, "0")} next; found ${file}.`);
   });
   const names = migrations.map(({ file }) => file);
+  const last = migrations.at(-1)?.number ?? 0;
+  // Fixtures for a migration numbered after the last one given wait for it: a plan that stops early (the cutover
+  // kit's scratch databases) hasn't reached it.
   for (const target of Object.keys(FIXTURES_BEFORE))
-    if (!names.includes(target))
+    if (!names.includes(target) && Number(target.slice(0, 4)) <= last)
       throw new Error(`[test-setup] Fixtures wait for ${target}, which is not in the migrations folder.`);
   return names.flatMap((file) => [
     ...(FIXTURES_BEFORE[file] ?? []).map((fixture) => path.resolve(__dirname, fixture)),

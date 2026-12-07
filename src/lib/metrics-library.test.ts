@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
+import { seedStarterMetrics } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 import { listMetricDefinitions, readMetricDefinitionHistory, resolveSavedMetrics } from "./metrics-library";
 
@@ -31,6 +32,13 @@ async function newWorkspace() {
   return { orgId };
 }
 
+/** A workspace that still has the starter metrics Lane added before #530. */
+async function workspaceWithStarters() {
+  const workspace = await newWorkspace();
+  await seedStarterMetrics(connection, workspace.orgId);
+  return workspace;
+}
+
 const STARTERS = [
   { name: "Action count", unit: "count" },
   { name: "Conversion rate", unit: "percent" },
@@ -42,32 +50,28 @@ const STARTERS = [
 ];
 
 describe("The Metrics library of a workspace", () => {
-  it("starts with the seven starter metrics, each with a unit and a how-it's-counted line and no link", async () => {
-    const workspace = await newWorkspace();
-    const definitions = await listMetricDefinitions(workspace);
-    expect(definitions.map(({ name, unit }) => ({ name, unit }))).toEqual(STARTERS);
-    for (const definition of definitions) {
-      expect(definition.howCounted).toMatch(/\S/);
-      expect(definition).toMatchObject({ link: null, archivedAt: null, mergedIntoId: null, createdBy: null });
-    }
-    expect(definitions.map((definition) => definition.name)).not.toContain("Pass/fail check");
-  });
-
-  it("never gets the starter metrics twice, however often or at once it is read", async () => {
+  it("starts empty, however often or at once it is read (#530)", async () => {
     const workspace = await newWorkspace();
     await Promise.all([
       listMetricDefinitions(workspace),
       listMetricDefinitions(workspace),
       listMetricDefinitions(workspace),
     ]);
-    await listMetricDefinitions(workspace);
-    const definitions = await listMetricDefinitions(workspace, { includeArchived: true });
-    expect(definitions.map((definition) => definition.name)).toEqual(STARTERS.map((starter) => starter.name));
+    expect(await listMetricDefinitions(workspace, { includeArchived: true })).toEqual([]);
   });
 
-  it("doesn't bring back a starter metric that was renamed or archived", async () => {
-    const workspace = await newWorkspace();
-    await listMetricDefinitions(workspace);
+  it("lists the starter metrics a workspace still has, each with a unit and a how-it's-counted line and no link", async () => {
+    const workspace = await workspaceWithStarters();
+    const definitions = await listMetricDefinitions(workspace);
+    expect(definitions.map(({ name, unit }) => ({ name, unit }))).toEqual(STARTERS);
+    for (const definition of definitions) {
+      expect(definition.howCounted).toMatch(/\S/);
+      expect(definition).toMatchObject({ link: null, archivedAt: null, mergedIntoId: null, createdBy: null });
+    }
+  });
+
+  it("lists a renamed starter metric under its new name, and an archived one only with the archived", async () => {
+    const workspace = await workspaceWithStarters();
     // Renaming and archiving arrive with the library's edit actions (#197, #198); set them up directly here.
     await connection`update metric_definitions set name = 'Checkout conversion' where org_id = ${workspace.orgId} and name = 'Conversion rate'`;
     await connection`update metric_definitions set archived_at = now() where org_id = ${workspace.orgId} and name = 'Action count'`;
@@ -86,7 +90,7 @@ describe("The Metrics library of a workspace", () => {
   });
 
   it("lists only its own workspace's definitions", async () => {
-    const mine = await newWorkspace();
+    const mine = await workspaceWithStarters();
     const theirs = await newWorkspace();
     await connection`insert into metric_definitions (org_id,name,unit,link,created_by) values (${theirs.orgId},'Trial starts','count','https://analytics.example.test/trials',${MAKER})`;
     expect((await listMetricDefinitions(theirs)).map((definition) => definition.name)).toContain("Trial starts");
@@ -129,8 +133,8 @@ describe("Resolving metrics saved on Requests (#200)", () => {
     return definition.id as string;
   }
 
-  it("resolves a built-in metric in its starter unit to the starter metric, even in a workspace the migration never saw", async () => {
-    const workspace = await newWorkspace();
+  it("resolves a built-in metric in its starter unit to the starter metric, even where the migration mapped nothing", async () => {
+    const workspace = await workspaceWithStarters();
     const [[main, guardrail]] = await resolveSavedMetrics(workspace, [
       plan({ key: "duration", unit: "seconds" }, [{ key: "events", unit: "count" }]),
     ]);
@@ -199,7 +203,7 @@ describe("Resolving metrics saved on Requests (#200)", () => {
 
 describe("Metric definition history", () => {
   it("records each starter metric's creation by Lane", async () => {
-    const workspace = await newWorkspace();
+    const workspace = await workspaceWithStarters();
     const [conversion] = (await listMetricDefinitions(workspace)).filter(
       (definition) => definition.name === "Conversion rate",
     );
@@ -217,7 +221,7 @@ describe("Metric definition history", () => {
 
   it("shows nothing of another workspace's definition", async () => {
     const mine = await newWorkspace();
-    const theirs = await newWorkspace();
+    const theirs = await workspaceWithStarters();
     const [theirDefinition] = await listMetricDefinitions(theirs);
     expect(await readMetricDefinitionHistory(mine, theirDefinition.id)).toEqual([]);
     expect(await readMetricDefinitionHistory(mine, "not-a-definition-id")).toEqual([]);

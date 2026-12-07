@@ -8,7 +8,7 @@ export type MetricHistoryItem = {
   kind: "created" | "edited" | "archived" | "restored" | "merged_away" | "merged_into";
   before: Record<string, unknown> | null;
   after: Record<string, unknown>;
-  /** Null for a starter metric, which Lane added. */
+  /** Null when Lane made the change: a starter metric it added, or an unused one it archived (#530). */
   authorName: string | null;
   createdAt: string;
 };

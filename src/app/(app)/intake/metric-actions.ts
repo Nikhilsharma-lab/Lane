@@ -22,8 +22,8 @@ export type PredictionMetricsResult =
 /**
  * The Metrics library as the prediction picker offers it (#198), for anyone who can write a prediction in the
  * workspace. `impact` is the prediction already in the form (the Request being edited, or a recovered draft): any
- * definition it names stays offered, and its older metrics are resolved by position. Nothing is written beyond the
- * starter metrics a library is filled with the first time it is read. Members and Admins are also sent the Standard
+ * definition it names stays offered, and its older metrics are resolved by position. Nothing is written: a new
+ * workspace's library is empty (#530). Members and Admins are also sent the Standard
  * metrics (#529), which they add by answering a question; Viewers and Guests, who can't add, get none.
  */
 export async function listPredictionMetrics(

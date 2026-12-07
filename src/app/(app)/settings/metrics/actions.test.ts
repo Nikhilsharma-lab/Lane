@@ -4,6 +4,7 @@
  */
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { seedStarterMetrics } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 
 const session = vi.hoisted(() => ({ userId: "" as string | null, orgId: "", role: "member" }));
@@ -237,6 +238,7 @@ describe("Editing a Metric definition", () => {
   });
 
   it("edits a starter metric Lane added", async () => {
+    await seedStarterMetrics(connection, orgId);
     const conversion = (await active()).find((definition) => definition.name === "Conversion rate")!;
     expect(
       await (await actions()).editMetricDefinition(

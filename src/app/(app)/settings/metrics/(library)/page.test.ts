@@ -5,6 +5,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { seedStarterMetrics } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 import type { WorkspaceContext } from "@/lib/ensure-workspace";
 
@@ -54,6 +55,8 @@ beforeAll(async () => {
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(url.toString(), { max: 1, prepare: false });
   await connection`insert into organizations (id,name,slug) values (${ORG},'Metrics page','metrics-page')`;
+  // A workspace from before #530, which still has the starter metrics.
+  await seedStarterMetrics(connection, ORG);
 });
 afterAll(async () => {
   if (!connection) return;
@@ -90,10 +93,19 @@ describe("Settings → Metrics", () => {
     },
   );
 
-  it("doesn't add the starter metrics again on a second visit", async () => {
-    await open();
-    const html = await open();
-    expect(html.match(/<h4[^>]*><a[^>]*>Conversion rate<\/a><\/h4>/g)).toHaveLength(1);
+  it("shows a new workspace an empty library, still with 'Add metric' (#530)", async () => {
+    await connection`insert into organizations (id,name,slug) values ('org_metrics_page_new','New','metrics-page-new')`;
+    try {
+      session.workspace = { ...as("member"), orgId: "org_metrics_page_new" };
+      await open();
+      const html = await open();
+      expect(html).toContain("No metrics yet");
+      expect(html).not.toMatch(/<h4[^>]*><a/);
+      expect(html).toMatch(/<button[^>]*>[\s\S]*?Add metric[\s\S]*?<\/button>/);
+      expect(await connection`select id from metric_definitions where org_id = 'org_metrics_page_new'`).toHaveLength(0);
+    } finally {
+      await connection`delete from organizations where id = 'org_metrics_page_new'`;
+    }
   });
 
   it("follows a section in the address, as the other Settings pages do", async () => {
