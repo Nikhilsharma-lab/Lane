@@ -179,6 +179,24 @@ describe("A PRD file", () => {
       await prepareAttachmentUpload({ ...file, fileName: "prd.zip", mimeType: "application/zip" }, context),
     ).toMatchObject({ success: false, error: { code: "validation" } });
   });
+
+  it("lets five cancelled uploads hold the PRD's place until their links expire, then says so", async () => {
+    const id = await request();
+    const { prepareAttachmentUpload, discardAttachmentUpload } = await actions();
+    const file = { requestId: id, fileName: "prd.pdf", mimeType: "application/pdf", sizeBytes: MB, prd: true };
+    for (let cancelled = 0; cancelled < 5; cancelled++) {
+      const prepared = await prepareAttachmentUpload(file, context);
+      if (!prepared.success) throw new Error(JSON.stringify(prepared));
+      await discardAttachmentUpload({ requestId: id, attachmentId: prepared.attachmentId }, context);
+    }
+    expect(await prepareAttachmentUpload(file, context)).toEqual({
+      success: false,
+      error: {
+        code: "limit_reached",
+        message: "A recently cancelled upload may hold the PRD or brief’s place for up to 2 hours. Try again later.",
+      },
+    });
+  });
 });
 
 describe("The Request page", () => {

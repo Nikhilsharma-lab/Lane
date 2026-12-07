@@ -111,4 +111,5 @@ export async function prdAllowanceRefusal(tx: Transaction, requestId: string, or
 }
 
 export const PRD_FILE_UPLOADING = "Another PRD or brief file is still uploading. Try again once it has finished.";
-export const PRD_FILE_HELD = "Recent cancelled PRD or brief uploads hold its place for up to 2 hours. Try again later.";
+export const PRD_FILE_HELD =
+  "A recently cancelled upload may hold the PRD or brief’s place for up to 2 hours. Try again later.";
