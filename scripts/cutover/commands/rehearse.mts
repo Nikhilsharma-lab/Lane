@@ -5,10 +5,10 @@
 // drills the rollback on the copy as the export was taken (#413, story 27; #516): it hands the copy to a role that
 // owns its tables and isn't a superuser, as Supabase's postgres owns Lane's, runs runbook 3.10's check as that role,
 // then, as that role, empties the copy, restores the export into it as `restore` does, and checks it again. Last, it
-// applies every migration the copy lacks, in order (0055, then 0056), and logs each one's SHA256 by migration, so
-// that `apply` runs only a file a rehearsal of the latest export proved. The copy, its
-// role (named as the copy) and the folder are dropped afterwards, after a pass, a stop, a failure or a signal; a copy
-// whose rehearsal was killed outright is dropped by the next one, with its role, by its recorded name.
+// applies every migration the copy lacks, in order (0055, 0056, then 0057–0060, #544), and logs each one's SHA256 by
+// migration, so that `apply` runs only a file a rehearsal of the latest export proved. The copy, its role (named as
+// the copy) and the folder are dropped afterwards, after a pass, a stop, a failure or a signal; a copy whose rehearsal
+// was killed outright is dropped by the next one, with its role, by its recorded name.
 //
 // The work is a list of stages (REHEARSAL_STAGES), run in order.
 import { execFileSync } from "node:child_process";
@@ -30,6 +30,13 @@ import {
   hasBetterAuth,
   presentMigrations,
 } from "../migrations.mts";
+import {
+  applyLaterMigration,
+  hasMigration,
+  LATER_MIGRATIONS,
+  type LaterMigration,
+  laterMigrationSha256,
+} from "../prd-and-metrics.mts";
 import { checkAgainstManifest, openArchive, OWNER_CHECK, rollBack, type Rollback } from "../rollback.mts";
 import { forgetThrowaway, leftThrowaways, recordThrowaway } from "../throwaways.mts";
 import { listDump, pgConnection, runTool } from "../tools.mts";
@@ -112,6 +119,15 @@ async function applyToCopy(copy: RehearsalCopy): Promise<string[]> {
     : ["0055 ran, but the copy doesn't have everything 0055 creates."];
 }
 
+async function applyLaterToCopy(copy: RehearsalCopy, migration: LaterMigration): Promise<string[]> {
+  const outcome = await applyLaterMigration(copy.target.database, copy.pgpassFile, migration);
+  if (outcome === "already there") copy.print(`The export already has ${migration}.`);
+  else copy.applied[migration] = laterMigrationSha256(migration);
+  return (await readOnly(copy.target.database, (sql) => hasMigration(sql, migration)))
+    ? []
+    : [`${migration} ran, but the copy doesn't have what it adds.`];
+}
+
 async function apply0056ToCopy(copy: RehearsalCopy): Promise<string[]> {
   const outcome = await applyDropAvatarUrl(copy.target.database, copy.pgpassFile);
   if (outcome.outcome === "values held") return [avatarUrlLine(outcome.rows)];
@@ -179,6 +195,10 @@ const REHEARSAL_STAGES: readonly RehearsalStage[] = [
   // Every migration the copy lacks, in order, as the local superuser.
   { name: "Apply 0055 to the copy", run: applyToCopy },
   { name: "Apply 0056 to the copy", run: apply0056ToCopy },
+  ...LATER_MIGRATIONS.map((migration) => ({
+    name: `Apply ${migration} to the copy`,
+    run: (copy: RehearsalCopy) => applyLaterToCopy(copy, migration),
+  })),
 ];
 
 /**

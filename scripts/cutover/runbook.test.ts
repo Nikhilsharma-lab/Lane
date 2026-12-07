@@ -171,7 +171,6 @@ const ADDED_BY_516 = [
   "Applying 0056 to ${…} (rehearsed on ${…}).",
   "psql finished, but profiles still has avatar_url.",
   "Apply: ok. ${…} is at 0056. Next: state ${…}.",
-  "${…} is already at 0056. Nothing was changed.",
   "The export already has 0056.",
   "0056 ran, but the copy still has profiles.avatar_url.",
   "Apply 0056 to the copy",
@@ -182,12 +181,30 @@ const ADDED_BY_516 = [
   "Latest migration: ${…}",
 ];
 
+/** Every line #544 added to what `apply` prints for 0057–0060 (#516's "already at 0056" became the one at 0060). */
+const ADDED_BY_544 = [
+  "0057 changes no rows. Its unique (id, request_id) builds an index over request_attachments' ${…} row(s).",
+  "0060 would archive ${…} starter metric(s) that no Request uses and no one renamed, in ${…} workspace(s).",
+  "Applying ${…} to ${…} (rehearsed on ${…}).",
+  "Apply: ok. ${…} is at ${…}. Next: ${…}.",
+  "${…} is already at 0060. Nothing was changed.",
+  "Apply: stop. 0057 didn't run. Nothing was changed.",
+  "Apply: stop. 0058 didn't run. Nothing was changed.",
+  "Apply: stop. 0059 didn't run. Nothing was changed.",
+  "Apply: stop. 0060 didn't run. Nothing was changed.",
+  "psql finished, but ${…} doesn't have what ${…} adds.",
+  "0060 no longer selects its starter metrics as the kit reads them. Nothing was applied.",
+];
+
 describe("the cutover runbook quotes only lines the kit prints", () => {
-  it("quotes every line #516 added to what the kit prints, as the kit prints it", () => {
+  it.each([
+    ["#516", ADDED_BY_516],
+    ["#544", ADDED_BY_544],
+  ])("quotes every line %s added to what the kit prints, as the kit prints it", (_, added) => {
     const inKit = new Set(TEMPLATES.map((template) => template.text));
-    expect(ADDED_BY_516.filter((line) => !inKit.has(line))).toEqual([]);
+    expect(added.filter((line) => !inKit.has(line))).toEqual([]);
     expect(
-      TEMPLATES.filter((template) => ADDED_BY_516.includes(template.text))
+      TEMPLATES.filter((template) => added.includes(template.text))
         .filter((template) => !RUNBOOK_SPANS.some((span) => template.pattern.test(span)))
         .map((template) => `${template.file}: ${template.text}`),
     ).toEqual([]);

@@ -487,13 +487,13 @@ that isn't null or blank. The kit applies it as it applied 0055: never by hand w
     (the export holds a value: settle it with Nikhil, export again) or `STOP: 0056 ran, but the copy still has profiles.avatar_url.`
     (the file isn't the one this runbook describes: stop and find out why).
 - **`apply <env>`** applies the next migration the kit knows, one per run: at 0054 that is still 0055, with
-  section 4.6's lines; at 0055 it is 0056. It first checks that the latest export passed a rehearsal that recorded
-  this 0056's SHA256, then counts the profiles that hold an `avatar_url`, then runs the file through psql with
-  `ON_ERROR_STOP`. Every 0056 line in the step log has its time, result, `counts.migration` `"0056"` and the file's
+  section 4.6's lines; at 0055 it is 0056; from 0056 on it is 0057, 0058, 0059, then 0060 (#544, below). For 0056
+  it first checks that the latest export passed a rehearsal that recorded this 0056's SHA256, then counts the
+  profiles that hold an `avatar_url`, then runs the file through psql with `ON_ERROR_STOP`. Every 0056 line in the step log has its time, result, `counts.migration` `"0056"` and the file's
   SHA256 under its migration (`sha256` `"0056"`), as in rehearse's and restore's lines; an 0055 line has `"0055"`.
   Lines logged before increment 7 keep 0055's under `sha256.migration`.
   - Before it runs: `Applying 0056 to <env> (rehearsed on <name>).`
-  - Pass: `Apply: ok. <env> is at 0056. Next: state <env>.` On a rerun: `<env> is already at 0056. Nothing was changed.`
+  - Pass: `Apply: ok. <env> is at 0056. Next: state <env>.` The next run applies 0057, never 0056 again.
   - Stop, nothing changed: `Apply: stop. 0056 didn't run. Nothing was changed.` after
     `STOP: The latest export of <env> (<name>) hasn't passed a rehearsal with this 0056. Run rehearse <env> first.`,
     `STOP: There is no export of <env>. Run export <env>, then rehearse <env>, first.` or
@@ -501,6 +501,24 @@ that isn't null or blank. The kit applies it as it applied 0055: never by hand w
     The count is all it says: never which rows or what they hold, so the line is safe to paste into the cutover log.
   - Failed, rolled back whole: `FAILED: 0056 stopped at its first error and was rolled back, so the database is as it was. <psql error>`
     or `FAILED: psql finished, but profiles still has avatar_url.`
+  - **From 0056 on (#544)**, each run applies the first of 0057, 0058, 0059 and 0060 the database lacks, the same
+    way: only after a passing rehearsal of the latest export that recorded that file's SHA256, then through psql
+    with `ON_ERROR_STOP`, in the file's own transaction with a lock timeout. Its step-log line has
+    `counts.migration` and the file's SHA256 under the migration, as 0056's. 0057–0059 change no rows; 0060
+    archives starter metrics, so the export before it is its rollback.
+    - Before 0057: `0057 changes no rows. Its unique (id, request_id) builds an index over request_attachments' <n> row(s).`
+    - Before 0060, by the migration's own selection, run in a transaction that is rolled back:
+      `0060 would archive <n> starter metric(s) that no Request uses and no one renamed, in <k> workspace(s).`, then
+      one line per workspace, its ID and how many.
+    - Then: `Applying <migration> to <env> (rehearsed on <name>).`
+    - Pass: `Apply: ok. <env> is at 0057. Next: apply <env>.`, the same for 0058 and 0059, then
+      `Apply: ok. <env> is at 0060. Next: state <env>.` At 0060: `<env> is already at 0060. Nothing was changed.`
+    - Stop, nothing changed, after the same `STOP:` line as 0056's naming that migration:
+      `Apply: stop. 0057 didn't run. Nothing was changed.`, `Apply: stop. 0058 didn't run. Nothing was changed.`,
+      `Apply: stop. 0059 didn't run. Nothing was changed.` or `Apply: stop. 0060 didn't run. Nothing was changed.`
+    - Failed, rolled back whole: `FAILED: <migration> stopped at its first error and was rolled back, so the database is as it was. <psql error>`,
+      `FAILED: psql finished, but <env> doesn't have what <migration> adds.` or, before 0060 runs,
+      `FAILED: 0060 no longer selects its starter metrics as the kit reads them. Nothing was applied.`
 - **`restore <env>`** refuses a database at 0056 before reading the export or emptying anything:
   `STOP: <env> is at 0056, and the Clerk rollback ended with 0056: the Clerk build can't run on this schema. Fix forward.`
   then `Restore: stop. Nothing was emptied or restored.`

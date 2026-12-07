@@ -5,7 +5,10 @@
 //   duplicate-email check (#369). 0055 may stay if a later step stops (#410 story 40).
 // - At 0055: 0056 (#516), after the count of profiles that hold an avatar_url, which stops it at anything but 0. Once
 //   it has run, the Clerk build can't run on the schema: the Clerk rollback has ended.
-// - At 0056 it changes nothing.
+// - From 0056: 0057, 0058, 0059, then 0060 (#544), the first the database lacks. Before 0057 it prints
+//   request_attachments' row count (its unique constraint builds an index); before 0060, how many starter metrics it
+//   would archive in each workspace, by the migration's own selection.
+// - At 0060 it changes nothing.
 import { applyDropAvatarUrl, avatarUrlLine, dropAvatarUrlSha256, hasDroppedAvatarUrl } from "../avatar-url.mts";
 import { FailedStep, type Command, type CommandContext } from "../command.mts";
 import { readOnly } from "../database.mts";
@@ -18,11 +21,23 @@ import {
   hasBetterAuth,
   presentMigrations,
 } from "../migrations.mts";
+import {
+  applyLaterMigration,
+  hasMigration,
+  LATER_MIGRATIONS,
+  type LaterMigration,
+  laterMigrationSha256,
+  preCheck,
+} from "../prd-and-metrics.mts";
 import { readSteps } from "../step-log.mts";
 
 const NOT_APPLIED: Readonly<Record<CutoverMigration, string>> = {
   "0055": "Apply: stop. 0055 didn't run. Nothing was changed.",
   "0056": "Apply: stop. 0056 didn't run. Nothing was changed.",
+  "0057": "Apply: stop. 0057 didn't run. Nothing was changed.",
+  "0058": "Apply: stop. 0058 didn't run. Nothing was changed.",
+  "0059": "Apply: stop. 0059 didn't run. Nothing was changed.",
+  "0060": "Apply: stop. 0060 didn't run. Nothing was changed.",
 };
 
 /** What every step-log line about a migration holds: which, and its file's SHA256 in this checkout, under its name. */
@@ -144,6 +159,41 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
   return "ok";
 }
 
+/**
+ * 0057, 0058, 0059 or 0060: its pre-check's lines, then the file. The next run applies the next one. It sits after
+ * 0055's and 0056's because runbook.test.ts matches a quoted line to the first kit string it fits, and this pass
+ * line fits theirs too.
+ */
+async function applyLater(context: CommandContext, migration: LaterMigration): Promise<"ok" | "stop"> {
+  const {
+    targets: [target],
+    environment,
+    pgpassFile,
+    print,
+    logStep,
+  } = context;
+  const sha256 = laterMigrationSha256(migration);
+  const found = rehearsedExport(context, migrationLine(migration, sha256));
+  if (found === "stop") return found;
+  const line = { ...migrationLine(migration, sha256), export: found.name };
+
+  let checked;
+  try {
+    checked = await preCheck(target.database, migration);
+    for (const text of checked.lines) print(text);
+    print(`Applying ${migration} to ${target.label} (rehearsed on ${found.name}).`);
+    await applyLaterMigration(target.database, pgpassFile, migration);
+  } catch (error) {
+    throw new FailedStep((error as Error).message, line);
+  }
+  if (!(await readOnly(target.database, (sql) => hasMigration(sql, migration))))
+    throw new FailedStep(`psql finished, but ${target.label} doesn't have what ${migration} adds.`, line);
+  logStep({ ...line, result: "ok", counts: { migration, ...checked.counts } });
+  const next = migration === "0060" ? `state ${environment}` : `apply ${environment}`;
+  print(`Apply: ok. ${target.label} is at ${migration}. Next: ${next}.`);
+  return "ok";
+}
+
 export const apply: Command = {
   name: "apply",
   usage: "apply <staging|production|rehearsal>   (the next migration the kit knows, one per run)",
@@ -161,12 +211,14 @@ export const apply: Command = {
         [await hasBetterAuth(read), await hasDroppedAvatarUrl(read), await presentMigrations(read)] as const,
     );
     if (at0056) {
+      const next = LATER_MIGRATIONS.find((migration) => !present.includes(migration));
+      if (next) return applyLater(context, next);
       logStep({
         result: "ok",
-        ...migrationLine("0056", dropAvatarUrlSha256()),
-        counts: { migration: "0056", alreadyAt0056: true },
+        ...migrationLine("0060", laterMigrationSha256("0060")),
+        counts: { migration: "0060", alreadyAt0060: true },
       });
-      print(`${target.label} is already at 0056. Nothing was changed.`);
+      print(`${target.label} is already at 0060. Nothing was changed.`);
       return "ok";
     }
     return at0055 ? apply0056(context) : apply0055(context, present);
