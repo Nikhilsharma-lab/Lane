@@ -7,6 +7,7 @@ import { ArrowUpRight, PanelRight, SquareCheck } from "lucide-react";
 import { formatRequestCode } from "@/lib/request-code";
 import { concernMarker } from "@/lib/request-reviewer-rules";
 import { WAITING_TO_BE_TAKEN_ON } from "@/lib/guest-submission";
+import { NEEDS_PRD } from "@/lib/request-prd";
 import { Badge } from "@/components/arc/badge/badge";
 import { rowDue, rowJourney, type OverviewRequest } from "@/lib/request-overview";
 import { REQUEST_PRIORITY_LABELS } from "@/lib/request-constants";
@@ -229,12 +230,21 @@ export const RequestRow = memo(function RequestRow({
           ))}
         {/* The sketch's reserved "waiting" token (2026-10-11): a Guest submission waiting to be taken on (#212); see request-rows.module.css. */}
         <div className={styles.properties}>
-          {request.guestSubmission === "waiting" && (
+          {request.guestSubmission === "waiting" ? (
             <span data-row-property="waiting" aria-hidden="true" title={WAITING_TO_BE_TAKEN_ON}>
-              <Badge size="sm" tone="warning" className={styles.waitingBadge}>
-                <span className={styles.waitingWords}>{WAITING_TO_BE_TAKEN_ON}</span>
+              <Badge size="sm" tone="warning" className={styles.blockedBadge}>
+                <span className={styles.blockedWords}>{WAITING_TO_BE_TAKEN_ON}</span>
               </Badge>
             </span>
+          ) : (
+            // #534: an Open, measured Request without a PRD; the waiting tag takes its place on a Guest submission.
+            request.needsPrd && (
+              <span data-row-property="needs-prd" aria-hidden="true" title={NEEDS_PRD}>
+                <Badge size="sm" tone="warning" className={styles.blockedBadge}>
+                  <span className={styles.blockedWords}>{NEEDS_PRD}</span>
+                </Badge>
+              </span>
+            )
           )}
           {concerns && (
             <span data-row-property="concerns" aria-hidden="true">

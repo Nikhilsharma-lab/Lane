@@ -57,6 +57,9 @@ export const SIGNS: Readonly<Record<string, string>> = {
     "select count(*) from information_schema.tables t where t.table_schema='public' and t.table_name='profiles' and not exists (select 1 from information_schema.columns c where c.table_schema='public' and c.table_name='profiles' and c.column_name='avatar_url')",
   "0057":
     "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='prd_url'",
+  // 0058 gives request_measurement_ready() the Request's PRD: its sign is the four-argument function.
+  "0058":
+    "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='request_measurement_ready' and p.pronargs=4",
 };
 
 /** The migrations whose signs are present, in order. */

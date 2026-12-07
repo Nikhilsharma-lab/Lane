@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ORG = "org_measurement_schema";
 const USER = "user_measurement_schema";
+// #534: readiness takes the PRD too; these give one, so only the plan decides.
+const PRD = "https://docs.example.test/prd";
 const plan = {
   kind: "measurement",
   version: 2,
@@ -67,10 +69,10 @@ describe("versioned measurement database constraint", () => {
     const [row] = await insert(snapshot);
     expect(row.expected_impact).toEqual(snapshot);
     const [missing] =
-      await connection`select public.request_measurement_ready(${connection.json(snapshot)}, null) as ready`;
+      await connection`select public.request_measurement_ready(${connection.json(snapshot)}, null, ${PRD}, null) as ready`;
     expect(missing.ready).toBe(false);
     const [ready] =
-      await connection`select public.request_measurement_ready(${connection.json({ ...snapshot, primary: { ...snapshot.primary, current: 0 } })}, null) as ready`;
+      await connection`select public.request_measurement_ready(${connection.json({ ...snapshot, primary: { ...snapshot.primary, current: 0 } })}, null, ${PRD}, null) as ready`;
     expect(ready.ready).toBe(true);
   });
   it.each([undefined, "", "\t\n", "x".repeat(101), 23, null])(
@@ -132,11 +134,11 @@ describe("versioned measurement database constraint", () => {
     const actual = [];
     for (const snapshot of snapshots) {
       const [row] =
-        await connection`select public.request_measurement_ready(${connection.json(snapshot)}::jsonb, 'new_feature') as ready`;
+        await connection`select public.request_measurement_ready(${connection.json(snapshot)}::jsonb, 'new_feature', ${PRD}, null) as ready`;
       actual.push(row.ready);
     }
     expect(actual).toEqual([false, true, true]);
-    const [legacy] = await connection`select public.request_measurement_ready(null, null) as ready`;
+    const [legacy] = await connection`select public.request_measurement_ready(null, null, null, null) as ready`;
     expect(legacy.ready).toBe(true);
   });
 });
@@ -153,7 +155,7 @@ it.each(["less_than", "greater_than", "equal_to", "at_most", "at_least"])(
     const [saved] = await insert(snapshot);
     expect(saved.expected_impact).toEqual(snapshot);
     const [ready] =
-      await connection`select public.request_measurement_ready(${connection.json(snapshot)}, null) as ready`;
+      await connection`select public.request_measurement_ready(${connection.json(snapshot)}, null, ${PRD}, null) as ready`;
     expect(ready.ready).toBe(true);
     await expect(
       insert({ ...snapshot, guardrails: [{ ...snapshot.guardrails[0], operator: "approximately" }] }),
@@ -191,7 +193,7 @@ it("saves a custom pass/fail result and rejects incomplete or misplaced answers"
   const [saved] = await insert(snapshot);
   expect(saved.expected_impact).toEqual(snapshot);
   const [ready] =
-    await connection`select public.request_measurement_ready(${connection.json(snapshot)}, null) as ready`;
+    await connection`select public.request_measurement_ready(${connection.json(snapshot)}, null, ${PRD}, null) as ready`;
   expect(ready.ready).toBe(true);
   for (const field of ["result", "steps", "pass"]) {
     for (const invalid of [null, "", "\t\n", 42, "x".repeat(field === "result" ? 121 : 1001)]) {
