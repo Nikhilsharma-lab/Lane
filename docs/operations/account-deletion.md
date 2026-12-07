@@ -41,7 +41,7 @@ Lane's Postgres is the only place a Lane account lives (ADR 0008). Better Auth's
 | `projects`, `workspace_labels`, `metric_definitions`                                                                                | `created_by`                                                                                             | no action                                                 | same                                                                                                                                   |
 | `metric_definition_history`, `request_expected_impact_revisions`                                                                    | `author_id`                                                                                              | no action                                                 | same; append-only records                                                                                                              |
 | `notifications`                                                                                                                     | `user_id` (recipient), `actor_id` (who did the thing)                                                    | both `ON DELETE CASCADE`                                  | deleted explicitly, because the profile stays                                                                                          |
-| `delivery_preferences`, `first_run_progress`, `saved_views`, `delivery_log`                                                         | `user_id`, `owner_id`                                                                                    | `ON DELETE CASCADE` (`delivery_log`: none)                | the person's own settings, in every workspace; deleted explicitly, because the profile stays                                           |
+| `delivery_preferences`, `first_run_progress`, `saved_views`, `standard_metrics_switched_off`, `delivery_log`                        | `user_id`, `owner_id`                                                                                    | `ON DELETE CASCADE` (`delivery_log`: none)                | the person's own settings, in every workspace; deleted explicitly, because the profile stays                                           |
 | `requests.design_reviews` (jsonb, `0018`)                                                                                           | `requestedBy {id, name}`, `reviewers[] {id, name}`, `responses[].reviewerId`, `withdrawal.by {id, name}` | none (JSON)                                               | name snapshots from before 2026-10-18; nothing writes them now                                                                         |
 | `request_agreements.reviewers`, `request_agreement_events.payload` (jsonb)                                                          | `nominee.userId`, `displayNameAtSelection`                                                               | none (JSON)                                               | a Reviewer's name when they were asked; replaced with "Former member"                                                                  |
 | `requests` release and closure records (jsonb), `same_problem_members`, `same_problem_events`, `quarter_notes`, `slack_connections` | ids only                                                                                                 | none                                                      | an id, not a name                                                                                                                      |
@@ -181,12 +181,13 @@ WHERE p.id = :'person_id'
   AND v.identifier IN ('email-verification-otp-' || lower(p.email), 'sign-in-otp-' || lower(p.email), 'forget-password-otp-' || lower(p.email));
 
 -- 5. Their notifications and their own settings, in every workspace: how Needs-you items reach them, their first-run
---    guide, their saved views (a view has a typed name) and the record of what was sent to them. The profile stays,
---    so the CASCADEs do not fire; delete explicitly.
+--    guide, their saved views (a view has a typed name), the Standard metrics they switched off and the record of
+--    what was sent to them. The profile stays, so the CASCADEs do not fire; delete explicitly.
 DELETE FROM public.notifications WHERE user_id = :'person_id' OR actor_id = :'person_id';
 DELETE FROM public.delivery_preferences WHERE user_id = :'person_id';
 DELETE FROM public.first_run_progress WHERE user_id = :'person_id';
 DELETE FROM public.saved_views WHERE owner_id = :'person_id';
+DELETE FROM public.standard_metrics_switched_off WHERE user_id = :'person_id';
 DELETE FROM public.delivery_log WHERE user_id = :'person_id';
 
 -- 6. Open assignments: unassign so the Request can be picked up by someone else.

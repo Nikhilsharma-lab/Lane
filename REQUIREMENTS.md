@@ -261,7 +261,7 @@ Members and Admins see them in the goal's metric popup, below the workspace's ow
 metric. Picking one asks one question, suggests a name the person can change, and saves an ordinary Metric definition through
 the library's add path; if an active definition has that name, Lane offers it instead. Viewers and Guests are offered none.
 This replaces the seven starter metrics (Conversion rate, Action count and others) that Lane filled on a workspace's first
-read from #196: nothing writes a starter any more. In existing workspaces migration 0059 archived each starter that no
+read from #196: nothing writes a starter any more. In existing workspaces migration 0060 archived each starter that no
 Request's goal or guardrail used and nobody had renamed, with a history entry saying Lane archived it. Starters in use, or
 renamed, stay as they are for their Admins to archive or merge, and every starter row keeps its `starter_key`.
 Inline add (#199) supersedes the 2026-10-20 inline "Create metric" with no name or unit form: when the picker finds no

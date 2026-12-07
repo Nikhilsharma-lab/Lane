@@ -1,4 +1,4 @@
--- Applied only to loopback lane_test, immediately before migration 0059 (archiving unused starter metrics, #530).
+-- Applied only to loopback lane_test, immediately before migration 0060 (archiving unused starter metrics, #530).
 -- Two workspaces with the seven starter metrics as Lane added them, some used by a Request's goal or guardrail, one
 -- renamed, one archived by a person. src/db/starter-archive-migration-schema.test.ts checks what the migration does.
 CREATE FUNCTION pg_temp.v5(main jsonb, guardrails jsonb) RETURNS jsonb LANGUAGE sql AS $$
