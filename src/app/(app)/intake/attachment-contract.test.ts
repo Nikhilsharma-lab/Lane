@@ -25,6 +25,7 @@ const FORM =
   source("src/app/(app)/intake/use-intake-form-leave-guard.ts") +
   source("src/app/(app)/intake/intake-form-submit.ts");
 const STORAGE = source("src/lib/attachment-storage.ts");
+const PATHS = source("src/lib/request-prd-file.ts");
 const REVIEW_DETAILS = source("src/components/requests/request-review-supporting-details.tsx");
 
 describe("Private Request attachment contract", () => {
@@ -44,7 +45,14 @@ describe("Private Request attachment contract", () => {
   });
 
   it("uses generated paths and verifies the object before finalizing", () => {
-    expect(ACTIONS).toContain("`${auth.orgId}/${parsed.data.requestId}/${attachmentId}`");
+    // The server makes the path from the session's workspace, the Request and a fresh id, never from the client.
+    // request-prd-file.ts owns the format; the prepare action calls it.
+    expect(PATHS).toContain("return `${orgId}/${requestId}/${attachmentId}`;");
+    expect(PATHS).toContain("return `${orgId}/${requestId}/prd/${attachmentId}`;");
+    expect(ACTIONS).toContain("const attachmentId = randomUUID();");
+    expect(ACTIONS).toContain(
+      "const storagePath = (prd ? prdUploadPath : attachmentUploadPath)(auth.orgId, parsed.data.requestId, attachmentId);",
+    );
     // Storage calls live in attachment-storage.ts.
     expect(ACTIONS).toContain("await signUpload(storagePath)");
     expect(STORAGE).toContain(".createSignedUploadUrl(path, { upsert: false })");
