@@ -250,9 +250,20 @@ Existing at_most and at_least retain inclusive meanings. No automatic monitoring
 **Metrics library supersession — 2026-10-25 (#195, approved by Nikhil):** the "no catalogue table or route" line above is
 superseded. Each workspace has a Metrics library of Metric definitions (name, unit, optional link, optional how-it's-counted
 line) with an append-only history, owned by one module (`src/lib/metrics-library.ts`). Built so far (#196): the two tables
-(migration 0037), the seven starter metrics filled on a workspace's first read, and Settings → Metrics (`/settings/metrics`,
-Members and Admins; Guests are refused) listing active definitions, showing "Add where this lives" when there is no link.
+(migration 0037) and Settings → Metrics (`/settings/metrics`, Members and Admins; Guests are refused) listing active
+definitions, showing "Add where this lives" when there is no link.
 Goals still save names in the Request JSON until the picker work in #195 lands.
+**Standard metrics and the empty library — 2026-12-05 (#494, approved by Nikhil; built in spec #523):** a new workspace's
+Metrics library starts empty, and Lane adds no Metric definition to it. Instead Lane offers seven Standard metrics, one list
+in code for every workspace (Task completion rate, Time on task, Error rate, Conversion rate, Feature adoption rate, CSAT,
+Retention rate; wording in #495). A Standard metric is a way of counting, never a Metric definition or measured on its own.
+Members and Admins see them in the goal's metric popup, below the workspace's own metrics, and in Settings → Metrics' Add
+metric. Picking one asks one question, suggests a name the person can change, and saves an ordinary Metric definition through
+the library's add path; if an active definition has that name, Lane offers it instead. Viewers and Guests are offered none.
+This replaces the seven starter metrics (Conversion rate, Action count and others) that Lane filled on a workspace's first
+read from #196: nothing writes a starter any more. In existing workspaces migration 0058 archived each starter that no
+Request's goal or guardrail used and nobody had renamed, with a history entry saying Lane archived it. Starters in use, or
+renamed, stay as they are for their Admins to archive or merge, and every starter row keeps its `starter_key`.
 Inline add (#199) supersedes the 2026-10-20 inline "Create metric" with no name or unit form: when the picker finds no
 metric with the typed name, Members and Admins add one from the picker with a name and a unit only. It is added to the
 library with a history entry and selected on the main metric or guardrail. An active definition with that name is offered
