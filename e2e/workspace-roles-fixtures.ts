@@ -24,8 +24,8 @@ export async function teamWithRequests(browser: Browser) {
   try {
     const { admin, member, guest, viewer } = team.people;
     const requests = {
-      admin: await seedRoleRequest(team.orgId, admin, "Ada's request"),
-      member: await seedRoleRequest(team.orgId, member, "Mina's request"),
+      admin: await seedRoleRequest(team.orgId, admin, "Ada's request", { prd: true }),
+      member: await seedRoleRequest(team.orgId, member, "Mina's request", { prd: true }),
       guest: await seedRoleRequest(team.orgId, guest, "Gita's request", { guestSubmission: true }),
       viewer: await seedRoleRequest(team.orgId, viewer, "Vera's request"),
     };

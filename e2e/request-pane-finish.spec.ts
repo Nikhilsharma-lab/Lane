@@ -1,12 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { cleanupTestWorkspace, e2eDatabase, getTestWorkspaceId } from "./helpers/cleanup";
+import { cleanupTestWorkspace } from "./helpers/cleanup";
 import { answerIsItLive, journey, journeyPopup, journeyStep, pickEarliestReleaseDay } from "./helpers/journey";
 import { focusInside, hiddenButFocusable } from "./helpers/menu-focus";
 import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
+import { seedRequest } from "./request-pane-finish-fixtures";
 
 /**
  * #281 (Build 6.5): the Request pane and its properties, finished. "Problem to solve" is a visible label above
@@ -15,23 +15,6 @@ import { provisionAndSignIn } from "./helpers/auth";
  * text once the work is picked up, never vanishing (B33). A failed copy shows the link in a field (B34). An open menu
  * leaves nothing behind it reachable (B37). On a phone, taps are 44px (B29) and messages never cover a popup (B30).
  */
-
-const plan = {
-  kind: "measurement",
-  version: 4,
-  primary: { key: "conversion", name: "", unit: "percent", current: 62, target: 80, noBaseline: false, check: "" },
-  measurement: {
-    audience: "all",
-    audienceName: "",
-    platform: "all",
-    platformName: "",
-    windowDays: 14,
-    exactDates: false,
-    startDate: "",
-    endDate: "",
-  },
-  guardrails: [],
-};
 
 const PROBLEM_LINK = "https://logs.example.test/checkout/run-42";
 const COMMENT_LINK = "https://notes.example.test/support/ticket-7";
@@ -49,50 +32,6 @@ const LONG_COMMENT = [
   ...Array.from({ length: 12 }, (_, i) => `Support call ${i + 1} asked for the card again.`),
   "Last line of the comment.",
 ].join("\n");
-
-type Seed = {
-  status?: "open" | "in_progress" | "done";
-  priority?: string;
-  noMeasurableImpact?: boolean;
-  problem?: string;
-  comment?: string;
-};
-
-async function seedRequest(userId: string, title: string, seed: Seed = {}) {
-  const orgId = await getTestWorkspaceId(userId);
-  const sql = e2eDatabase();
-  const id = randomUUID();
-  const status = seed.status ?? "open";
-  // Picked up 40 days ago at midday UTC, so a release on the pickup day already has its result due; Done an hour ago.
-  const now = new Date();
-  const pickedUp = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 40, 12));
-  try {
-    await sql`INSERT INTO requests ${sql({
-      id,
-      org_id: orgId,
-      title,
-      status,
-      created_by: userId,
-      priority: seed.priority ?? "none",
-      description: "Checkout asks for the card again.",
-      classification: "hybrid",
-      reframed_problem: seed.problem ?? "Returning customers give up when checkout asks for their card again.",
-      extracted_solution: "Offer the saved card on the review step.",
-      assigned_to: status === "open" ? null : userId,
-      created_at: new Date(pickedUp.getTime() - 86_400_000).toISOString(),
-      picked_up_at: status === "open" ? null : pickedUp.toISOString(),
-      done_at: status === "done" ? new Date(Date.now() - 3_600_000).toISOString() : null,
-      ...(seed.noMeasurableImpact
-        ? { no_measurable_impact_reason: "Renames the checkout labels; nothing a shopper does changes." }
-        : { expected_impact: sql.json(plan as never) }),
-    })}`;
-    if (seed.comment)
-      await sql`INSERT INTO comments (request_id, author_id, body) VALUES (${id}, ${userId}, ${seed.comment})`;
-    return id;
-  } finally {
-    await sql.end();
-  }
-}
 
 async function withWorkspace(page: Page, label: string, run: (user: TestUser) => Promise<void>) {
   const user = await createTestUser(label);

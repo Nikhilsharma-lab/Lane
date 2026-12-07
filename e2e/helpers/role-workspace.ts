@@ -85,15 +85,18 @@ export async function createRoleWorkspace(
   }
 }
 
-/** A person's Open Request, ready for pickup; a Guest's is filed as a Guest files one, with no goal. Returns its id. */
+/** A person's Open Request with a measured goal; a Guest's is filed as a Guest files one, with no goal. With `prd` it
+ * also has a PRD link, so it is ready for pickup (#534). Returns its id. */
 export async function seedRoleRequest(
   orgId: string,
   author: Pick<Person, "id">,
   title: string,
-  { guestSubmission = false } = {},
+  { guestSubmission = false, prd = false } = {},
 ): Promise<string> {
   return withE2EDatabase(async (sql) => {
-    const goal = guestSubmission ? { guest_submission: true } : { expected_impact: sql.json(GOAL) };
+    const goal = guestSubmission
+      ? { guest_submission: true }
+      : { expected_impact: sql.json(GOAL), ...(prd ? { prd_url: "https://docs.example.test/prd" } : {}) };
     const [{ id }] = await sql<{ id: string }[]>`
       insert into requests ${sql({ org_id: orgId, title, description: "Returning customers give up when checkout asks for their card again.", created_by: author.id, ...goal })}
       returning id`;

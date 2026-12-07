@@ -38,7 +38,8 @@ async function seedRequest(orgId: string, userId: string, title: string, current
   const sql = e2eDatabase();
   try {
     const id = randomUUID();
-    await sql`INSERT INTO requests ${sql({ id, org_id: orgId, title, description: "Returning customers give up when checkout asks for their card again.", created_by: userId, expected_impact: sql.json(goal(current)) })}`;
+    // #534: with a PRD, so only the plan decides whether it can be picked up.
+    await sql`INSERT INTO requests ${sql({ id, org_id: orgId, title, description: "Returning customers give up when checkout asks for their card again.", created_by: userId, expected_impact: sql.json(goal(current)), prd_url: "https://docs.example.test/prd" })}`;
     return id;
   } finally {
     await sql.end();

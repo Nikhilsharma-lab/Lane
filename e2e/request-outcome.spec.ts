@@ -63,7 +63,8 @@ test("Is it live? Not yet keeps Undo; exception closure, correction, follow-up a
         await followUp.getByRole("button", { name: "Create follow-up Request" }).dblclick();
         await page.waitForURL((url) => !url.pathname.endsWith(path));
         await expect(page.getByRole("region", { name: "Journey", exact: true })).toContainText("Follow-up of");
-        await expect(page.getByRole("button", { name: "Pick up", exact: true })).toBeVisible();
+        // #534: a Follow-up starts without a PRD, so its Pick up says what it needs.
+        await expect(page.getByText("This Request requires a PRD or brief.", { exact: true })).toBeVisible();
         const reads = await observeJourneyReads(page, path.split("/").at(-1)!, team.orgId);
         await reads.focusRefresh();
         await expect(outcome.getByText(/· Due in 14 days$/)).toBeVisible();
