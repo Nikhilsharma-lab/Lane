@@ -54,7 +54,7 @@ describe("Moving saved metrics into the Metrics library", () => {
   it("adds the same starter metrics the library added to a new workspace before #530", async () => {
     const shape = (definitions: { name: string; unit: string; howCounted: string | null }[]) =>
       definitions.map(({ name, unit, howCounted }) => ({ name, unit, howCounted }));
-    // 0058 has since archived the ones no Request uses.
+    // 0059 has since archived the ones no Request uses.
     const migrated = await listMetricDefinitions({ orgId: ORG }, { includeArchived: true });
     const added = [...STARTER_METRICS].sort((a, b) => a.name.localeCompare(b.name));
     expect(shape(migrated.filter((definition) => STARTER_NAMES.includes(definition.name)))).toEqual(shape(added));

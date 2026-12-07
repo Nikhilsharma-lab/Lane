@@ -33,6 +33,7 @@ export const prdFileColumn = sql<PrdFile | null>`(select json_build_object('id',
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type PrdRow = { id: string; prdAttachmentId: string | null };
+type RequestRow = typeof requests.$inferSelect;
 
 /**
  * Sets a Request's PRD to a link, a file or nothing; one replaces the other. A file it replaces is deleted once the
@@ -66,7 +67,7 @@ export async function lockPrdRequest(
   tx: Transaction,
   requestId: string,
   auth: MemberAuth,
-): Promise<{ request: PrdRow } | { error: string; locked?: true }> {
+): Promise<{ request: RequestRow } | { error: string; locked?: true }> {
   const [stored] = await tx
     .select()
     .from(requests)

@@ -382,17 +382,17 @@
 .row[data-compact-row] .properties :is(.propertyBadge, [data-label-tag]) > span > span {
   width: auto;
 }
-/* Follow-up to Build 5 of #256 (decision 4b): beside the preview or the summary the Guest "Waiting to be taken on" tag
-   gives way the same way, ending in "…" inside its own column, so it never reaches into the avatar or the date. Its
-   words stay whole on hover (the column's title) and in the row's name. */
-.row[data-compact-row] .properties :is(.waitingBadge, .waitingBadge > span, .waitingBadge > span > span) {
+/* Follow-up to Build 5 of #256 (decision 4b): beside the preview or the summary the Guest "Waiting to be taken on" tag,
+   and "Needs a PRD or brief" (#534), give way the same way, ending in "…" inside their own column, so they never
+   reach into the avatar or the date. Their words stay whole on hover (the column's title) and in the row's name. */
+.row[data-compact-row] .properties :is(.blockedBadge, .blockedBadge > span, .blockedBadge > span > span) {
   min-width: 0;
   max-width: 100%;
 }
-.row[data-compact-row] .properties .waitingBadge > span > span {
+.row[data-compact-row] .properties .blockedBadge > span > span {
   width: auto;
 }
-.waitingWords {
+.blockedWords {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -494,10 +494,16 @@
 }
 @media (max-width: 640px) {
   /* Phones keep the assignee, the due tag (#133) and a Guest submission's
-     "Waiting to be taken on" tag (review of #195: none are forgotten); every other property is hidden. */
+     "Waiting to be taken on" tag (review of #195: none are forgotten) and "Needs a PRD or brief" (#534); every other
+     property is hidden. */
   .row[data-compact-row]
     .properties
-    > span:not([data-row-property="pickedUpBy"], [data-row-property="due"], [data-row-property="waiting"]) {
+    > span:not(
+      [data-row-property="pickedUpBy"],
+      [data-row-property="due"],
+      [data-row-property="waiting"],
+      [data-row-property="needs-prd"]
+    ) {
     display: none;
   }
   .row[data-compact-row] .properties {

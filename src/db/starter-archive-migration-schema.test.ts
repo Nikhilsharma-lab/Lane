@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readMetricDefinitionHistory } from "@/lib/metrics-library";
 import { requireTestDatabase } from "@/test/test-database";
 
-// #530: migration 0058 archives each starter metric that no Request's goal or guardrail uses and nobody renamed, with
+// #530: migration 0059 archives each starter metric that no Request's goal or guardrail uses and nobody renamed, with
 // a history entry that has no author (Lane's). Its input is src/test/starter-archive-fixtures.sql, applied just before.
 const A = "org_starter_archive";
 const B = "org_starter_archive_b";

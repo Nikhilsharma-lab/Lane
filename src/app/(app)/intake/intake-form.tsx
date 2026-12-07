@@ -158,6 +158,7 @@ const emptyRequest: RequestInput = {
   usefulLink: "",
   prdUrl: "",
   prdFile: false,
+  prdFromParent: false,
   projectId: null,
   requestType: null,
   priority: "none",
@@ -499,14 +500,22 @@ export default function RequestEditor({
   // #533: or a file, which waits with the attachments and uploads as the PRD after saving; an Edit keeps the saved
   // file while `prdFile` says the PRD is a file. A link and a file replace each other.
   const prdIsFile = useWatch({ control, name: "prdFile" }) ?? false;
-  const choosePrd = (link: string, file?: File) => {
+  const choosePrd = (link: string, file?: File, fromParent = false) => {
     draftEdited.current = true;
     setAttachments((current) => (file ? withPrdFile(current, file) : withoutPrdFile(current)));
     setValue("prdFile", Boolean(file), { shouldDirty: true });
+    setValue("prdFromParent", fromParent, { shouldDirty: true });
     setValue("prdUrl", link, { shouldDirty: true, shouldValidate: isSubmitted });
   };
   const changePrd = (link: string) => choosePrd(link);
   const changePrdFile = (file: File) => choosePrd("", file);
+  // #535: a Follow-up's Edit offers its parent's PRD while the saved Request has none; the edit copies it on save.
+  const prdParent = editing?.request;
+  const prdReuse = {
+    parent: prdParent && !prdParent.prdUrl && !prdParent.prdAttachmentId ? (prdParent.parentPrd ?? null) : null,
+    fromParent: useWatch({ control, name: "prdFromParent" }) ?? false,
+    onUseParent: () => choosePrd("", undefined, true),
+  };
   const prdFileName =
     attachments.find((attachment) => attachment.prd)?.file.name ??
     (prdIsFile ? (editing?.request.prdFile?.fileName ?? null) : null);
@@ -1576,6 +1585,7 @@ export default function RequestEditor({
                     fileName={prdFileName}
                     onChange={changePrd}
                     onFile={changePrdFile}
+                    {...prdReuse}
                   />
                 )}
                 {!currentValues.expectedImpact ? null : currentValues.expectedImpact.kind === "no_measurable_impact" ? (

@@ -92,7 +92,9 @@ delivery can overlap within the planned scope; specialist work remains in existi
 `REQUIREMENTS.md` §§4–7 is the canonical behaviour contract, including exceptions and change boundaries.
 This approval settles direction; it does not authorize building the whole pipeline, new routes/tables,
 integrations, or background AI. `lane-roadmap.md` sequences separately approved increments. Keep typing
-minimal and reuse existing artifacts rather than requiring duplicate PRDs, test reports, or daily logs.
+minimal and reuse existing artifacts rather than requiring duplicate test reports or daily logs. The one document
+Lane asks for is a PRD (a file or a link, such as an existing PRD or brief) on a Request with a measured Goal,
+before pickup (#497); No measurable impact needs none, and Lane never reads or judges it.
 
 ## Product Vision — not current build scope
 

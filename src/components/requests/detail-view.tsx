@@ -61,6 +61,8 @@ export type RequestDetail = {
   /** The PRD as a file (#533): its attachment row, and the name and size the page shows. Null otherwise. */
   prdAttachmentId?: string | null;
   prdFile?: import("@/lib/request-prd").PrdFile | null;
+  /** A Follow-up's immediate parent when it has a PRD (#535): the reuse offer and the "Same as" label. */
+  parentPrd?: import("@/lib/request-prd").ParentPrd | null;
   expectedImpact?: ExpectedImpact | null;
   measurementDraft?: IncompleteMeasurement | null;
   /** The current name of each Metric definition the prediction names, by reference (#198); the plan keeps the name copied at prediction time. */

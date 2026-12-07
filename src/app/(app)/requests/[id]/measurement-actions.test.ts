@@ -15,6 +15,8 @@ const OWNER = "user_measurement_owner",
   MEMBER = "user_measurement_member";
 let connection: ReturnType<typeof postgres>;
 let requestId: string;
+// #534: a measured Request needs a PRD before pickup; these have one, so only the plan decides.
+const PRD = "https://docs.example.test/prd";
 const api = () => import("./actions");
 const actAs = (userId = OWNER, role: Session["role"] = "member", orgId = ORG) =>
   Object.assign(session, { userId, role, orgId });
@@ -67,7 +69,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   actAs();
   requestId = randomUUID();
-  await connection`insert into requests(id,org_id,title,description,created_by,request_type,expected_impact) values (${requestId},${ORG},'Measure this Request','Request context',${OWNER},'improvement',${connection.json(plan())})`;
+  await connection`insert into requests(id,org_id,title,description,created_by,request_type,expected_impact,prd_url) values (${requestId},${ORG},'Measure this Request','Request context',${OWNER},'improvement',${connection.json(plan())},${PRD})`;
 });
 afterAll(async () => {
   if (!connection) return;
@@ -98,7 +100,7 @@ describe("measurement pickup readiness", () => {
     const ready = randomUUID();
     const value = plan(50);
     value.guardrails[0].current = 10;
-    await connection`insert into requests(id,org_id,title,description,created_by,request_type,expected_impact) values (${ready},${ORG},'Ready Request','Context',${OWNER},'improvement',${connection.json(value)})`;
+    await connection`insert into requests(id,org_id,title,description,created_by,request_type,expected_impact,prd_url) values (${ready},${ORG},'Ready Request','Context',${OWNER},'improvement',${connection.json(value)},${PRD})`;
     actAs(MEMBER);
     const result = await (await api()).pickUpRequests([requestId, ready], { orgId: ORG });
     expect(result.moved).toEqual([ready]);

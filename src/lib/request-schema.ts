@@ -63,6 +63,8 @@ export const requestSchema = z
     prdUrl: httpsLinkSchema.default(""),
     /** The PRD as a file (#533): the saved one is kept, or one chosen here uploads after saving. Never with a link. */
     prdFile: z.boolean().default(false),
+    /** A Follow-up's "Use the PRD from ‹parent title›" in Edit (#535): the parent's PRD is copied when the edit saves. */
+    prdFromParent: z.boolean().default(false),
     expectedImpact: newRequestImpactSchema,
   })
   .superRefine((value, context) => {
@@ -72,8 +74,11 @@ export const requestSchema = z
   });
 
 /** A file and a link together are refused: a Request has one PRD (#533, #496). */
-export function prdOneIssue(value: { prdUrl?: string; prdFile?: boolean }, context: z.RefinementCtx) {
-  if (value.prdFile && value.prdUrl)
+export function prdOneIssue(
+  value: { prdUrl?: string; prdFile?: boolean; prdFromParent?: boolean },
+  context: z.RefinementCtx,
+) {
+  if ([value.prdFile, Boolean(value.prdUrl), value.prdFromParent].filter(Boolean).length > 1)
     context.addIssue({ code: "custom", path: ["prdUrl"], message: "The PRD or brief is a file or a link, not both." });
 }
 

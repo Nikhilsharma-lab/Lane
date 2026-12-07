@@ -5,8 +5,8 @@ import { db, requests } from "@/db";
 import { notify } from "@/lib/notify";
 import { guardCanChange } from "@/lib/auth-guard";
 import { MOVES, moveRefusal, type LifecycleMove } from "@/lib/request-lifecycle";
-import { measurementReadiness } from "@/lib/request-measurement";
-import { guestPickupRefusal, guestSubmissionOf } from "@/lib/guest-submission";
+import { guestSubmissionOf } from "@/lib/guest-submission";
+import { pickupBlock } from "@/lib/request-pickup";
 import { workspaceRoster } from "@/lib/workspace-roster";
 import { isUuid } from "@/lib/uuid";
 
@@ -84,6 +84,8 @@ export async function transitionRequests(
         noMeasurableImpactReason: requests.noMeasurableImpactReason,
         guestSubmission: requests.guestSubmission,
         takenOnBy: requests.takenOnBy,
+        prdUrl: requests.prdUrl,
+        prdAttachmentId: requests.prdAttachmentId,
       })
       .from(requests)
       .where(and(eq(requests.orgId, auth.orgId), inArray(requests.id, valid)))
@@ -97,10 +99,9 @@ export async function transitionRequests(
         ? "Not found"
         : (moveRefusal({ ...row, pickupBlockedReason: null }, move) ??
           (isMember ? null : MEMBERSHIP_UNVERIFIED) ??
-          // #212: a Guest submission is taken on, and its prediction written, before anyone picks it up.
+          // #212, #534: a Guest submission is taken on, its goal and plan written, and a measured goal given a PRD first.
           (move === "pick-up"
-            ? (guestPickupRefusal({ ...row, guestSubmission: guestSubmissionOf(row) })?.reason ??
-              measurementReadiness(row.expectedImpact, row.requestType))
+            ? (pickupBlock({ ...row, guestSubmission: guestSubmissionOf(row) })?.reason ?? null)
             : null));
       if (error) failed.push({ id, error });
       else eligible.push(id);
@@ -115,7 +116,7 @@ export async function transitionRequests(
         : sql`"status" = ${transition.to}::request_status`;
     const readiness =
       transition.to === "in_progress"
-        ? sql`public.request_measurement_ready(${requests.expectedImpact}, ${requests.requestType}::text)`
+        ? sql`public.request_measurement_ready(${requests.expectedImpact}, ${requests.requestType}::text, ${requests.prdUrl}, ${requests.prdAttachmentId})`
         : sql`true`;
     const updated = await tx.execute<{ id: string }>(sql`
       with u as (

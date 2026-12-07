@@ -17,6 +17,8 @@ export type OverviewRequest = {
   agreementBlocked?: boolean;
   /** Why it can't be picked up yet (measurementReadiness), from the loader. */
   pickupBlockedReason?: PickupBlock | null;
+  /** #534: Open, measured and without a PRD, so the row shows "Needs a PRD or brief". From the loader. */
+  needsPrd?: boolean;
   /** Saved reviews: open concerns and the unanswered count (#77). Optional only for older fixtures. */
   reviewState?: import("@/lib/request-reviewer-rules").ReviewState | null;
   id: string;

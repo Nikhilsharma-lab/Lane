@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { toastStack } from "@/test/toast-stack";
 import { requestNavigation } from "@/test/request-navigation";
 import type { PickupConfirmation } from "@/lib/request-reviewer-rules";
+import { PRD_REQUIRED } from "@/lib/request-prd";
 import { createRequestMoves, type RequestMoveActions } from "./request-moves-controller";
 import { createPendingMutationsStore } from "./pending-mutations-provider";
 import { createPickupConfirmation } from "./pickup-confirmation";
@@ -313,6 +314,32 @@ it("bulk Done owns one independent Undo for moved IDs and preserves partial reve
     ["r2", { orgId: "org1" }],
   ]);
   expect(a.undoStore.get()).toBe(pointer);
+});
+
+it("sets a Request without its PRD aside before Pick up anyway?, in the same words for everyone (#534)", async () => {
+  const a = app();
+  const targets = [
+    { ...request, status: "open" as const, requester: null },
+    {
+      ...request,
+      id: "r2",
+      name: "LAN-2",
+      status: "open" as const,
+      pickupBlockedReason: PRD_REQUIRED,
+      requester: "Ana",
+    },
+  ];
+  const move = a.moves.moveMany(targets, "pick-up", { isGuest: false, current: () => true });
+  expect(a.asked()?.requests.map((item) => item.name)).toEqual(["LAN-1"]);
+  a.confirmation.settle(true);
+  const call = await a.sent();
+  expect(call.args).toEqual([["r1"], { orgId: "org1" }]);
+  call.response.resolve({ moved: ["r1"], failed: [] });
+  expect(await move).toMatchObject({
+    moved: ["r1"],
+    failed: [{ id: "r2", error: "LAN-2: This Request requires a PRD or brief." }],
+    notReadyOnly: true,
+  });
 });
 
 it("all-unready bulk pickup explains what to complete without confirmation or optimistic changes", async () => {

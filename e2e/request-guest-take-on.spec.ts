@@ -134,10 +134,10 @@ test("a taken-on Guest submission can't be picked up before its goal is set (Z2)
     await page.reload({ waitUntil: "domcontentloaded" });
     await expectVisibleReason(page, "Set the goal before picking up this Request.");
 
-    // Once the goal is saved, Pick up is offered.
+    // Once the goal (and, for a measured goal, the PRD: #534) is saved, Pick up is offered.
     const db = e2eDatabase();
     try {
-      await db`UPDATE requests SET expected_impact = ${db.json(GOAL)} WHERE id = ${requestId}`;
+      await db`UPDATE requests SET expected_impact = ${db.json(GOAL)}, prd_url = 'https://docs.example.test/prd' WHERE id = ${requestId}`;
     } finally {
       await db.end();
     }
