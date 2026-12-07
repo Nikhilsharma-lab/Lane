@@ -25,7 +25,7 @@ import { checkPredictionMetrics } from "@/lib/metrics-library-predictions";
 import { isDeepStrictEqual } from "node:util";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { removeReplacedPrdFiles, setRequestPrd } from "@/lib/request-prd-file";
-import { copyParentPrd } from "@/lib/request-prd-reuse";
+import { copyParentPrdOnto } from "@/lib/request-prd-reuse";
 const editSchema = z.object({
   snapshot: z.string().max(100000),
   changes: requestEditSchema,
@@ -152,7 +152,7 @@ export async function saveRequestEdits(
       // #535: a Follow-up's "Use the PRD from ‹parent title›", copied before anything else is written, so a refusal
       // saves nothing.
       if (prdFromParent) {
-        const copy = await copyParentPrd(tx, stored, auth, copied);
+        const copy = await copyParentPrdOnto(tx, stored, auth, copied);
         if ("error" in copy) return copy;
       }
       // Content edits reset reviews; the notification names this editor.

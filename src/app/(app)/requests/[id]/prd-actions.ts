@@ -1,9 +1,7 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { db } from "@/db";
 import { guardCanContribute } from "@/lib/auth-guard";
-import { lockPrdRequest, removeReplacedPrdFiles, setRequestPrd } from "@/lib/request-prd-file";
+import { changeOpenPrd, setRequestPrd } from "@/lib/request-prd-file";
 import { httpsLinkSchema } from "@/lib/request-schema";
 
 type PrdResult = { success: true } | { error: string; sessionExpired?: true };
@@ -25,20 +23,7 @@ export async function setRequestPrdLink(
   if ("error" in auth) return auth;
   const parsed = httpsLinkSchema.safeParse(link);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  try {
-    const result = await db.transaction(async (tx): Promise<{ error: string } | { replaced: string[] }> => {
-      const locked = await lockPrdRequest(tx, requestId, auth);
-      if ("error" in locked) return { error: locked.error };
-      return {
-        replaced: await setRequestPrd(tx, locked.request, { prdUrl: parsed.data || null, prdAttachmentId: null }),
-      };
-    });
-    if ("error" in result) return result;
-    if (result.replaced.length) await removeReplacedPrdFiles(result.replaced);
-    revalidatePath("/");
-    revalidatePath(`/requests/${requestId}`);
-    return { success: true };
-  } catch {
-    return { error: "Couldn’t save the PRD or brief. Try again." };
-  }
+  return changeOpenPrd(auth, requestId, "Couldn’t save the PRD or brief. Try again.", async (tx, request) => ({
+    replaced: await setRequestPrd(tx, request, { prdUrl: parsed.data || null, prdAttachmentId: null }),
+  }));
 }

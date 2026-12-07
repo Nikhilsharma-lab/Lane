@@ -1,10 +1,8 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import * as z from "zod";
-import { db } from "@/db";
 import { guardCanContribute } from "@/lib/auth-guard";
-import { lockPrdRequest, removeReplacedPrdFiles } from "@/lib/request-prd-file";
-import { copyParentPrd as copyInto } from "@/lib/request-prd-reuse";
+import { changeOpenPrd } from "@/lib/request-prd-file";
+import { copyParentPrdOnto } from "@/lib/request-prd-reuse";
 
 type ReuseResult = { success: true } | { error: string; sessionExpired?: true };
 
@@ -18,18 +16,14 @@ export async function copyParentPrd(requestId: string, context: { orgId: string 
   const auth = await guardCanContribute(context.orgId, "Request unavailable.");
   if ("error" in auth) return auth;
   const copied: string[] = [];
-  try {
-    const result = await db.transaction(async (tx): Promise<{ error: string } | { copied: true }> => {
-      const locked = await lockPrdRequest(tx, requestId, auth);
-      if ("error" in locked) return { error: locked.error };
-      return copyInto(tx, locked.request, auth, copied);
-    });
-    if ("error" in result) return result;
-  } catch {
-    if (copied.length) await removeReplacedPrdFiles(copied);
-    return { error: "Couldn’t copy the PRD or brief. Try again." };
-  }
-  revalidatePath("/");
-  revalidatePath(`/requests/${requestId}`);
-  return { success: true };
+  return changeOpenPrd(
+    auth,
+    requestId,
+    "Couldn’t copy the PRD or brief. Try again.",
+    async (tx, followUp) => {
+      const result = await copyParentPrdOnto(tx, followUp, auth, copied);
+      return "error" in result ? result : { replaced: [] };
+    },
+    copied,
+  );
 }

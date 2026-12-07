@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 
-import { and, count, eq, gt, isNull, not, or, sql, sum } from "drizzle-orm";
+import { and, count, eq, isNull, not, or, sql, sum } from "drizzle-orm";
 import * as z from "zod";
 
 import { db, requestAttachments, requests } from "@/db";
@@ -14,6 +14,8 @@ import {
 } from "@/lib/request-attachments";
 import { blockPath, signUpload, storedObject } from "@/lib/attachment-storage";
 import {
+  attachmentUploadPath,
+  holdsItsPlace,
   isPrdUploadPath,
   lockPrdRequest,
   prdAllowanceRefusal,
@@ -147,14 +149,7 @@ async function attachmentAllowanceRefusal(tx: Transaction, requestId: string, or
         eq(requestAttachments.requestId, requestId),
         eq(requestAttachments.orgId, orgId),
         not(prdUpload),
-        // Cancelled paths are reusable in quota only after both provider
-        // expiry and a confirmed non-overwritable zero-byte placeholder.
-        or(
-          isNull(requestAttachments.discardedAt),
-          isNull(requestAttachments.uploadBlockedAt),
-          isNull(requestAttachments.uploadExpiresAt),
-          gt(requestAttachments.uploadExpiresAt, new Date()),
-        ),
+        holdsItsPlace(new Date()),
       ),
     );
 
@@ -231,9 +226,7 @@ export async function prepareAttachmentUpload(
   }
 
   const attachmentId = randomUUID();
-  const storagePath = prd
-    ? prdUploadPath(auth.orgId, parsed.data.requestId, attachmentId)
-    : `${auth.orgId}/${parsed.data.requestId}/${attachmentId}`;
+  const storagePath = (prd ? prdUploadPath : attachmentUploadPath)(auth.orgId, parsed.data.requestId, attachmentId);
   let reservationCreated = false;
 
   try {

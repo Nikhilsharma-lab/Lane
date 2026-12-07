@@ -1,20 +1,27 @@
 import "server-only";
+import { revalidatePath } from "next/cache";
 import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
-import { type db, requestAttachments, requests } from "@/db";
+import { db, requestAttachments, requests } from "@/db";
 import type { MemberAuth } from "./auth-guard";
 import { removeObjects } from "./attachment-storage";
 import { MAX_ATTACHMENT_FILES } from "./request-attachments";
 import { changeable } from "./request-access";
+import type { RequestTx, StoredRequest } from "./request-change-store";
 import { journeyStatus } from "./request-journey";
 import { PRD_LOCKED, type PrdFile } from "./request-prd";
 
 /**
  * A Request's PRD as a file (#533; decided on #496). It is a request_attachments row, uploaded through the attachment
- * actions into the same private bucket, and `requests.prd_attachment_id` names it. A PRD upload is marked by its
- * Storage path, `<workspace>/<Request>/prd/<id>`, from the moment it is reserved: no column says so (#496 refused a
- * role column), and the path is set by the server only. The mark keeps PRD uploads out of the attachments' five
- * files and 25 MB, and out of the Request's Files.
+ * actions into the same private bucket, and `requests.prd_attachment_id` names it. This module owns the Storage path
+ * of every Request file: an attachment's is `<workspace>/<Request>/<id>`, and a PRD upload's is
+ * `<workspace>/<Request>/prd/<id>` from the moment it is reserved. Nothing else marks a PRD upload: no column says so
+ * (#496 refused a role column), and the path is set by the server only. The mark keeps PRD uploads out of the
+ * attachments' five files and 25 MB, and out of the Request's Files.
  */
+export function attachmentUploadPath(orgId: string, requestId: string, attachmentId: string): string {
+  return `${orgId}/${requestId}/${attachmentId}`;
+}
+
 export function prdUploadPath(orgId: string, requestId: string, attachmentId: string): string {
   return `${orgId}/${requestId}/prd/${attachmentId}`;
 }
@@ -27,13 +34,25 @@ export function isPrdUploadPath(path: string): boolean {
 /** `isPrdUploadPath` as a condition on request_attachments. */
 export const prdUpload = sql`split_part(${requestAttachments.storagePath}, '/', 3) = 'prd'`;
 
+/**
+ * An upload that still holds its place in an allowance, the attachments' or the PRD's, on `now`. A cancelled upload's
+ * place is free again only after both its upload link has expired and its path holds a confirmed, non-overwritable
+ * zero-byte placeholder.
+ */
+export function holdsItsPlace(now: Date) {
+  return or(
+    isNull(requestAttachments.discardedAt),
+    isNull(requestAttachments.uploadBlockedAt),
+    isNull(requestAttachments.uploadExpiresAt),
+    gt(requestAttachments.uploadExpiresAt, now),
+  );
+}
+
 /** The Request's PRD file, as a column of a statement on `requests`: its id, name and size, or null. */
 export const prdFileColumn = sql<PrdFile | null>`(select json_build_object('id', f.id, 'fileName', f.file_name, 'sizeBytes', f.size_bytes)
   from public.request_attachments f where f.id = ${requests.prdAttachmentId} and f.uploaded_at is not null)`;
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type PrdRow = { id: string; prdAttachmentId: string | null };
-type RequestRow = typeof requests.$inferSelect;
 
 /**
  * Sets a Request's PRD to a link, a file or nothing; one replaces the other. A file it replaces is deleted once the
@@ -42,7 +61,7 @@ type RequestRow = typeof requests.$inferSelect;
  * lock_request_prd trigger refuses the change otherwise.
  */
 export async function setRequestPrd(
-  tx: Transaction,
+  tx: RequestTx,
   request: PrdRow,
   next: { prdUrl: string | null; prdAttachmentId: string | null },
 ): Promise<string[]> {
@@ -64,10 +83,10 @@ export async function removeReplacedPrdFiles(paths: string[]): Promise<void> {
 
 /** The Request `auth` may change the PRD of, locked for the change, or why not. */
 export async function lockPrdRequest(
-  tx: Transaction,
+  tx: RequestTx,
   requestId: string,
   auth: MemberAuth,
-): Promise<{ request: RequestRow } | { error: string; locked?: true }> {
+): Promise<{ request: StoredRequest } | { error: string; locked?: true }> {
   const [stored] = await tx
     .select()
     .from(requests)
@@ -79,11 +98,40 @@ export async function lockPrdRequest(
 }
 
 /**
+ * The shape of both PRD actions (#532, #535), once each has checked its input and its caller: in one transaction, the
+ * Request locked and found Open (`lockPrdRequest`), then `change` on it, which answers a refusal or the stored files
+ * it replaced. Those are removed once the change has committed. If anything throws, the files `change` pushed onto
+ * `copied` are removed, since nothing kept them, and `failed` answers. On success the list and the Request page reload.
+ */
+export async function changeOpenPrd(
+  auth: MemberAuth,
+  requestId: string,
+  failed: string,
+  change: (tx: RequestTx, request: StoredRequest) => Promise<{ error: string } | { replaced: string[] }>,
+  copied: string[] = [],
+): Promise<{ success: true } | { error: string }> {
+  try {
+    const result = await db.transaction(async (tx) => {
+      const locked = await lockPrdRequest(tx, requestId, auth);
+      return "error" in locked ? { error: locked.error } : change(tx, locked.request);
+    });
+    if ("error" in result) return result;
+    if (result.replaced.length) await removeReplacedPrdFiles(result.replaced);
+  } catch {
+    if (copied.length) await removeReplacedPrdFiles(copied);
+    return { error: failed };
+  }
+  revalidatePath("/");
+  revalidatePath(`/requests/${requestId}`);
+  return { success: true };
+}
+
+/**
  * Why a PRD upload can't be reserved now, or null. The PRD's allowance is one file: another PRD upload still in
  * progress on the Request refuses a second. A cancelled one holds its place, as an attachment's does, until its
  * upload link expires, up to five at a time, so cancelling can't mint upload links without end.
  */
-export async function prdAllowanceRefusal(tx: Transaction, requestId: string, orgId: string): Promise<string | null> {
+export async function prdAllowanceRefusal(tx: RequestTx, requestId: string, orgId: string): Promise<string | null> {
   const now = new Date();
   const held = await tx
     .select({ discardedAt: requestAttachments.discardedAt, uploadExpiresAt: requestAttachments.uploadExpiresAt })
@@ -94,12 +142,7 @@ export async function prdAllowanceRefusal(tx: Transaction, requestId: string, or
         eq(requestAttachments.orgId, orgId),
         prdUpload,
         isNull(requestAttachments.uploadedAt),
-        or(
-          isNull(requestAttachments.discardedAt),
-          isNull(requestAttachments.uploadBlockedAt),
-          isNull(requestAttachments.uploadExpiresAt),
-          gt(requestAttachments.uploadExpiresAt, now),
-        ),
+        holdsItsPlace(now),
       ),
     );
   const uploading = held.some(

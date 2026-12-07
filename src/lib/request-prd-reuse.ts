@@ -2,11 +2,12 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { type db, requestAttachments, requests } from "@/db";
+import { requestAttachments, requests } from "@/db";
 import type { MemberAuth } from "./auth-guard";
 import { copyObject } from "./attachment-storage";
 import { seeable, seeableSql } from "./request-access";
-import { PARENT_HAS_NO_PRD, PRD_ALREADY_SET, type ParentPrd } from "./request-prd";
+import type { RequestTx, StoredRequest } from "./request-change-store";
+import { PARENT_HAS_NO_PRD, PRD_ALREADY_SET, hasPrd, type ParentPrd } from "./request-prd";
 import { prdAllowanceRefusal, prdUploadPath, setRequestPrd } from "./request-prd-file";
 
 /**
@@ -16,9 +17,7 @@ import { prdAllowanceRefusal, prdUploadPath, setRequestPrd } from "./request-prd
  * on it follows the normal PRD rules. Nothing records the reuse; the Request page compares when it loads.
  */
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Access = Pick<MemberAuth, "orgId" | "userId" | "role">;
-type FollowUpRow = typeof requests.$inferSelect;
 
 const parent = alias(requests, "prd_parent");
 
@@ -39,13 +38,13 @@ export function parentPrdColumn(auth: Access) {
  * when the Follow-up already has a PRD, or has no parent with one. A copied file's new stored path is pushed onto
  * `copied` before its row is written, so the caller can remove it if the transaction doesn't commit.
  */
-export async function copyParentPrd(
-  tx: Transaction,
-  followUp: FollowUpRow,
+export async function copyParentPrdOnto(
+  tx: RequestTx,
+  followUp: StoredRequest,
   auth: MemberAuth,
   copied: string[],
 ): Promise<{ error: string } | { copied: true }> {
-  if (followUp.prdUrl || followUp.prdAttachmentId) return { error: PRD_ALREADY_SET };
+  if (hasPrd(followUp)) return { error: PRD_ALREADY_SET };
   if (!followUp.followUpOf) return { error: PARENT_HAS_NO_PRD };
   const [source] = await tx
     .select({
