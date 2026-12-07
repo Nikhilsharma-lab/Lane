@@ -24,6 +24,7 @@ import { recordExpectedImpactRevision } from "@/lib/request-impact-history";
 import { checkPredictionMetrics } from "@/lib/metrics-library";
 import { isDeepStrictEqual } from "node:util";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
+import { removeReplacedPrdFiles, setRequestPrd } from "@/lib/request-prd-file";
 const editSchema = z.object({
   snapshot: z.string().max(100000),
   changes: requestEditSchema,
@@ -57,7 +58,7 @@ export async function saveRequestEdits(
       };
     if (!(await canUseProject(changes.projectId, auth)))
       return { error: "This Project is unavailable. Choose another Project." };
-    const result = await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx): Promise<{ error: string } | { replaced: string[] }> => {
       const [stored] = await tx
         .select()
         .from(requests)
@@ -146,19 +147,24 @@ export async function saveRequestEdits(
       );
       // Content edits reset reviews; the notification names this editor.
       await nameReviewResetActor(tx, auth.userId);
+      const { prdUrl, prdFile, ...content } = changes;
       await tx
         .update(requests)
         .set({
-          ...changes,
+          ...content,
           requestType: sourceRequestType(changes),
           ...preservedContext,
-          // #532: the PRD link rides along; an empty field is no PRD link. The lock_request_prd trigger keeps it Open-only.
-          prdUrl: changes.prdUrl || null,
           ...impactStorage,
           classification,
           ...saved.framing,
         })
         .where(and(eq(requests.id, requestId), changeable(auth), eq(requests.status, "open")));
+      // #532, #533: the PRD rides along. A link replaces a saved file; the saved file stays while the form says the
+      // PRD is a file (one chosen here lands after saving), and goes when it doesn't. lock_request_prd keeps it Open-only.
+      const replaced = await setRequestPrd(tx, stored, {
+        prdUrl: prdUrl || null,
+        prdAttachmentId: prdFile ? stored.prdAttachmentId : null,
+      });
       if (impactChanged && nextState.kind === "measured")
         await recordExpectedImpactRevision(tx, {
           orgId: auth.orgId,
@@ -173,14 +179,16 @@ export async function saveRequestEdits(
           noMeasurableImpactReason: nextState.reason,
           authorId: auth.userId,
         });
-      return { success: true as const };
+      return { replaced };
     });
     // The shared editor closes and announces success before refreshing.
     // Refreshing this route inside the action can remount its editor before
     // the save acknowledgement reaches the client.
     // #206: an edit that reset answers asks those Reviewers again; that ask leaves Lane after the response.
-    if ("success" in result) deliverAfterResponse({ orgId: auth.orgId, requestId });
-    return result;
+    if ("error" in result) return result;
+    deliverAfterResponse({ orgId: auth.orgId, requestId });
+    if (result.replaced.length) await removeReplacedPrdFiles(result.replaced);
+    return { success: true };
   } catch {
     return { error: "Couldn’t save the Request. Your edits are still here. Try again." };
   }

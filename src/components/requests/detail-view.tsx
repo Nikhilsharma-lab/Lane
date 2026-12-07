@@ -58,6 +58,9 @@ export type RequestDetail = {
   usefulLink: string | null;
   /** The PRD as a link (#532), or null. Optional only for older fixtures. */
   prdUrl?: string | null;
+  /** The PRD as a file (#533): its attachment row, and the name and size the page shows. Null otherwise. */
+  prdAttachmentId?: string | null;
+  prdFile?: import("@/lib/request-prd").PrdFile | null;
   expectedImpact?: ExpectedImpact | null;
   measurementDraft?: IncompleteMeasurement | null;
   /** The current name of each Metric definition the prediction names, by reference (#198); the plan keeps the name copied at prediction time. */

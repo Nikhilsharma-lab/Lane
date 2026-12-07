@@ -21,6 +21,7 @@ const source = {
   uncertainty: "",
   usefulLink: "",
   prdUrl: "",
+  prdFile: false,
   projectId: null,
   requestType: null,
   labelKeys: [],

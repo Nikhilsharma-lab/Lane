@@ -45,6 +45,9 @@ const sourceSchema = z.object({
   usefulLink: z.string().max(USEFUL_LINK_MAX).default(""),
   // #532: the PRD link. Older drafts have none.
   prdUrl: z.string().max(USEFUL_LINK_MAX).default(""),
+  // #533: whether the PRD is a file, so an Edit keeps or removes its saved file as the person left it. A file chosen
+  // to upload can't survive a reload, like an attachment; upload recovery names it once the Request is saved.
+  prdFile: z.boolean().default(false),
 });
 
 const triageDraftSchema = z

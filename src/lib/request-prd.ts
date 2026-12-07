@@ -13,6 +13,9 @@ export const PRD_NEEDED = "Needed before this can be picked up.";
 export const PRD_ADD = "Add PRD or brief";
 export const PRD_LOCKED = "The PRD or brief can only change while the Request is Open.";
 
+/** The PRD as a file (#533): the Request page names it, and it downloads through the attachments' signed path. */
+export type PrdFile = { id: string; fileName: string; sizeBytes: number };
+
 /** Whether a goal needs a PRD: a Metric or a Pass/fail check, saved or still a draft. No measurable impact doesn't. */
 export function goalNeedsPrd(goal: ExpectedImpactDraft | null | undefined): boolean {
   const card = goalCardOf(goal);
