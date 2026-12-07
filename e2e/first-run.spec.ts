@@ -128,6 +128,8 @@ test("a new team's first run: create a workspace, follow the guide, file a Reque
     await page
       .getByRole("dialog", { name: "Choose a metric" })
       .getByRole("option", { name: "Conversion rate", exact: true })
+      // The library's starter, listed above the Standard metric of the same name (#529).
+      .first()
       .click();
     await composer.getByRole("spinbutton", { name: "Current value" }).fill("62");
     await composer.getByRole("spinbutton", { name: /^Goal after release/ }).fill("80");

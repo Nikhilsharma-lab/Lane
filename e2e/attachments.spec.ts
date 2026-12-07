@@ -118,7 +118,8 @@ test("private attachments survive upload and download but reject anonymous and f
     await pageA.getByRole("textbox", { name: "Description", exact: true }).fill(contents);
     await pageA.getByRole("radio", { name: "Metric", exact: true }).click();
     await pageA.getByRole("combobox", { name: "Metric", exact: true }).click();
-    await pageA.getByRole("option", { name: "Conversion rate", exact: true }).click();
+    // The library's starter, listed above the Standard metric of the same name (#529).
+    await pageA.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
     await pageA.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
     await pageA.locator('input[type="file"]').setInputFiles({
       name: filename,

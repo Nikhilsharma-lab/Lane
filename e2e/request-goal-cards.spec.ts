@@ -48,7 +48,8 @@ test("#525: no Goal card is preselected, “Choose a goal” shows, and switchin
       await expect(composer.getByText("Choose a goal", { exact: true })).toHaveCount(0);
       await expect(composer.getByRole("heading", { name: "Primary metric", exact: true })).toBeVisible();
       await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
-      await page.getByRole("option", { name: "Conversion rate", exact: true }).click();
+      // The library's starter, listed above the Standard metric of the same name (#529).
+      await page.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
       await composer.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
       await composer.getByRole("combobox", { name: "Platform", exact: true }).click();
       await page.getByRole("option", { name: "iOS", exact: true }).click();

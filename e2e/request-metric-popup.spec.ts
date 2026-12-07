@@ -45,7 +45,15 @@ test("#526: the metric popup searches, moves a highlight with the keys, adds in 
       const footer = popup.getByText(/^\d+ in the Metrics library$/);
       const count = Number((await footer.textContent())!.split(" ")[0]);
       expect(count).toBeGreaterThanOrEqual(LIBRARY.length);
-      await expect(list.getByRole("option")).toHaveCount(count);
+      // #529: then the seven Standard metrics, in their own group.
+      await expect(list.getByRole("option")).toHaveCount(count + 7);
+      const standards = list.getByRole("group", { name: "Standard metrics" });
+      await expect(standards).toContainText("Answer one question to add");
+      await expect(standards.getByRole("option")).toHaveCount(7);
+      await expect(list.getByRole("option").nth(count)).toHaveAccessibleName("Task completion rate");
+      await standards.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: test.info().outputPath("529-group.png") });
+      await popup.locator('[role="listbox"]').evaluate((node) => node.parentElement?.scrollTo({ top: 0 }));
       const link = popup.getByRole("link", { name: /^Metrics library/ });
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(link).toHaveAttribute("href", "/settings/metrics");
@@ -205,6 +213,114 @@ test("#526: the metric popup searches, moves a highlight with the keys, adds in 
       await expect(guardrailPopup).toBeHidden();
       await expect(guardrailField).toHaveText(LIBRARY[3].name);
       await expect(field).toHaveText(LIBRARY[5].name);
+    });
+
+    // #529: a Standard metric asks its question in the same popup, suggests a name, and adds and picks the metric.
+    const answering = (name: string) => page.getByRole("dialog", { name, exact: true });
+    const completion = answering("Task completion rate");
+    const task = completion.getByRole("textbox", { name: "Which task?" });
+    const suggested = completion.getByRole("textbox", { name: "Name", exact: true });
+    const preview = completion.getByRole("region", { name: "Definition preview" });
+    await test.step("a Standard metric asks its question; Escape and Cancel return to the list with the search kept", async () => {
+      await field.click();
+      await search.fill("task completion");
+      // Nothing in the library matches, so "Add 'X'" comes last, after the Standard metric.
+      await expect(list.getByRole("option")).toHaveText([/^Task completion rate/, /^Add “task completion”/]);
+      expect(await highlighted(search, list)).toBe("Task completion rate");
+      await page.keyboard.press("Enter");
+      await expect(completion).toBeVisible();
+      await expect(completion).toContainText("Saved to your Metrics library and chosen for this Request.");
+      await expect(task).toBeFocused();
+      await expect(task).toHaveAccessibleDescription("Like checkout, or creating a project.");
+      await expect(suggested).toHaveValue("");
+      await page.keyboard.press("Escape");
+      await expect(popup).toBeVisible();
+      await expect(search).toHaveValue("task completion");
+      await page.keyboard.press("Enter");
+      await completion.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(popup).toBeVisible();
+      await expect(search).toHaveValue("task completion");
+      await expect(composer).toBeVisible();
+    });
+
+    await test.step("the name follows the answer until edited; the counting line shows before saving", async () => {
+      await page.keyboard.press("Enter");
+      await task.fill("Invoice upload");
+      await expect(suggested).toHaveValue("Invoice upload task completion rate");
+      await expect(suggested).toHaveAccessibleDescription("Suggested from your answer. You can change it.");
+      await expect(preview).toContainText(
+        "Percentage of people who start invoice upload and finish it, in the measurement period. Each person counts once.",
+      );
+      await suggested.fill("Invoice uploads finished");
+      await task.fill("Invoice export");
+      await expect(suggested).toHaveValue("Invoice uploads finished");
+      await expect(suggested).not.toHaveAccessibleDescription(/Suggested from your answer/);
+      await expect(preview).toContainText("start invoice export and finish it");
+      await page.screenshot({ path: test.info().outputPath("529-question.png") });
+      await page.keyboard.press("Escape");
+    });
+
+    await test.step("Time on task offers seconds or minutes; Retention rate's days reach the name and line", async () => {
+      await search.fill("time on task");
+      await page.keyboard.press("Enter");
+      const time = answering("Time on task");
+      await time.getByRole("textbox", { name: "Which task?" }).fill("Checkout");
+      await expect(time.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Checkout time on task");
+      await expect(time.getByRole("region", { name: "Definition preview" })).toContainText("in minutes.");
+      await time.getByRole("button", { name: "Seconds", exact: true }).click();
+      await expect(time.getByRole("region", { name: "Definition preview" })).toContainText(
+        "Median time from starting checkout to finishing it, in seconds. Unfinished attempts don’t count.",
+      );
+      await page.keyboard.press("Escape");
+      await search.fill("retention");
+      await page.keyboard.press("Enter");
+      const retention = answering("Retention rate");
+      await retention.getByRole("textbox", { name: "After how many days?" }).fill("14");
+      await expect(retention.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("14-day retention rate");
+      await expect(retention.getByRole("region", { name: "Definition preview" })).toContainText(
+        "the percentage who use it again 14 days later.",
+      );
+      await page.keyboard.press("Escape");
+    });
+
+    await test.step("saving adds an ordinary Metric definition, picks it and closes the popup", async () => {
+      await search.fill("task completion");
+      await page.keyboard.press("Enter");
+      await task.fill("Checkout");
+      await completion.getByRole("button", { name: "Add metric", exact: true }).click();
+      await expect(completion).toBeHidden();
+      await expect(field).toHaveText("Checkout task completion rate");
+      const rows = await withE2EDatabase(
+        (sql) =>
+          sql`SELECT unit, how_counted FROM metric_definitions WHERE org_id = ${orgId} AND name = 'Checkout task completion rate'`,
+      );
+      expect(rows).toEqual([
+        {
+          unit: "percent",
+          how_counted:
+            "Percentage of people who start checkout and finish it, in the measurement period. Each person counts once.",
+        },
+      ]);
+    });
+
+    await test.step("the same answer again offers the metric the team already measures", async () => {
+      await field.click();
+      await search.fill("task completion");
+      // The library's new metric matches too; the Standard metric is the second row.
+      await expect(list.getByRole("option")).toHaveCount(2);
+      await list.getByRole("option", { name: "Task completion rate", exact: true }).click();
+      await task.fill("checkout");
+      await expect(completion.getByText("Your team already measures this.", { exact: true })).toBeVisible();
+      await expect(completion.getByRole("button", { name: "Add metric", exact: true })).toHaveCount(0);
+      await page.screenshot({ path: test.info().outputPath("529-already-measured.png") });
+      await completion.getByRole("button", { name: "Use this metric", exact: true }).click();
+      await expect(completion).toBeHidden();
+      await expect(field).toHaveText("Checkout task completion rate");
+      const copies = await withE2EDatabase(
+        (sql) =>
+          sql`SELECT id FROM metric_definitions WHERE org_id = ${orgId} AND lower(name) = 'checkout task completion rate'`,
+      );
+      expect(copies).toHaveLength(1);
     });
   } finally {
     await cleanupTestWorkspace(user.id).catch(() => {});
