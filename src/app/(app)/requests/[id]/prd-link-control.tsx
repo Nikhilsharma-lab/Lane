@@ -2,7 +2,7 @@
 import { PrdLinkPopover } from "@/components/requests/prd-link-popover";
 import { useServerRefresh } from "@/components/requests/use-optimistic-action";
 import { callAction } from "@/lib/action-call";
-import { OFFLINE_LINE, isOfflineError } from "@/lib/failure-messages";
+import { thrownMessage } from "@/lib/failure-messages";
 import { setRequestPrdLink } from "./prd-actions";
 import { uploadPrdFile } from "./prd-file-upload";
 
@@ -30,7 +30,7 @@ export function PrdLinkControl({
           refresh();
           return null;
         } catch (error) {
-          return isOfflineError(error) ? OFFLINE_LINE : "Couldn’t save the PRD or brief. Try again.";
+          return thrownMessage(error, "Couldn’t save the PRD or brief. Try again.");
         }
       }}
       onFile={async (file) => {

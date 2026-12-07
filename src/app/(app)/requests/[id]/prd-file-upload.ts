@@ -1,5 +1,5 @@
 import { callAction } from "@/lib/action-call";
-import { OFFLINE_LINE, isOfflineError } from "@/lib/failure-messages";
+import { thrownMessage } from "@/lib/failure-messages";
 import {
   discardAttachmentUpload,
   finalizeAttachmentUpload,
@@ -29,19 +29,26 @@ export async function uploadPrdFile(requestId: string, file: File, orgId: string
     await uploadToSignedUrl(prepared.signedUrl, body, () => {});
     const finalized = await callAction(() => finalizeAttachmentUpload({ requestId, attachmentId: reserved }, context));
     if (finalized.success) return null;
-    return (await discarded(requestId, reserved, context)) ? finalized.error.message : null;
+    return (await discardUnlessLanded(requestId, reserved, context)) === "landed" ? null : finalized.error.message;
   } catch (error) {
-    if (attachmentId && !(await discarded(requestId, attachmentId, context))) return null;
-    return isOfflineError(error) ? OFFLINE_LINE : "The file did not finish uploading. Try again.";
+    if (attachmentId && (await discardUnlessLanded(requestId, attachmentId, context)) === "landed") return null;
+    return thrownMessage(error, "The file did not finish uploading. Try again.");
   }
 }
 
-/** Discards an upload; false when it had in fact landed, so it is the PRD after all. */
-async function discarded(requestId: string, attachmentId: string, context: { orgId: string }): Promise<boolean> {
+/**
+ * Discards an upload that seemed not to land. "landed" when it had in fact landed, so it is the PRD after all; else
+ * "discarded", which is also the answer when the discard itself couldn't be asked.
+ */
+async function discardUnlessLanded(
+  requestId: string,
+  attachmentId: string,
+  context: { orgId: string },
+): Promise<"landed" | "discarded"> {
   try {
     const result = await callAction(() => discardAttachmentUpload({ requestId, attachmentId }, context));
-    return !(result.success && result.alreadyUploaded);
+    return result.success && result.alreadyUploaded ? "landed" : "discarded";
   } catch {
-    return true;
+    return "discarded";
   }
 }
