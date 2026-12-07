@@ -10,6 +10,8 @@ const PASSED_ON: Record<string, string> = {
   "app/(app)/settings/profile/delivery-form.tsx": "InboxDeliveryForm saves through callAction",
   "app/(app)/settings/profile/slack-form.tsx": "SlackConnectionCard connects and disconnects through callAction",
   "app/(app)/settings/profile/billing-form.tsx": "BillingPlanCard starts checkout through callAction",
+  "app/(app)/settings/metrics/standard-metric-switches-form.tsx":
+    "StandardMetricSwitches saves each switch through callAction (#531)",
   "components/settings/workspace-members.tsx":
     "WorkspaceMembersView sends each invite, role change and revoke through callAction; the removal it is passed does too",
   "components/requests/request-moves.ts":
