@@ -12,7 +12,7 @@ import {
   slashRightAfterLoad,
 } from "./settings-getting-around-search-and-role-steps";
 import {
-  addMetricOnePage,
+  addMetricFromStandardMetrics,
   archiveAndUndo,
   definitionFromGuide,
   inviteFieldSaysWhatsWrong,
@@ -91,8 +91,8 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       await definitionFromGuide(page);
     });
 
-    await test.step("Metrics: Add metric is one page, with Cancel and Add metric and no steps (#528)", async () => {
-      await addMetricOnePage(page);
+    await test.step("Metrics: Add metric opens on the Standard metrics; Describe your own is one page, with Back (#528, #529)", async () => {
+      await addMetricFromStandardMetrics(page);
     });
 
     await test.step("Metrics: Archive happens at once, and Undo restores it", async () => {

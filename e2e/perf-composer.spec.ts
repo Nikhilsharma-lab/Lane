@@ -160,6 +160,8 @@ test("Review Request acknowledges within 100 ms and an unavailable review keeps 
     await page
       .getByRole("dialog", { name: "Choose a metric" })
       .getByRole("option", { name: draft.metric, exact: true })
+      // The library's starter, listed above the Standard metric of the same name (#529).
+      .first()
       .click();
     await dialog.getByRole("spinbutton", { name: "Current value" }).fill(draft.current);
     await dialog.getByRole("spinbutton", { name: /^Goal after release/ }).fill("80");

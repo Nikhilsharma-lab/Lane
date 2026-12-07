@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
+import { STANDARD_METRICS, standardMetricsMatching, standardMetricsOf } from "@/lib/standard-metrics";
 import {
   activeMetricNamed,
   addRowName,
@@ -127,6 +128,34 @@ describe("the options", () => {
       "Add “Checkout completions” to the Metrics library",
     ]);
     expect(render()).not.toContain("to the Metrics library");
+  });
+
+  // #529: Standard metrics come after the workspace's own, in a group with its note, and "Add 'X'" stays last.
+  it("lists the Standard metrics it is given after the library, in a group with its note", () => {
+    const html = render({
+      standards: standardMetricsOf(["time_on_task", "csat"]),
+      addName: "Checkout completions",
+    });
+    expect(rows(html).map(text)).toEqual([
+      "Signups New accounts created in the window. Count",
+      "Signup completion rate Percentage",
+      "Time on task How long a task takes, start to finish. Time",
+      "CSAT How many people answer 4 or 5 to “How satisfied are you?” Percentage",
+      "Add “Checkout completions” to the Metrics library",
+    ]);
+    const group = html.match(/<li[^>]*role="group"[\s\S]*<\/ul><\/li>/)?.[0] ?? "";
+    expect(text(group)).toMatch(/^Standard metrics Answer one question to add Time on task .* CSAT /);
+    expect(group).toMatch(/aria-label="Time on task"/);
+    expect(render({ standards: [] })).not.toContain("Standard metrics");
+  });
+
+  it("matches Standard metrics by name or line as the library is filtered", () => {
+    const names = (query: string) => standardMetricsMatching(STANDARD_METRICS, query).map((metric) => metric.name);
+    expect(names("")).toHaveLength(7);
+    expect(names("  RETENTION ")).toEqual(["Retention rate"]);
+    expect(names("feature")).toEqual(["Feature adoption rate"]);
+    expect(names("satisfied")).toEqual(["CSAT"]);
+    expect(names("refunds requested")).toEqual([]);
   });
 });
 

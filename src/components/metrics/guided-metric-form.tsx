@@ -5,7 +5,7 @@ import { Input } from "@/components/arc/input/input";
 import { Select } from "@/components/arc/select/select";
 import { Button } from "@/components/arc/button/button";
 import { RadioCards } from "@/components/arc/radio-cards/radio-cards";
-import { metricUnitName, type MetricChoice, type MetricUnit } from "@/lib/metric-definition-rules";
+import type { MetricChoice, MetricUnit } from "@/lib/metric-definition-rules";
 import {
   blankGuide,
   buildMetricDefinition,
@@ -16,6 +16,7 @@ import {
   type GuideField,
 } from "./guided-metric";
 import type { MetricDefinitionValues, MetricFormResult } from "./metric-definition-form";
+import { MetricFormActions, NameOutcome, NumbersLaterNote } from "./metric-form-parts";
 import styles from "./metric-definition-form.module.css";
 
 /** The answers that need words, per question (#495): at most two, and the name after them. */
@@ -48,6 +49,7 @@ export function GuidedMetricForm({
   onUseExisting,
   onSubmit,
   onSaved,
+  onBack,
   onCancel,
   onPendingChange,
 }: {
@@ -60,6 +62,8 @@ export function GuidedMetricForm({
   onUseExisting?: (metric: MetricChoice) => void;
   onSubmit: (values: MetricDefinitionValues) => Promise<MetricFormResult>;
   onSaved?: () => void;
+  /** Settings → Metrics' "Describe your own" (#529): back to the Standard metrics it was opened from. */
+  onBack?: () => void;
   onCancel: () => void;
   onPendingChange?: (pending: boolean) => void;
 }) {
@@ -192,25 +196,8 @@ export function GuidedMetricForm({
             </div>
           )}
           {input("name", "Name", "Checkout completion rate", "Say what it counts, like “Checkout completion rate”.")}
-          {known ? (
-            <div className={styles.known} role="status">
-              <strong>Your team already measures this.</strong>
-              <span>
-                {known.name} · {metricUnitName(known.unit)}
-              </span>
-              {known.howCounted && <span>{known.howCounted}</span>}
-            </div>
-          ) : (
-            result.ok && (
-              <section className={styles.savedDefinition} aria-label="Definition preview">
-                <strong>Your team will measure</strong>
-                <p>{result.values.howCounted}</p>
-              </section>
-            )
-          )}
-          <p className={styles.note}>
-            You don’t need any numbers yet. You’ll enter them on the Request. Lane doesn’t collect them for you.
-          </p>
+          <NameOutcome known={known} howCounted={result.ok ? result.values.howCounted : null} />
+          <NumbersLaterNote />
         </>
       )}
       {error && (
@@ -218,14 +205,12 @@ export function GuidedMetricForm({
           {error}
         </p>
       )}
-      <div className={styles.actions}>
-        <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="submit" loading={pending}>
-          {known && onUseExisting ? "Use this metric" : submitLabel}
-        </Button>
-      </div>
+      <MetricFormActions
+        pending={pending}
+        submitLabel={known && onUseExisting ? "Use this metric" : submitLabel}
+        onBack={onBack}
+        onCancel={onCancel}
+      />
     </form>
   );
 }
