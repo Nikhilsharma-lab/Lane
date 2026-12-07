@@ -4,7 +4,7 @@ import type { StandardMetricKey } from "@/lib/standard-metrics";
 import { organizations, profiles } from "./users";
 
 /**
- * Migration 0058 (#531). The Standard metrics a person switched off in a workspace (Settings → Metrics, #510): one
+ * Migration 0059 (#531). The Standard metrics a person switched off in a workspace (Settings → Metrics, #510): one
  * row each, and no row is on. They leave only that person's metric popup in that workspace.
  */
 export const standardMetricsSwitchedOff = pgTable(

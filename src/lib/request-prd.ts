@@ -1,4 +1,5 @@
 import { goalCardOf } from "./goal-cards";
+import type { PickupBlock } from "./guest-submission";
 import type { ExpectedImpactDraft } from "./request-impact";
 
 /**
@@ -12,6 +13,9 @@ export const PRD_HINT = "Needed before this can be picked up. A file or a link."
 export const PRD_NEEDED = "Needed before this can be picked up.";
 export const PRD_ADD = "Add PRD or brief";
 export const PRD_LOCKED = "The PRD or brief can only change while the Request is Open.";
+/** #534: the list badge on an Open, measured Request without a PRD, and why pickup refuses it. */
+export const NEEDS_PRD = "Needs a PRD or brief";
+export const PRD_REQUIRED: PickupBlock = { code: "prd", reason: "This Request requires a PRD or brief." };
 
 /** The PRD as a file (#533): the Request page names it, and it downloads through the attachments' signed path. */
 export type PrdFile = { id: string; fileName: string; sizeBytes: number };

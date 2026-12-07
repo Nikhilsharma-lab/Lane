@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { availableMove, canEditRequest, moveRefusal, pickupBlockedMessage, pickupRequester } from "./request-lifecycle";
 import { guestPickupRefusal } from "./guest-submission";
+import { pickupBlock } from "./request-pickup";
 
 describe("canEditRequest", () => {
   const viewer = { id: "u1" };
@@ -106,6 +107,19 @@ describe("pickupBlockedMessage", () => {
     })!;
     expect(pickupBlockedMessage(takenOn, null)).toBe("Set the goal before picking up this Request.");
     expect(pickupBlockedMessage(takenOn, "Mo Taker")).toBe("Ask Mo Taker to set the goal before pickup.");
+  });
+  // #534: the PRD rule's reason reads the same to everyone, on every way of picking up.
+  it("says a missing PRD the same way to everyone", () => {
+    const block = pickupBlock({
+      guestSubmission: null,
+      expectedImpact: { kind: "metric", metric: "Signups", baseline: 1, target: 2, unit: "%", source: "Funnel" },
+      requestType: null,
+      noMeasurableImpactReason: null,
+      prdUrl: null,
+      prdAttachmentId: null,
+    })!;
+    expect(pickupBlockedMessage(block, null)).toBe("This Request requires a PRD or brief.");
+    expect(pickupBlockedMessage(block, "Sam Lee")).toBe("This Request requires a PRD or brief.");
   });
 });
 

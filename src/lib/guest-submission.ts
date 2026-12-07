@@ -22,9 +22,9 @@ export const WAITING_TO_BE_TAKEN_ON = "Waiting to be taken on";
 
 /**
  * Why pickup is blocked, said once for everyone (`reason`), with a code for code that words it per viewer
- * (`pickupBlockedMessage`): a Guest submission to take on first, its goal to set, or the measurement plan to finish.
+ * (`pickupBlockedMessage`): a Guest submission to take on first, its goal to set, the measurement plan to finish, or the PRD to add (#534).
  */
-export type PickupBlock = { code: "take_on_first" | "set_the_goal" | "plan"; reason: string };
+export type PickupBlock = { code: "take_on_first" | "set_the_goal" | "plan" | "prd"; reason: string };
 const TAKE_ON_FIRST: PickupBlock = {
   code: "take_on_first",
   reason: "Take this Guest submission on before picking it up.",

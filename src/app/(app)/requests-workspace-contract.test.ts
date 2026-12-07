@@ -121,6 +121,15 @@ describe("Requests workspace contract", () => {
     }
   });
 
+  it("shows the Needs a PRD or brief badge at every width, phones included (#534)", () => {
+    const rules = ROW_STYLES.replace(/\/\*[\s\S]*?\*\//g, "");
+    const hidden = [...rules.matchAll(/([^{}]*)\{\s*display:\s*none;?\s*\}/g)].map((match) => match[1]);
+    for (const selector of hidden) {
+      expect(selector, selector).not.toMatch(/data-row-property="needs-prd"\]\s*$/);
+      if (/\.properties > span:not\(/.test(selector)) expect(selector).toContain('[data-row-property="needs-prd"]');
+    }
+  });
+
   it("preserves native deep links and the five journey status views plus Due soon or overdue (#133)", () => {
     const titleLink = columns
       .find((column) => column.key === "title")!
