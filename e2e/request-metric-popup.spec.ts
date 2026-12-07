@@ -33,12 +33,14 @@ test("#526: the metric popup searches, moves a highlight with the keys, adds in 
 
     await test.step("the field reads “Choose a metric”, and opens a popup listing the library", async () => {
       await expect(field).toHaveText("Choose a metric");
-      await expect(field).toHaveAttribute("aria-expanded", "false");
+      // The field says whether it is open and names the popup it controls. The open popup hides the form from the
+      // accessibility tree, so the field is found by its id there.
+      const trigger = page.locator(`[id="${await field.getAttribute("id")}"]`);
+      await expect(trigger).toHaveAttribute("aria-expanded", "false");
       await field.click();
       await expect(popup).toBeVisible();
-      // The field says it is open and names the popup it controls.
-      await expect(field).toHaveAttribute("aria-expanded", "true");
-      await expect(popup).toHaveAttribute("id", (await field.getAttribute("aria-controls"))!);
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      await expect(popup).toHaveAttribute("id", (await trigger.getAttribute("aria-controls"))!);
       await expect(popup).toContainText("From your workspace’s Metrics library.");
       await expect(search).toBeFocused();
       // The rows: name, how it's counted, unit. Only Metric definitions, never the Pass/fail check.
