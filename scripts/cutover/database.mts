@@ -68,6 +68,26 @@ export function readOnly<T>(target: DatabaseTarget, read: (sql: Sql) => Promise<
 }
 
 /**
+ * Runs `work` in one transaction that is always rolled back, whatever it did: for a check that reads through
+ * temporary tables, which a read-only transaction refuses to create.
+ */
+export async function rolledBack<T>(target: DatabaseTarget, work: (sql: Sql) => Promise<T>): Promise<T> {
+  const sql = connect(target);
+  try {
+    const reserved = await sql.reserve();
+    try {
+      await reserved.unsafe("begin");
+      return await work(reserved as unknown as Sql);
+    } finally {
+      await reserved.unsafe("rollback");
+      reserved.release();
+    }
+  } finally {
+    await sql.end();
+  }
+}
+
+/**
  * Every base table in `public` (plain and partitioned), read from pg_catalog now. The catalog, not
  * information_schema: information_schema leaves out a table the connected role has no privilege on, and emptying
  * must not leave one out quietly.
