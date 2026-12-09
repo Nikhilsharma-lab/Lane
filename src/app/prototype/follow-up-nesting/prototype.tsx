@@ -26,7 +26,7 @@ type Variant = keyof typeof VARIANTS;
 /** What to compare on screen, per variant. */
 const LOOK_AT: Record<Variant, string> = {
   A: "Look at Open, In progress and Done: LAN-29, LAN-26, LAN-27 and LAN-19 are gone from them. They show only nested under LAN-12, LAN-15 and LAN-9, wherever those are.",
-  B: 'Look at Open, In progress and Done: LAN-29, LAN-26, LAN-27 and LAN-19 stay there, tagged "Also under…", and show again nested under their originals, tagged "Also in…".',
+  B: 'Look at Open, In progress and Done: LAN-29, LAN-26, LAN-27 and LAN-19 stay there, tagged "Follow-up of…", and show again nested under their originals, with no pill.',
   C: 'Nothing moves. Follow-ups stay in their own status, tagged "Follow-up of…"; originals say how many follow-ups they have. Click a tag to jump.',
   D: "Grouped by status, the list is exactly today's. Switch Group to none or project to see the nesting.",
 };
@@ -47,8 +47,6 @@ function layout(rows: ProtoRow[], variant: Variant, grouping: Grouping, collapse
   const originalOf = (row: ProtoRow) => (row.followUpOf ? byId.get(row.followUpOf) : undefined);
   const followUpsOf = (row: ProtoRow) => rows.filter((item) => item.followUpOf === row.id);
   const nests = variant !== "D" || grouping !== "status";
-  const labelOf = (row: ProtoRow) =>
-    grouping === "status" ? (JOURNEY_STATUSES.find(({ status }) => status === row.status)?.label ?? "") : row.project;
 
   const groupKeys =
     grouping === "status"
@@ -69,13 +67,11 @@ function layout(rows: ProtoRow[], variant: Variant, grouping: Grouping, collapse
       const walk = (row: ProtoRow, depth: number, parentId?: string) => {
         const kids = nests ? nestedUnder(row) : [];
         const markers: Marker[] = [];
-        // B: each copy says where the other one is.
+        // B (#555 verdict): the row in its own group names its original; the nested copy carries no pill.
         if (variant === "B" && grouping !== "none") {
           const original = originalOf(row);
           if (depth === 0 && original && keyOf(original, grouping) !== key)
-            markers.push({ text: `Also under ${code(original)}`, target: original.id });
-          if (depth > 0 && keyOf(row, grouping) !== key)
-            markers.push({ text: `Also in ${labelOf(row)}`, target: row.id });
+            markers.push({ text: `Follow-up of ${code(original)}`, target: original.id });
         }
         if (variant === "C" && grouping !== "none") {
           const original = originalOf(row);
