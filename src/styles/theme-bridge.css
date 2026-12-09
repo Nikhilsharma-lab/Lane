@@ -57,10 +57,11 @@
   --primary-focus-background: var(--lane-primary-hover);
   --primary-pressed-background: var(--lane-primary-hover);
 
-  /* Controls. */
-  --control-on: var(--lane-foreground);
-  --control-glyph: var(--lane-background);
-  --control-fill: var(--lane-foreground);
+  /* Controls: a chosen switch, checkbox or radio fills with the accent and draws on it in the accent's ink, as
+     Arc's accent presets do (#544). The text colour turned white in dark mode, under the switch's white thumb. */
+  --control-on: var(--lane-accent-ink);
+  --control-glyph: var(--lane-accent-ink-foreground);
+  --control-fill: var(--lane-accent-ink);
   --control-thumb: var(--lane-text-muted);
   --control-thumb-on: var(--lane-accent-ink-foreground);
   --control-thumb-shadow: var(--lane-shadow-floating);

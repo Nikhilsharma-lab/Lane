@@ -118,7 +118,7 @@ export function IntakeFormGoal({
             )}
           <PlanFields
             layout="plain"
-            // The library is read on the first open, not while the closed composer renders ahead of it (#296).
+            // The library is read on each open, not while the closed composer renders ahead of it (#296, #544).
             orgId={active ? context.orgId : undefined}
             value={currentValues.expectedImpact}
             onChange={changeExpectedImpact}

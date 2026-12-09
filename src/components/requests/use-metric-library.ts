@@ -44,9 +44,11 @@ function withMetric(metrics: MetricChoice[], metric: MetricChoice) {
 }
 
 /**
- * Reads the library once the form opens, and again only when the prediction in the form names something it hasn't
- * been asked about (a recovered draft). The read goes through the guarded action; failures leave a retry. With no
- * `orgId` (a closed composer before its first open) nothing is read, and nothing counts as asked.
+ * Reads the library each time the form opens, and again while open only when the prediction in the form names
+ * something it hasn't been asked about (a recovered draft). The read goes through the guarded action; failures leave a
+ * retry. With no `orgId` (a closed composer) nothing is read, and nothing counts as asked, so the next open reads
+ * afresh: the composer stays mounted while closed, and Settings may have changed the library or a Standard metric
+ * switch meanwhile (#544).
  */
 export function useMetricLibrary(orgId: string | undefined, impact: unknown): MetricLibrary {
   const [state, setState] = useState<LibraryState>({
@@ -109,7 +111,10 @@ export function useMetricLibrary(orgId: string | undefined, impact: unknown): Me
 
   const needs = needsOf(impact, state.metrics);
   useEffect(() => {
-    if (!orgId) return;
+    if (!orgId) {
+      asked.current = null;
+      return;
+    }
     const items = (JSON.parse(needs) as unknown[]).map((item) => JSON.stringify(item));
     if (asked.current !== null && items.every((item) => asked.current!.has(item))) return;
     asked.current = new Set([...(asked.current ?? []), ...items]);
