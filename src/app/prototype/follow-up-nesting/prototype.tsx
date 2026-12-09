@@ -210,7 +210,9 @@ export function FollowUpNestingPrototype() {
                     <span className={rowStyles.groupButton}>
                       {grouping === "status" && <StatusGlyph status={group.key as ProtoRow["status"]} />}
                       <span>{group.label}</span>
-                      <span className={rowStyles.groupCount}>{group.entries.length}</span>
+                      <span className={rowStyles.groupCount}>
+                        {group.entries.filter((entry) => keyOf(entry.row, grouping) === group.key).length}
+                      </span>
                     </span>
                   </h2>
                 </div>
