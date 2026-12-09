@@ -46,7 +46,8 @@ Launch, actual-result closure and quarterly/yearly totals remain target only.
 This describes the source-level MVP, not a fresh production verification. Its existing pickup/completion
 behaviour remains until an explicitly scoped increment changes it. Deployment and cutover evidence live in
 `lane-roadmap.md` and `docs/operations/better-auth-cutover.md`: production moved from Clerk to Better Auth on
-2026-12-04 (#349, increment 6), and Clerk is retired in increment 7.
+2026-12-04 (#349, increment 6), and Clerk was retired on 2026-12-09 (increment 7), which also ended the Clerk
+rollback.
 
 PM / Designer / Developer is always a functional label, never a permission tier. Better Auth, running
 inside Lane with its tables in Lane's Postgres, is the one authority for accounts, sessions, workspaces,
