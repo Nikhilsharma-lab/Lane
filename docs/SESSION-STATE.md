@@ -1,5 +1,36 @@
 # Shared Claude / Codex handoff
 
+## December 9: Increment 7 of Better Auth: Clerk retired (#514)
+
+Clerk was retired on Wednesday 2026-12-09. Spec [#514](https://github.com/Nikhilsharma-lab/Lane/issues/514), the
+code in #516 ([PR #521](https://github.com/Nikhilsharma-lab/Lane/pull/521), commit `c6cac29c`), the run in #517. The
+runbook is `docs/operations/better-auth-cutover.md` section 11; every step is on the cutover log,
+[#420](https://github.com/Nikhilsharma-lab/Lane/issues/420).
+
+- **Staging:** the increment 7 build served first, then 0056 at 2026-12-06T04:20:05Z. Passed on 2026-12-08
+  ([log](https://github.com/Nikhilsharma-lab/Lane/issues/420#issuecomment-7513113944)). Twelve e2e specs that already
+  failed before increment 7 were waived by Nikhil and filed as #545. Staging's Turnstile widget no longer existed in
+  Cloudflare; a new one, "Lane Staging", replaced it on 2026-12-08.
+- **Production:** `dpl_D9Zr51KjNE7xKbwsfyUt4Fj4ZVZD` (the same commit) promoted at 2026-12-08T10:21:52Z, then 0056 at
+  2026-12-09T04:42:15Z. **That ended the Clerk rollback**
+  ([log](https://github.com/Nikhilsharma-lab/Lane/issues/420#issuecomment-7540658973)); from now on, fix forward.
+- **Removed on 2026-12-09, in #345 Q6's order:**
+  1. the three Clerk env vars on both Vercel projects, 04:49Z;
+  2. the five Clerk CNAMEs on `uselane.app`, 05:03Z;
+  3. Clerk's Google redirect URIs, 05:11Z: none were left;
+  4. the Clerk app's Production instance, 05:18Z: Clerk's dashboard can't delete a whole app;
+  5. the Clerk account, 06:31:02Z, which took the app "Lane" and its Development instance with it
+     ([log](https://github.com/Nikhilsharma-lab/Lane/issues/420#issuecomment-7542584147)).
+- **The freeze ends** when the closing docs PR, #548, merges. From then on production takes feature work again.
+- **Still owed:**
+  - the exports, each deleted behind its own go-ahead: staging's increment 6 export by 2026-12-28, production's
+    increment 6 export by 2027-01-01, staging's increment 7 export by 2027-01-03, production's increment 7 export by
+    2027-01-06;
+  - #545, the twelve e2e specs failing since before increment 7;
+  - PR #546, which corrects runbook 11.2.7's e2e command;
+  - #544, the release of #523's migrations 0057–0060. `main` after `49ceb6c9` already needs them, so don't deploy
+    past `49ceb6c9` until they're applied.
+
 ## December 7 — Saying what a Request aims for: Goal cards, the metric popup, Standard metrics and the PRD rule (#523)
 
 Spec [#523](https://github.com/Nikhilsharma-lab/Lane/issues/523) (map

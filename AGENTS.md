@@ -91,7 +91,9 @@ The confirmed Request success/readiness/outcome/follow-up contract supersedes th
       Supabase and Vercel projects. Both moved from Clerk to Better Auth after verified exports: staging on
       2026-11-30 (gate passed 2026-12-03), then production on 2026-12-04, accepted that day after the smoke test.
       Evidence: [runbook](docs/operations/better-auth-cutover.md) and its cutover log,
-      [#420](https://github.com/Nikhilsharma-lab/Lane/issues/420). Clerk is retired in increment 7.
+      [#420](https://github.com/Nikhilsharma-lab/Lane/issues/420). Clerk was retired on 2026-12-09 (increment 7):
+      production's `0056` ended the Clerk rollback that day, then its env vars, DNS records, app and account went.
+      The production freeze ends when the closing docs PR (#548) merges; production takes feature work again.
       Migrations run on STAGING first, are verified there, and only then may be promoted to production.
 - [ ] **Supabase Pro** — required at the trigger for managed daily backups. PITR is a separate paid add-on and
       requires its own explicit cost decision; do not describe it as included in Pro.

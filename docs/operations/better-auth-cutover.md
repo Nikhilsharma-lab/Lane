@@ -24,9 +24,11 @@ take, or quotes a pass, stop or failure line the kit doesn't print.
   Q4's 14 days): it starts once every increment 6 issue is closed and Nikhil gives his written go-ahead, and each
   external deletion follows production acceptance directly, with its own go-ahead. Each export is deleted no later
   than day 28, its delete-by date in the cutover log: staging's by 2026-12-28, production's by 2027-01-01.
-- **Increment 7 retires Clerk (section 11).** The Clerk rollback (section 7) ends with production's `0056`: from
-  then on the Clerk build can't run on production's schema and only fixing forward applies. The freeze (section 9)
-  ends when increment 7's closing docs PR merges, after the last of the five deletions.
+- **Clerk retired: Wednesday 2026-12-09 (increment 7, section 11).** The Clerk rollback (section 7) ended with
+  production's `0056` at 2026-12-09T04:42:15Z: the Clerk build can't run on production's schema, so only fixing
+  forward applies. The last of the five deletions, the Clerk account, went at 06:31:02Z that day
+  ([cutover log](https://github.com/Nikhilsharma-lab/Lane/issues/420#issuecomment-7542584147)). The freeze
+  (section 9) ends when increment 7's closing docs PR, #548, merges.
 - **Three go-aheads from Nikhil, each written on #349 or the cutover log (#420):** one for the staging run; one for
   production after the staging gate passes; one for deleting the Clerk-era dumps in `backups/` that are past 28
   days. Increment 6's approval covers code and docs only, not these.
@@ -287,10 +289,11 @@ Member/Guest edge cases are covered on staging only. Better Auth counts `get-ses
 - **After a rollback** Vercel turns off auto-assignment of production domains; that's fine, since Lane deploys with
   `--skip-domain` anyway. A repeat cutover starts again at section 3.7 (a fresh Better Auth deployment, since a
   promoted one can't be promoted again) and section 4 from the export.
-- **The Clerk rollback ends with production's `0056`** (increment 7, section 11). The Clerk build can't run on a
-  schema without `profiles.avatar_url`, so from then on `restore` refuses (`STOP: <env> is at 0056, and the Clerk rollback ended with 0056: the Clerk build can't run on this schema. Fix forward.`),
-  the triggers above stop applying and only fixing forward does. Until then they apply as written. It was rehearsed
-  locally only (the rehearsal's drill), never timed on staging (Nikhil, 2026-11-27).
+- **The Clerk rollback ended with production's `0056`, at 2026-12-09T04:42:15Z** (increment 7, section 11). The
+  Clerk build can't run on a schema without `profiles.avatar_url`, so `restore` refuses (`STOP: <env> is at 0056, and the Clerk rollback ended with 0056: the Clerk build can't run on this schema. Fix forward.`),
+  the triggers above no longer lead to a rollback and only fixing forward applies. Clerk itself was retired the same
+  day, so this section is a record of increment 6. The rollback was rehearsed locally only (the rehearsal's drill),
+  never timed on staging (Nikhil, 2026-11-27), and never used.
 
 ## 8. The cutover log comment
 
@@ -310,11 +313,13 @@ No secret, token, connection string, passphrase or exported data, and no email a
 
 ## 9. After production
 
-- **The freeze (#335 Q11).** From production's cutover until Clerk is retired, production gets only fixes to the
-  cutover and, in increment 7, its build (section 11). Feature work keeps merging to `main`, which deploys nothing. A
-  cutover fix that is promoted makes the Clerk deployment no longer the immediately previous one, so a later rollback
-  uses 7's fallback. The Clerk rollback ends with production's `0056`; **the freeze ends when increment 7's closing
-  docs PR merges**, after the fifth deletion (11.4).
+- **The freeze (#335 Q11).** From production's cutover on 2026-12-04 until Clerk was retired, production got only
+  fixes to the cutover and, in increment 7, its build (section 11). Feature work kept merging to `main`, which
+  deploys nothing. The Clerk rollback ended with production's `0056` on 2026-12-09, and Clerk was retired that day
+  after the fifth deletion (11.4). **The freeze ends when increment 7's closing docs PR, #548, merges;** from then on
+  production takes feature work again, under `AGENTS.md`'s rules (a verified export before every migration, staging
+  first). `main` after `49ceb6c9` needs #523's migrations 0057–0060, so nothing past that commit deploys until #544 has
+  applied them.
 - **The Clerk-era dumps** in `backups/` past 28 days are deleted on production's cutover day, behind Nikhil's third
   go-ahead (#345 Q3): wizard `delete-old-dumps.sh` lists only the files that hold Clerk-era rows: database dumps
   (`*.dump`, `*.dump.gpg`, `*.dump.gz`), the 2026-10-20 production export (`*.tar.gpg`), and the release kits' row
@@ -396,6 +401,11 @@ PR removed Clerk's packages and env names, added `0056` (it drops `profiles.avat
 naming that column and taught the kit 0056 (11.5). Merging it deployed nothing. What follows runs after it merges.
 Every step Nikhil runs is a wizard in `/Users/nikhilsharma/Documents/Work/lane-build-notes/inc7/wizards/` (11.6).
 
+**Done, 2026-12-09.** The increment 7 build is `c6cac29c` (#521). Staging applied 0056 on 2026-12-06 and passed on
+2026-12-08. Production served the build from 2026-12-08T10:21:52Z and applied 0056 at 2026-12-09T04:42:15Z, which
+ended the Clerk rollback. The five deletions followed that morning, and Clerk was retired on 2026-12-09. Every step
+is on the cutover log, #420.
+
 ### 11.1 Order, go-aheads and rollback
 
 - **Go-aheads, each written on #349 or the cutover log (#420):** one for staging; one for production, after
@@ -414,11 +424,13 @@ Every step Nikhil runs is a wizard in `/Users/nikhilsharma/Documents/Work/lane-b
   fix forward.
 - **#335 Q5's triggers apply until production's 0056.** Until then, a trigger caused by Better Auth itself still has
   section 7's Clerk rollback. **Production's 0056 ends the Clerk rollback:** the Clerk build can't run on that
-  schema, `restore` refuses a database at 0056 (11.5), and from then on only fixing forward applies.
-- **The freeze ends when the closing docs PR merges,** after the fifth deletion (11.4). Until then production gets
-  only the increment 7 build and fixes to it.
-- **Exports.** Each export taken here is new, with its own delete-by date (day 28) in the cutover log. Staging's
-  increment 6 export is still deleted by 2026-12-28 and production's by 2027-01-01.
+  schema, `restore` refuses a database at 0056 (11.5), and from then on only fixing forward applies. It ended at
+  2026-12-09T04:42:15Z.
+- **The freeze ends when the closing docs PR, #548, merges,** after the fifth deletion (11.4). Until then production
+  gets only the increment 7 build and fixes to it; from then on it takes feature work again (section 9).
+- **Exports.** Each export taken here is new, with its own delete-by date (day 28) in the cutover log: staging's
+  increment 7 export by 2027-01-03, production's by 2027-01-06. Staging's increment 6 export is still deleted by
+  2026-12-28 and production's by 2027-01-01. Each deletion needs its own go-ahead.
 
 ### 11.2 Staging, behind the staging go-ahead
 
@@ -464,6 +476,11 @@ Each wizard records the before-state by name only (env names, DNS record names a
 
 Each deletion is recorded on #420 as it happens: its go-ahead, the names removed (never values), and the sign-in
 checks' results.
+
+All five were done on 2026-12-09: the env vars at 04:49Z, the CNAMEs at 05:03Z, the Google redirect URIs at 05:11Z
+(none were left to remove), the Clerk app's Production instance at 05:18Z, and the Clerk account at 06:31:02Z.
+Clerk's dashboard can't delete a whole app, so 11.4.6 deleted only the Production instance; the account's deletion
+took the app "Lane" and its Development instance with it.
 
 ### 11.5 What the kit says about 0056
 

@@ -7,8 +7,9 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 ### Approved — current implementation scope
 
 The current implementation is the Requests loop. This inventory is not a production-readiness claim. Production
-moved from Clerk to Better Auth on 2026-12-04 and passed its smoke test that day; the release evidence is in
-`docs/operations/better-auth-cutover.md` and its cutover log, #420.
+moved from Clerk to Better Auth on 2026-12-04 and passed its smoke test that day; Clerk was retired on 2026-12-09,
+which ended the Clerk rollback. The release evidence is in `docs/operations/better-auth-cutover.md` and its
+cutover log, #420.
 
 1. Better Auth authentication on Lane's own forms: sign up, email verification, sign in, password recovery, and
    invite acceptance.
