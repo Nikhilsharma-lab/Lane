@@ -231,6 +231,18 @@ describe("inviting someone", () => {
         expect(await invite(admin, newAddress(), "guest")).toEqual({ success: true });
       expect(await invite(admin, newAddress(), "guest")).toEqual(limit("23 hours"));
     });
+
+    it("holds for invitations at the same moment however long Lane's invitation history is (#543)", async () => {
+      // Counting what someone sent reads every invitation, so a long history widens the moment between that and
+      // counting the places in hand. Without #543's order, about 6 rounds in 10 let 31 through.
+      await sent(await adminWithWorkspace("history"), 5000, "30 days", undefined, "canceled");
+      for (let round = 0; round < 8; round++) {
+        const admin = await adminWithWorkspace();
+        await sent(admin, 25, "1 hour");
+        await Promise.all(Array.from({ length: 20 }, () => invite(admin, newAddress(), "guest")));
+        expect(await sentBy(admin)).toBeLessThanOrEqual(30);
+      }
+    });
   });
 
   it("says when the invitation couldn't be sent, and how to send it again, which then works", async () => {
