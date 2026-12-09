@@ -132,3 +132,15 @@
   background: var(--background);
   color: var(--foreground);
 }
+.look {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+  font-size: var(--text-sm);
+}
+.elsewhere {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
+}
