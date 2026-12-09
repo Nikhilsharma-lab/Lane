@@ -13,6 +13,8 @@ const SIGNED_OUT_PAGES = new Set([
   "/reset-password",
   "/privacy",
   "/terms",
+  // PROTOTYPE (#555), this branch only: the follow-up nesting prototype needs no sign-in (it 404s in production).
+  "/prototype/follow-up-nesting",
 ]);
 
 /** A page being opened or read ahead, by someone who must sign in first. A POST is a Server Action, which answers for itself. */

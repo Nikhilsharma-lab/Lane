@@ -1,0 +1,134 @@
+/* PROTOTYPE (#555), throwaway. Layout for the stand-in list and the variant bar; rows use request-rows.module.css. */
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) calc(var(--space-6) * 4);
+}
+.header {
+  margin-block-end: var(--space-4);
+}
+.heading {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+.note {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+/* Each level steps the content in; the checkbox column (not drawn here) would stay put. */
+.content {
+  padding-inline-start: calc(var(--depth, 0) * var(--space-6));
+}
+.row[data-flash] {
+  background: var(--selection-background);
+  transition: background var(--duration-standard, 240ms) ease-out;
+}
+.corner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--text-secondary);
+}
+.properties {
+  align-items: center;
+}
+.marker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  min-height: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.marker:hover {
+  background: var(--interaction-hover);
+  color: var(--foreground);
+}
+.chevron {
+  width: 12px;
+  height: 12px;
+}
+.chevron[data-folded] {
+  transform: rotate(-90deg);
+}
+.project {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+/* The bar is deliberately not Lane's design: it's the prototype's own control. */
+.bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: var(--space-4);
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100vw - var(--space-4) * 2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--text-xs);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  z-index: 50;
+}
+.arrow {
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.arrow svg {
+  width: 16px;
+  height: 16px;
+}
+.variant {
+  font-weight: var(--weight-medium);
+  min-width: 16em;
+  text-align: center;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline-start: var(--space-2);
+  border-inline-start: 1px solid color-mix(in oklch, var(--background) 30%, transparent);
+}
+.choiceLabel {
+  opacity: 0.6;
+  margin-inline-end: var(--space-1);
+}
+.option {
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.option[data-on] {
+  background: var(--background);
+  color: var(--foreground);
+}
