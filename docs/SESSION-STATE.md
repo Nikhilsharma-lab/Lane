@@ -17,9 +17,14 @@ Bug [#552](https://github.com/Nikhilsharma-lab/Lane/issues/552) is fixed in thre
   to Sentry; `pnpm typecheck` skips stale `next dev` route types; `CODING_STANDARDS.md` gains "React state".
 - **Tripwire (#561):** specs import `test` from `e2e/helpers/test.ts`, which fails a test with the workspace's crash
   itself; lint refuses the old import in `e2e/**/*.spec.ts`.
-- **Owed:** Nikhil's call on fixing production ahead of #523's release (production serves increment 7's code, which
-  has the bug). About 30 local "Maximum update depth" events in Sentry (environment `development`) were this
-  session's runs.
+- **Production (2026-12-10):** hotfixed on its own, at Nikhil's call: `hotfix/552-production` is increment 7's
+  `c6cac29c` plus the fix, as `e85b1c78`. It serves `app.uselane.app` as `dpl_6CiqCfYhifX9jicdNkWEPGp5d3ev`; the
+  rollback target is `dpl_D9Zr51KjNE7xKbwsfyUt4Fj4ZVZD` (tag `552-rollback-production`). Staging's domain still serves
+  #523's `86725f81`; the hotfix was checked there as a deployment without the domain. Record and logs:
+  `~/Documents/Work/lane-build-notes/552-fix/`.
+- **Release order:** `main` has the fix only once #559 merges. A production release from `main` before that brings
+  the crash back.
+- About 30 local "Maximum update depth" events in Sentry (environment `development`) were this session's runs.
 
 ## December 7 — Saying what a Request aims for: Goal cards, the metric popup, Standard metrics and the PRD rule (#523)
 
