@@ -181,11 +181,11 @@ describe("Journey outline", () => {
     });
     expect(heldActions(outline({ status: "done", releaseState: releaseState(fixed) }), "measuring")).toEqual([
       "Close Request: Opens on 5 Nov.",
+      "Create follow-up Request",
     ]);
     expect(moreOf(outlineStep(outline({ status: "done", releaseState: releaseState(fixed) }), "measuring"))).toEqual([
       "Close without a result",
       "Correct release",
-      "Create follow-up Request",
       "Void incorrect release (set apart)",
     ]);
     const done = outlineStep(outline({ status: "done", releaseState: releaseState(release) }), "done");

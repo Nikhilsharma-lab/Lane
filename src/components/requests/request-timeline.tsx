@@ -284,7 +284,7 @@ function JourneyTimeline({ request, orgId, isGuest, readOnly = false, reader }: 
               });
             })}
           </ol>
-          <JourneyStepForm mode={mode} steps={steps} views={views} form={form} />
+          <JourneyStepForm mode={mode} request={request} steps={steps} views={views} form={form} />
           {!!release.history.length && (
             <details className={styles.history}>
               <summary>Release and handover history ({release.history.length})</summary>

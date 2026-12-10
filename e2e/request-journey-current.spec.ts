@@ -16,8 +16,8 @@ import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 
 // #278 (Build 6.2): the Journey follows the strip with no reload (B1), shows a close at once (C2-4), has one main button
-// per step with the rest of Measuring under More (B36), says when a result is overdue (C2-11), and offers Reopen on Done
-// for 15 minutes from the saved Done time (B32).
+// per step with Create follow-up Request beside Measuring's and the rest under More (B36, #563), says when a result is
+// overdue (C2-11), and offers Reopen on Done for 15 minutes from the saved Done time (B32).
 
 const DAY_MS = 86_400_000;
 
@@ -55,6 +55,17 @@ async function seedRequest(
         ${more.status === "done" ? userId : null}, ${sql.json(GOAL)}, 'https://docs.example.test/prd', ${more.createdAt ?? new Date().toISOString()}, ${more.pickedUpAt ?? null}, ${more.doneAt ?? null})
     `;
     return id;
+  } finally {
+    await sql.end();
+  }
+}
+
+/** The Request's saved code, LAN-n. */
+async function requestCode(id: string) {
+  const sql = e2eDatabase();
+  try {
+    const [row] = await sql<{ request_number: number }[]>`SELECT request_number FROM requests WHERE id = ${id}`;
+    return `LAN-${row.request_number}`;
   } finally {
     await sql.end();
   }
@@ -178,7 +189,7 @@ test.describe("the Journey stays current (#278)", () => {
     }
   });
 
-  test("B36, C2-11: an overdue Measuring step has one main button and a More menu with Void last, and says the result was due", async ({
+  test("B36, C2-11, #563: an overdue Measuring step has one main button, Create follow-up Request, and a More menu with Void last, says the result was due, and opens the new follow-up", async ({
     page,
   }) => {
     test.setTimeout(240_000);
@@ -226,15 +237,14 @@ test.describe("the Journey stays current (#278)", () => {
       });
       expect(tone).toBe(ink);
 
-      // One main button, and More.
-      await expect(measuring.getByRole("button")).toHaveText(["Close Request", "More"]);
+      // One main button, then Create follow-up Request as a quiet button (#563), and More.
+      await expect(measuring.getByRole("button")).toHaveText(["Close Request", "Create follow-up Request", "More"]);
       await expect(measuring.getByRole("button", { name: "Close Request", exact: true })).toBeEnabled();
       await measuring.getByRole("button", { name: "More", exact: true }).click();
       const menu = page.getByRole("menu", { name: "More", exact: true });
       await expect(menu.getByRole("menuitem")).toHaveText([
         "Close without a result",
         "Correct release",
-        "Create follow-up Request",
         "Void incorrect release",
       ]);
       // Void is last, set apart by the menu's one separator.
@@ -244,17 +254,41 @@ test.describe("the Journey stays current (#278)", () => {
             item.getAttribute("role") === "separator" ? "—" : item.textContent,
           ),
         ),
-      ).toEqual([
-        "Close without a result",
-        "Correct release",
-        "Create follow-up Request",
-        "—",
-        "Void incorrect release",
-      ]);
+      ).toEqual(["Close without a result", "Correct release", "—", "Void incorrect release"]);
       await page.keyboard.press("Escape");
       await expect(menu).toHaveCount(0);
       await expect(measuring.getByRole("button", { name: "More", exact: true })).toBeFocused();
       await page.screenshot({ path: test.info().outputPath("B36-measuring-overdue-1440-light.png"), fullPage: true });
+
+      // #563: the follow-up popup names the original under its heading; Cancel hands focus back to the button.
+      const followUp = measuring.getByRole("button", { name: "Create follow-up Request", exact: true });
+      const original = `Follow-up of ${await requestCode(id)} · Checkout keeps the saved card`;
+      await followUp.click();
+      const following = journeyPopup(page, "Create follow-up Request");
+      await expect(following.getByText(original, { exact: true })).toBeVisible();
+      await expect(following).toHaveAccessibleDescription(original);
+      await following.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(following).toHaveCount(0);
+      await expect(followUp).toBeFocused();
+
+      // The list's preview pane shows the same Measuring step.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/");
+      await page.locator(`[data-request-grid] [role="row"][data-request-id="${id}"] [data-request-code]`).click();
+      const preview = page.getByRole("region", { name: "Request preview" });
+      await preview.getByRole("tab", { name: "Journey", exact: true }).click();
+      await expect(journeyStep(page, "Measuring", "current step").getByRole("button")).toHaveText(
+        ["Close Request", "Create follow-up Request", "More"],
+        { timeout: 30_000 },
+      );
+
+      // Created from the Request page, Lane opens the new Request.
+      await page.goto(`/requests/${id}`);
+      await followUp.click();
+      await following.getByLabel("What changed and why").fill("Returning shoppers on mobile still re-enter the card");
+      await following.getByRole("button", { name: "Create follow-up Request", exact: true }).click();
+      await page.waitForURL((url) => url.pathname.startsWith("/requests/") && !url.pathname.endsWith(id));
+      await expect(journey(page)).toContainText(`Follow-up of ${await requestCode(id)} Checkout keeps the saved card`);
     } finally {
       await cleanup(user.id);
     }

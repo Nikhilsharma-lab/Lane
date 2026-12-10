@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JourneyLine } from "./journey-line";
 import { timelineSteps } from "./request-timeline-model";
+import { journeyPopupDescription } from "./request-timeline-model-step-actions";
 import {
   ADMIN,
   ANA,
@@ -151,16 +152,16 @@ describe("Request timeline", () => {
   });
 
   // B36 (#235 i16): Measuring has one main button, Close Request, and the rest in a More menu with Void last and set apart.
-  it("offers Close Request to the Requester as the main action, unavailable until the due date, with the rest under More", () => {
+  // #563: Create follow-up Request is a quiet button between Close Request and More, as on Closed.
+  it("offers Close Request to the Requester as the main action, unavailable until the due date, then Create follow-up Request, with the rest under More", () => {
     const measuring = step(
       timelineSteps(input({ status: "done", releaseState: releaseState(release) }, ANA)),
       "measuring",
     );
-    expect(actionsOf(measuring)).toEqual(["Close Request: Opens on 28 Oct."]);
+    expect(actionsOf(measuring)).toEqual(["Close Request: Opens on 28 Oct.", "Create follow-up Request"]);
     expect(moreOf(measuring)).toEqual([
       "Close without a result",
       "Correct release",
-      "Create follow-up Request",
       "Void incorrect release (set apart)",
     ]);
     const due = step(
@@ -169,7 +170,10 @@ describe("Request timeline", () => {
       ),
       "measuring",
     );
-    expect(due.actions).toEqual([{ action: "close", label: "Close Request", available: true, emphasis: "primary" }]);
+    expect(due.actions).toEqual([
+      { action: "close", label: "Close Request", available: true, emphasis: "primary" },
+      { action: "followUp", label: "Create follow-up Request", available: true, emphasis: "secondary" },
+    ]);
   });
 
   it("names the Requester when a teammate can't close, and keeps what the teammate can do under More", () => {
@@ -177,12 +181,11 @@ describe("Request timeline", () => {
       timelineSteps(input({ status: "done", releaseState: releaseState(release) }, DEV)),
       "measuring",
     );
-    expect(actionsOf(measuring)).toEqual(["Close Request: Only the Requester, Ana, can close this."]);
-    expect(moreOf(measuring)).toEqual([
-      "Correct release",
+    expect(actionsOf(measuring)).toEqual([
+      "Close Request: Only the Requester, Ana, can close this.",
       "Create follow-up Request",
-      "Void incorrect release (set apart)",
     ]);
+    expect(moreOf(measuring)).toEqual(["Correct release", "Void incorrect release (set apart)"]);
   });
 
   it("puts an admin's handover under More, before Void", () => {
@@ -192,7 +195,6 @@ describe("Request timeline", () => {
     );
     expect(moreOf(measuring)).toEqual([
       "Correct release",
-      "Create follow-up Request",
       "Hand over to a new Requester",
       "Void incorrect release (set apart)",
     ]);
@@ -252,7 +254,7 @@ describe("Request timeline", () => {
 
   it("shows guests the timeline without actions or reasons", () => {
     const steps = timelineSteps(input({ status: "done", releaseState: releaseState(release) }, GUEST));
-    expect(steps.flatMap((s) => s.actions)).toEqual([]);
+    expect(steps.flatMap((s) => [...s.actions, ...s.more])).toEqual([]);
     expect(step(steps, "measuring").countdown).toBe("Result due 28 Oct · Due in 3 days");
   });
 
@@ -262,8 +264,18 @@ describe("Request timeline", () => {
     const steps = timelineSteps(
       input({ status: "done", releaseState: releaseState(release) }, viewer, { readOnly: true }),
     );
-    expect(steps.flatMap((s) => s.actions)).toEqual([]);
+    expect(steps.flatMap((s) => [...s.actions, ...s.more])).toEqual([]);
     expect(step(steps, "measuring").countdown).toBe("Result due 28 Oct · Due in 3 days");
+  });
+
+  // #563: the follow-up opens once the work is released, and until then isn't shown, not even greyed.
+  it("offers no follow-up before the release", () => {
+    for (const facts of [{ status: "in_progress" }, { status: "done" }] satisfies Facts[]) {
+      const offered = timelineSteps(input(facts, ANA))
+        .flatMap((s) => [...s.actions, ...s.more])
+        .map((a) => a.label);
+      expect(offered).not.toContain("Create follow-up Request");
+    }
   });
 
   it("tells a former member once why nothing is available", () => {
@@ -317,5 +329,24 @@ describe("Request timeline", () => {
       input({ status: "done", releaseState: releaseState(due) }, ANA, { hasAgreedResult: false }),
     );
     expect(actionsOf(step(steps, "measuring"))[0]).toBe("Close Request: There is no agreed goal to measure against.");
+  });
+});
+
+// #563: the follow-up popup says, under its heading, which Request "This Request" is.
+describe("Journey popup description", () => {
+  const original = { requestNumber: 12, title: "Checkout drops saved cards" };
+  it("names the original by its saved code and title on the follow-up popup", () => {
+    expect(journeyPopupDescription("followUp", original)).toBe("Follow-up of LAN-12 · Checkout drops saved cards");
+  });
+  it("adds nothing under the other popups' headings", () => {
+    for (const action of [
+      "close",
+      "closeWithoutResult",
+      "correctRelease",
+      "handover",
+      "release",
+      "voidRelease",
+    ] as const)
+      expect(journeyPopupDescription(action, original)).toBeUndefined();
   });
 });

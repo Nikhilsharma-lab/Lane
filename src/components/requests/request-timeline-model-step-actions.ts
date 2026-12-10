@@ -1,3 +1,4 @@
+import { formatRequestCode } from "@/lib/request-code";
 import { reopenEndsAt } from "@/lib/reopen-window";
 import type { JourneyAction, JourneyStatus } from "@/lib/request-journey";
 import type { StepAction, TimelineAction, TimelineInput, TimelineStep } from "./request-timeline-model";
@@ -16,10 +17,24 @@ export const ACTION_LABELS: Record<JourneyAction, string> = {
 export const REOPEN_LABEL = "Reopen";
 
 /**
+ * The line under a Journey popup's heading, or none. The follow-up popup names the Request it follows up, by its saved
+ * code and title, so "This Request" in its form is never in doubt (#563).
+ */
+export function journeyPopupDescription(
+  action: JourneyAction,
+  request: { requestNumber: number; title: string },
+): string | undefined {
+  return action === "followUp"
+    ? `Follow-up of ${formatRequestCode(request.requestNumber)} · ${request.title}`
+    : undefined;
+}
+
+/**
  * Per step, the actions in the order shown. `quiet` ones only appear when available. A step fills at most its one
  * `primary` action (#241: one main button); Add correction never is, and Close without a result only on the Done step of
  * a Request with no measurable impact (#309), which has no release to record. `more` ones sit behind the step's "More"
- * button, Void incorrect release last and set apart (#235 item 16).
+ * button, Void incorrect release last and set apart (#235 item 16). Create follow-up Request is a quiet button on
+ * Measuring, between Close Request and More, as on Closed (#563).
  */
 type Slot = { action: StepAction; quiet?: true; primary?: true; more?: true; separated?: true };
 const STEP_ACTIONS: Partial<Record<JourneyStatus, Slot[]>> = {
@@ -32,9 +47,9 @@ const STEP_ACTIONS: Partial<Record<JourneyStatus, Slot[]>> = {
   ],
   measuring: [
     { action: "close", primary: true },
+    { action: "followUp", quiet: true },
     { action: "closeWithoutResult", more: true },
     { action: "correctRelease", more: true },
-    { action: "followUp", quiet: true, more: true },
     { action: "handover", quiet: true, more: true },
     { action: "voidRelease", more: true, separated: true },
   ],
