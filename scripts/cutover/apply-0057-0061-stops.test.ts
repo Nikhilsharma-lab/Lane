@@ -4,22 +4,10 @@
 import { appendFileSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import {
-  localServerUrl,
-  MADE_UP_PASSPHRASE,
-  MADE_UP_PASSWORD,
-  makeGnupg,
-  makeScratch,
-  makeWorkingFolder,
-  runKit,
-  schema,
-  sha256,
-  stepLog,
-  tableDigests,
-  type Gnupg,
-  type KitRun,
-  type Scratch,
-} from "./test-kit";
+import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
+import { schema, tableDigests } from "./test-kit-catalog";
+import { type Gnupg, MADE_UP_PASSPHRASE, makeGnupg, sha256 } from "./test-kit-exports";
+import { type KitRun, makeWorkingFolder, runKit, stepLog } from "./test-kit-run";
 
 const MIGRATIONS = path.resolve(__dirname, "../../src/db/migrations");
 const SHA = {
