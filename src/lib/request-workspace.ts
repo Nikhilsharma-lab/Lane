@@ -77,6 +77,8 @@ export type ListDisplay = {
   ordering: RequestOrdering;
   grouping: RequestGrouping;
   collapsedGroups: string[];
+  /** #564: the Original Requests whose follow-ups are folded away, by Request id. Follow-ups start shown. */
+  foldedFollowUps: string[];
   shownCounts: Record<string, number>;
 };
 
@@ -87,6 +89,7 @@ export const LIST_DISPLAY_DEFAULTS: Readonly<ListDisplay> = {
   ordering: "newest",
   grouping: "status",
   collapsedGroups: [],
+  foldedFollowUps: [],
   shownCounts: {},
 };
 /** A212: each group shows this many Requests at first, and each Show more adds as many again (list-view-model.ts). */
@@ -94,12 +97,17 @@ export const SHOWN_STEP = 25;
 /** No list holds more; a shared link can't ask for an endless one. */
 const SHOWN_MAX = 1000;
 const GROUP_ID = /^[\w-]+$/;
+/** #564: the address key naming each Original Request whose follow-ups are folded. */
+const FOLDED_FOLLOW_UPS = "folded-follow-ups";
 const SHOWN = /^([\w-]+)\.(\d+)$/;
 /** A group key is its grouping's prefix and an id; with no grouping, the one group's key is "all". */
 const prefixOf = (grouping: RequestGrouping) => (grouping === "none" ? "" : `${grouping}:`);
 
 function displayQuery(query: URLSearchParams, display: Partial<ListDisplay>) {
-  const { ordering, grouping, collapsedGroups, shownCounts } = { ...LIST_DISPLAY_DEFAULTS, ...display };
+  const { ordering, grouping, collapsedGroups, foldedFollowUps, shownCounts } = {
+    ...LIST_DISPLAY_DEFAULTS,
+    ...display,
+  };
   if (ordering !== LIST_DISPLAY_DEFAULTS.ordering) query.set("order", ordering);
   if (grouping !== LIST_DISPLAY_DEFAULTS.grouping) query.set("group", grouping);
   const prefix = prefixOf(grouping);
@@ -113,6 +121,8 @@ function displayQuery(query: URLSearchParams, display: Partial<ListDisplay>) {
   if (prefix) for (const id of ids(collapsedGroups)) query.append("folded", id);
   for (const id of ids(Object.keys(shownCounts)))
     if (shownCounts[prefix + id] !== SHOWN_STEP) query.append("shown", `${id}.${shownCounts[prefix + id]}`);
+  // #564: Request ids, so they hold under every grouping.
+  for (const id of [...new Set(foldedFollowUps)].sort()) query.append(FOLDED_FOLLOW_UPS, id);
 }
 
 /** Reads the list's display from an address. A missing or unknown value reads as its default. */
@@ -136,7 +146,8 @@ export function parseListDisplay(params: SearchParamsLike & { getAll(name: strin
     if (id && (prefix || id === "all") && +count > 0 && +count !== SHOWN_STEP)
       shownCounts[prefix + id] = Math.min(+count, SHOWN_MAX);
   }
-  return { ordering, grouping, collapsedGroups, shownCounts };
+  const foldedFollowUps = [...new Set(params.getAll(FOLDED_FOLLOW_UPS).filter((id) => GROUP_ID.test(id)))];
+  return { ordering, grouping, collapsedGroups, foldedFollowUps, shownCounts };
 }
 
 function requestQuery(
@@ -189,7 +200,7 @@ export function parseRequestListContext(params: SearchParamsLike | null | undefi
   };
 }
 
-const ADDRESS_KEYS = ["status", "project", "title", "order", "group", "folded", "shown"];
+const ADDRESS_KEYS = ["status", "project", "title", "order", "group", "folded", "shown", FOLDED_FOLLOW_UPS];
 
 /** True when a URL query names any part of the list: a status view, a Project, a title filter or (#275) its display. */
 export function hasRequestListContext(params: SearchParamsLike | null | undefined) {

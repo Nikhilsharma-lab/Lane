@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
-import { showMore, viewResets, withRowShown, type ListGroup } from "../list-view-model";
+import { rowKeyOf, showMore, viewResets, withRowShown, type ListGroup } from "../list-view-model";
 import type { ListViewState, SetListView } from "@/components/requests/list-view-state";
 import type { OverviewRequest } from "@/lib/request-overview";
 import type { RequestProjectFilter, RequestStatusFilter } from "@/lib/request-workspace";
@@ -40,16 +40,35 @@ export function useDataTableView({
   title: string;
   requestType: string;
 }) {
+  /** `target` is a Request id (its own copy) or a row key (one copy, #564). */
   const restoreRequest = useCallback(
-    (id: string) => {
-      if (!matching.some((row) => row.id === id)) return;
+    (target: string) => {
+      const key = rowKeyOf(groups, target);
+      if (!key) return;
       // Its group unfolds and shows enough to hold it. A modal may temporarily refuse row focus: an unchanged view
       // keeps this callback's inputs stable while the existing focus attempt waits, rather than restarting it.
-      setView((previous) => withRowShown(previous, groups, id));
+      setView((previous) => withRowShown(previous, groups, key));
       // The returning row also takes the grid's tab stop.
-      setGridActive(`r:${id}`);
+      setGridActive(key);
     },
-    [matching, groups, setView, setGridActive],
+    [groups, setView, setGridActive],
+  );
+  // #564: "Follow-up of LAN-n" jumps to the Original Request's own row, without opening it: its group unfolds and
+  // shows enough to hold it, then the row takes focus and the new-row fade-in. No read: the original is loaded.
+  const jump = useRef<(() => void) | null>(null);
+  useEffect(() => () => jump.current?.(), []);
+  const showOriginal = useCallback(
+    (id: string) => {
+      const key = rowKeyOf(groups, id);
+      if (!key) return;
+      restoreRequest(key);
+      jump.current?.();
+      jump.current = focusRowWhenShown(key, (focused, row) => {
+        jump.current = null;
+        if (focused && row) void import("../list-motion").then((motion) => motion.fadeInRow(row));
+      });
+    },
+    [groups, restoreRequest],
   );
   // A212: Show more adds 25 to its group, reading older finished Requests once the loaded ones run out. Focus moves
   // to the first row it adds (once a read brings it), where the button was, so J and K carry on from there.
@@ -107,5 +126,5 @@ export function useDataTableView({
       announce(`${matchCountText(matchCount)}.`, { key: "count", delay: 600 });
     else announce("Filters cleared.", { key: "count" });
   }, [announce, filter, filterSignature, matchCount, projectFilter, requestType, title, workspaceEmpty]);
-  return { restoreRequest, pendingRead, showGroupMore };
+  return { restoreRequest, showOriginal, pendingRead, showGroupMore };
 }

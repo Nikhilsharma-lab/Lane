@@ -15,6 +15,8 @@ export function requestRowLabel(
   identity?: { code: string; priority: RequestPriority } | null,
   labelNames?: string[],
   now: Date = new Date(),
+  /** #564: the "Follow-up of LAN-n" pill's code, and the "N follow-ups" pill's count, when the row shows them. */
+  pills: { followUpOf?: string; followUps?: number } = {},
 ) {
   const code = identity?.code || "";
   // #286 (C7): a Request goes by its typed title; "Problem to solve" is the Request page's.
@@ -33,6 +35,8 @@ export function requestRowLabel(
     request.assignedTo ? `Assignee ${request.assigneeName?.trim() || "Unknown member"}` : "No assignee",
     // #77: "2 concerns" on an Open row with a reviewer's concern open, as the row's marker shows.
     ...[concernMarker(request)].filter((marker): marker is string => marker !== null),
+    ...(pills.followUpOf ? [`Follow-up of ${pills.followUpOf}`] : []),
+    ...(pills.followUps ? [followUpCount(pills.followUps)] : []),
   ];
   // #286: a Request the composer is still sending has no number yet.
   return `${request.sending ? "Sending, " : code ? `${code}, ` : ""}${title}. ${facts.join(", ")}`;
@@ -41,6 +45,11 @@ export function requestRowLabel(
 /** "1 Request matches" or "{n} Requests match". The toolbar shows it; the list announces it with a full stop. */
 export function matchCountText(count: number) {
   return `${count} ${count === 1 ? "Request matches" : "Requests match"}`;
+}
+
+/** #564: "1 follow-up" or "{n} follow-ups", the Original Request's pill. */
+export function followUpCount(count: number) {
+  return `${count} ${count === 1 ? "follow-up" : "follow-ups"}`;
 }
 
 /** "1 Request" or "{n} Requests". */

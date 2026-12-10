@@ -87,6 +87,11 @@ export function moveRows(grid: HTMLElement | null, still: string, moves: RowMove
   }
 }
 
+/** #564: the new-row fade-in, on a row that was already there: where a jump to an Original Request lands. */
+export function fadeInRow(row: HTMLElement) {
+  if (!prefersReducedMotion()) row.animate([{ opacity: 0 }, { opacity: 1 }], APPEAR);
+}
+
 /** A copy of a row that went, laid over the list where the row was: hidden from assistive technology and inert. */
 function standIn(grid: HTMLElement, origin: DOMRect, row: Seen) {
   const copy = row.element.cloneNode(true) as HTMLElement;

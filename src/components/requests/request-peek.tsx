@@ -46,8 +46,8 @@ const loadContent = () =>
  * screens open the Request's own page. The list and the Inbox read the same rule. */
 export const usePeekAvailable = () => useMediaQuery("(min-width: 1280px) and (pointer: fine)");
 
-/** The row menu's Preview: opens the preview on that Request. Null where the preview is not available. */
-export const RequestPeekOpener = createContext<((id: string) => void) | null>(null);
+/** The row menu's Preview: opens the preview on that Request, from that row (#564: one copy of it). Null where the preview is not available. */
+export const RequestPeekOpener = createContext<((id: string, rowKey: string) => void) | null>(null);
 export const useRequestPeekOpener = () => useContext(RequestPeekOpener);
 /** Page-quality 2.12: the previewed row's `aria-controls`. One preview per page (the list's or the Inbox's). */
 export const REQUEST_PREVIEW_ID = "request-preview";

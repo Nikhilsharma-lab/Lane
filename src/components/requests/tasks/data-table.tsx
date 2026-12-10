@@ -1,6 +1,6 @@
 "use client";
 
-import { listViewModel, viewResets } from "../list-view-model";
+import { listViewModel, viewResets, withFollowUpsFolded } from "../list-view-model";
 import {
   memo,
   useCallback,
@@ -38,7 +38,7 @@ import { useRequestSelection } from "../use-request-selection";
 import { RequestSelectionBar } from "../request-selection-bar";
 import { useListAnnouncer } from "../list-announcer";
 import { useRequestGrid } from "../use-request-grid";
-import { gridKeysFor, groupOfKey, requestIdOf } from "../request-grid-keys";
+import { gridKeysFor, groupOfKey, requestIdOf, type GridKey } from "../request-grid-keys";
 import { RequestPeek, RequestPeekOpener, preloadRequestPeek, usePeekAvailable, type PeekViewer } from "../request-peek";
 import { isSameTabRequestLink } from "../request-navigation";
 import { RequestPeekLoadAhead, useListLoadAhead } from "../request-peek-load-ahead";
@@ -155,10 +155,14 @@ export function DataTable({
   useLayoutEffect(() => {
     peekIdRef.current = peekId;
   });
+  // #564: the copy the preview was opened from, or last followed to with J and K; closing returns focus there.
+  const peekKeyRef = useRef<GridKey | null>(null);
   const openPeek = useCallback(
-    (id: string) => {
+    (id: string, key: GridKey) => {
       // Said once on opening; following J and K reads the row's own name instead.
       if (!peekIdRef.current) announce("Preview open. Esc closes it.", { key: "preview" });
+      // The preview belongs to the Request: moving between its copies keeps it, and the copy it was opened from.
+      if (peekIdRef.current !== id) peekKeyRef.current = key;
       setPeekId(id);
       // One panel at the list's edge: the preview and the summary replace each other.
       setSummaryOpen(false);
@@ -175,24 +179,28 @@ export function DataTable({
   // grid when not, with the row as its one tab stop (use-request-grid.ts).
   const grouped = grouping !== "none";
   // A212: the grid walks each group's shown rows and its Show more; no page edges.
+  // #564: each copy of a Request is its own grid row, nested follow-ups included.
   const gridKeys = useMemo(
     () =>
       gridKeysFor(
-        groups.map((group) => ({ key: group.key, rows: group.shown, more: group.more })),
+        groups.map((group) => ({ key: group.key, rows: group.entries, more: group.more })),
         { headers: grouped, collapsedGroups },
       ),
     [grouped, groups, collapsedGroups],
   );
-  const rowGroups = useMemo(
-    () =>
-      new Map<string, string>(groups.flatMap((group) => group.rows.map((row) => [`r:${row.id}`, group.key] as const))),
+  const rows = useMemo(
+    () => new Map(groups.flatMap((group) => group.entries.map((entry) => [entry.key, { entry, group }] as const))),
     [groups],
+  );
+  const foldFollowUps = useCallback(
+    (id: string, fold: boolean) => setView((previous) => withFollowUpsFolded(previous, id, fold)),
+    [setView],
   );
   const grid = useRequestGrid({
     gridRef,
     scopeRef: layoutRef,
     keys: gridKeys,
-    groupOf: (key) => (grouped ? (rowGroups.get(key) ?? groupOfKey(key)) : null),
+    groupOf: (key) => (grouped ? (rows.get(key)?.group.key ?? groupOfKey(key)) : null),
     isCollapsed: (group) => collapsedGroups.includes(group),
     setCollapsed: (group, collapse) =>
       setView((previous) => ({
@@ -202,16 +210,21 @@ export function DataTable({
           : previous.collapsedGroups.filter((key) => key !== group),
       })),
     toggleSelected: (id) => selection.toggle(id, !selection.selected.some((row) => row.id === id)),
-    onNavigate: (id) => {
-      if (peekAvailable && peekIdRef.current) openPeek(id);
+    onNavigate: (id, key) => {
+      if (peekAvailable && peekIdRef.current) openPeek(id, key);
     },
-    onPeek: (id) => {
+    onPeek: (id, key) => {
       if (!peekAvailable) return false;
       // Space on the previewed row closes the preview; focus is already on the row.
       if (shownPeek === id) setPeekId(null);
-      else openPeek(id);
+      else openPeek(id, key);
       return true;
     },
+    followUpsOf: (key) => {
+      const entry = rows.get(key)?.entry;
+      return entry?.followUps ? { folded: entry.folded } : null;
+    },
+    setFollowUpsFolded: (key, fold) => foldFollowUps(requestIdOf(key)!, fold),
   });
   const setGridActive = grid.setActive;
   const focusGridKey = grid.focusKey;
@@ -241,6 +254,7 @@ export function DataTable({
     peekId,
     setPeekId,
     peekIdRef,
+    peekKeyRef,
     peekAvailable,
     shownPeek,
     openPeek,
@@ -313,7 +327,7 @@ export function DataTable({
     },
     [matching, peekId, navigation],
   );
-  const { restoreRequest, pendingRead, showGroupMore } = useDataTableView({
+  const { restoreRequest, showOriginal, pendingRead, showGroupMore } = useDataTableView({
     view,
     setView,
     groups,
@@ -328,6 +342,13 @@ export function DataTable({
     title,
     requestType,
   });
+  // Rows skip renders that change nothing they show (RequestRow is memoised), so the pill calls through a ref to the
+  // latest groups.
+  const showOriginalRef = useRef(showOriginal);
+  useLayoutEffect(() => {
+    showOriginalRef.current = showOriginal;
+  });
+  const jumpToOriginal = useCallback((id: string) => showOriginalRef.current(id), []);
   return (
     <RequestPeekOpener value={peekFromMenu}>
       <RequestPeekLoadAhead value={loadAhead}>
@@ -392,6 +413,8 @@ export function DataTable({
                   captureOpen={captureOpen}
                   peekAvailable={peekAvailable}
                   groupId={groupId}
+                  onShowOriginal={jumpToOriginal}
+                  onFoldFollowUps={foldFollowUps}
                   presentation={presentation}
                   footer={footer}
                 />

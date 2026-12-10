@@ -535,3 +535,19 @@
 .groupHeader .groupButton {
   background: transparent;
 }
+
+/* #564: a follow-up nested under its Original Request steps in one level per step of its chain (--row-depth, set on
+   the row); the checkbox column stays put. Its corner mark says it sits under the row above. */
+.row[data-depth] .rowContent {
+  padding-inline-start: calc(var(--row-depth) * var(--space-6));
+}
+.nestedMark {
+  flex: none;
+  color: var(--text-secondary);
+}
+/* "N follow-ups", then the chevron that says whether they are shown. */
+.followUpsPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

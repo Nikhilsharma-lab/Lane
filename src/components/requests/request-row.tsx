@@ -2,8 +2,16 @@
 
 import { useRequestLabels } from "./request-labels";
 import { requestLabelKeys } from "@/lib/request-labels";
-import { memo, useRef, useState } from "react";
-import { ArrowUpRight, PanelRight, SquareCheck } from "lucide-react";
+import { memo, useRef, useState, type CSSProperties } from "react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  ChevronRight,
+  CornerDownRight,
+  CornerLeftUp,
+  PanelRight,
+  SquareCheck,
+} from "lucide-react";
 import { formatRequestCode } from "@/lib/request-code";
 import { concernMarker } from "@/lib/request-reviewer-rules";
 import { Badge } from "@/components/arc/badge/badge";
@@ -13,7 +21,7 @@ import { requestDetailHref } from "@/lib/request-workspace";
 import { ROW_MENU_HINTS } from "@/lib/keyboard-shortcuts";
 import type { RequestColumn } from "./tasks/columns";
 import { GlyphMenu } from "./glyph-menu";
-import { requestRowLabel } from "./request-row-label";
+import { followUpCount, requestRowLabel } from "./request-row-label";
 import styles from "./request-rows.module.css";
 import { Checkbox } from "@/components/arc/checkbox/checkbox";
 import { ContextMenu, type ContextMenuItem } from "@/components/arc/context-menu/context-menu";
@@ -33,8 +41,22 @@ type RequestRowProps = {
   disabled: boolean;
   /** Plan item 2.4: this row holds the grid's one tab stop. */
   tabbable?: boolean;
-  /** The treegrid level (2 under a group header); left out when the list is not grouped. */
+  /** The treegrid level (2 under a group header, its original's plus one when nested); left out of a flat grid. */
   level?: number;
+  /** #564: this copy's grid row key ("r:{id}", or "r:{top}/…/{id}" nested under its Original Request). */
+  rowKey?: string;
+  /** #564: the copy in the Request's own group (the one a return to the Request lands on). */
+  home?: boolean;
+  /** #564: how many steps in it shows, under its Original Request; 0 at the top of its group. */
+  depth?: number;
+  /** #564: the Original Request shown elsewhere in the list, for the "Follow-up of LAN-n" pill. */
+  original?: OverviewRequest | null;
+  /** #564: the follow-ups shown directly under it (its "N follow-ups" pill), and whether they are folded away. */
+  followUps?: number;
+  folded?: boolean;
+  /** Excluded from the memo comparison, as onCheckedChange is: callers pass stable functions. */
+  onShowOriginal?: (id: string) => void;
+  onFoldFollowUps?: (id: string, fold: boolean) => void;
   /** Excluded from the memo comparison: callers pass a fresh closure each render,
    * so the handler must act on the latest selection itself (useRequestSelection does). */
   onCheckedChange: (checked: boolean) => void;
@@ -60,6 +82,13 @@ function sameRow(previous: RequestRowProps, next: RequestRowProps) {
     previous.disabled === next.disabled &&
     previous.tabbable === next.tabbable &&
     previous.level === next.level &&
+    previous.rowKey === next.rowKey &&
+    previous.home === next.home &&
+    previous.depth === next.depth &&
+    previous.followUps === next.followUps &&
+    previous.folded === next.folded &&
+    previous.original?.id === next.original?.id &&
+    previous.original?.requestNumber === next.original?.requestNumber &&
     previous.columns === next.columns &&
     shallowEqual(previous.visibility, next.visibility) &&
     (previous.request === next.request || shallowEqual(previous.request, next.request))
@@ -75,13 +104,26 @@ export const RequestRow = memo(function RequestRow({
   disabled,
   tabbable = false,
   level,
+  rowKey = `r:${request.id}`,
+  home = true,
+  depth = 0,
+  original = null,
+  followUps = 0,
+  folded = false,
+  onShowOriginal,
+  onFoldFollowUps,
   onCheckedChange,
 }: RequestRowProps) {
   const labels = useRequestLabels(request);
   const presentation = useRequestRowPresentation();
   const identity = presentation?.identities[request.id];
-  const savedCode = request.requestNumber === undefined ? null : formatRequestCode(request.requestNumber);
-  const code = savedCode ?? identity?.code ?? "";
+  const codeOf = (row: OverviewRequest) =>
+    (row.requestNumber === undefined ? null : formatRequestCode(row.requestNumber)) ??
+    presentation?.identities[row.id]?.code ??
+    "";
+  const code = codeOf(request);
+  // #564: the pill names its original by code; an original without one yet (still sending) has no pill.
+  const originalCode = original ? codeOf(original) : "";
   const rowRef = useRef<HTMLDivElement>(null);
   // Plan item 2.4: keyboard focus rests on the row, so the row prefetches its detail once the person stops on it.
   // #258: that rest, by keyboard or pointer, also reads the Request into its preview, where the list offers one.
@@ -116,7 +158,7 @@ export const RequestRow = memo(function RequestRow({
                 label: "Preview",
                 icon: <PanelRight />,
                 shortcut: ROW_MENU_HINTS.peek,
-                onSelect: () => peek(request.id),
+                onSelect: () => peek(request.id, rowKey),
               },
             ]
           : []),
@@ -144,6 +186,7 @@ export const RequestRow = memo(function RequestRow({
       ref={rowRef}
       role="row"
       aria-level={level}
+      aria-expanded={followUps ? !folded : undefined}
       aria-selected={checked}
       aria-current={previewed || undefined}
       aria-controls={previewed ? REQUEST_PREVIEW_ID : undefined}
@@ -152,11 +195,15 @@ export const RequestRow = memo(function RequestRow({
         identity,
         labels.map((label) => label.name),
         now,
+        { followUpOf: originalCode || undefined, followUps },
       )}
       tabIndex={tabbable ? 0 : -1}
-      id={`request-row-${request.id}`}
-      data-grid-row={`r:${request.id}`}
+      id={home ? `request-row-${request.id}` : `request-row-${rowKey}`}
+      data-grid-row={rowKey}
       data-request-id={request.id}
+      data-request-home={home ? "" : undefined}
+      data-depth={depth || undefined}
+      style={depth ? ({ "--row-depth": depth } as CSSProperties) : undefined}
       className={styles.row}
       data-pressable=""
       data-compact-row={presentation ? "true" : undefined}
@@ -177,6 +224,7 @@ export const RequestRow = memo(function RequestRow({
         />
       </div>
       <div role="gridcell" className={styles.rowContent}>
+        {depth > 0 && <CornerDownRight className={styles.nestedMark} data-icon-size="xs" aria-hidden="true" />}
         {code && (
           <span className={styles.requestCode} data-request-code>
             {code}
@@ -200,7 +248,7 @@ export const RequestRow = memo(function RequestRow({
             </button>
           </GlyphMenu>
         )}
-        {columns[0].render(request)}
+        {columns[0].render(request, home ? undefined : rowKey)}
         {/* #240 decision 6 (A213): every status shows its priority; it changes only while Open, as on Request detail. */}
         {identity &&
           (request.canEdit ? (
@@ -229,6 +277,40 @@ export const RequestRow = memo(function RequestRow({
           ))}
         {/* The sketch's reserved "waiting" token (2026-10-11): a Guest submission waiting to be taken on (#212); see request-rows.module.css. */}
         <div className={styles.properties}>
+          {/* #564: the original this follow-up follows, shown elsewhere in the list; a click jumps there, without opening it. */}
+          {original && originalCode && (
+            <button
+              type="button"
+              tabIndex={-1}
+              className={styles.propertyTrigger}
+              data-row-property="follow-up-of"
+              aria-label={`Follow-up of ${originalCode}: show it`}
+              onClick={() => onShowOriginal?.(original.id)}
+            >
+              <Badge size="sm" tone="neutral" icon={<CornerLeftUp data-icon-size="xs" />}>
+                {`Follow-up of ${originalCode}`}
+              </Badge>
+            </button>
+          )}
+          {/* #564: the follow-ups shown under it fold away and back; → and ← do the same from the keyboard. */}
+          {followUps > 0 && (
+            <button
+              type="button"
+              tabIndex={-1}
+              className={styles.propertyTrigger}
+              data-row-property="follow-ups"
+              aria-expanded={!folded}
+              aria-label={`${folded ? "Show" : "Hide"} ${followUpCount(followUps)}`}
+              onClick={() => onFoldFollowUps?.(request.id, !folded)}
+            >
+              <Badge size="sm" tone="neutral">
+                <span className={styles.followUpsPill}>
+                  {followUpCount(followUps)}
+                  {folded ? <ChevronRight data-icon-size="xs" /> : <ChevronDown data-icon-size="xs" />}
+                </span>
+              </Badge>
+            </button>
+          )}
           {/* #534: or an Open, measured Request without a PRD; rowBlockedTag gives the row one or the other. */}
           {blocked && (
             <span data-row-property={blocked.property} aria-hidden="true" title={blocked.label}>

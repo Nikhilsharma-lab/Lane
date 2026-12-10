@@ -320,7 +320,8 @@ export function ContextMenu({ children, items, label = "Context menu", asChild =
   // A Request row keeps its own role. Only trigger roles that support an
   // expanded state receive aria-expanded; haspopup/controls are global states.
   // Lane adaptation (plan item 2.4): "row" is left out. In a treegrid a row's
-  // aria-expanded says whether its children show, so a menu target row would read as collapsed.
+  // aria-expanded says whether its children show, so a menu target row would read as collapsed. #564: a row keeps its own
+  // aria-expanded (an Original Request row with its follow-ups shown or folded).
   const exposesExpanded = Boolean(child && (child.type === "button" || child.type === "a"
     || typeof (child.props as { href?: unknown }).href === "string"
     || ["button", "link", "menuitem", "treeitem", "combobox"].includes(child.props.role ?? "")));
@@ -330,7 +331,7 @@ export function ContextMenu({ children, items, label = "Context menu", asChild =
     onContextMenu: event => { event.preventDefault(); event.stopPropagation(); rememberTarget(event.currentTarget, event.target); showMenu(event.clientX, event.clientY); },
     onKeyDown: onTargetKeyDown,
     // Lane adaptation (#273): a target that already controls something (a previewed Request row and its preview) keeps it.
-    "aria-haspopup": "menu", "aria-expanded": exposesExpanded ? open : undefined, "aria-controls": [child?.props["aria-controls"], open ? menuId : undefined].filter(Boolean).join(" ") || undefined,
+    "aria-haspopup": "menu", "aria-expanded": exposesExpanded ? open : child?.props["aria-expanded"], "aria-controls": [child?.props["aria-controls"], open ? menuId : undefined].filter(Boolean).join(" ") || undefined,
   };
   // cloneElement attaches these handlers; targetRef is accessed only when an event runs.
   // eslint-disable-next-line react-hooks/refs
