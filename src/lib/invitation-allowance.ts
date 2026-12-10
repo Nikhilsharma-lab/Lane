@@ -24,16 +24,18 @@ async function takePlace(userId: string): Promise<{ place: string } | { freeInMs
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${prefix}))`);
     const now = Date.now();
+    // In hand first (#543): each read sees what was saved when it began, and a place is given back only after its
+    // invitation is saved. Read the other way round, one finishing between the reads is in neither.
+    const inHand = await tx.$count(
+      rateLimit,
+      and(sql`starts_with(${rateLimit.key}, ${prefix})`, gt(rateLimit.lastRequest, now - IN_HAND_MS)),
+    );
     const sent = await tx
       .select({ at: invitation.createdAt })
       .from(invitation)
       .where(and(eq(invitation.inviterId, userId), gt(invitation.createdAt, new Date(now - DAY_MS))))
       .orderBy(desc(invitation.createdAt))
       .limit(INVITATIONS_A_DAY);
-    const inHand = await tx.$count(
-      rateLimit,
-      and(sql`starts_with(${rateLimit.key}, ${prefix})`, gt(rateLimit.lastRequest, now - IN_HAND_MS)),
-    );
     const oldest = sent[INVITATIONS_A_DAY - 1];
     if (oldest) return { freeInMs: oldest.at.getTime() + DAY_MS - now };
     if (sent.length + inHand >= INVITATIONS_A_DAY) return { freeInMs: IN_HAND_MS };

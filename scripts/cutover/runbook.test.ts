@@ -171,23 +171,45 @@ const ADDED_BY_516 = [
   "Applying 0056 to ${…} (rehearsed on ${…}).",
   "psql finished, but profiles still has avatar_url.",
   "Apply: ok. ${…} is at 0056. Next: state ${…}.",
-  "${…} is already at 0056. Nothing was changed.",
   "The export already has 0056.",
   "0056 ran, but the copy still has profiles.avatar_url.",
   "Apply 0056 to the copy",
-  "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply 0055 or 0056 until a rehearsal passes.",
+  // #544 widened it from "0055 or 0056".
+  "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply any of 0055–0060 until a rehearsal passes.",
   "Rehearse: ok. Every count and checksum matched ${…}, the rollback drill emptied the copy and restored it to match again, and the copy reached ${…}. The copy and its folder are dropped.",
   "${…} is at 0056, and the Clerk rollback ended with 0056: the Clerk build can't run on this schema. Fix forward.",
   "${…} stopped at its first error and was rolled back, so the database is as it was. ${…}",
   "Latest migration: ${…}",
 ];
 
+/** Every line #544 added to what `apply` and `rehearse` print for 0057–0060 (#516's "already at 0056" became 0060's). */
+const ADDED_BY_544 = [
+  "0057 changes no rows. Its unique (id, request_id) builds an index over request_attachments' ${…} row(s).",
+  "0060 would archive ${…} starter metric(s) that no Request uses and no one renamed, in ${…} workspace(s).",
+  "Applying ${…} to ${…} (rehearsed on ${…}).",
+  "Apply: ok. ${…} is at ${…}. Next: ${…}.",
+  "${…} is already at 0060. Nothing was changed.",
+  "Apply: stop. 0057 didn't run. Nothing was changed.",
+  "Apply: stop. 0058 didn't run. Nothing was changed.",
+  "Apply: stop. 0059 didn't run. Nothing was changed.",
+  "Apply: stop. 0060 didn't run. Nothing was changed.",
+  "psql finished, but ${…} doesn't have what ${…} adds.",
+  "0060 no longer selects its starter metrics as the kit reads them. Nothing was applied.",
+  // rehearse, which applies 0057–0060 to its copy so apply can trust them.
+  "Apply ${…} to the copy",
+  "The export already has ${…}.",
+  "${…} ran, but the copy doesn't have what it adds.",
+];
+
 describe("the cutover runbook quotes only lines the kit prints", () => {
-  it("quotes every line #516 added to what the kit prints, as the kit prints it", () => {
+  it.each([
+    ["#516", ADDED_BY_516],
+    ["#544", ADDED_BY_544],
+  ])("quotes every line %s added to what the kit prints, as the kit prints it", (_, added) => {
     const inKit = new Set(TEMPLATES.map((template) => template.text));
-    expect(ADDED_BY_516.filter((line) => !inKit.has(line))).toEqual([]);
+    expect(added.filter((line) => !inKit.has(line))).toEqual([]);
     expect(
-      TEMPLATES.filter((template) => ADDED_BY_516.includes(template.text))
+      TEMPLATES.filter((template) => added.includes(template.text))
         .filter((template) => !RUNBOOK_SPANS.some((span) => template.pattern.test(span)))
         .map((template) => `${template.file}: ${template.text}`),
     ).toEqual([]);
@@ -205,7 +227,8 @@ describe("the cutover runbook quotes only lines the kit prints", () => {
     const about0056 = TEMPLATES.filter(
       (template) => template.text.includes("0056") && template.literal >= 12 && !/\.sql$/.test(template.text),
     );
-    expect(about0056.length).toBeGreaterThan(8);
+    // 8 since #544: rehearse's stop verdict now names 0055–0060 rather than 0056.
+    expect(about0056.length).toBeGreaterThan(7);
     expect(
       about0056
         .filter((template) => !RUNBOOK_SPANS.some((span) => template.pattern.test(span)))

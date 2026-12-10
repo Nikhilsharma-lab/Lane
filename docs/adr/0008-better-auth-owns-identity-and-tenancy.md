@@ -10,7 +10,9 @@ or invitation state. Identity, the active workspace and the role come only from 
 membership row, never from client arguments. Lane moved because Clerk charged for what it needed (custom roles at
 $100/mo, badge removal at $25/mo) and Lane wanted sign-in forms it owns; the price is rebuilt screens, owned auth
 email and patching within days of each advisory (decided 2026-11-20; the switch approved 2026-11-23 on #349, increment
-5). Production moved to it at the cutover on 2026-12-04 (increment 6).
+5). Production moved to it at the cutover on 2026-12-04 (increment 6). Clerk was retired on 2026-12-09 (increment
+7): production's `0056` ended the Clerk rollback, and Clerk's env vars, DNS records, app and account were deleted.
+There is no Clerk fallback.
 
 ## Considered Options
 

@@ -92,7 +92,8 @@ second app earns its place through validation. Nothing is shown merely to signal
 settings IA; the **Requests** app — board, detail, lifecycle, comments, guest enforcement, and Profile settings.
 Better Auth, inside Lane (ADR 0008), owns accounts, sessions, workspaces, memberships, roles and invitations, and
 every workspace can invite all four roles. Production moved from Clerk at the cutover (increment 6, accepted
-2026-12-04); increment 7 retires Clerk.
+2026-12-04); increment 7 retired Clerk on 2026-12-09 and ended the Clerk rollback. The production freeze ends
+when the closing docs PR (#548) merges; from then on production takes feature work again.
 
 **Operational track:** close the **pre-GTM gates** (§3a). The production cutover and isolation check closed on
 2026-12-04. Documentation approval does not mark the others complete. Feature
@@ -176,7 +177,7 @@ product approval and sequencing rules above:
    schema now. Archiving is not reopening a Closed outcome or rewriting its preserved history.
 2. **Optimistic update with rollback** — snapshot → apply → revert on error. Already on DEFERRED.md for the
    lifecycle actions; this is the proven shape.
-3. **Scoped responsibility** — derive identity from the Clerk session and enforce workspace/Request rights.
+3. **Scoped responsibility** — derive identity from the Better Auth session and enforce workspace/Request rights.
    A creator's ownership never bypasses immutable closure. Plane's creator-bypass
    pattern must not be copied into these transitions.
 4. **Feature flags for incremental rollout** — flip apps on per-workspace as they ship. Feature-gating only,

@@ -57,7 +57,7 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
-  it("brings it to 0055 only, with every row still there; the next run applies 0056, and a third changes nothing", async () => {
+  it("brings it to 0055 only, with every row still there; the next run applies 0056, and a third 0057", async () => {
     await exportAndRehearse(scratch);
     const rowsBefore = rowCounts(await tableDigests(scratch.sql));
     expect(await schema(scratch.sql)).not.toContain("column profiles.email_verified");
@@ -103,19 +103,16 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
     const at0056 = await schema(scratch.sql);
     expect(at0056).toEqual(after.filter((item) => item !== "column profiles.avatar_url"));
 
-    const digests = await tableDigests(scratch.sql);
+    // And a third goes on to 0057 (#544, apply-0057-0060.test.ts), never 0055 or 0056 again.
     const rerun = await applyTo(scratch);
 
     expect(rerun.code).toBe(0);
-    expect(rerun.stdout).toMatch(/already at 0056\. Nothing was changed/);
-    expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual({
-      schema: at0056,
-      rows: digests,
-    });
+    expect(rerun.stdout).toContain("Apply: ok. rehearsal is at 0057. Next: apply rehearsal.");
+    expect(rerun.stdout).not.toMatch(/Applying 005[56]/);
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
-      counts: { alreadyAt0056: true },
+      counts: { migration: "0057" },
     });
     const log = readFileSync(path.join(dir, "rehearsal", "steps.log"), "utf8");
     for (const output of [run.stdout, run.stderr, next.stdout, next.stderr, rerun.stdout, rerun.stderr, log])

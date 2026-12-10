@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "./helpers/test";
+import { expect, test, type Locator, type Page } from "./helpers/test";
 
 import { createRoleWorkspace, hydrated } from "./helpers/role-workspace";
+import { contrastRatio } from "./theme-parity/contrast";
 
 // #531 (#510): Settings → Metrics' "Standard metrics" group, one switch per Standard metric, saved as it flips. A
 // switch hides that Standard metric from the person's own metric popup at once, and from nothing else: Settings'
@@ -31,6 +32,22 @@ async function openMetricPopup(page: Page) {
   return { composer, popup, standards };
 }
 
+/** What an Arc switch paints: its "on" fill, its thumb, and the theme's accent, all as computed colours. */
+const switchPaint = (control: Locator) =>
+  control.evaluate((node) => {
+    const track = node.firstElementChild as Element;
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--accent)";
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return {
+      on: getComputedStyle(track, "::before").backgroundColor,
+      thumb: getComputedStyle(track.firstElementChild as Element).backgroundColor,
+      accent,
+    };
+  });
+
 const standardNames = (standards: ReturnType<Page["getByRole"]>) =>
   standards.getByRole("option").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
 
@@ -60,6 +77,25 @@ test("#531: a Standard metric switch hides it from the person's own popup at onc
       await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
       await group.scrollIntoViewIfNeeded();
       await group.screenshot({ path: test.info().outputPath("531-switches.png") });
+    });
+
+    await test.step("#544: an on switch paints Lane's accent, with a thumb that stands out, in light and dark", async () => {
+      for (const mode of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme: mode });
+        await page.reload();
+        if (mode === "dark") await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+        else await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+        await expect(csat).toBeChecked();
+        const paint = await switchPaint(csat);
+        expect(paint.on, `${mode}: the on fill is the accent`).toBe(paint.accent);
+        // WCAG 1.4.11: a control's parts need 3:1 against what they sit on.
+        expect(
+          contrastRatio(paint.thumb, paint.on),
+          `${mode}: thumb ${paint.thumb} on ${paint.on}`,
+        ).toBeGreaterThanOrEqual(3);
+      }
+      await page.emulateMedia({ colorScheme: null });
+      await page.reload();
     });
 
     await test.step("flipping CSAT off saves at once, with no Save, and stays off after a reload", async () => {
@@ -94,6 +130,23 @@ test("#531: a Standard metric switch hides it from the person's own popup at onc
       await expect(dialog.getByRole("listitem").getByRole("button")).toHaveCount(8);
       await dialog.getByRole("button", { name: "Cancel" }).click();
       await expect(dialog).toBeHidden();
+    });
+
+    await test.step("#544: switching CSAT back on reaches the composer already opened on this page, with no reload", async () => {
+      // The composer was opened (and its Metrics library read) above; it stays mounted while closed.
+      await hydrated(csat);
+      const saved = page.waitForResponse(
+        (response) => response.request().method() === "POST" && Boolean(response.request().headers()["next-action"]),
+      );
+      await csat.click();
+      await saved;
+      await expect(csat).toBeChecked();
+      const { composer, popup, standards } = await openMetricPopup(page);
+      await expect.poll(() => standardNames(standards)).toEqual(SEVEN);
+      await page.keyboard.press("Escape");
+      await expect(popup).toBeHidden();
+      await composer.getByRole("button", { name: "Close dialog" }).click();
+      await expect(composer).toBeHidden();
     });
 
     await test.step("an Admin's popup in the same workspace still offers all seven", async () => {

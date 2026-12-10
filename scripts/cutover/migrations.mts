@@ -1,7 +1,7 @@
 // Which migrations a database has, and 0055, the migration the cutover applies (#410 "apply"): Better Auth's
 // tables and columns, after the duplicate-email check (#369), through psql in the file's own transaction, which
 // stops at its first error and has a lock timeout. A failure leaves the database as it was. Increment 7's 0056 runs
-// the same way (avatar-url.mts).
+// the same way (avatar-url.mts), and so do 0057–0060 (prd-and-metrics.mts).
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -10,7 +10,7 @@ import type { DatabaseTarget } from "./environments.mts";
 import { pgConnection, runTool } from "./tools.mts";
 
 /** The migrations the cutover kit runs itself, through `apply` and `rehearse`. */
-export type CutoverMigration = "0055" | "0056";
+export type CutoverMigration = "0055" | "0056" | "0057" | "0058" | "0059" | "0060";
 
 // What each migration leaves behind, as the 0035–0053 release kit probed them. 0040 and 0044 change only rows.
 export const SIGNS: Readonly<Record<string, string>> = {

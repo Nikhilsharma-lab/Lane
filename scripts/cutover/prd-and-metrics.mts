@@ -1,0 +1,105 @@
+// 0057–0060 (#544, spec #523), after 0056: a Request's PRD (0057), the four-argument readiness function beside the
+// two-argument one the build before #523 calls (0058), the Standard metric switches table (0059), and the archive of
+// unused starter metrics still named as Lane added them (0060). The kit applies each as it applies 0056: one per
+// `apply`, after a rehearsal of the latest export proved the same file, through psql in the file's own transaction
+// with a lock timeout. 0057–0059 change no rows, so the build before #523 runs on them; 0060 archives rows, so the
+// export taken before it is its rollback.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { readOnly, rolledBack, type Sql } from "./database.mts";
+import type { DatabaseTarget } from "./environments.mts";
+import { migrationSha256, runMigrationFile, SIGNS } from "./migrations.mts";
+
+/** The migrations after 0056, in the order `apply` and `rehearse` run them. */
+export const LATER_MIGRATIONS = ["0057", "0058", "0059", "0060"] as const;
+export type LaterMigration = (typeof LATER_MIGRATIONS)[number];
+
+const FILES: Readonly<Record<LaterMigration, string>> = {
+  "0057": "0057_request_prd.sql",
+  "0058": "0058_request_prd_pickup.sql",
+  "0059": "0059_standard_metric_switches.sql",
+  "0060": "0060_archive_unused_starter_metrics.sql",
+};
+
+export const laterMigrationFile = (migration: LaterMigration): string =>
+  path.resolve(import.meta.dirname, "../../src/db/migrations", FILES[migration]);
+
+export const laterMigrationSha256 = (migration: LaterMigration): string =>
+  migrationSha256(laterMigrationFile(migration));
+
+/** Whether the database has what the migration adds: its sign, as `state` probes it. */
+export async function hasMigration(sql: Sql, migration: LaterMigration): Promise<boolean> {
+  const [row] = await sql.unsafe(SIGNS[migration]);
+  return Number(row.count) > 0;
+}
+
+/** What `apply` prints before a migration runs, and logs in its counts. */
+export type PreCheck = Readonly<{ lines: string[]; counts: Record<string, unknown> }>;
+
+/** 0057's unique (id, request_id) builds an index over every row of request_attachments, so it says how many. */
+async function requestAttachments(target: DatabaseTarget): Promise<PreCheck> {
+  const rows = await readOnly(target, async (sql) => {
+    const [row] = await sql<{ rows: number }[]>`select count(*)::int as rows from public.request_attachments`;
+    return row.rows;
+  });
+  return {
+    lines: [
+      `0057 changes no rows. Its unique (id, request_id) builds an index over request_attachments' ${rows} row(s).`,
+    ],
+    counts: { requestAttachments: rows },
+  };
+}
+
+/**
+ * How many starter metrics 0060 would archive in each workspace, by the migration's own selection: the file's
+ * statements from its list of starters up to the archive, run in a transaction that is always rolled back.
+ */
+export async function startersToArchive(target: DatabaseTarget): Promise<{ orgId: string; starters: number }[]> {
+  const text = readFileSync(laterMigrationFile("0060"), "utf8");
+  const start = text.indexOf("CREATE TEMP TABLE starter_metrics");
+  const end = text.indexOf("WITH archived AS (");
+  if (start < 0 || end < start)
+    throw new Error("0060 no longer selects its starter metrics as the kit reads them. Nothing was applied.");
+  return rolledBack(target, async (sql) => {
+    await sql.unsafe("SET LOCAL lock_timeout = '5s'");
+    await sql.unsafe(text.slice(start, end));
+    return sql<{ orgId: string; starters: number }[]>`
+      select org_id as "orgId", count(*)::int as starters from unused_starters group by org_id order by org_id`;
+  });
+}
+
+async function startersLines(target: DatabaseTarget): Promise<PreCheck> {
+  const workspaces = await startersToArchive(target);
+  const total = workspaces.reduce((sum, { starters }) => sum + starters, 0);
+  return {
+    lines: [
+      `0060 would archive ${total} starter metric(s) that no Request uses and no one renamed, in ${workspaces.length} workspace(s).`,
+      ...workspaces.map(({ orgId, starters }) => `  ${orgId}: ${starters}`),
+    ],
+    counts: {
+      startersToArchive: total,
+      startersToArchiveByWorkspace: Object.fromEntries(workspaces.map(({ orgId, starters }) => [orgId, starters])),
+    },
+  };
+}
+
+/** What `apply` reads and prints before each migration runs. 0058 and 0059 add only a function and an empty table. */
+export function preCheck(target: DatabaseTarget, migration: LaterMigration): Promise<PreCheck> {
+  if (migration === "0057") return requestAttachments(target);
+  if (migration === "0060") return startersLines(target);
+  return Promise.resolve({ lines: [], counts: {} });
+}
+
+/**
+ * Brings `target` to `migration`: nothing if it's already there; otherwise the file through psql -v ON_ERROR_STOP=1.
+ * Throws if psql fails, which rolls the whole file back.
+ */
+export async function applyLaterMigration(
+  target: DatabaseTarget,
+  pgpassFile: string,
+  migration: LaterMigration,
+): Promise<"already there" | "applied"> {
+  if (await readOnly(target, (sql) => hasMigration(sql, migration))) return "already there";
+  await runMigrationFile(target, pgpassFile, laterMigrationFile(migration), migration);
+  return "applied";
+}

@@ -81,19 +81,20 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
     expect(run.stdout).toMatch(
       /Rollback drill: restore the export into the copy and check it again: ok\nThe export already has 0055\.\nApply 0055 to the copy: ok\nApply 0056 to the copy: ok\n/,
     );
-    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0056\./);
+    // Then 0057–0060 (#544), which apply-0057-0060.test.ts follows.
+    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0060\./);
     const line = stepLog(dir, "rehearsal").at(-1);
     expect(line).toMatchObject({
       step: "rehearse",
       result: "ok",
-      counts: { copyMigration: "0056", appliedToCopy: ["0056"] },
+      counts: { copyMigration: "0060", appliedToCopy: ["0056", "0057", "0058", "0059", "0060"] },
       sha256: { "0056": SHA_0056 },
     });
     expect(Object.keys(line?.sha256 as object)).not.toContain("0055");
     expectNoSecret(state, run);
   }, 120_000);
 
-  it("apply brings it to 0056 whole, every row still there; state shows 0056; a rerun changes nothing", async () => {
+  it("apply brings it to 0056 whole, every row still there; state shows 0056; the next run goes on to 0057", async () => {
     expect((await kit(scratch).export()).code).toBe(0);
     expect((await kit(scratch).rehearse()).code).toBe(0);
     const before = { schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) };
@@ -115,23 +116,22 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
 
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0056$/m);
-    // Nothing up to 0056 is missing; only the migrations after it, which the kit doesn't apply.
+    // Nothing up to 0056 is missing; only the migrations after it, which later runs apply.
     expect(missingOf(state.stdout)).toBe(missingAfter("0056"));
     expect(missingOf(state.stdout)).not.toMatch(/\b0056\b/);
 
-    const after = { schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) };
-    const rerun = await kit(scratch).apply();
+    // One migration per run: the next goes on to 0057 and never runs 0056 again.
+    const next = await kit(scratch).apply();
 
-    expect(rerun.code).toBe(0);
-    expect(rerun.stdout).toContain("rehearsal is already at 0056. Nothing was changed.");
-    expect({ schema: await schema(scratch.sql), rows: await tableDigests(scratch.sql) }).toEqual(after);
+    expect(next.code).toBe(0);
+    expect(next.stdout).toContain("Apply: ok. rehearsal is at 0057. Next: apply rehearsal.");
+    expect(next.stdout).not.toMatch(/Applying 0056/);
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
-      counts: { migration: "0056", alreadyAt0056: true },
-      sha256: { "0056": SHA_0056 },
+      counts: { migration: "0057" },
     });
-    expectNoSecret(run, state, rerun);
+    expectNoSecret(run, state, next);
   }, 180_000);
 
   it("restore then stops before emptying anything: the Clerk rollback ended with 0056", async () => {
