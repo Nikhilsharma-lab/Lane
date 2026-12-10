@@ -1,5 +1,37 @@
 # Shared Claude / Codex handoff
 
+## December 10: #523 released to staging and production (#544)
+
+Spec [#523](https://github.com/Nikhilsharma-lab/Lane/issues/523) (Goal cards, the metric popup, Standard metrics and
+the PRD rule) serves Lane Staging and production, on build `877a8c17`. Ticket
+[#544](https://github.com/Nikhilsharma-lab/Lane/issues/544); the wizards and `release-record.env` are in
+`~/Documents/Work/lane-build-notes/release-523/`.
+
+- **Both environments are at 0060**, applied by the kit pinned at #547 (`059991a2`). 0060 archived the starter
+  metrics no Request used and nobody renamed: 286 in 47 workspaces on staging, 6 in 1 workspace on production, each
+  with an "Archived by Lane" history entry. Their rollback is the export taken before 0057.
+- **Why `877a8c17`:** staging first served `620beaa7`, where the Standard metric switches failed (the composer kept
+  the old library until a refresh, and an on switch was white on white in dark mode). #551 fixed them as `86725f81`.
+  The attachments e2e then hit #552. Once #559 merged, Nikhil chose to release #523 with the fix, so every check was
+  walked again on `877a8c17`. Since `86725f81` the only app change is #559; #560, #561 and #566 are tests, tooling and
+  docs.
+- **Side effect of #551:** every chosen checkbox, radio and radio card is now Lane's accent blue, not foreground.
+- **Staging:** promoted at 2026-12-10T07:32:23Z, passed at 07:47:47Z
+  ([log](https://github.com/Nikhilsharma-lab/Lane/issues/544#issuecomment-7579102099)).
+- **Production:** at 06:27Z, before the release, the #552 hotfix (`e85b1c78`, increment 7's `c6cac29c` plus the fix)
+  replaced increment 7's build. The pilot teams were told at 08:11Z, 0057–0060 were applied 08:25–08:34Z, and
+  `dpl_4FnuiF9yvJnXfQdd5MDXvM4hHWRE` was promoted at 08:42:25Z. The walk and `check-blanks` passed at 08:44Z
+  ([log](https://github.com/Nikhilsharma-lab/Lane/issues/544#issuecomment-7580381645)). The rollback is
+  `vercel rollback dpl_6CiqCfYhifX9jicdNkWEPGp5d3ev` (the hotfix), which runs on 0060.
+- **#552 is fixed in production:** #559, #560 and #561 are merged, and `877a8c17` holds them. The release order in
+  the entry below no longer applies.
+- **Still owed:**
+  - #544 part 4: `DEFERRED.md`'s "#523 DEPLOYED TO PRODUCTION" trigger has fired. A small PR drops the two-argument
+    `request_measurement_ready(jsonb, text)`;
+  - the three release exports, added to #550: staging's by 2027-01-06, production's two by 2027-01-07. The 08:15
+    production export was never used and can go any time;
+  - #545, the twelve e2e specs failing since before increment 7.
+
 ## December 10 — New Request's "Maximum update depth" crash, and its retro (#552)
 
 Bug [#552](https://github.com/Nikhilsharma-lab/Lane/issues/552) is fixed in three stacked PRs, none merged:
