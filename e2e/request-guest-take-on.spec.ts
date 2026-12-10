@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase } from "./helpers/cleanup";
 import { compiledUndoAction } from "./helpers/server-action-identity";

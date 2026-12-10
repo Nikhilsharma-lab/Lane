@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect } from "./helpers/test";
 import { openForm, passHumanCheck, test, typeCode } from "./helpers/auth-forms";
 import { getProfileFullName, getProfileRole } from "./helpers/cleanup";
 import { replaceEmailCode } from "./helpers/email-codes";

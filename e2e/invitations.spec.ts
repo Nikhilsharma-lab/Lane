@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page } from "./helpers/test";
 import { formReady, passHumanCheck, test, typeCode } from "./helpers/auth-forms";
 import { provisionTestWorkspace } from "./helpers/cleanup";
 import { withE2EDatabase } from "./helpers/database";

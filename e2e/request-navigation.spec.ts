@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { createReviewTeam, createRequestThroughIntake } from "./helpers/reviewers";
 import { signInTestUser } from "./helpers/test-user";
 import {

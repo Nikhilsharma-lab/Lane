@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 
 import { captureAction, sendAs, type ActionAnswer, type CapturedAction } from "./helpers/captured-action";
 import { testEmail } from "./helpers/fixtures";

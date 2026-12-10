@@ -1,5 +1,63 @@
 # Shared Claude / Codex handoff
 
+## December 10: #523 released to staging and production (#544)
+
+Spec [#523](https://github.com/Nikhilsharma-lab/Lane/issues/523) (Goal cards, the metric popup, Standard metrics and
+the PRD rule) serves Lane Staging and production, on build `877a8c17`. Ticket
+[#544](https://github.com/Nikhilsharma-lab/Lane/issues/544); the wizards and `release-record.env` are in
+`~/Documents/Work/lane-build-notes/release-523/`.
+
+- **Both environments are at 0060**, applied by the kit pinned at #547 (`059991a2`). 0060 archived the starter
+  metrics no Request used and nobody renamed: 286 in 47 workspaces on staging, 6 in 1 workspace on production, each
+  with an "Archived by Lane" history entry. Their rollback is the export taken before 0057.
+- **Why `877a8c17`:** staging first served `620beaa7`, where the Standard metric switches failed (the composer kept
+  the old library until a refresh, and an on switch was white on white in dark mode). #551 fixed them as `86725f81`.
+  The attachments e2e then hit #552. Once #559 merged, Nikhil chose to release #523 with the fix, so every check was
+  walked again on `877a8c17`. Since `86725f81` the only app change is #559; #560, #561 and #566 are tests, tooling and
+  docs.
+- **Side effect of #551:** every chosen checkbox, radio and radio card is now Lane's accent blue, not foreground.
+- **Staging:** promoted at 2026-12-10T07:32:23Z, passed at 07:47:47Z
+  ([log](https://github.com/Nikhilsharma-lab/Lane/issues/544#issuecomment-7579102099)).
+- **Production:** at 06:27Z, before the release, the #552 hotfix (`e85b1c78`, increment 7's `c6cac29c` plus the fix)
+  replaced increment 7's build. The pilot teams were told at 08:11Z, 0057–0060 were applied 08:25–08:34Z, and
+  `dpl_4FnuiF9yvJnXfQdd5MDXvM4hHWRE` was promoted at 08:42:25Z. The walk and `check-blanks` passed at 08:44Z
+  ([log](https://github.com/Nikhilsharma-lab/Lane/issues/544#issuecomment-7580381645)). The rollback is
+  `vercel rollback dpl_6CiqCfYhifX9jicdNkWEPGp5d3ev` (the hotfix), which runs on 0060.
+- **#552 is fixed in production:** #559, #560 and #561 are merged, and `877a8c17` holds them. The release order in
+  the entry below no longer applies.
+- **Still owed:**
+  - #544 part 4: `DEFERRED.md`'s "#523 DEPLOYED TO PRODUCTION" trigger has fired. A small PR drops the two-argument
+    `request_measurement_ready(jsonb, text)`;
+  - the three release exports, added to #550: staging's by 2027-01-06, production's two by 2027-01-07. The 08:15
+    production export was never used and can go any time;
+  - #545, the twelve e2e specs failing since before increment 7.
+
+## December 10 — New Request's "Maximum update depth" crash, and its retro (#552)
+
+Bug [#552](https://github.com/Nikhilsharma-lab/Lane/issues/552) is fixed in three stacked PRs, none merged:
+[#559](https://github.com/Nikhilsharma-lab/Lane/pull/559) (the fix) ← [#560](https://github.com/Nikhilsharma-lab/Lane/pull/560)
+(the retro) ← [#561](https://github.com/Nikhilsharma-lab/Lane/pull/561) (the e2e tripwire). Merge in that order.
+
+- **Cause:** the composer made its form's host div inside a state updater. Clicked while that host's transition was
+  pending, React replayed the updater on every render, made a new host each time and remounted the form into it. The
+  Arc Button `setRefs` frame was only where React's counter ran out. Staging reached it by being slow, not by its
+  data: every spec makes fresh workspaces.
+- **Fix (#559):** one host per provider, made outside any updater. `e2e/composer-opens-as-its-code-arrives.spec.ts`
+  holds the form's chunk and slows the CPU 4x: red every run before, green after. `e2e/attachments.spec.ts` on Lane
+  Staging's database passed 2 of 2 (log in `~/Documents/Work/lane-build-notes/552-fix/`).
+- **Retro (#560):** `LANE_E2E_DB_DELAY_MS` slows a local database for e2e; the app Playwright starts reports nothing
+  to Sentry; `pnpm typecheck` skips stale `next dev` route types; `CODING_STANDARDS.md` gains "React state".
+- **Tripwire (#561):** specs import `test` from `e2e/helpers/test.ts`, which fails a test with the workspace's crash
+  itself; lint refuses the old import in `e2e/**/*.spec.ts`.
+- **Production (2026-12-10):** hotfixed on its own, at Nikhil's call: `hotfix/552-production` is increment 7's
+  `c6cac29c` plus the fix, as `e85b1c78`. It serves `app.uselane.app` as `dpl_6CiqCfYhifX9jicdNkWEPGp5d3ev`; the
+  rollback target is `dpl_D9Zr51KjNE7xKbwsfyUt4Fj4ZVZD` (tag `552-rollback-production`). Staging's domain still serves
+  #523's `86725f81`; the hotfix was checked there as a deployment without the domain. Record and logs:
+  `~/Documents/Work/lane-build-notes/552-fix/`.
+- **Release order:** `main` has the fix only once #559 merges. A production release from `main` before that brings
+  the crash back.
+- About 30 local "Maximum update depth" events in Sentry (environment `development`) were this session's runs.
+
 ## December 9: Increment 7 of Better Auth: Clerk retired (#514)
 
 Clerk was retired on Wednesday 2026-12-09. Spec [#514](https://github.com/Nikhilsharma-lab/Lane/issues/514), the

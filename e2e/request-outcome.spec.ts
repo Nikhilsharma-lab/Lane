@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 import { createReviewTeam, createRequestThroughIntake, type ReviewTeam } from "./helpers/reviewers";
 import { removeTestMember, setTestMemberRole } from "./helpers/workspaces";
 import { answerIsItLive, chooseJourneyMore, journey, journeyPopup, journeyStep } from "./helpers/journey";
