@@ -66,13 +66,13 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
     expect(run.stdout).toMatch(
       /Rollback drill: restore the export into the copy and check it again: ok\nThe export already has 0055\.\nApply 0055 to the copy: ok\nApply 0056 to the copy: ok\n/,
     );
-    // Then 0057–0060 (#544), which apply-0057-0060.test.ts follows.
-    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0060\./);
+    // Then 0057–0061 (#544), which apply-0057-0061.test.ts follows.
+    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0061\./);
     const line = stepLog(dir, "rehearsal").at(-1);
     expect(line).toMatchObject({
       step: "rehearse",
       result: "ok",
-      counts: { copyMigration: "0060", appliedToCopy: ["0056", "0057", "0058", "0059", "0060"] },
+      counts: { copyMigration: "0061", appliedToCopy: ["0056", "0057", "0058", "0059", "0060", "0061"] },
       sha256: { "0056": SHA_0056 },
     });
     expect(Object.keys(line?.sha256 as object)).not.toContain("0055");

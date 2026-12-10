@@ -1,8 +1,9 @@
-// #544: 0057–0060 through the kit, run as the runbook runs it (state, export, rehearse, then apply once per
+// #544: 0057–0061 through the kit, run as the runbook runs it (state, export, rehearse, then apply once per
 // migration), against a scratch database at 0056 that holds the starter metrics 0060 decides on. Each run applies one
-// migration, after its pre-check, or nothing changes at all: 0057–0059 change no rows, and 0060 archives exactly the
-// starter metrics it said it would, in each workspace.
-import { appendFileSync, readFileSync, rmSync } from "node:fs";
+// migration, after its pre-check, or nothing changes at all: 0057–0059 change no rows, 0060 archives exactly the
+// starter metrics it said it would, in each workspace, and 0061 (part 4) drops the two-argument readiness function.
+// apply-0057-0061-stops.test.ts follows the runs that can't.
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
@@ -17,6 +18,7 @@ const SHA = {
   "0058": sha256(readFileSync(path.join(MIGRATIONS, "0058_request_prd_pickup.sql"))),
   "0059": sha256(readFileSync(path.join(MIGRATIONS, "0059_standard_metric_switches.sql"))),
   "0060": sha256(readFileSync(path.join(MIGRATIONS, "0060_archive_unused_starter_metrics.sql"))),
+  "0061": sha256(readFileSync(path.join(MIGRATIONS, "0061_drop_two_argument_measurement_ready.sql"))),
 };
 /** Two workspaces' starter metrics, some used, one renamed, one archived by a person (#530's own fixture). */
 const STARTER_FIXTURES = path.resolve(__dirname, "../../src/test/starter-archive-fixtures.sql");
@@ -69,6 +71,14 @@ async function rowsBesidePrd(sql: Scratch["sql"]): Promise<Record<string, string
   return { ...(await tableDigests(sql)), requests: row.digest };
 }
 
+/** The arguments of each public request_measurement_ready(), fewest first. */
+async function readinessFunctions(sql: Scratch["sql"]): Promise<number[]> {
+  const rows = await sql<{ pronargs: number }[]>`
+    select p.pronargs from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+    where s.nspname = 'public' and p.proname = 'request_measurement_ready' order by p.pronargs`;
+  return rows.map((row) => row.pronargs);
+}
+
 /** Starter metrics Lane archived (an authorless archive entry), by workspace. */
 async function archivedByLane(sql: Scratch["sql"]): Promise<Record<string, number>> {
   const rows = await sql<{ org_id: string; starters: number }[]>`
@@ -77,7 +87,7 @@ async function archivedByLane(sql: Scratch["sql"]): Promise<Record<string, numbe
   return Object.fromEntries(rows.map((row) => [row.org_id, row.starters]));
 }
 
-describe("0057–0060 on a database at 0056 whose export was rehearsed", () => {
+describe("0057–0061 on a database at 0056 whose export was rehearsed", () => {
   let scratch: Scratch;
   beforeAll(async () => {
     scratch = await makeScratch({ stopBefore: "0057" });
@@ -90,30 +100,30 @@ describe("0057–0060 on a database at 0056 whose export was rehearsed", () => {
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
-  it("state reports 0057–0060 missing; rehearse brings the copy to 0060 and logs each file's SHA256", async () => {
+  it("state reports 0057–0061 missing; rehearse brings the copy to 0061 and logs each file's SHA256", async () => {
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0056$/m);
-    expect(missingOf(state.stdout)).toBe("0057, 0058, 0059, 0060");
-    expect(missingAfter("0056")).toBe("0057, 0058, 0059, 0060");
+    expect(missingOf(state.stdout)).toBe("0057, 0058, 0059, 0060, 0061");
+    expect(missingAfter("0056")).toBe("0057, 0058, 0059, 0060, 0061");
 
     expect((await kit(scratch).export()).code).toBe(0);
     const run = await kit(scratch).rehearse();
 
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(
-      /The export already has 0056\.\nApply 0056 to the copy: ok\nApply 0057 to the copy: ok\nApply 0058 to the copy: ok\nApply 0059 to the copy: ok\nApply 0060 to the copy: ok\n/,
+      /The export already has 0056\.\nApply 0056 to the copy: ok\nApply 0057 to the copy: ok\nApply 0058 to the copy: ok\nApply 0059 to the copy: ok\nApply 0060 to the copy: ok\nApply 0061 to the copy: ok\n/,
     );
-    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0060\./);
+    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0061\./);
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "rehearse",
       result: "ok",
-      counts: { copyMigration: "0060", appliedToCopy: ["0057", "0058", "0059", "0060"] },
+      counts: { copyMigration: "0061", appliedToCopy: ["0057", "0058", "0059", "0060", "0061"] },
       sha256: SHA,
     });
     expectNoSecret(state, run);
   }, 120_000);
 
-  it("apply brings it to 0057, 0058, 0059 and 0060, one per run, each after its pre-check; a fifth run changes nothing", async () => {
+  it("apply brings it to 0057, 0058, 0059, 0060 and 0061, one per run, each after its pre-check; a sixth run changes nothing", async () => {
     const name = await exportAndRehearse(scratch);
     const rows = await rowsBesidePrd(scratch.sql);
     const latest = async () => /^Latest migration: (\d{4})$/m.exec((await kit(scratch).state()).stdout)?.[1];
@@ -155,9 +165,7 @@ describe("0057–0060 on a database at 0056 whose export was rehearsed", () => {
     ]);
     expect(await rowsBesidePrd(scratch.sql)).toEqual(rows);
     // The four-argument function arrives beside the two-argument one the build before #523 calls.
-    const ready = await scratch.sql`
-      select pronargs from pg_proc where proname = 'request_measurement_ready' order by pronargs`;
-    expect(ready.map((row) => row.pronargs)).toEqual([2, 4]);
+    expect(await readinessFunctions(scratch.sql)).toEqual([2, 4]);
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
@@ -194,7 +202,7 @@ describe("0057–0060 on a database at 0056 whose export was rehearsed", () => {
       `0060 would archive ${total} starter metric(s) that no Request uses and no one renamed, in ${Object.keys(archived).length} workspace(s).`,
       ...Object.entries(archived).map(([orgId, starters]) => `  ${orgId}: ${starters}`),
       `Applying 0060 to rehearsal (rehearsed on ${name}).`,
-      "Apply: ok. rehearsal is at 0060. Next: state rehearsal.",
+      "Apply: ok. rehearsal is at 0060. Next: apply rehearsal.",
     ]);
     const { metric_definitions, metric_definition_history, ...others } = await rowsBesidePrd(scratch.sql);
     const { metric_definitions: _, metric_definition_history: __, ...othersBefore } = rows;
@@ -209,154 +217,45 @@ describe("0057–0060 on a database at 0056 whose export was rehearsed", () => {
       counts: { migration: "0060", startersToArchive: total, startersToArchiveByWorkspace: archived },
       sha256: { "0060": SHA["0060"] },
     });
+    expect(await latest()).toBe("0060");
+    const at0060 = await rowsBesidePrd(scratch.sql);
+
+    const run0061 = await kit(scratch).apply();
+
+    expect(run0061.code).toBe(0);
+    expect(printed(run0061)).toEqual([
+      "0061 changes no rows. Once it has run, a build before #523 can't pick up a Request: roll the deployment back only to #523's build or later.",
+      `Applying 0061 to rehearsal (rehearsed on ${name}).`,
+      "Apply: ok. rehearsal is at 0061. Next: state rehearsal.",
+    ]);
+    expect(await rowsBesidePrd(scratch.sql)).toEqual(at0060);
+    // Only the four-argument function is left: readiness is only ever checked with the PRD.
+    expect(await readinessFunctions(scratch.sql)).toEqual([4]);
+    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+      step: "apply",
+      result: "ok",
+      export: name,
+      counts: { migration: "0061" },
+      sha256: { "0061": SHA["0061"] },
+    });
     const state = await kit(scratch).state();
-    expect(state.stdout).toMatch(/^Latest migration: 0060$/m);
+    expect(state.stdout).toMatch(/^Latest migration: 0061$/m);
     expect(missingOf(state.stdout)).toBe("none");
 
     const after = { schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) };
     const rerun = await kit(scratch).apply();
 
     expect(rerun.code).toBe(0);
-    expect(printed(rerun)).toEqual(["rehearsal is already at 0060. Nothing was changed."]);
+    expect(printed(rerun)).toEqual(["rehearsal is already at 0061. Nothing was changed."]);
     expect({ schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) }).toEqual(
       after,
     );
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
-      counts: { migration: "0060", alreadyAt0060: true },
-      sha256: { "0060": SHA["0060"] },
+      counts: { migration: "0061", alreadyAt0061: true },
+      sha256: { "0061": SHA["0061"] },
     });
-    expectNoSecret(run0057, run0058, run0059, run0060, state, rerun);
+    expectNoSecret(run0057, run0058, run0059, run0060, run0061, state, rerun);
   }, 300_000);
-});
-
-describe("0057–0060 that can't run", () => {
-  const unchanged = async (scratch: Scratch) => ({
-    schema: await schema(scratch.sql, { constraints: true }),
-    rows: await tableDigests(scratch.sql),
-  });
-
-  /** The latest export, and a passing rehearsal of it logged as if it had proved a different `migration`. */
-  async function rehearsedWithAnother(scratch: Scratch, migration: keyof typeof SHA): Promise<string> {
-    expect((await kit(scratch).export()).code).toBe(0);
-    const name = String(stepLog(dir, "rehearsal").at(-1)?.export);
-    appendFileSync(
-      path.join(dir, "rehearsal", "steps.log"),
-      `${JSON.stringify({ at: new Date().toISOString(), environment: "rehearsal", step: "rehearse", result: "ok", export: name, sha256: { ...SHA, [migration]: "0".repeat(64) } })}\n`,
-    );
-    return name;
-  }
-
-  describe("at 0056", () => {
-    let scratch: Scratch;
-    beforeAll(async () => {
-      scratch = await makeScratch({ stopBefore: "0057" });
-    }, 60_000);
-    afterAll(async () => scratch?.drop());
-
-    it("stops, changing nothing, until the latest export passed a rehearsal that recorded this 0057", async () => {
-      const name = await rehearsedWithAnother(scratch, "0057");
-      const before = await unchanged(scratch);
-
-      const run = await kit(scratch).apply();
-
-      expect(run.code).toBe(1);
-      expect(printed(run)).toEqual([
-        `STOP: The latest export of rehearsal (${name}) hasn't passed a rehearsal with this 0057. Run rehearse rehearsal first.`,
-        "Apply: stop. 0057 didn't run. Nothing was changed.",
-      ]);
-      expect(await unchanged(scratch)).toEqual(before);
-      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
-        step: "apply",
-        result: "stop",
-        export: name,
-        counts: { migration: "0057" },
-        sha256: { "0057": SHA["0057"] },
-        detail: "export not rehearsed",
-      });
-    }, 120_000);
-
-    it("leaves the database exactly as it was when a statement in 0057 fails", async () => {
-      await exportAndRehearse(scratch);
-      // A column 0057 also adds, made after the rehearsal: its second statement fails, after the unique constraint.
-      await scratch.sql`alter table public.requests add column prd_attachment_id uuid`;
-      try {
-        const before = await unchanged(scratch);
-
-        const run = await kit(scratch).apply();
-
-        expect(run.code).toBe(1);
-        expect(run.stderr).toMatch(
-          /FAILED: 0057 stopped at its first error and was rolled back, so the database is as it was\.[\s\S]*prd_attachment_id/,
-        );
-        expect(await unchanged(scratch)).toEqual(before);
-        expect(before.schema).not.toContain("constraint request_attachments_id_request_unique");
-        expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
-          step: "apply",
-          result: "failed",
-          counts: { migration: "0057" },
-          sha256: { "0057": SHA["0057"] },
-        });
-        expectNoSecret(run);
-      } finally {
-        await scratch.sql`alter table public.requests drop column prd_attachment_id`;
-      }
-    }, 120_000);
-  });
-
-  describe("at 0059", () => {
-    let scratch: Scratch;
-    beforeAll(async () => {
-      scratch = await makeScratch({ stopBefore: "0060" });
-      await scratch.sql.unsafe(readFileSync(STARTER_FIXTURES, "utf8"));
-    }, 60_000);
-    afterAll(async () => scratch?.drop());
-
-    it("stops before counting or archiving anything until the latest export passed a rehearsal that recorded this 0060", async () => {
-      const name = await rehearsedWithAnother(scratch, "0060");
-      const before = await unchanged(scratch);
-
-      const run = await kit(scratch).apply();
-
-      expect(run.code).toBe(1);
-      expect(printed(run)).toEqual([
-        `STOP: The latest export of rehearsal (${name}) hasn't passed a rehearsal with this 0060. Run rehearse rehearsal first.`,
-        "Apply: stop. 0060 didn't run. Nothing was changed.",
-      ]);
-      expect(await unchanged(scratch)).toEqual(before);
-      expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
-        step: "apply",
-        result: "stop",
-        counts: { migration: "0060" },
-        sha256: { "0060": SHA["0060"] },
-      });
-    }, 120_000);
-  });
-
-  describe("at 0060", () => {
-    let scratch: Scratch;
-    beforeAll(async () => {
-      scratch = await makeScratch();
-    }, 60_000);
-    afterAll(async () => scratch?.drop());
-
-    it("has nothing to do, with or without an export, and changes nothing", async () => {
-      const before = await unchanged(scratch);
-
-      const run = await kit(scratch).apply();
-
-      expect(run.code).toBe(0);
-      expect(printed(run)).toEqual(["rehearsal is already at 0060. Nothing was changed."]);
-      expect(await unchanged(scratch)).toEqual(before);
-      expect(stepLog(dir, "rehearsal")).toMatchObject([
-        {
-          step: "apply",
-          result: "ok",
-          counts: { migration: "0060", alreadyAt0060: true },
-          sha256: { "0060": SHA["0060"] },
-        },
-      ]);
-    }, 60_000);
-  });
 });

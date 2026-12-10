@@ -40,10 +40,10 @@ The entries live in `docs/deferred/`. Each open trigger is listed here by its he
 | CACHE COMPONENTS — when a later re-measure misses after the follow-up fixes, or Vercel Pro is bought | [platform.md](docs/deferred/platform.md)                           |
 | PHONE FIRST-LOAD SIZE — on Nikhil's go for a code diet                                               | [platform.md](docs/deferred/platform.md)                           |
 | AFTER THE BETTER AUTH CUTOVER — when auth email or account changes outgrow the first version         | [platform.md](docs/deferred/platform.md)                           |
-| #523 DEPLOYED TO PRODUCTION — when the Goal, Metrics and PRD release is live on production           | [platform.md](docs/deferred/platform.md)                           |
 
 Resolved entries are in [docs/deferred/resolved.md](docs/deferred/resolved.md), under their original trigger headings. So
-are the triggers with nothing left open: PRE-GTM MUST-BUILD, RLS BACKSTOP (PATH 1) and LOW PRIORITY / maybe never.
+are the triggers with nothing left open: PRE-GTM MUST-BUILD, RLS BACKSTOP (PATH 1), LOW PRIORITY / maybe never and
+#523 DEPLOYED TO PRODUCTION.
 
 ## Editing the ledger
 
