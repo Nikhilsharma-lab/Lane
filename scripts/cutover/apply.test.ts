@@ -103,7 +103,7 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
     const at0056 = await schema(scratch.sql);
     expect(at0056).toEqual(after.filter((item) => item !== "column profiles.avatar_url"));
 
-    // And a third goes on to 0057 (#544, apply-0057-0060.test.ts), never 0055 or 0056 again.
+    // And a third goes on to 0057 (#544, apply-0057-0061.test.ts), never 0055 or 0056 again.
     const rerun = await applyTo(scratch);
 
     expect(rerun.code).toBe(0);

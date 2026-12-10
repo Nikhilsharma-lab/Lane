@@ -160,6 +160,7 @@ const MIGRATION_SHA256 = Object.fromEntries(
     "0058": "0058_request_prd_pickup.sql",
     "0059": "0059_standard_metric_switches.sql",
     "0060": "0060_archive_unused_starter_metrics.sql",
+    "0061": "0061_drop_two_argument_measurement_ready.sql",
   }).map(([migration, file]) => [
     migration,
     sha256(readFileSync(path.resolve(__dirname, "../../src/db/migrations", file))),
@@ -200,7 +201,7 @@ async function alterExport(
 }
 
 describe("rehearse", () => {
-  it("restores the export into a throwaway copy that matches every count and checksum, drills the rollback on it as taken, brings the copy to 0055, then each later migration in order up to 0060, and drops it", async () => {
+  it("restores the export into a throwaway copy that matches every count and checksum, drills the rollback on it as taken, brings the copy to 0055, then each later migration in order up to 0061, and drops it", async () => {
     expect((await exportSource()).code).toBe(0);
     const { name, folder } = onlyExport(dir, "rehearsal");
     const record = JSON.parse(readFileSync(path.join(folder, "manifest.json"), "utf8"));
@@ -213,7 +214,7 @@ describe("rehearse", () => {
     // again. It runs as a role that owns the copy's tables and isn't a superuser, as Supabase's postgres, after
     // runbook 3.10's check. Then every migration the copy lacks, in order.
     expect(run.stdout).toMatch(
-      /Check the copy against the manifest: ok\nRunbook 3\.10's check, as lane_rehearsal_kit_\w+: tables \d+, not owned by you 0, functions you can't run 0\nRollback drill: hand the copy to a role that owns its tables and isn't a superuser, as Supabase's postgres: ok\nRollback drill: empty the copy: ok\nEmptied \d+ tables in public \(0 rows\) in one transaction\.\nRemoved 0 files from [^\n]+\.\nRestored the export's rows into the schema as it stands\.\nUploaded 2 files under their paths and content types\.\nRollback drill: restore the export into the copy and check it again: ok\nApply 0055 to the copy: ok\nApply 0056 to the copy: ok\nApply 0057 to the copy: ok\nApply 0058 to the copy: ok\nApply 0059 to the copy: ok\nApply 0060 to the copy: ok\n/,
+      /Check the copy against the manifest: ok\nRunbook 3\.10's check, as lane_rehearsal_kit_\w+: tables \d+, not owned by you 0, functions you can't run 0\nRollback drill: hand the copy to a role that owns its tables and isn't a superuser, as Supabase's postgres: ok\nRollback drill: empty the copy: ok\nEmptied \d+ tables in public \(0 rows\) in one transaction\.\nRemoved 0 files from [^\n]+\.\nRestored the export's rows into the schema as it stands\.\nUploaded 2 files under their paths and content types\.\nRollback drill: restore the export into the copy and check it again: ok\nApply 0055 to the copy: ok\nApply 0056 to the copy: ok\nApply 0057 to the copy: ok\nApply 0058 to the copy: ok\nApply 0059 to the copy: ok\nApply 0060 to the copy: ok\nApply 0061 to the copy: ok\n/,
     );
     expect(await leftBehind(run.stdout)).toEqual({
       copy: expect.stringMatching(/^lane_rehearsal_kit_/),
@@ -231,8 +232,8 @@ describe("rehearse", () => {
       counts: {
         tables: rows,
         files: 2,
-        copyMigration: "0060",
-        appliedToCopy: ["0055", "0056", "0057", "0058", "0059", "0060"],
+        copyMigration: "0061",
+        appliedToCopy: ["0055", "0056", "0057", "0058", "0059", "0060", "0061"],
       },
       sha256: { archive: record.archive.sha256, dump: record.dump.sha256, ...MIGRATION_SHA256 },
     });

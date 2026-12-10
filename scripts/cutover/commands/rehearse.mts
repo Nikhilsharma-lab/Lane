@@ -5,7 +5,7 @@
 // drills the rollback on the copy as the export was taken (#413, story 27; #516): it hands the copy to a role that
 // owns its tables and isn't a superuser, as Supabase's postgres owns Lane's, runs runbook 3.10's check as that role,
 // then, as that role, empties the copy, restores the export into it as `restore` does, and checks it again. Last, it
-// applies every migration the copy lacks, in order (0055, 0056, then 0057–0060, #544), and logs each one's SHA256 by
+// applies every migration the copy lacks, in order (0055, 0056, then 0057–0061, #544), and logs each one's SHA256 by
 // migration, so that `apply` runs only a file a rehearsal of the latest export proved. The copy, its role (named as
 // the copy) and the folder are dropped afterwards, after a pass, a stop, a failure or a signal; a copy whose rehearsal
 // was killed outright is dropped by the next one, with its role, by its recorded name.
@@ -258,7 +258,7 @@ export const rehearse: Command = {
     const stop = (problems: string[], detail: string, found?: FoundExport) =>
       stopWith(
         problems,
-        "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply any of 0055–0060 until a rehearsal passes.",
+        "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply any of 0055–0061 until a rehearsal passes.",
         { ...(found ? { export: found.name } : {}), detail },
       );
     const found = latestExport(workingFolder, environment);

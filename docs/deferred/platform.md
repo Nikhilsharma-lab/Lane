@@ -76,12 +76,3 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
   invitations can be accepted, so it needs its own careful flow; the first Better Auth account section has name,
   password, Google and signed-in devices only. Until then the change is made by hand. Trigger: the first person who
   asks. — #333, 2026-11-20.
-
-## #523 DEPLOYED TO PRODUCTION — when the Goal, Metrics and PRD release is live on production
-
-- **Drop the two-argument `request_measurement_ready(jsonb, text)`.** What: a migration that drops the old
-  function, so readiness is only ever checked with the PRD. Why deferred: 0058 keeps it beside the four-argument
-  one so 0058 can be applied before the new app is deployed. The app deployed before #523 calls the two-argument
-  function on every pickup, and the new app calls only the four-argument one (`src/lib/request-transition.ts`).
-  Trigger: #523 deployed to production, with Lane Staging dropping it first, as with every migration. — Review of
-  spec #523, Nikhil 2026-12-07.

@@ -1,9 +1,11 @@
-// 0057–0060 (#544, spec #523), after 0056: a Request's PRD (0057), the four-argument readiness function beside the
+// 0057–0061 (#544, spec #523), after 0056: a Request's PRD (0057), the four-argument readiness function beside the
 // two-argument one the build before #523 calls (0058), the Standard metric switches table (0059), and the archive of
 // unused starter metrics still named as Lane added them (0060). The kit applies each as it applies 0056: one per
 // `apply`, after a rehearsal of the latest export proved the same file, through psql in the file's own transaction
 // with a lock timeout. 0057–0059 change no rows, so the build before #523 runs on them; 0060 archives rows, so the
-// export taken before it is its rollback.
+// export taken before it is its rollback. 0061 (#544 part 4), once #523 served production, drops the two-argument
+// function: it changes no rows, but the build before #523 can't pick up a Request on it, so it ends the deployment
+// rollback to that build.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { readOnly, rolledBack, type Sql } from "./database.mts";
@@ -11,7 +13,7 @@ import type { DatabaseTarget } from "./environments.mts";
 import { migrationSha256, runMigrationFile, SIGNS } from "./migrations.mts";
 
 /** The migrations after 0056, in the order `apply` and `rehearse` run them. */
-export const LATER_MIGRATIONS = ["0057", "0058", "0059", "0060"] as const;
+export const LATER_MIGRATIONS = ["0057", "0058", "0059", "0060", "0061"] as const;
 export type LaterMigration = (typeof LATER_MIGRATIONS)[number];
 
 const FILES: Readonly<Record<LaterMigration, string>> = {
@@ -19,6 +21,7 @@ const FILES: Readonly<Record<LaterMigration, string>> = {
   "0058": "0058_request_prd_pickup.sql",
   "0059": "0059_standard_metric_switches.sql",
   "0060": "0060_archive_unused_starter_metrics.sql",
+  "0061": "0061_drop_two_argument_measurement_ready.sql",
 };
 
 export const laterMigrationFile = (migration: LaterMigration): string =>
@@ -83,10 +86,19 @@ async function startersLines(target: DatabaseTarget): Promise<PreCheck> {
   };
 }
 
+/** 0061 reads nothing first: it says what it gives up, since the deployment rollback it ends isn't in the database. */
+const ROLLBACK_ENDS: PreCheck = {
+  lines: [
+    "0061 changes no rows. Once it has run, a build before #523 can't pick up a Request: roll the deployment back only to #523's build or later.",
+  ],
+  counts: {},
+};
+
 /** What `apply` reads and prints before each migration runs. 0058 and 0059 add only a function and an empty table. */
 export function preCheck(target: DatabaseTarget, migration: LaterMigration): Promise<PreCheck> {
   if (migration === "0057") return requestAttachments(target);
   if (migration === "0060") return startersLines(target);
+  if (migration === "0061") return Promise.resolve(ROLLBACK_ENDS);
   return Promise.resolve({ lines: [], counts: {} });
 }
 

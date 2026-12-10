@@ -174,28 +174,33 @@ const ADDED_BY_516 = [
   "The export already has 0056.",
   "0056 ran, but the copy still has profiles.avatar_url.",
   "Apply 0056 to the copy",
-  // #544 widened it from "0055 or 0056".
-  "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply any of 0055–0060 until a rehearsal passes.",
+  // #544 widened it from "0055 or 0056", and its part 4 to 0061.
+  "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply any of 0055–0061 until a rehearsal passes.",
   "Rehearse: ok. Every count and checksum matched ${…}, the rollback drill emptied the copy and restored it to match again, and the copy reached ${…}. The copy and its folder are dropped.",
   "${…} is at 0056, and the Clerk rollback ended with 0056: the Clerk build can't run on this schema. Fix forward.",
   "${…} stopped at its first error and was rolled back, so the database is as it was. ${…}",
   "Latest migration: ${…}",
 ];
 
-/** Every line #544 added to what `apply` and `rehearse` print for 0057–0060 (#516's "already at 0056" became 0060's). */
+/**
+ * Every line #544 added to what `apply` and `rehearse` print for 0057–0061 (#516's "already at 0056" became 0060's,
+ * then 0061's in part 4).
+ */
 const ADDED_BY_544 = [
   "0057 changes no rows. Its unique (id, request_id) builds an index over request_attachments' ${…} row(s).",
   "0060 would archive ${…} starter metric(s) that no Request uses and no one renamed, in ${…} workspace(s).",
+  "0061 changes no rows. Once it has run, a build before #523 can't pick up a Request: roll the deployment back only to #523's build or later.",
   "Applying ${…} to ${…} (rehearsed on ${…}).",
   "Apply: ok. ${…} is at ${…}. Next: ${…}.",
-  "${…} is already at 0060. Nothing was changed.",
+  "${…} is already at 0061. Nothing was changed.",
   "Apply: stop. 0057 didn't run. Nothing was changed.",
   "Apply: stop. 0058 didn't run. Nothing was changed.",
   "Apply: stop. 0059 didn't run. Nothing was changed.",
   "Apply: stop. 0060 didn't run. Nothing was changed.",
+  "Apply: stop. 0061 didn't run. Nothing was changed.",
   "psql finished, but ${…} doesn't have what ${…} adds.",
   "0060 no longer selects its starter metrics as the kit reads them. Nothing was applied.",
-  // rehearse, which applies 0057–0060 to its copy so apply can trust them.
+  // rehearse, which applies 0057–0061 to its copy so apply can trust them.
   "Apply ${…} to the copy",
   "The export already has ${…}.",
   "${…} ran, but the copy doesn't have what it adds.",
