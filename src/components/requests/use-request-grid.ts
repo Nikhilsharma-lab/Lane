@@ -20,7 +20,7 @@ import {
   isTypingTarget,
   listCommand,
   nextKey,
-  parentKeyOf,
+  originalKeyOf,
   requestIdOf,
   tabbableKey,
   type GridKey,
@@ -190,7 +190,7 @@ export function useRequestGrid({
         const followUps = followUpsOf?.(key);
         if (!followUps) return;
         if (followUps.folded) setFollowUpsFolded?.(key, false);
-        else if (first && parentKeyOf(first) === key) focusRow(first);
+        else if (first && originalKeyOf(first) === key) focusRow(first);
         break;
       }
       case "collapse": {
@@ -204,9 +204,9 @@ export function useRequestGrid({
           setFollowUpsFolded?.(key, true);
           break;
         }
-        const parent = parentKeyOf(key);
-        if (parent && keys.includes(parent)) {
-          focusRow(parent);
+        const original = originalKeyOf(key);
+        if (original && keys.includes(original)) {
+          focusRow(original);
           break;
         }
         const header = headerOf(keys, key);

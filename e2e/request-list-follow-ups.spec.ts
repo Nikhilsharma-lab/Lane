@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 import { cleanupTestWorkspace, e2eDatabase } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
@@ -9,6 +9,7 @@ import { streamedIn } from "./helpers/streamed";
  * #564: a Follow-up Request shows in its own group with a "Follow-up of LAN-n" pill, and again, nested without the
  * pill, under its Original Request. Each copy is its own row, at its own level; checking, previewing and acting on
  * either is the one Request. → and ← fold and unfold an original's follow-ups, and the fold travels in the address.
+ * The pill, or Go to LAN-n in the row's menu (#562), jumps to the original without opening it.
  *
  * Seeded straight into the workspace, grouped by Status:
  *   Open:  F2 (follow-up of O2), F (follow-up of O, with G nested under it)
@@ -143,6 +144,32 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       expect(new URL(page.url()).pathname).toBe("/");
       await expect(page.locator("[data-request-peek]")).toHaveCount(0);
       await expect(page.locator('[data-grid-row="g:status:done"]')).toHaveAttribute("aria-expanded", "true");
+    });
+
+    await test.step("Go to LAN-n in the row menu (Shift+F10) does the same jump, on the rows with the pill", async () => {
+      const menu = page.getByRole("menu").first();
+      const goTo = `Go to ${o.code}`;
+      // The nested copy of F has no pill, so no item.
+      await row(page, `r:${o.id}/${f.id}`).focus();
+      await page.keyboard.press("Shift+F10");
+      await expect(menu.getByRole("menuitem", { name: "Copy", exact: true })).toBeVisible();
+      await expect(menu.getByRole("menuitem", { name: /^Go to / })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Collapse Done group", exact: true }).click();
+      await expect(row(page, `r:${o.id}`)).toBeHidden();
+      await row(page, `r:${f.id}`).focus();
+      await page.keyboard.press("Shift+F10");
+      await expect(menu.getByRole("menuitem", { name: goTo, exact: true })).toBeVisible();
+      for (let step = 0; step < 8; step++) {
+        if ((await page.evaluate(() => document.activeElement?.textContent?.trim())) === goTo) break;
+        await page.keyboard.press("ArrowDown");
+      }
+      await page.keyboard.press("Enter");
+      await expect(menu).toHaveCount(0);
+      await expect.poll(() => focusedRow(page)).toBe(`r:${o.id}`);
+      await expect(row(page, `r:${o.id}`)).toBeInViewport();
+      expect(new URL(page.url()).pathname).toBe("/");
+      await expect(page.locator("[data-request-peek]")).toHaveCount(0);
       // Back to the top for the next steps.
       await row(page, `r:${f.id}`).scrollIntoViewIfNeeded();
     });

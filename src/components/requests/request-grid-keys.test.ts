@@ -5,7 +5,7 @@ import {
   headerOf,
   listCommand,
   nextKey,
-  parentKeyOf,
+  originalKeyOf,
   requestIdOf,
   tabbableKey,
 } from "./request-grid-keys";
@@ -123,7 +123,7 @@ describe("a Request shown more than once (#564)", () => {
   const nested = ["g:status:open", "r:15", "r:15/26", "g:status:measuring", "r:8", "r:8/15", "r:8/15/26"];
   it("reads the Request each copy shows, and the row of the Original Request it nests under", () => {
     expect(nested.map(requestIdOf)).toEqual([null, "15", "26", null, "8", "15", "26"]);
-    expect(nested.map(parentKeyOf)).toEqual([null, null, "r:15", null, null, "r:8", "r:8/15"]);
+    expect(nested.map(originalKeyOf)).toEqual([null, null, "r:15", null, null, "r:8", "r:8/15"]);
   });
   it("lets J and K stop on every copy, nested ones included", () => {
     expect(nextKey(nested, "r:15/26", "next-request")).toEqual({ key: "r:8" });

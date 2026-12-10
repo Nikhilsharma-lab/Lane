@@ -96,7 +96,7 @@ export const chainOf = (key: GridKey) => (isRequestKey(key) ? key.slice(2).split
 /** The Request a row shows, whichever copy it is. */
 export const requestIdOf = (key: GridKey) => (isRequestKey(key) ? chainOf(key).at(-1)! : null);
 /** #564: the row of the Original Request a nested copy shows under, or null for a top-level row. */
-export const parentKeyOf = (key: GridKey) =>
+export const originalKeyOf = (key: GridKey) =>
   isRequestKey(key) && key.includes("/") ? key.slice(0, key.lastIndexOf("/")) : null;
 /** The group a header's or Show more's key names. */
 export const groupOfKey = (key: GridKey) => (isGroupKey(key) || isMoreKey(key) ? key.slice(2) : null);

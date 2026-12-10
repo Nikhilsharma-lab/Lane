@@ -138,7 +138,7 @@ export function DataTableRecords({
     <RequestRow
       key={entry.key}
       rowKey={entry.key}
-      home={entry.home}
+      isHomeCopy={entry.isHomeCopy}
       depth={entry.depth}
       original={entry.original}
       followUps={entry.followUps}

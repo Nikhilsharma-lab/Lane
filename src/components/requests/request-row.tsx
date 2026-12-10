@@ -22,6 +22,8 @@ import { ROW_MENU_HINTS } from "@/lib/keyboard-shortcuts";
 import type { RequestColumn } from "./tasks/columns";
 import { GlyphMenu } from "./glyph-menu";
 import { followUpCount, requestRowLabel } from "./request-row-label";
+import { withGoToOriginal } from "./request-row-menu";
+import type { GridKey } from "./request-grid-keys";
 import styles from "./request-rows.module.css";
 import { Checkbox } from "@/components/arc/checkbox/checkbox";
 import { ContextMenu, type ContextMenuItem } from "@/components/arc/context-menu/context-menu";
@@ -44,9 +46,9 @@ type RequestRowProps = {
   /** The treegrid level (2 under a group header, its original's plus one when nested); left out of a flat grid. */
   level?: number;
   /** #564: this copy's grid row key ("r:{id}", or "r:{top}/…/{id}" nested under its Original Request). */
-  rowKey?: string;
+  rowKey?: GridKey;
   /** #564: the copy in the Request's own group (the one a return to the Request lands on). */
-  home?: boolean;
+  isHomeCopy?: boolean;
   /** #564: how many steps in it shows, under its Original Request; 0 at the top of its group. */
   depth?: number;
   /** #564: the Original Request shown elsewhere in the list, for the "Follow-up of LAN-n" pill. */
@@ -83,7 +85,7 @@ function sameRow(previous: RequestRowProps, next: RequestRowProps) {
     previous.tabbable === next.tabbable &&
     previous.level === next.level &&
     previous.rowKey === next.rowKey &&
-    previous.home === next.home &&
+    previous.isHomeCopy === next.isHomeCopy &&
     previous.depth === next.depth &&
     previous.followUps === next.followUps &&
     previous.folded === next.folded &&
@@ -105,7 +107,7 @@ export const RequestRow = memo(function RequestRow({
   tabbable = false,
   level,
   rowKey = `r:${request.id}`,
-  home = true,
+  isHomeCopy = true,
   depth = 0,
   original = null,
   followUps = 0,
@@ -129,12 +131,13 @@ export const RequestRow = memo(function RequestRow({
   // #258: that rest, by keyboard or pointer, also reads the Request into its preview, where the list offers one.
   const rest = useRowLoadAhead(requestDetailHref(request.id, "all"), request.id);
   const actionItems = presentation?.menuItems(request, rowKey) ?? [];
+  const showOriginal = original && originalCode ? () => onShowOriginal?.(original.id) : null;
   // Plan item 2.12: Preview, where the list offers it (1280px and wider with a mouse).
   const peek = useRequestPeekOpener();
   // The row menu names the keys it can stand in for; nothing else carries a hint. A28: each item has its own icon.
   const menuItems: ContextMenuItem[] = presentation
     ? [
-        ...actionItems,
+        ...withGoToOriginal(actionItems, showOriginal && { code: originalCode, show: showOriginal }),
         {
           id: "select",
           label: checked ? "Deselect" : "Select",
@@ -198,10 +201,10 @@ export const RequestRow = memo(function RequestRow({
         { followUpOf: originalCode || undefined, followUps },
       )}
       tabIndex={tabbable ? 0 : -1}
-      id={home ? `request-row-${request.id}` : `request-row-${rowKey}`}
+      id={isHomeCopy ? `request-row-${request.id}` : `request-row-${rowKey}`}
       data-grid-row={rowKey}
       data-request-id={request.id}
-      data-request-home={home ? "" : undefined}
+      data-request-home={isHomeCopy ? "" : undefined}
       data-depth={depth || undefined}
       style={depth ? ({ "--row-depth": depth } as CSSProperties) : undefined}
       className={styles.row}
@@ -248,7 +251,7 @@ export const RequestRow = memo(function RequestRow({
             </button>
           </GlyphMenu>
         )}
-        {columns[0].render(request, home ? undefined : rowKey)}
+        {columns[0].render(request, isHomeCopy ? undefined : rowKey)}
         {/* #240 decision 6 (A213): every status shows its priority; it changes only while Open, as on Request detail. */}
         {identity &&
           (request.canEdit ? (
@@ -278,14 +281,14 @@ export const RequestRow = memo(function RequestRow({
         {/* The sketch's reserved "waiting" token (2026-10-11): a Guest submission waiting to be taken on (#212); see request-rows.module.css. */}
         <div className={styles.properties}>
           {/* #564: the original this follow-up follows, shown elsewhere in the list; a click jumps there, without opening it. */}
-          {original && originalCode && (
+          {showOriginal && (
             <button
               type="button"
               tabIndex={-1}
               className={styles.propertyTrigger}
               data-row-property="follow-up-of"
               aria-label={`Follow-up of ${originalCode}: show it`}
-              onClick={() => onShowOriginal?.(original.id)}
+              onClick={showOriginal}
             >
               <Badge size="sm" tone="neutral" icon={<CornerLeftUp data-icon-size="xs" />}>
                 {`Follow-up of ${originalCode}`}

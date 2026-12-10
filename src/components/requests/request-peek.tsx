@@ -20,6 +20,7 @@ import { dismissOpenForm } from "@/components/popup/dismiss-form";
 import { useMediaQuery } from "@/lib/use-media-query";
 import type { OverviewRequest } from "@/lib/request-overview";
 import styles from "./request-peek.module.css";
+import type { GridKey } from "./request-grid-keys";
 import { RequestPeekSkeleton } from "./request-peek-skeleton";
 
 /** Who is reading, from the list page's own render: the pane names them on Pick up and on a posted comment. */
@@ -47,7 +48,7 @@ const loadContent = () =>
 export const usePeekAvailable = () => useMediaQuery("(min-width: 1280px) and (pointer: fine)");
 
 /** The row menu's Preview: opens the preview on that Request, from that row (#564: one copy of it). Null where the preview is not available. */
-export const RequestPeekOpener = createContext<((id: string, rowKey: string) => void) | null>(null);
+export const RequestPeekOpener = createContext<((id: string, rowKey: GridKey) => void) | null>(null);
 export const useRequestPeekOpener = () => useContext(RequestPeekOpener);
 /** Page-quality 2.12: the previewed row's `aria-controls`. One preview per page (the list's or the Inbox's). */
 export const REQUEST_PREVIEW_ID = "request-preview";

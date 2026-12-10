@@ -20,6 +20,7 @@ import { useListAnnouncer } from "./list-announcer";
 import { restoreRequestFocus, rowIndexOf } from "./list-focus";
 import { useRequestMoves } from "./request-moves";
 import { useListFollowUp } from "./list-follow-up-popup";
+import type { GridKey } from "./request-grid-keys";
 import { ACTION_LABELS } from "./request-timeline-model-step-actions";
 import { useRequestNavigation } from "./request-navigation";
 import { priorityOptions } from "./priority-options";
@@ -127,7 +128,7 @@ export function RequestRowActions({
   // #556: in its own section, by the Journey's one rule, and left out (not greyed) where it doesn't apply. The list
   // loads only for an active member, so its reader is one. A row still sending has no code to name it by yet.
   const followUpItems = useCallback(
-    (request: OverviewRequest, rowKey: string): ContextMenuItem[] => {
+    (request: OverviewRequest, rowKey: GridKey): ContextMenuItem[] => {
       const { requestNumber } = request;
       if (requestNumber === undefined || !followUpAction(journeyFactsOf(request), { role, active: true }).allowed)
         return [];
@@ -183,7 +184,7 @@ export function RequestRowActions({
       }));
     }
 
-    return (request: OverviewRequest, rowKey: string): ContextMenuItem[] => {
+    return (request: OverviewRequest, rowKey: GridKey): ContextMenuItem[] => {
       const identity = identities[request.id] ?? { code: "", priority: request.priority ?? "none" };
       // The one shared rule (plan item 2.4): the row, the bulk bar and detail offer the same move,
       // and a pickup that isn't ready shows why instead of failing on the server.

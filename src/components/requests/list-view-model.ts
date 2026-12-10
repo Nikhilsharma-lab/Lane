@@ -55,7 +55,7 @@ export type ListRow = {
   /** Its follow-ups are folded away. */
   folded: boolean;
   /** The copy in the Request's own group, where a return to it or a jump to it lands. */
-  home: boolean;
+  isHomeCopy: boolean;
 };
 
 /**
@@ -124,7 +124,7 @@ export function listViewModel(view: ListViewState, rows: OverviewRequest[], serv
         original: depth === 0 ? visibleOriginal(request, byId) : null,
         followUps: followUps.length,
         folded: isFolded,
-        home: requestGroupKey(request, view.grouping) === groupKey,
+        isHomeCopy: requestGroupKey(request, view.grouping) === groupKey,
       });
       if (folds && isFolded) return;
       for (const row of followUps) walk(row, `${key}/${row.id}`, depth + 1, new Set([...chain, row.id]));
@@ -160,7 +160,7 @@ export function listViewModel(view: ListViewState, rows: OverviewRequest[], serv
       const homes = new Map(
         group.rows
           .flatMap((row) => tree(row, group.key, false))
-          .filter((entry) => entry.home)
+          .filter((entry) => entry.isHomeCopy)
           .map((entry) => [entry.request.id, entry.key]),
       );
       return {

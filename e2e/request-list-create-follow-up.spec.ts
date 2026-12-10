@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 import { cleanupTestWorkspace, e2eDatabase } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
@@ -118,6 +118,11 @@ async function seed(orgId: string, userId: string): Promise<Seeded> {
  * Release history is immutable, so a released Request outlives its workspace's delete. On this local database the
  * spec's own Requests go first, past that guard, and then the workspace goes as usual.
  */
+// Turning the guard off is for a local lane_test_* database only, never Lane Staging (assertE2ETarget allows both).
+test.skip(
+  process.env.LANE_E2E_LOCAL_DATABASE !== "1",
+  "deletes released Requests past their guard: a local lane_test_* database only",
+);
 const dropRequests = (orgId: string) =>
   withE2EDatabase((sql) =>
     sql.begin(async (tx) => {
