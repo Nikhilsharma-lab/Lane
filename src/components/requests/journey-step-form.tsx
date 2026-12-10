@@ -8,7 +8,7 @@ import { Placeholder } from "@/components/loading/placeholder";
 import { actionButton } from "./journey-step-actions";
 import type { FormProps } from "./request-timeline-forms";
 import type { TimelineStep } from "./request-timeline-model";
-import { ACTION_LABELS } from "./request-timeline-model-step-actions";
+import { ACTION_LABELS, journeyPopupDescription } from "./request-timeline-model-step-actions";
 import type { Views } from "./request-timeline";
 
 // The forms, their checks and the date picker load when a Journey popup first opens, or a moment earlier, when the
@@ -24,11 +24,14 @@ const formsCode = popupCode(() => import("./journey-popup-forms"));
  */
 export function JourneyStepForm({
   mode,
+  request,
   steps,
   views,
   form,
 }: {
   mode: JourneyAction | null;
+  /** The Request the popup acts on, as saved: the follow-up popup names it under its heading (#563). */
+  request: { requestNumber: number; title: string };
   steps: Pick<TimelineStep, "actions" | "more">[];
   views: Views;
   form: FormProps;
@@ -77,6 +80,7 @@ export function JourneyStepForm({
       form.onSaved();
     },
   };
+  const description = shown ? journeyPopupDescription(shown, request) : undefined;
 
   return (
     <Dialog
@@ -89,7 +93,9 @@ export function JourneyStepForm({
       {shown && (
         <DialogContent
           title={ACTION_LABELS[shown]}
-          aria-describedby={undefined}
+          description={description}
+          // Without a line under the heading, the popup has nothing to be described by.
+          {...(description ? {} : { "aria-describedby": undefined })}
           data-journey-popup={shown}
           returnFocus={() => actionButton(shown)}
           onCloseAutoFocus={(event) => {

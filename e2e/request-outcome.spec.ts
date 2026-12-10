@@ -57,7 +57,7 @@ test("Is it live? Not yet keeps Undo; exception closure, correction, follow-up a
         await expect(outcome.getByRole("button", { name: "Close Request", exact: true })).toBeDisabled();
         await expect(outcome.getByText(/^Opens on /)).toBeVisible();
         // Follow-up first: the original keeps its obligation and the follow-up is reviewed afresh.
-        await chooseJourneyMore(page, "Create follow-up Request");
+        await outcome.getByRole("button", { name: "Create follow-up Request", exact: true }).click();
         const followUp = journeyPopup(page, "Create follow-up Request");
         await followUp.getByLabel("What changed and why").fill("Acceptance: mobile checkout needs the same fix");
         await followUp.getByRole("button", { name: "Create follow-up Request" }).dblclick();
