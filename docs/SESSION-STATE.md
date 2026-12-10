@@ -1,5 +1,26 @@
 # Shared Claude / Codex handoff
 
+## December 10 — New Request's "Maximum update depth" crash, and its retro (#552)
+
+Bug [#552](https://github.com/Nikhilsharma-lab/Lane/issues/552) is fixed in three stacked PRs, none merged:
+[#559](https://github.com/Nikhilsharma-lab/Lane/pull/559) (the fix) ← [#560](https://github.com/Nikhilsharma-lab/Lane/pull/560)
+(the retro) ← [#561](https://github.com/Nikhilsharma-lab/Lane/pull/561) (the e2e tripwire). Merge in that order.
+
+- **Cause:** the composer made its form's host div inside a state updater. Clicked while that host's transition was
+  pending, React replayed the updater on every render, made a new host each time and remounted the form into it. The
+  Arc Button `setRefs` frame was only where React's counter ran out. Staging reached it by being slow, not by its
+  data: every spec makes fresh workspaces.
+- **Fix (#559):** one host per provider, made outside any updater. `e2e/composer-opens-as-its-code-arrives.spec.ts`
+  holds the form's chunk and slows the CPU 4x: red every run before, green after. `e2e/attachments.spec.ts` on Lane
+  Staging's database passed 2 of 2 (log in `~/Documents/Work/lane-build-notes/552-fix/`).
+- **Retro (#560):** `LANE_E2E_DB_DELAY_MS` slows a local database for e2e; the app Playwright starts reports nothing
+  to Sentry; `pnpm typecheck` skips stale `next dev` route types; `CODING_STANDARDS.md` gains "React state".
+- **Tripwire (#561):** specs import `test` from `e2e/helpers/test.ts`, which fails a test with the workspace's crash
+  itself; lint refuses the old import in `e2e/**/*.spec.ts`.
+- **Owed:** Nikhil's call on fixing production ahead of #523's release (production serves increment 7's code, which
+  has the bug). About 30 local "Maximum update depth" events in Sentry (environment `development`) were this
+  session's runs.
+
 ## December 7 — Saying what a Request aims for: Goal cards, the metric popup, Standard metrics and the PRD rule (#523)
 
 Spec [#523](https://github.com/Nikhilsharma-lab/Lane/issues/523) (map
