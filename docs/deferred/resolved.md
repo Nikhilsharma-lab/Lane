@@ -142,6 +142,20 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
   auth form and one code step (`src/components/auth/better-auth/`, increment 4, #376); increment 5 mounts them and
   deletes the duplicated files (#388). — Day 1 #6.
 
+## #523 DEPLOYED TO PRODUCTION — when the Goal, Metrics and PRD release is live on production
+
+- ~~**Drop the two-argument `request_measurement_ready(jsonb, text)`.** What: a migration that drops the old
+  function, so readiness is only ever checked with the PRD. Why deferred: 0058 keeps it beside the four-argument
+  one so 0058 can be applied before the new app is deployed. The app deployed before #523 calls the two-argument
+  function on every pickup, and the new app calls only the four-argument one (`src/lib/request-transition.ts`).
+  Trigger: #523 deployed to production, with Lane Staging dropping it first, as with every migration.~~ RESOLVED
+  (2026-12-10, #544 part 4): the trigger fired when #523's build `877a8c17` was promoted to production at
+  2026-12-10T08:42:25Z ([log](https://github.com/Nikhilsharma-lab/Lane/issues/544#issuecomment-7580381645)).
+  `src/db/migrations/0061_drop_two_argument_measurement_ready.sql` drops it, without CASCADE (nothing calls it), and
+  the release kit applies it after 0060: `rehearse`, then `apply` on Lane Staging, then production. Nikhil chose to
+  drop it now, knowing that once production has 0061 its deployment can't roll back to a build before #523 (the #552
+  hotfix included): their pickup calls the two-argument function. — Review of spec #523, Nikhil 2026-12-07.
+
 ---
 
 ## Resolved (kept for the trail)

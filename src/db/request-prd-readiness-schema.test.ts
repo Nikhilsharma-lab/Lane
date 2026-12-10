@@ -70,12 +70,18 @@ describe("request_measurement_ready() and the PRD", () => {
     expect(await ready(missing, LINK, null)).toBe(false);
   });
 
-  it("keeps the two-argument function, without the PRD, for the app deployed before #523", async () => {
-    const before = async (impact: object) =>
-      (
-        await connection`select public.request_measurement_ready(${connection.json(impact as never)}::jsonb, null::text) as ready`
-      )[0].ready as boolean;
-    expect(await before(metric)).toBe(true);
-    expect(await before({ ...metric, primary: { ...metric.primary, current: null } })).toBe(false);
+  // 0061 (#544 part 4): once #523 served production, the two-argument function the app before #523 called went, so
+  // readiness is only ever checked with the PRD.
+  it("has only the four-argument function: a call without the PRD finds no function", async () => {
+    const functions = await connection`
+      select pg_get_function_identity_arguments(p.oid) as args from pg_proc p
+      join pg_namespace s on s.oid = p.pronamespace
+      where s.nspname = 'public' and p.proname = 'request_measurement_ready'`;
+    expect(functions.map((row) => row.args)).toEqual([
+      "impact jsonb, request_type text, prd_url text, prd_attachment_id uuid",
+    ]);
+    await expect(
+      connection`select public.request_measurement_ready(${connection.json(metric as never)}::jsonb, null::text) as ready`,
+    ).rejects.toMatchObject({ code: "42883" });
   });
 });
