@@ -30,7 +30,7 @@ const TEST_UTILS = ["Identifier[name='testUtils']", "Literal[value='testUtils']"
   selector,
   message: TEST_UTILS_MESSAGE,
 }));
-// #371: only the server module, the auth route, the session read (#374) and their tests load Better Auth's server
+// #371: only the server module (and, #540, its parts), the auth route, the session read (#374) and their tests load Better Auth's server
 // entry points, Lane's server instance or the session read. The browser client entries (better-auth/client,
 // better-auth/react) stay open for the screens. #389: Lane's Server Actions reach the instance through its one door,
 // `askAuthServer`, and only those named here may import it.
@@ -63,11 +63,12 @@ const BETTER_AUTH_PACKAGE_REGEX = `^better-auth(?:/${segmentOtherThan(["client",
 const BETTER_AUTH_PACKAGE = {
   regex: caseless(BETTER_AUTH_PACKAGE_REGEX),
   message:
-    "Only src/lib/auth-server.ts, the auth route and the session read (src/lib/better-auth-session.ts) load Better Auth's server (#371, #374).",
+    "Only src/lib/auth-server.ts and its parts (src/lib/auth-server-*.ts), the auth route and the session read (src/lib/better-auth-session.ts) load Better Auth's server (#371, #374, #540).",
 };
 const AUTH_SERVER_MESSAGE =
   "Only the auth route, and the Server Actions AUTH_SERVER_DOOR_FILES names (its door, askAuthServer), import Better Auth's server instance (#371, #389).";
-const AUTH_SERVER = { regex: caseless("(^|/)auth-server$"), message: AUTH_SERVER_MESSAGE };
+// #540: the server module's parts (auth-server-checks, auth-server-paths, …) are fenced as the module is.
+const AUTH_SERVER = { regex: caseless("(^|/)auth-server(-[a-z-]+)?$"), message: AUTH_SERVER_MESSAGE };
 // oxlint doesn't flag import("…/auth-server") under a pattern with allowImportNames; the syntax fences cover it.
 const AUTH_SERVER_DOOR = { ...AUTH_SERVER, allowImportNames: ["askAuthServer"] };
 const BETTER_AUTH_INSTANCE = [BETTER_AUTH_PACKAGE, AUTH_SERVER];
@@ -76,14 +77,15 @@ const BETTER_AUTH_SERVER_DYNAMIC = [
   {
     selector: "ImportExpression[source.value=/^better-auth/]",
     message:
-      "Only src/lib/auth-server.ts, the auth route and the session read (src/lib/better-auth-session.ts) load Better Auth's server (#371, #374).",
+      "Only src/lib/auth-server.ts and its parts (src/lib/auth-server-*.ts), the auth route and the session read (src/lib/better-auth-session.ts) load Better Auth's server (#371, #374, #540).",
   },
-  { selector: "ImportExpression[source.value=/auth-server$/]", message: AUTH_SERVER_MESSAGE },
+  { selector: "ImportExpression[source.value=/auth-server(-[a-z-]+)?$/]", message: AUTH_SERVER_MESSAGE },
   { selector: "ImportExpression[source.value=/better-auth-session$/]", message: BETTER_AUTH_SESSION_MESSAGE },
 ];
 // #374: the session read joins them. #387: only the session seam imports it (its own block below).
 const BETTER_AUTH_SERVER_FILES = [
   "src/lib/auth-server.ts",
+  "src/lib/auth-server-*.ts",
   "src/app/api/auth/**/*.ts",
   "src/lib/better-auth-session.ts",
 ];

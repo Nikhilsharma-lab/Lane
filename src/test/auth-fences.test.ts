@@ -157,6 +157,25 @@ describe("the server door's fence (#389)", () => {
   });
 });
 
+// #540: the server module's parts are src/lib/auth-server-*.ts. They load Better Auth and each other; nothing else does.
+describe("the server module's parts (#540)", () => {
+  const PART = "@/lib/auth-server-checks";
+
+  it.each(["src/app/(app)/workspace-actions.ts", "src/lib/auth-guard.ts", "src/components/shell/sidebar.tsx"])(
+    "refuses them in %s",
+    async (filePath) => {
+      expect((await refusals(filePath, importing(PART))).join("\n")).toContain("AUTH_SERVER_DOOR_FILES");
+      expect((await refusals(filePath, loading(PART))).join("\n")).toContain("AUTH_SERVER_DOOR_FILES");
+    },
+  );
+
+  it("lets them load Better Auth's server and each other", async () => {
+    expect(await refusals("src/lib/auth-server-checks.ts", importing("better-auth/api"))).toEqual([]);
+    expect(await refusals("src/lib/auth-server-checks.ts", importing("./auth-server-paths"))).toEqual([]);
+    expect(await refusals("src/lib/auth-server.ts", importing("./auth-server-checks"))).toEqual([]);
+  });
+});
+
 describe("Clerk's fence (#398)", () => {
   // One file under each block of the lint config, so no block's options drop the rule.
   it.each([
