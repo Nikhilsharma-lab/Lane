@@ -4,6 +4,7 @@ import { expect, test, type Page } from "./helpers/test";
 import { cleanupTestWorkspace, seedRowIdentityFixtures } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
+import { skipUnlessProductionBuild } from "./helpers/production-build";
 import { capturePaintedTheme } from "./theme-parity/capture";
 import { contrastRatio } from "./theme-parity/contrast";
 import { compareThemes, type KNOWN_EXCEPTIONS, type Mode, type ThemeBaseline } from "./theme-parity/compare";
@@ -14,8 +15,9 @@ import { THEME_NAMES } from "./theme-parity/names";
  * before the theme switch, on the sign-in screen, Requests, Request detail,
  * Intake and Settings, in light and dark.
  *
- * Re-record the baseline (only when a visible change is intended):
- *   LANE_E2E_ALLOW_REMOTE=1 pnpm theme-parity:record
+ * Re-record the baseline (only when a visible change is intended), from a production build (#545), with the switches
+ * of docs/agents/local-browser-checks.md §7:
+ *   LANE_E2E_START=1 LANE_E2E_ALLOW_REMOTE=1 … pnpm theme-parity:record
  */
 const BASELINE = path.join(__dirname, "theme-parity", "baseline.json");
 const RECORD = process.env.LANE_THEME_PARITY_RECORD === "1";
@@ -62,6 +64,7 @@ async function record(captured: ThemeBaseline, page: Page, name: string, open: (
 }
 
 test("Lane paints the same theme on every page in light and dark", async ({ browser }) => {
+  skipUnlessProductionBuild("`next dev`'s CSS keeps only the sRGB fallback of each wide-gamut colour");
   test.setTimeout(300_000);
   const captured: ThemeBaseline = {};
   const viewport = { width: 1280, height: 800 };

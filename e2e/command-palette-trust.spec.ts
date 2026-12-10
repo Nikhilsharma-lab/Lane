@@ -2,6 +2,7 @@ import { test } from "./helpers/test";
 import { cleanupTestWorkspace, seedTestRequest } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
+import { productionBuildStep } from "./helpers/production-build";
 import {
   closesOnLaterPageChange,
   copiesShowMessage,
@@ -21,8 +22,8 @@ import {
 
 // #268 (Build 4 of #256): ⌘K you can trust, the Jump to… bar, key hints and the shortcuts dialog. Walk findings
 // A11 (broken), A12, A13, A14, A124 and A125 from docs/walks/2026-10-26-screen-walk/A1-app-frame.md, driven as a
-// person would: real clicks and keys, never a palette action called directly. Run against a production build
-// (LANE_E2E_START=1): `next dev` never reads a page ahead, so the load-ahead step needs what ships.
+// person would: real clicks and keys, never a palette action called directly. The load-ahead step needs a production
+// build (LANE_E2E_START=1, #545): `next dev` never reads a page ahead, so it skips that step.
 
 test("⌘K stays open through a page change, keeps what is typed, finds Impact, confirms copies, and the frame shows its keys", async ({
   page,
@@ -52,9 +53,13 @@ test("⌘K stays open through a page change, keeps what is typed, finds Impact, 
       await impactHasItsOwnEntry(page);
     });
 
-    await test.step("feel idea 11: highlighting an entry that opens another page starts loading it", async () => {
-      await highlightLoadsAhead(page);
-    });
+    await productionBuildStep(
+      "feel idea 11: highlighting an entry that opens another page starts loading it",
+      "`next dev` reads no page ahead",
+      async () => {
+        await highlightLoadsAhead(page);
+      },
+    );
 
     await test.step("A14: Copy link and Copy code show a message on screen as well as saying it", async () => {
       await copiesShowMessage(page, request);
