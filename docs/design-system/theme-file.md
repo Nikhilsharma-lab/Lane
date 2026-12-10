@@ -65,6 +65,7 @@ The browser updates on its own within a second, in light and dark (switch in Pro
 - **Keep several options side by side:** save each one in tweakcn under its own name (for example "Lane – grey frame", "Lane – warm"). To switch, open it, Copy, `pnpm theme:paste`. You can also keep exports as files and paste one with `pnpm theme:paste path/to/option.css`.
 - **Go back:** `pnpm theme:reset` returns the theme to the last committed version.
 - **Keep one:** ask an engineer (or Claude) to commit it. Visible changes still go through the parity check: re-record with `LANE_E2E_ALLOW_REMOTE=1 pnpm theme-parity:record` and review the listed differences.
+- **After any token or bridge change:** re-run the screenshot specs (`git grep -l toHaveScreenshot e2e`) whose controls use the changed names, and re-record the baselines the change meant to move. CI runs no browser tests and the baselines are Mac-only, so nothing else catches a stale one (#574: #544's accent radios).
 
 What tweakcn controls: page, sidebar, card and pop-up colours, text colours, the brand green, borders' opaque fallback, fonts, the corner slider and the resting shadow. What it doesn't control (kept in Lane additions): success/warning/Project/avatar colours, see-through hover and line colours, menu shadows, sizes and motion. Those change only by editing the bottom half.
 
