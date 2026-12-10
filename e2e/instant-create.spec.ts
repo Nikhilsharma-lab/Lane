@@ -257,52 +257,77 @@ test("instant Create: the row shows at once, sending, under its typed title, tak
       await expect(composer.getByRole("textbox", { name: "Request title" })).toHaveValue(title);
       await expect(sendingRows).toHaveCount(0);
     });
-
-    await test.step("with files, Create keeps the visible upload step", async () => {
-      // Nothing was typed into the refused draft, so it closes without asking; a fresh page starts an empty composer.
-      await page.keyboard.press("Escape");
-      await expect(composer).toHaveCount(0);
-      await page.evaluate(() => sessionStorage.clear());
-      await page.goto("/");
-      await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 60_000 });
-      await page.keyboard.press("c");
-      const title = "Files upload before the composer closes";
-      // The composer puts focus on the title as it opens; typing before that lands wherever focus ends up.
-      await expect(composer.getByRole("textbox", { name: "Request title", exact: true })).toBeFocused();
-      await composer.getByRole("textbox", { name: "Request title", exact: true }).fill(title);
-      await composer
-        .getByRole("textbox", { name: "Description", exact: true })
-        .fill("Customers cannot find the receipts they uploaded after returning to checkout.");
-      await composer.getByRole("radio", { name: "Metric", exact: true }).click();
-      await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
-      // The library's definition (seeded above), listed above the Standard metric of the same name (#529).
-      await page.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
-      await composer.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
-      await composer
-        .locator('input[type="file"]')
-        .setInputFiles({ name: "receipt.txt", mimeType: "text/plain", buffer: Buffer.from("A receipt") });
-      await expect(composer.getByRole("list", { name: "Files ready to upload" })).toContainText("receipt.txt");
-      // The existing gate runs as it does for everyone.
-      await composer.getByRole("button", { name: "Review Request", exact: true }).click();
-      await expect(create).toBeVisible({ timeout: 45_000 });
-      // The upload is held, then lost, so nothing reaches storage.
-      const upload = await holdSave(page, "src/app/(app)/intake/attachment-actions.ts", "prepareAttachmentUpload");
-      await create.click();
-      await upload.seen;
-      await expect(composer.getByRole("heading", { name: "Uploading files" })).toBeVisible();
-      await expect(sendingRows).toHaveCount(0);
-      await upload.settle("lose");
-      await expect(composer.getByRole("heading", { name: "Some files weren’t uploaded" })).toBeVisible({
-        timeout: 20_000,
-      });
-      await composer.getByRole("button", { name: "Skip failed files", exact: true }).click();
-      await expect(composer).toHaveCount(0, { timeout: 20_000 });
-      await expect(page.getByRole("row", { name: new RegExp(`^LAN-\\d+, ${title}\\. Open`) })).toBeVisible({
-        timeout: 20_000,
-      });
-    });
   } finally {
     await context.setOffline(false);
+    await cleanupTestWorkspace(user.id);
+    await deleteTestUser(user.id);
+  }
+});
+
+// With files, Review Request runs the real AI gate, as it does for everyone. The app turns AI review off without KV
+// (src/lib/rate-limit.ts), so with the made-up .env.local (docs/agents/local-browser-checks.md §2) the composer says
+// "Review unavailable right now" and never offers Create.
+const AI_REVIEW_NAMES = ["ANTHROPIC_API_KEY", "KV_REST_API_URL", "KV_REST_API_TOKEN"];
+const aiReviewMissing = AI_REVIEW_NAMES.filter((name) => !process.env[name]?.trim());
+
+test("instant Create with files keeps the visible upload step (#286)", async ({ page }) => {
+  test.skip(
+    aiReviewMissing.length > 0,
+    `Review Request runs the AI gate, which needs ${AI_REVIEW_NAMES.join(", ")}. Missing: ${aiReviewMissing.join(", ")}.`,
+  );
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const user = await createTestUser("instant-create-files");
+  try {
+    const orgId = await provisionAndSignIn(page, user, {
+      name: "Instant Filer",
+      workspaceName: "Lane E2E Instant create files",
+      role: "pm",
+    });
+    await seedMetricDefinitions(orgId, user.id);
+    const composer = page.getByRole("dialog", { name: "New Request", exact: true });
+    const create = composer.getByRole("button", { name: "Create Request", exact: true });
+    const sendingRows = page.getByRole("row", { name: /^Sending, / });
+
+    await page.goto("/");
+    await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 60_000 });
+    await page.keyboard.press("c");
+    const title = "Files upload before the composer closes";
+    // The composer puts focus on the title as it opens; typing before that lands wherever focus ends up.
+    await expect(composer.getByRole("textbox", { name: "Request title", exact: true })).toBeFocused();
+    await composer.getByRole("textbox", { name: "Request title", exact: true }).fill(title);
+    await composer
+      .getByRole("textbox", { name: "Description", exact: true })
+      .fill("Customers cannot find the receipts they uploaded after returning to checkout.");
+    // #575: pressed straight from the Description, so the Goal cards must not move as it loses focus.
+    await composer.getByRole("radio", { name: "Metric", exact: true }).click();
+    await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
+    // The library's definition (seeded above), listed above the Standard metric of the same name (#529).
+    await page.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
+    await composer.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
+    await composer
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "receipt.txt", mimeType: "text/plain", buffer: Buffer.from("A receipt") });
+    await expect(composer.getByRole("list", { name: "Files ready to upload" })).toContainText("receipt.txt");
+    // The existing gate runs as it does for everyone.
+    await composer.getByRole("button", { name: "Review Request", exact: true }).click();
+    await expect(create).toBeVisible({ timeout: 45_000 });
+    // The upload is held, then lost, so nothing reaches storage.
+    const upload = await holdSave(page, "src/app/(app)/intake/attachment-actions.ts", "prepareAttachmentUpload");
+    await create.click();
+    await upload.seen;
+    await expect(composer.getByRole("heading", { name: "Uploading files" })).toBeVisible();
+    await expect(sendingRows).toHaveCount(0);
+    await upload.settle("lose");
+    await expect(composer.getByRole("heading", { name: "Some files weren’t uploaded" })).toBeVisible({
+      timeout: 20_000,
+    });
+    await composer.getByRole("button", { name: "Skip failed files", exact: true }).click();
+    await expect(composer).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.getByRole("row", { name: new RegExp(`^LAN-\\d+, ${title}\\. Open`) })).toBeVisible({
+      timeout: 20_000,
+    });
+  } finally {
     await cleanupTestWorkspace(user.id);
     await deleteTestUser(user.id);
   }
