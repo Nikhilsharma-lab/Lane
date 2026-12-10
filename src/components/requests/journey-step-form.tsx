@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { JourneyAction } from "@/lib/request-journey";
 import { Dialog, DialogContent } from "@/components/popup/adaptive-dialog";
 import { couldNotOpen, popupCode, usePopupCode } from "@/components/popup/lazy-popup";
@@ -14,6 +14,7 @@ import type { Views } from "./request-timeline";
 // The forms, their checks and the date picker load when a Journey popup first opens, or a moment earlier, when the
 // pointer or focus reaches one of the Journey's action buttons or its More button.
 const formsCode = popupCode(() => import("./journey-popup-forms"));
+type FormsCode = NonNullable<ReturnType<typeof formsCode.current>>;
 
 /**
  * #277: the one Journey popup, on Lane's adaptive popup (#263): centred on desktop, the bottom panel on a phone. Every
@@ -39,15 +40,6 @@ export function JourneyStepForm({
   const open =
     mode !== null &&
     steps.some((step) => [...step.actions, ...step.more].some((action) => action.action === mode && action.available));
-  // The action shown stays while the popup closes, so its content leaves with it.
-  const [shown, setShown] = useState(mode);
-  if (open && mode !== shown) setShown(mode);
-  // Whether this opening ended in a save. Reset as each opening starts: Radix skips its open-focus event when the form
-  // has already taken focus.
-  const saved = useRef(false);
-  useLayoutEffect(() => {
-    if (open) saved.current = false;
-  }, [open]);
   useEffect(() => {
     const ahead = (event: Event) => {
       if (
@@ -63,23 +55,89 @@ export function JourneyStepForm({
       document.removeEventListener("focusin", ahead);
     };
   }, []);
-  // Forms that can't load close the popup, as Cancel does, and Lane says so; Try again presses the action again.
+  return (
+    <JourneyPopup
+      action={mode}
+      open={open}
+      request={request}
+      onCancel={form.onCancel}
+      returnFocus={actionButton}
+      // The action's button may be about to go: the saved step moves on once the Journey re-reads.
+      focusAfterSave={() => document.getElementById("journey-heading")}
+      retry={(shown) => actionButton(shown)?.click()}
+    >
+      {(code, shown, saved) => (
+        <code.JourneyForm
+          key={shown}
+          action={shown}
+          views={views}
+          form={{
+            ...form,
+            onSaved: () => {
+              saved();
+              form.onSaved();
+            },
+          }}
+        />
+      )}
+    </JourneyPopup>
+  );
+}
+
+/**
+ * The Journey popup itself, wherever it opens: on the Request page and the list's preview (JourneyStepForm above), and
+ * over the Requests list for a follow-up from a row's menu (#565). `returnFocus` is where Cancel, Escape and the × hand
+ * focus when what opened the popup is gone; `focusAfterSave` is where a save hands it (without one, as Cancel does).
+ * Its forms load the first time one opens; if they can't, the popup closes as Cancel does, and Lane says so.
+ */
+export function JourneyPopup({
+  action,
+  open,
+  request,
+  onCancel,
+  returnFocus,
+  focusAfterSave,
+  retry,
+  children,
+}: {
+  action: JourneyAction | null;
+  open: boolean;
+  request: { requestNumber: number; title: string };
+  onCancel: () => void;
+  returnFocus: (action: JourneyAction) => HTMLElement | null;
+  focusAfterSave?: () => HTMLElement | null;
+  /** Try again, when the forms couldn't load. */
+  retry: (action: JourneyAction) => void;
+  /** The form, once its code is here. It calls `saved` as its save succeeds. */
+  children: (code: FormsCode, action: JourneyAction, saved: () => void) => ReactNode;
+}) {
+  // The action shown stays while the popup closes, so its content leaves with it.
+  const [shown, setShown] = useState(action);
+  if (open && action !== shown) setShown(action);
+  // Whether this opening ended in a save. Reset as each opening starts: Radix skips its open-focus event when the form
+  // has already taken focus. The close handler reads it through a ref: a closing popup keeps the content (and the
+  // handler) it had while open, from before the save.
+  const [saved, setSaved] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setSaved(false);
+  }
+  const savedNow = useRef(saved);
+  useLayoutEffect(() => {
+    savedNow.current = saved;
+  });
+  const markSaved = useCallback(() => setSaved(true), []);
+  // Forms that can't load close the popup, as Cancel does, and Lane says so; Try again opens it again.
   const code = usePopupCode(formsCode, open, () =>
     couldNotOpen(
       "journey",
       (next) => {
-        if (!next) form.onCancel();
+        if (!next) onCancel();
       },
-      { retry: shown ? () => actionButton(shown)?.click() : null },
+      { retry: shown ? () => retry(shown) : null },
     ),
   );
-  const props: FormProps = {
-    ...form,
-    onSaved: () => {
-      saved.current = true;
-      form.onSaved();
-    },
-  };
   const description = shown ? journeyPopupDescription(shown, request) : undefined;
 
   return (
@@ -87,7 +145,7 @@ export function JourneyStepForm({
       guardTypedText
       open={open}
       onOpenChange={(next) => {
-        if (!next) form.onCancel();
+        if (!next) onCancel();
       }}
     >
       {shown && (
@@ -97,19 +155,14 @@ export function JourneyStepForm({
           // Without a line under the heading, the popup has nothing to be described by.
           {...(description ? {} : { "aria-describedby": undefined })}
           data-journey-popup={shown}
-          returnFocus={() => actionButton(shown)}
+          returnFocus={() => returnFocus(shown)}
           onCloseAutoFocus={(event) => {
-            if (!saved.current) return;
-            // The action's button may be about to go: the saved step moves on once the Journey re-reads.
+            if (!savedNow.current || !focusAfterSave) return;
             event.preventDefault();
-            focusWithoutScroll(document.getElementById("journey-heading"));
+            focusWithoutScroll(focusAfterSave());
           }}
         >
-          {code ? (
-            <code.JourneyForm key={shown} action={shown} views={views} form={props} />
-          ) : (
-            <Placeholder label="Loading form" lines={4} />
-          )}
+          {code ? children(code, shown, markSaved) : <Placeholder label="Loading form" lines={4} />}
         </DialogContent>
       )}
     </Dialog>

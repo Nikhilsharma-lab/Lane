@@ -1,5 +1,11 @@
 import type { ToastOptions } from "@/components/arc/toast-stack/toast-stack";
 
+type CreatedToast = {
+  hidden?: boolean;
+  onOpen?: () => void;
+  onShow?: () => void;
+};
+
 /**
  * Plan item 2.3: the one place the create toast's copy lives, for the composer
  * dialog wherever it opens. When the list's filters leave the new Request out, the toast
@@ -7,19 +13,11 @@ import type { ToastOptions } from "@/components/arc/toast-stack/toast-stack";
  * alignment increment changes "Open and ready to be picked up." here once its
  * guard ships.
  */
-export function requestCreatedToast({
-  hidden = false,
-  onOpen,
-  onShow,
-}: {
-  hidden?: boolean;
-  onOpen?: () => void;
-  onShow?: () => void;
-}): ToastOptions {
+function createdToast(title: string, { hidden = false, onOpen, onShow }: CreatedToast): ToastOptions {
   if (hidden) {
     return {
       type: "success",
-      title: "Request created",
+      title,
       description: "It’s hidden by your current filters.",
       action: onShow ? { label: "Show it", onClick: onShow } : undefined,
       duration: 10_000,
@@ -27,8 +25,13 @@ export function requestCreatedToast({
   }
   return {
     type: "success",
-    title: "Request created",
+    title,
     description: "Open and ready to be picked up.",
     action: onOpen ? { label: "Open Request", onClick: onOpen } : undefined,
   };
 }
+
+export const requestCreatedToast = (options: CreatedToast) => createdToast("Request created", options);
+
+/** #565: a follow-up created from the Requests list's row menu, told the way a new Request is. */
+export const followUpCreatedToast = (options: CreatedToast) => createdToast("Follow-up Request created", options);

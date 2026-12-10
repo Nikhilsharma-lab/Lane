@@ -14,7 +14,8 @@ export type RequestIdentity = { code: string; priority: RequestPriority };
  * stories supply fixture identities and in-memory actions. */
 export const RequestRowPresentation = createContext<{
   identities: Record<string, RequestIdentity>;
-  menuItems: (request: OverviewRequest) => ContextMenuItem[];
+  /** #565: `rowKey` names the copy of the Request the menu opened on (#564: a Request may show twice). */
+  menuItems: (request: OverviewRequest, rowKey: string) => ContextMenuItem[];
 } | null>(null);
 export const useRequestRowPresentation = () => useContext(RequestRowPresentation);
 

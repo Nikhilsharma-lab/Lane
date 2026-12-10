@@ -31,6 +31,7 @@ import { useShownSavedViews } from "@/components/requests/saved-views-store";
 import { openSavedView, savedViewChanged, type SavedView } from "@/lib/saved-view-rules";
 import { KeyCap } from "@/components/keyboard/key-caps";
 import { failureWords, ShownFailure } from "@/lib/failure-messages";
+import type { WorkspacePermission } from "@/lib/auth-guard";
 
 const OLDER_ERROR = "Older Requests couldn’t be loaded. Try again.";
 
@@ -179,6 +180,7 @@ export function RequestsOverview({
   requests,
   isGuest,
   readOnly = false,
+  role,
   canCreate = false,
   context,
   activeCapped = false,
@@ -197,6 +199,8 @@ export function RequestsOverview({
   isGuest: boolean;
   /** A Viewer (#210): the whole workspace's list, with no moves. */
   readOnly?: boolean;
+  /** The reader's workspace role: the row menu offers a follow-up by the Journey's rule (#565). */
+  role: WorkspacePermission;
   /** #285: New Request in the strip and the Open group, by the shared rule (`canCreateRequests`). */
   canCreate?: boolean;
   /** The empty workspace's welcome (requests-welcome.tsx), rendered by the server so its code never ships to the browser. */
@@ -304,7 +308,7 @@ export function RequestsOverview({
       {/* Plan item 2.4: the list's one polite region, mounted empty so its first message is heard. */}
       <ListAnnouncerProvider>
         {context ? (
-          <RequestRowActions requests={rows} context={context} isGuest={isGuest} readOnly={readOnly}>
+          <RequestRowActions requests={rows} context={context} isGuest={isGuest} readOnly={readOnly} role={role}>
             <DataTable
               data={rows}
               columns={columns}

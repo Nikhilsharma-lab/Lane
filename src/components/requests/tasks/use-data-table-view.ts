@@ -101,16 +101,26 @@ export function useDataTableView({
   // Plan item 2.3: "Show it" on the composer's toast moved the view to one that
   // holds the new Request. Bring it into its group's shown rows, focus it, and
   // clear the request, as the return-focus marker does.
+  // #565: a follow-up just created from a row's menu also shows the keyboard ring, after pointer use too, and the
+  // new-row fade-in where it lands, so the person sees where it went.
   const reveal = view.reveal;
+  const revealNew = view.revealNew ?? false;
   const revealRow = useEffectEvent((id: string) => restoreRequest(id));
   useEffect(() => {
     if (!reveal) return;
     revealRow(reveal);
     // Plan item 2.4: the row, the list's one tab stop, not its title link.
-    return focusRowWhenShown(reveal, () =>
-      setView((previous) => (previous.reveal === reveal ? { ...previous, reveal: undefined } : previous)),
+    return focusRowWhenShown(
+      reveal,
+      (focused, row) => {
+        if (focused && row && revealNew) void import("../list-motion").then((motion) => motion.fadeInRow(row));
+        setView((previous) =>
+          previous.reveal === reveal ? { ...previous, reveal: undefined, revealNew: undefined } : previous,
+        );
+      },
+      { visible: revealNew },
     );
-  }, [reveal, setView]);
+  }, [reveal, revealNew, setView]);
   // Plan item 2.4 (decision 8.11): while a filter is on, the result count is
   // announced once the person stops changing filters; removing the last one
   // says so. A count that changes only because the data did is not announced,

@@ -52,6 +52,8 @@ export type ListViewState = Required<RequestListContext> & {
   /** Plan item 2.3: a Request the list should bring into view and focus once, then clear: its id (its own copy), or
    * a row key naming one copy of it (#564, list-view-model.ts rowKeyOf). */
   reveal?: string;
+  /** #565: the revealed row was just created from the list: it gets the focus ring and the new-row fade-in. */
+  revealNew?: true;
   /** #219: the saved view the person opened, kept while they change its filters so the change can be saved into it. */
   savedView?: string;
   /** A215: the Project came from Add filter (or the summary) on the whole list, so it is a chip and Clear all clears

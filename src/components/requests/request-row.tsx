@@ -128,7 +128,7 @@ export const RequestRow = memo(function RequestRow({
   // Plan item 2.4: keyboard focus rests on the row, so the row prefetches its detail once the person stops on it.
   // #258: that rest, by keyboard or pointer, also reads the Request into its preview, where the list offers one.
   const rest = useRowLoadAhead(requestDetailHref(request.id, "all"), request.id);
-  const actionItems = presentation?.menuItems(request) ?? [];
+  const actionItems = presentation?.menuItems(request, rowKey) ?? [];
   // Plan item 2.12: Preview, where the list offers it (1280px and wider with a mouse).
   const peek = useRequestPeekOpener();
   // The row menu names the keys it can stand in for; nothing else carries a hint. A28: each item has its own icon.

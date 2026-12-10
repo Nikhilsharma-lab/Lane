@@ -14,7 +14,7 @@ export const requestRowSelector = (id: string) => `[role="row"][data-request-id=
  * Request lands on its own copy (`data-request-home`) when that shows, else on the first copy that does. A row key
  * ("r:…") names one copy.
  */
-function shownRowOf(target: string): HTMLElement | null {
+export function shownRowOf(target: string): HTMLElement | null {
   if (target.startsWith("r:")) {
     const row = document.querySelector<HTMLElement>(`[role="row"][data-grid-row="${CSS.escape(target)}"]`);
     return isShown(row) ? row : null;
@@ -40,8 +40,9 @@ export function mayRestoreFocus() {
   );
 }
 
-function focus(element: HTMLElement) {
-  element.focus({ preventScroll: true });
+/** `visible`: the row shows the keyboard ring even after pointer use (#565: where a new follow-up landed). */
+function focus(element: HTMLElement, visible = false) {
+  element.focus(visible ? ({ preventScroll: true, focusVisible: true } as FocusOptions) : { preventScroll: true });
   element.scrollIntoView({ block: "nearest" });
   return document.activeElement === element;
 }
@@ -89,13 +90,18 @@ export function rowIndexOf(id: string) {
  * `onDone(false)` after giving up. Returns a cancel for an effect's cleanup.
  * The list's "Show it" reveal and the return from Request detail both use it.
  * #564: `target` is a Request id (its own copy first) or a row key (that one copy); `onDone` gets the focused row.
+ * #565: `visible` gives the row the keyboard ring even after pointer use.
  */
-export function focusRowWhenShown(target: string, onDone: (focused: boolean, row?: HTMLElement) => void): () => void {
+export function focusRowWhenShown(
+  target: string,
+  onDone: (focused: boolean, row?: HTMLElement) => void,
+  { visible = false } = {},
+): () => void {
   let frame = 0;
   let attempts = 0;
   const attempt = () => {
     const row = shownRowOf(target);
-    if (row && focus(row)) return onDone(true, row);
+    if (row && focus(row, visible)) return onDone(true, row);
     if (++attempts < 20) frame = window.requestAnimationFrame(attempt);
     else onDone(false);
   };
