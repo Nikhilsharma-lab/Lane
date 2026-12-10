@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ReleaseFact, ReleaseState } from "./request-release";
 import {
   dueSignal,
+  followUpAction,
   journeyActions,
   journeyOf,
   journeyStatus,
@@ -265,6 +266,24 @@ describe("journeyActions", () => {
       exceptionClosure: { kind: "exception", release: released },
     };
     expect(journeyActions(releasedThenClosedWithoutResult, teammate, people, dueDay).followUp).toEqual(ok);
+  });
+  it("#565: answers a row's follow-up from its saved facts and the reader's role, as journeyActions does", () => {
+    // The Requests list has no Requester names or Goal: the follow-up rule needs neither.
+    for (const role of ["member", "admin"] as const) {
+      expect(followUpAction(measuring, { role, active: true })).toEqual(ok);
+      expect(followUpAction(closed, { role, active: true })).toEqual(ok);
+    }
+    for (const facts of [open, inProgress, done, closedEarly])
+      expect(followUpAction(facts, { role: "member", active: true })).toEqual(no("Opens once the work is released."));
+    expect(followUpAction(measuring, { role: "guest", active: true })).toEqual(
+      no("Guests can follow this Request but can’t change it."),
+    );
+    expect(followUpAction(measuring, { role: "viewer", active: true })).toEqual(
+      no("Viewers can read this Request but can’t change it."),
+    );
+    expect(followUpAction(measuring, { role: "member", active: false })).toEqual(
+      no("Your workspace membership is no longer active."),
+    );
   });
   it("gives a guest, even the Requester, no actions", () => {
     const guestRequester = { ...measuring, createdBy: "guest" };

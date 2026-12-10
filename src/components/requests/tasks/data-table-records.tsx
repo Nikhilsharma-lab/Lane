@@ -1,6 +1,6 @@
 "use client";
 
-import type { ListGroup, ListModel } from "../list-view-model";
+import type { ListGroup, ListModel, ListRow } from "../list-view-model";
 import { Fragment, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from "react";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
@@ -49,6 +49,8 @@ export function DataTableRecords({
   captureOpen,
   peekAvailable,
   groupId,
+  onShowOriginal,
+  onFoldFollowUps,
   presentation,
   footer,
 }: {
@@ -77,6 +79,10 @@ export function DataTableRecords({
   captureOpen: (event: ReactMouseEvent<HTMLDivElement>) => void;
   peekAvailable: boolean;
   groupId: string;
+  /** #564: "Follow-up of LAN-n" jumps to the Original Request's row. */
+  onShowOriginal: (id: string) => void;
+  /** #564: "N follow-ups" folds an Original Request's follow-ups away, or shows them. */
+  onFoldFollowUps: (id: string, fold: boolean) => void;
   presentation: ReturnType<typeof useRequestRowPresentation>;
   footer?: ReactNode;
 }) {
@@ -125,18 +131,29 @@ export function DataTableRecords({
       </div>
     );
   };
-  const renderRow = (request: OverviewRequest, level?: number) => (
+  // #564: an ungrouped list that shows nesting is a tree too: its top-level rows are level 1.
+  const tree = grouped || model.nests;
+  // Each copy of a Request is its own row; checking, previewing and acting on it go by the Request.
+  const renderRow = (entry: ListRow, level?: number) => (
     <RequestRow
-      key={request.id}
-      request={request}
+      key={entry.key}
+      rowKey={entry.key}
+      isHomeCopy={entry.isHomeCopy}
+      depth={entry.depth}
+      original={entry.original}
+      followUps={entry.followUps}
+      folded={entry.folded}
+      onShowOriginal={onShowOriginal}
+      onFoldFollowUps={onFoldFollowUps}
+      request={entry.request}
       columns={columns}
       visibility={columnVisibility}
-      level={level}
-      tabbable={grid.tabbable === `r:${request.id}`}
-      previewed={shownPeek === request.id}
-      checked={selection.selected.some((row) => row.id === request.id)}
+      level={level === undefined ? undefined : level + entry.depth}
+      tabbable={grid.tabbable === entry.key}
+      previewed={shownPeek === entry.request.id}
+      checked={selection.selected.some((row) => row.id === entry.request.id)}
       disabled={selection.busy}
-      onCheckedChange={(checked) => selection.toggle(request.id, checked)}
+      onCheckedChange={(checked) => selection.toggle(entry.request.id, checked)}
     />
   );
   return (
@@ -148,7 +165,7 @@ export function DataTableRecords({
       ) : (
         <div
           ref={gridRef}
-          role={grouped ? "treegrid" : "grid"}
+          role={tree ? "treegrid" : "grid"}
           aria-label={gridLabel}
           aria-multiselectable="true"
           className={styles.list}
@@ -164,8 +181,8 @@ export function DataTableRecords({
           {!grouped
             ? groups.map((group) => (
                 <Fragment key={group.key}>
-                  {group.shown.map((request) => renderRow(request))}
-                  {renderMore(group)}
+                  {group.entries.map((entry) => renderRow(entry, tree ? 1 : undefined))}
+                  {renderMore(group, tree ? 1 : undefined)}
                 </Fragment>
               ))
             : groups.map((group) => {
@@ -225,7 +242,7 @@ export function DataTableRecords({
                       )}
                     </div>
                     <div id={id} hidden={collapsed}>
-                      {group.shown.map((request) => renderRow(request, 2))}
+                      {group.entries.map((entry) => renderRow(entry, 2))}
                       {renderMore(group, 2)}
                     </div>
                   </div>

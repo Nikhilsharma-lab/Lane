@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "./helpers/test";
 
 import { cleanupTestWorkspace, seedTestRequest } from "./helpers/cleanup";
 import { provisionAndSignIn } from "./helpers/auth";
+import { skipUnlessProductionBuild } from "./helpers/production-build";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { intakeDraftScope, intakeDraftStorageKey, type IntakeDraft } from "../src/lib/intake-draft";
 import { createTriageToken } from "../src/lib/triage-token";
@@ -41,6 +42,9 @@ test("offline, list changes roll back, pages stay put, and Try again works once 
   page,
   context,
 }) => {
+  skipUnlessProductionBuild(
+    "`next dev` compiles each lazy part on its first request, so the offline line and the Outcome report are still on their way when the connection drops",
+  );
   test.setTimeout(480_000);
   const user = await createTestUser("offline-lane");
   try {

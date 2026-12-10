@@ -15,6 +15,42 @@ Issue [#540](https://github.com/Nikhilsharma-lab/Lane/issues/540). The baseline 
 - **`docs/operations/better-auth-cutover.md`:** exempt for good in `scripts/token-budget.mjs`. Unchanged: its section
   numbers and links still hold for #544's and #550's wizards.
 
+## December 10: follow-ups on the Requests list, built on the integration branch (#562)
+
+Spec [#562](https://github.com/Nikhilsharma-lab/Lane/issues/562) (map #553) is built on `feat/562-follow-ups-on-list`,
+in [PR #568](https://github.com/Nikhilsharma-lab/Lane/pull/568), not merged. Tickets:
+[#563](https://github.com/Nikhilsharma-lab/Lane/issues/563) (the visible Create follow-up Request button on Measuring
+and the "Follow-up of LAN-n · ‹title›" line in its popup),
+[#564](https://github.com/Nikhilsharma-lab/Lane/issues/564) (follow-ups nested under their Original Request, with one
+row key per copy) and [#565](https://github.com/Nikhilsharma-lab/Lane/issues/565) (Create follow-up Request from a
+row's right-click menu, staying on the list). Behaviour and the build's calls are in
+`docs/requirements/lifecycle.md` §5 ("Follow-ups on the Requests list"); the design calls are in `DESIGN.md`
+(Verification, Approvals). Notes and logs: `~/Documents/Work/lane-build-notes/562-follow-ups/`.
+
+- **Calls in the build:** a group counts its own Requests (a follow-up nested in its own group included, never a copy
+  nested from another group), and nested copies never use up the first 25. Clicking the other copy of the previewed
+  Request keeps the preview; closing it returns focus to the copy it was opened from. An ungrouped list is a treegrid
+  only while it shows nesting. Folded originals travel in the address as `folded-follow-ups`. A row the list focuses
+  after a pointer create or Show it gets the keyboard ring. Arc `context-menu.tsx` lets a row keep its own
+  `aria-expanded` (Arc log, Build 8 part).
+- **Nikhil's calls on review (2026-12-10):** Show it keeps its fallback (the follow-up's own row when the widened
+  filters hide the original). "Go to LAN-n" joins the row menu of a follow-up showing the "Follow-up of LAN-n" pill,
+  the keyboard's way to the pill's jump.
+- **Tests:** `pnpm test` passed (4839 tests). Playwright on a local database passed: request-list-follow-ups,
+  request-list-create-follow-up, request-journey-current, request-journey-popups-journey-actions, request-outcome,
+  workspace-roles-guest-and-viewer, request-preview-beside-list, list-remembers-place (14 tests).
+  `request-list-create-follow-up.spec.ts` runs only on a local database: its cleanup deletes released Requests past
+  their guard.
+- **Known failures, not from this build:** they fail the same on the integration tip without the review fixes (logs in
+  `suites/review-fixes/preexisting-base/` and `preexisting-branch/`):
+  - `e2e/list-title-filter-and-search.spec.ts:199`, one of #545's twelve (`expect(received).toBeGreaterThan(expected)`,
+    the search result's load-ahead);
+  - `e2e/selection-controls.spec.ts:36`, not in #545: its radio-group screenshot differs by 984 pixels (font
+    fallback on this machine);
+  - `e2e/instant-create.spec.ts:131`, not in #545: "with files" times out waiting for the composer's Metric combobox.
+- **Still owed:** the screen-reader walk over a nested chain, the row menu's Go to LAN-n and the Create follow-up
+  popup, signed in as all four roles (`docs/agents/local-browser-checks.md`).
+
 ## December 10: #523 released to staging and production (#544)
 
 Spec [#523](https://github.com/Nikhilsharma-lab/Lane/issues/523) (Goal cards, the metric popup, Standard metrics and

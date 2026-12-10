@@ -68,3 +68,21 @@ export function JourneyForm({
   // The popup may have opened before this code arrived, so it couldn't focus a field yet.
   return <FocusOnArrival>{body}</FocusOnArrival>;
 }
+
+/**
+ * #565: the follow-up form on its own, for the Requests list's row menu, which reads no Journey. The list decides
+ * where a created follow-up goes (it stays on the list); the Request page's JourneyForm opens the new Request.
+ */
+export function FollowUpJourneyForm({
+  form,
+  onCreated,
+}: {
+  form: Omit<FormProps, "onSaved">;
+  onCreated: (followUpId: string) => void;
+}) {
+  return (
+    <FocusOnArrival>
+      <FollowUpForm {...form} onCreated={onCreated} />
+    </FocusOnArrival>
+  );
+}

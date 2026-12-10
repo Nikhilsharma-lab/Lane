@@ -6,7 +6,8 @@
 
 export { isTypingTarget } from "@/lib/keyboard-guards";
 
-/** A row in the grid: "r:{Request id}", "g:{group key}" (a group header) or "m:{group key}" (that group's Show more, A212). */
+/** A row in the grid: "r:{Request id}" (or, nested, "r:{top id}/…/{Request id}", #564), "g:{group key}" (a group
+ * header) or "m:{group key}" (that group's Show more, A212). */
 export type GridKey = string;
 
 /** ↓ and ↑ ("next", "previous") stop on every row; J and K ("next-request", "previous-request") only on Requests (#240 decision 5). */
@@ -88,7 +89,15 @@ export function listCommand(event: KeyLike, typing = false): ListCommand | null 
 
 export const isGroupKey = (key: GridKey) => key.startsWith("g:");
 export const isMoreKey = (key: GridKey) => key.startsWith("m:");
-export const requestIdOf = (key: GridKey) => (key.startsWith("r:") ? key.slice(2) : null);
+/** A Request row: "r:{id}" at the top of its group, "r:{top id}/…/{id}" nested under its Original Request (#564). */
+export const isRequestKey = (key: string) => key.startsWith("r:");
+/** The ids from a Request row's top-level row down to its own Request. */
+export const chainOf = (key: GridKey) => (isRequestKey(key) ? key.slice(2).split("/") : []);
+/** The Request a row shows, whichever copy it is. */
+export const requestIdOf = (key: GridKey) => (isRequestKey(key) ? chainOf(key).at(-1)! : null);
+/** #564: the row of the Original Request a nested copy shows under, or null for a top-level row. */
+export const originalKeyOf = (key: GridKey) =>
+  isRequestKey(key) && key.includes("/") ? key.slice(0, key.lastIndexOf("/")) : null;
 /** The group a header's or Show more's key names. */
 export const groupOfKey = (key: GridKey) => (isGroupKey(key) || isMoreKey(key) ? key.slice(2) : null);
 
@@ -131,14 +140,14 @@ export function tabbableKey(keys: GridKey[], active: { key: GridKey; index: numb
  * its Show more, with no header.
  */
 export function gridKeysFor(
-  groups: { key: string; rows: { id: string }[]; more: boolean }[],
+  groups: { key: string; rows: { key: GridKey }[]; more: boolean }[],
   { headers, collapsedGroups }: { headers: boolean; collapsedGroups: string[] },
 ): GridKey[] {
   return groups.flatMap((group) => {
     const open = !headers || !collapsedGroups.includes(group.key);
     return [
       ...(headers ? [`g:${group.key}`] : []),
-      ...(open ? group.rows.map((row) => `r:${row.id}`) : []),
+      ...(open ? group.rows.map((row) => row.key) : []),
       ...(open && group.more ? [`m:${group.key}`] : []),
     ];
   });

@@ -1,6 +1,7 @@
 import { expect, test } from "./helpers/test";
 
 import { cleanupTestWorkspace, provisionTestWorkspace, seedTestRequest } from "./helpers/cleanup";
+import { skipUnlessProductionBuild } from "./helpers/production-build";
 import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";
 import { addTestMember } from "./helpers/workspaces";
 
@@ -13,6 +14,9 @@ const CLS_LIMIT = 0.1;
 const LOADS = 3;
 
 test("a cold load of the Requests list at 390 px, welcome card on, doesn't shift the layout", async ({ browser }) => {
+  skipUnlessProductionBuild(
+    "`next dev` preloads the welcome card's code under a file name it never wrote, so the card blinks to its placeholder",
+  );
   test.setTimeout(180_000);
   const founder = await createTestUser("home-phone-cls-founder");
   const joiner = await createTestUser("home-phone-cls-joiner");

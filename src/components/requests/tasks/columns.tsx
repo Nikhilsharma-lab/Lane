@@ -52,7 +52,8 @@ export type RequestColumn = {
   key: string;
   label: string;
   value: (row: OverviewRequest) => string;
-  render: (row: OverviewRequest) => ReactNode;
+  /** `copy`: the row key of a second copy of the Request (#564), so the ids it renders stay unique. */
+  render: (row: OverviewRequest, copy?: string) => ReactNode;
 };
 export const columns: RequestColumn[] = [
   // Canonical /requests/[id] (plan item 1.7): the list context to return to lives in the layout's list view state.
@@ -62,9 +63,9 @@ export const columns: RequestColumn[] = [
     key: "title",
     label: "Request",
     value: (row) => row.title,
-    render: (row) => (
+    render: (row, copy) => (
       <RequestTitleLink
-        id={`request-${row.id}`}
+        id={copy ? `request-${copy}` : `request-${row.id}`}
         href={requestDetailHref(row.id, "all")}
         title={row.title}
         className={styles.title}

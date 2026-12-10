@@ -45,10 +45,15 @@ export type ListViewState = Required<RequestListContext> & {
   ordering: RequestOrdering;
   grouping: RequestGrouping;
   collapsedGroups: string[];
+  /** #564: the Original Requests whose follow-ups are folded away, by Request id (list-view-model.ts). */
+  foldedFollowUps: string[];
   /** A212: how many Requests each group shows, by group key; a group not listed shows its first 25 (list-view-model.ts). */
   shownCounts: Record<string, number>;
-  /** Plan item 2.3: a Request the list should bring into view and focus once, then clear. */
+  /** Plan item 2.3: a Request the list should bring into view and focus once, then clear: its id (its own copy), or
+   * a row key naming one copy of it (#564, list-view-model.ts rowKeyOf). */
   reveal?: string;
+  /** #565: the revealed row was just created from the list: it gets the focus ring and the new-row fade-in. */
+  revealNew?: true;
   /** #219: the saved view the person opened, kept while they change its filters so the change can be saved into it. */
   savedView?: string;
   /** A215: the Project came from Add filter (or the summary) on the whole list, so it is a chip and Clear all clears
@@ -346,9 +351,9 @@ export const listViewHref = (view: AddressOf) => requestListHref(view.status, vi
 /** #275: an address that arrived is the whole list: its context, order, grouping, folded groups and shown counts. */
 export function withListAddress(
   view: ListViewState,
-  { ordering, grouping, collapsedGroups, shownCounts, ...context }: ListAddress,
+  { ordering, grouping, collapsedGroups, foldedFollowUps, shownCounts, ...context }: ListAddress,
 ): ListViewState {
-  return { ...withListContext(view, context), ordering, grouping, collapsedGroups, shownCounts };
+  return { ...withListContext(view, context), ordering, grouping, collapsedGroups, foldedFollowUps, shownCounts };
 }
 
 export type ListUrlSyncInput = {
@@ -402,7 +407,7 @@ export function planListUrlSync({
  * discards that action's revalidated payload (plan item 1.5).
  */
 export function useRequestListUrlSync(
-  { status, project, title, ordering, grouping, collapsedGroups, shownCounts }: AddressOf,
+  { status, project, title, ordering, grouping, collapsedGroups, foldedFollowUps, shownCounts }: AddressOf,
   setView: SetListView,
   hold: boolean,
 ) {
@@ -428,5 +433,18 @@ export function useRequestListUrlSync(
       written.current = new URL(plan.write, window.location.origin).searchParams.toString();
       window.history.replaceState(null, "", plan.write);
     }
-  }, [search, status, project, title, ordering, grouping, collapsedGroups, shownCounts, hold, setView, navigation]);
+  }, [
+    search,
+    status,
+    project,
+    title,
+    ordering,
+    grouping,
+    collapsedGroups,
+    foldedFollowUps,
+    shownCounts,
+    hold,
+    setView,
+    navigation,
+  ]);
 }

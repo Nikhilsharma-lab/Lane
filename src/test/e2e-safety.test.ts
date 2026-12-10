@@ -236,6 +236,22 @@ describe("the local database", () => {
   });
 });
 
+// #545: checks of loading ahead, load order, layout shift and painted colour mean something only on what ships.
+describe("which runs serve a production build", () => {
+  it("is `next start` with LANE_E2E_START=1, or Lane Staging", async () => {
+    const { servesProductionBuild } = await import("../../e2e/helpers/safety");
+    expect(servesProductionBuild({ E2E_BASE_URL: "http://localhost:3451", LANE_E2E_START: "1" })).toBe(true);
+    expect(servesProductionBuild({ E2E_BASE_URL: "https://lane-staging.vercel.app" })).toBe(true);
+  });
+
+  it("is not the `next dev` Playwright starts otherwise, on any port", async () => {
+    const { servesProductionBuild } = await import("../../e2e/helpers/safety");
+    expect(servesProductionBuild({ E2E_BASE_URL: "http://localhost:3451" })).toBe(false);
+    expect(servesProductionBuild({ E2E_BASE_URL: "http://localhost:3451", LANE_E2E_START: "" })).toBe(false);
+    expect(servesProductionBuild({})).toBe(false);
+  });
+});
+
 // What the receipts protect once there are rows is in e2e-fixtures.test.ts, on the test database.
 describe("fixture ownership, before any connection", () => {
   it("refuses to delete a person this run didn't make", async () => {

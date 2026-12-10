@@ -66,6 +66,14 @@ export function assertE2ETarget(env: NodeJS.ProcessEnv = process.env) {
   return { databaseUrl, baseURL: base.origin, ssl: localDatabase ? (false as const) : ("require" as const) };
 }
 
+/**
+ * #545: whether the run's app is a production build: `next start` (LANE_E2E_START=1) or Lane Staging, the one hosted
+ * target allowed above. Otherwise Playwright starts `next dev`. e2e/helpers/production-build.ts says what that changes.
+ */
+export function servesProductionBuild(env: Record<string, string | undefined> = process.env): boolean {
+  return env.LANE_E2E_START === "1" || new URL(env.E2E_BASE_URL || "http://localhost:3100").protocol === "https:";
+}
+
 /** The checked target's Better Auth secret, trimmed as the app reads it. Never print it. */
 export function e2eAuthSecret(): string {
   assertE2ETarget();

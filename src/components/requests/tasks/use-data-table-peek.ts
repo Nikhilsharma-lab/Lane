@@ -14,7 +14,7 @@ import {
 } from "react";
 import type { OverviewRequest } from "@/lib/request-overview";
 import type { Announce } from "../list-announcer";
-import type { GridKey } from "../request-grid-keys";
+import { requestIdOf, type GridKey } from "../request-grid-keys";
 import { restoreRequestFocus } from "../list-focus";
 import { useRequestNavigation } from "../request-navigation";
 import { captureSequence } from "../request-sequence";
@@ -23,6 +23,7 @@ export function useDataTablePeek({
   peekId,
   setPeekId,
   peekIdRef,
+  peekKeyRef,
   peekAvailable,
   shownPeek,
   openPeek,
@@ -36,9 +37,11 @@ export function useDataTablePeek({
   peekId: string | null;
   setPeekId: Dispatch<SetStateAction<string | null>>;
   peekIdRef: RefObject<string | null>;
+  /** #564: the copy of the previewed Request that opened it, or that J and K last moved the preview to. */
+  peekKeyRef: RefObject<GridKey | null>;
   peekAvailable: boolean;
   shownPeek: string | null;
-  openPeek: (id: string) => void;
+  openPeek: (id: string, key: GridKey) => void;
   announce: Announce;
   gridKeys: GridKey[];
   focusGridKey: (key: GridKey) => void;
@@ -50,7 +53,7 @@ export function useDataTablePeek({
   const [peekView, setPeekView] = useState(viewSignature);
   if (peekView !== viewSignature) {
     setPeekView(viewSignature);
-    if (nextPeekId && !gridKeys.includes(`r:${nextPeekId}`)) nextPeekId = null;
+    if (nextPeekId && !gridKeys.some((key) => requestIdOf(key) === nextPeekId)) nextPeekId = null;
   }
   // #240 decision 2: a window narrowed below 1280px closes the preview and focus goes back to its row (below);
   // widening it again does not bring one back unasked.
@@ -64,9 +67,9 @@ export function useDataTablePeek({
   const peekFromMenu = useMemo(
     () =>
       peekAvailable
-        ? (id: string) => {
-            focusGridKey(`r:${id}`);
-            openPeek(id);
+        ? (id: string, key: GridKey) => {
+            focusGridKey(key);
+            openPeek(id, key);
           }
         : null,
     [peekAvailable, focusGridKey, openPeek],
@@ -74,11 +77,17 @@ export function useDataTablePeek({
   const leavePeek = useCallback(
     (id: string) => {
       announce("Preview closed.", { key: "preview" });
-      // Back to the previewed Request's row, else the row that took its place.
-      if (gridKeys.includes(`r:${id}`)) focusGridKey(`r:${id}`);
+      // Back to the copy of the previewed Request it was opened from (#564), else another copy of it, else the row
+      // that took its place.
+      const from = peekKeyRef.current;
+      const key =
+        from && requestIdOf(from) === id && gridKeys.includes(from)
+          ? from
+          : gridKeys.find((item) => requestIdOf(item) === id);
+      if (key) focusGridKey(key);
       else restoreRequestFocus(id, { force: true });
     },
-    [gridKeys, focusGridKey, announce],
+    [gridKeys, focusGridKey, announce, peekKeyRef],
   );
   const closePeek = useCallback(() => {
     const id = peekId;
@@ -120,7 +129,8 @@ export function useDataTablePeek({
       const target = event.target instanceof Element ? event.target : null;
       const row = target?.closest<HTMLElement>("[data-request-id]");
       const openedId = row?.dataset.requestId;
-      if (!openedId) return;
+      const openedKey = row?.dataset.gridRow;
+      if (!openedId || !openedKey) return;
       const link = target?.closest("a[data-request-title]");
       // The whole reading surface toggles detail. Labelled controls keep their own actions.
       if (
@@ -136,10 +146,12 @@ export function useDataTablePeek({
       // Enter and Open Request still follow the real link; modifiers retain native new-tab behavior.
       if (peekAvailable && event.detail > 0) {
         event.preventDefault();
-        if (peekIdRef.current === openedId) closePeek();
+        // #564: the preview is the Request's. A click on the copy it was opened from closes it; on another copy of
+        // it, the preview stays as it is and focus moves there.
+        if (peekIdRef.current === openedId && peekKeyRef.current === openedKey) closePeek();
         else {
-          focusGridKey(`r:${openedId}`);
-          openPeek(openedId);
+          focusGridKey(openedKey);
+          openPeek(openedId, openedKey);
         }
         return;
       }
@@ -154,7 +166,7 @@ export function useDataTablePeek({
         ),
       });
     },
-    [matching, navigation, peekAvailable, focusGridKey, openPeek, closePeek],
+    [matching, navigation, peekAvailable, focusGridKey, openPeek, closePeek, peekKeyRef, peekIdRef],
   );
   return { peekFromMenu, closePeek, peekRow, navigation, captureOpen };
 }

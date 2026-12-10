@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useMemo, type ReactNode } from "react";
-import { Copy, Hash, Link2, Type } from "lucide-react";
+import { Copy, CornerDownRight, Hash, Link2, Type } from "lucide-react";
 import type { ContextMenuItem } from "@/components/arc/context-menu/context-menu";
 import { rowJourney, type OverviewRequest } from "@/lib/request-overview";
 import { formatRequestCode } from "@/lib/request-code";
 import { type RequestPriority } from "@/lib/request-constants";
+import { followUpAction, journeyFactsOf } from "@/lib/request-journey";
+import type { WorkspacePermission } from "@/lib/auth-guard";
 import {
   availableMove,
   pickupBlockedMessage,
@@ -17,6 +19,9 @@ import { usePendingRows } from "./pending-mutations-provider";
 import { useListAnnouncer } from "./list-announcer";
 import { restoreRequestFocus, rowIndexOf } from "./list-focus";
 import { useRequestMoves } from "./request-moves";
+import { useListFollowUp } from "./list-follow-up-popup";
+import type { GridKey } from "./request-grid-keys";
+import { ACTION_LABELS } from "./request-timeline-model-step-actions";
 import { useRequestNavigation } from "./request-navigation";
 import { priorityOptions } from "./priority-options";
 import { PriorityGlyph, RequestRowPresentation, StatusGlyph, type RequestIdentity } from "./row-presentation";
@@ -61,11 +66,14 @@ export function RequestRowActions({
   context,
   isGuest,
   readOnly = false,
+  role,
   children,
 }: {
   requests: OverviewRequest[];
   context: { orgId: string };
   isGuest: boolean;
+  /** The reader's workspace role, for the follow-up rule (#565). */
+  role: WorkspacePermission;
   /** A Viewer (#210): the row menu only copies. */
   readOnly?: boolean;
   children: ReactNode;
@@ -114,6 +122,29 @@ export function RequestRowActions({
     [setRequestPriority],
   );
 
+  // #565: Create follow-up Request opens the Journey's popup over the list, and the list stays.
+  const followUp = useListFollowUp({ orgId, rows });
+  const startFollowUp = followUp.start;
+  // #556: in its own section, by the Journey's one rule, and left out (not greyed) where it doesn't apply. The list
+  // loads only for an active member, so its reader is one. A row still sending has no code to name it by yet.
+  const followUpItems = useCallback(
+    (request: OverviewRequest, rowKey: GridKey): ContextMenuItem[] => {
+      const { requestNumber } = request;
+      if (requestNumber === undefined || !followUpAction(journeyFactsOf(request), { role, active: true }).allowed)
+        return [];
+      return [
+        {
+          id: "follow-up",
+          label: ACTION_LABELS.followUp,
+          icon: <CornerDownRight />,
+          separatorBefore: true,
+          onSelect: () => startFollowUp({ ...request, requestNumber }, rowKey),
+        },
+      ];
+    },
+    [role, startFollowUp],
+  );
+
   // One stable builder: it changes only with identities or the guest flag, and
   // memoised rows call it only when they re-render (plan item 1.14).
   const menuItems = useMemo(() => {
@@ -153,7 +184,7 @@ export function RequestRowActions({
       }));
     }
 
-    return (request: OverviewRequest): ContextMenuItem[] => {
+    return (request: OverviewRequest, rowKey: GridKey): ContextMenuItem[] => {
       const identity = identities[request.id] ?? { code: "", priority: request.priority ?? "none" };
       // The one shared rule (plan item 2.4): the row, the bulk bar and detail offer the same move,
       // and a pickup that isn't ready shows why instead of failing on the server.
@@ -218,12 +249,18 @@ export function RequestRowActions({
               },
             ]
           : []),
+        ...followUpItems(request, rowKey),
         copyItem,
       ];
     };
-  }, [copy, identities, isGuest, move, readOnly, setPriority]);
+  }, [copy, followUpItems, identities, isGuest, move, readOnly, setPriority]);
 
   const presentation = useMemo(() => ({ identities, menuItems }), [identities, menuItems]);
 
-  return <RequestRowPresentation value={presentation}>{children}</RequestRowPresentation>;
+  return (
+    <RequestRowPresentation value={presentation}>
+      {children}
+      {followUp.popup}
+    </RequestRowPresentation>
+  );
 }

@@ -131,10 +131,19 @@ test.describe("#277 Journey popups and the one release form", () => {
       await expect(correction).toHaveCount(0);
       await expect(more).toBeFocused();
 
+      // #563: Create follow-up Request is Measuring's own button; Cancel hands focus back to it.
+      const followUp = steps.getByRole("button", { name: "Create follow-up Request", exact: true });
+      await followUp.click();
+      const following = popup(page, "Create follow-up Request");
+      await expect.poll(() => focusedInside(following)).toBe(true);
+      await expect(following.getByRole("button").last()).toHaveText("Create follow-up Request");
+      await following.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(following).toHaveCount(0);
+      await expect(followUp).toBeFocused();
+
       // Every other Measuring action: its own popup, focus in, its own button last, focus back to More on Cancel.
       for (const [title, button] of [
         ["Void incorrect release", "Confirm void"],
-        ["Create follow-up Request", "Create follow-up Request"],
         ["Close without a result", "Close without a result"],
       ] as const) {
         await chooseJourneyMore(page, title);

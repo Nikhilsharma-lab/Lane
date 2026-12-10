@@ -5,6 +5,7 @@ import styles from "./row-presentation.module.css";
 import type { ContextMenuItem } from "@/components/arc/context-menu/context-menu";
 import type { OverviewRequest } from "@/lib/request-overview";
 import type { RequestPriority } from "@/lib/request-constants";
+import type { GridKey } from "./request-grid-keys";
 
 export type { RequestPriority };
 export type RequestIdentity = { code: string; priority: RequestPriority };
@@ -14,7 +15,8 @@ export type RequestIdentity = { code: string; priority: RequestPriority };
  * stories supply fixture identities and in-memory actions. */
 export const RequestRowPresentation = createContext<{
   identities: Record<string, RequestIdentity>;
-  menuItems: (request: OverviewRequest) => ContextMenuItem[];
+  /** #565: `rowKey` names the copy of the Request the menu opened on (#564: a Request may show twice). */
+  menuItems: (request: OverviewRequest, rowKey: GridKey) => ContextMenuItem[];
 } | null>(null);
 export const useRequestRowPresentation = () => useContext(RequestRowPresentation);
 

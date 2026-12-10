@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { gridCommand, gridKeysFor, headerOf, listCommand, nextKey, tabbableKey } from "./request-grid-keys";
+import {
+  gridCommand,
+  gridKeysFor,
+  headerOf,
+  listCommand,
+  nextKey,
+  originalKeyOf,
+  requestIdOf,
+  tabbableKey,
+} from "./request-grid-keys";
 
 describe("gridCommand", () => {
   it("maps the list keys", () => {
@@ -110,10 +119,23 @@ describe("tabbableKey", () => {
   });
 });
 
+describe("a Request shown more than once (#564)", () => {
+  const nested = ["g:status:open", "r:15", "r:15/26", "g:status:measuring", "r:8", "r:8/15", "r:8/15/26"];
+  it("reads the Request each copy shows, and the row of the Original Request it nests under", () => {
+    expect(nested.map(requestIdOf)).toEqual([null, "15", "26", null, "8", "15", "26"]);
+    expect(nested.map(originalKeyOf)).toEqual([null, null, "r:15", null, null, "r:8", "r:8/15"]);
+  });
+  it("lets J and K stop on every copy, nested ones included", () => {
+    expect(nextKey(nested, "r:15/26", "next-request")).toEqual({ key: "r:8" });
+    expect(nextKey(nested, "r:8", "next-request")).toEqual({ key: "r:8/15" });
+    expect(nextKey(nested, "r:8/15/26", "previous-request")).toEqual({ key: "r:8/15" });
+  });
+});
+
 describe("gridKeysFor", () => {
   const groups = [
-    { key: "status:open", rows: [{ id: "a" }, { id: "b" }], more: true },
-    { key: "status:done", rows: [{ id: "c" }], more: false },
+    { key: "status:open", rows: [{ key: "r:a" }, { key: "r:b" }], more: true },
+    { key: "status:done", rows: [{ key: "r:c" }], more: false },
   ];
   it("lists each group's header, its shown rows and its Show more, skipping folded groups' rows", () => {
     expect(gridKeysFor(groups, { headers: true, collapsedGroups: [] })).toEqual([
@@ -137,7 +159,7 @@ describe("gridKeysFor", () => {
   });
   it("gives an ungrouped list its rows and one Show more at the bottom", () => {
     expect(
-      gridKeysFor([{ key: "all", rows: [{ id: "b" }, { id: "a" }], more: true }], {
+      gridKeysFor([{ key: "all", rows: [{ key: "r:b" }, { key: "r:a" }], more: true }], {
         headers: false,
         collapsedGroups: ["all"],
       }),

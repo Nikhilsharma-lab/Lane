@@ -169,6 +169,7 @@ describe("the list's display in its address (#275)", () => {
       ordering: "title_desc",
       grouping: "project",
       collapsedGroups: ["project:none"],
+      foldedFollowUps: [],
       shownCounts: { "project:none": 75, [`project:${projectId}`]: 50 },
     });
     expect(parseListDisplay(params(""))).toEqual(LIST_DISPLAY_DEFAULTS);
@@ -180,6 +181,20 @@ describe("the list's display in its address (#275)", () => {
     expect(parseListDisplay(params("group=none&folded=done")).collapsedGroups).toEqual([]);
   });
 
+  it("carries the Original Requests whose follow-ups are folded, under any grouping (#564)", () => {
+    const original = "6f1c2a8e-0b7d-4c55-9a43-2f2d1f7c9b10";
+    const href = requestListHref("all", "all", "", {
+      grouping: "none",
+      foldedFollowUps: [original, projectId, original],
+    });
+    expect(href).toBe(`/?group=none&folded-follow-ups=${[projectId, original].sort().join("&folded-follow-ups=")}`);
+    expect(parseListDisplay(new URL(href, "https://lane.invalid").searchParams).foldedFollowUps).toEqual(
+      [projectId, original].sort(),
+    );
+    expect(parseListDisplay(params("folded-follow-ups=a%20b&folded-follow-ups=")).foldedFollowUps).toEqual([]);
+    expect(hasRequestListContext(params(`folded-follow-ups=${original}`))).toBe(true);
+  });
+
   it("keeps a shared link from asking for more rows than any list holds", () => {
     expect(parseListDisplay(params("shown=open.100000")).shownCounts).toEqual({ "status:open": 1000 });
   });
@@ -189,11 +204,13 @@ describe("the list's display in its address (#275)", () => {
       ordering: "status",
       grouping: "assignee",
       collapsedGroups: ["assignee:none", "assignee:user_2abc"],
+      foldedFollowUps: [projectId],
       shownCounts: { "assignee:user_2abc": 50 },
     } as const;
     const href = requestListHref("in_progress", projectId, "", {
       ...display,
       collapsedGroups: [...display.collapsedGroups],
+      foldedFollowUps: [...display.foldedFollowUps],
     });
     const url = new URL(href, "https://lane.invalid");
     expect(parseListDisplay(url.searchParams)).toEqual(display);
