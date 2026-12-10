@@ -12,6 +12,7 @@ export function requestNavigation() {
     ordering: "newest",
     grouping: "status",
     collapsedGroups: [],
+    foldedFollowUps: [],
     shownCounts: {},
   };
   const controller = createRequestNavigation({

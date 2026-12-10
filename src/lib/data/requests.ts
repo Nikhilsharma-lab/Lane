@@ -182,6 +182,9 @@ function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = fa
       id: requests.id,
       agreementBlocked: sql<boolean>`public.request_agreement_blocked(${requests.id})`,
       reviewers: openReviewers,
+      // #564: the Original Request it follows up, so the list nests it there. The original's own row (when the reader
+      // may see it and it is loaded) gives the pill its code: no join.
+      followUpOf: requests.followUpOf,
       exceptionClosure: requests.exceptionClosure,
       outcomeClosure: requests.outcomeClosure,
       releaseState: requests.releaseState,

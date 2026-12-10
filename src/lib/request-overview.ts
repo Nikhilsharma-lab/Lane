@@ -24,6 +24,8 @@ export type OverviewRequest = {
   /** Saved reviews: open concerns and the unanswered count (#77). Optional only for older fixtures. */
   reviewState?: import("@/lib/request-reviewer-rules").ReviewState | null;
   id: string;
+  /** #564: the Original Request this one follows up, from the list read. Absent or null: not a follow-up. */
+  followUpOf?: string | null;
   /** Saved workspace-local number. Optional only for older illustrative fixtures. */
   requestNumber?: number;
   title: string;
@@ -71,7 +73,11 @@ export type RequestOrdering = RequestSort | "title_desc" | "status";
 export type RequestGrouping = "none" | "status" | "project" | "assignee";
 /** How many Done, Measuring and Closed Requests the reader can see in the workspace: the list read's grouped count (requests.ts). */
 export type FinishedCounts = { done: number; measuring: number; closed: number };
-export type RequestRowGroup = { key: string; label: string; rows: OverviewRequest[] };
+/**
+ * One group of the list (#564): `rows` are its top-level rows, `members` every Request whose own group it is, top-level
+ * or nested here under its Original Request. A copy nested here from another group is in neither.
+ */
+export type RequestRowGroup = { key: string; label: string; rows: OverviewRequest[]; members: OverviewRequest[] };
 
 /** Journey order: a row's place along Open → In progress → Done → Measuring → Closed. */
 const journeyOrder = (row: OverviewRequest) =>
@@ -91,24 +97,47 @@ export function sortRequestRows(rows: OverviewRequest[], order: RequestOrdering)
   });
 }
 
-/** Group identity comes from IDs, never a person's or Project's display name.
+/** The group a Request belongs to under a grouping: its journey status, Project or assignee, or "all" ungrouped. */
+export function requestGroupKey(row: OverviewRequest, grouping: RequestGrouping): string {
+  if (grouping === "none") return "all";
+  if (grouping === "status") return `status:${rowJourney(row).status}`;
+  return `${grouping}:${(grouping === "project" ? row.projectId : row.assignedTo) ?? "none"}`;
+}
+
+/**
+ * #564: the Original Request a row follows up, when that original is among `rows` (loaded and matching the filters).
+ * Otherwise null: the follow-up shows flat, and nothing nests through it.
+ */
+export function visibleOriginal(row: OverviewRequest, byId: ReadonlyMap<string, OverviewRequest>) {
+  return (row.followUpOf && byId.get(row.followUpOf)) || null;
+}
+
+/**
+ * Group identity comes from IDs, never a person's or Project's display name. `rows` are every Request the list may
+ * show: loaded and matching its filters, sorted.
  * Grouped by status: one column per journey status, in journey order, empty ones included, so a finished status
- * with Requests only on the server keeps its group; the list view model leaves the empty ones out (A221). */
+ * with Requests only on the server keeps its group; the list view model leaves the empty ones out (A221).
+ * #564: within a group, a Request nests under its Original Request wherever that original shows in the group, at any
+ * depth, so it is top-level there only when no visible original up its chain belongs to the group.
+ */
 export function groupRequestRows(rows: OverviewRequest[], grouping: RequestGrouping): RequestRowGroup[] {
-  if (grouping === "none") return [{ key: "all", label: "Requests", rows }];
-  if (grouping === "status") {
-    const columns = JOURNEY_STATUSES.map(({ status, label }) => ({
-      key: `status:${status}`,
-      label,
-      rows: [] as OverviewRequest[],
-    }));
-    for (const row of rows) columns[journeyOrder(row)].rows.push(row);
-    return columns;
-  }
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const nestedIn = (row: OverviewRequest, key: string) => {
+    const seen = new Set([row.id]);
+    for (let original = visibleOriginal(row, byId); original && !seen.has(original.id); ) {
+      if (requestGroupKey(original, grouping) === key) return true;
+      seen.add(original.id);
+      original = visibleOriginal(original, byId);
+    }
+    return false;
+  };
   const groups = new Map<string, RequestRowGroup>();
+  if (grouping === "none") groups.set("all", { key: "all", label: "Requests", rows: [], members: [] });
+  if (grouping === "status")
+    for (const { status, label } of JOURNEY_STATUSES)
+      groups.set(`status:${status}`, { key: `status:${status}`, label, rows: [], members: [] });
   for (const row of rows) {
-    const identity = grouping === "project" ? (row.projectId ?? "none") : (row.assignedTo ?? "none");
-    const key = `${grouping}:${identity}`;
+    const key = requestGroupKey(row, grouping);
     const label =
       grouping === "project"
         ? row.projectId
@@ -117,10 +146,12 @@ export function groupRequestRows(rows: OverviewRequest[], grouping: RequestGroup
         : row.assignedTo
           ? (row.assigneeName ?? "Unknown member")
           : "Unassigned";
-    const group = groups.get(key) ?? { key, label, rows: [] };
-    group.rows.push(row);
+    const group = groups.get(key) ?? { key, label, rows: [], members: [] };
+    group.members.push(row);
+    if (!nestedIn(row, key)) group.rows.push(row);
     groups.set(key, group);
   }
+  if (grouping === "none" || grouping === "status") return [...groups.values()];
   return [...groups.values()].sort((a, b) => {
     if (a.key === `${grouping}:none`) return 1;
     if (b.key === `${grouping}:none`) return -1;

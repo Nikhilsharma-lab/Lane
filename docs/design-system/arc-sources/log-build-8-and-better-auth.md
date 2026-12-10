@@ -45,3 +45,7 @@ Settings → Metrics' "Standard metrics" group (#510, variant A) has one switch 
 - `src/components/arc/switch/switch.tsx`: `motion.span` becomes `m.span` (Build 3, `LazyMotion` strict, where `motion.*` throws).
 - `src/components/arc/switch/switch.module.css`: the 42 × 24px track becomes `calc(var(--space-1) * 10.5)` × `--space-6`, its 3px padding `calc(var(--space-1) * 0.75)`, the 18px thumb `calc(var(--space-1) * 4.5)` (the same sizes, so the TSX's 18px travel still lands), opacity .5 `--lane-opacity-disabled`, and the fill's z-index -1 `--lane-layer-underlay`. Upstream's `outline: none` on `:focus-visible` stays; the foundation's `!important` keyboard ring still draws round the switch.
 - `package.json` pins `@radix-ui/react-switch` to `1.3.7`, past pnpm's release-age limit. Like `react-checkbox@1.3.11` and `react-tabs@1.1.21`, 1.3.7 uses the copies of Radix's shared parts (primitive, context, compose-refs, controllable state, use-size) that Dialog, Select and Checkbox already ship, so it adds one package; 1.4.x brings newer copies of all of them.
+
+### Spec #562: an Original Request row keeps its own `aria-expanded` (#564, 2026-12-10)
+
+- `src/components/arc/context-menu/context-menu.tsx`: a target whose role takes no expanded state (a Requests grid row) keeps its own `aria-expanded` instead of losing it to the trigger props. An Original Request row says whether its follow-ups show; rows without one leave it out, as before. This narrows the plan item 2.4 adaptation in [Motion, shell and verification](adaptations-motion-shell-and-verification.md).

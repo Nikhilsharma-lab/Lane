@@ -354,6 +354,7 @@ describe("Showing a Request the filters hide (plan item 2.3)", () => {
     localFilters: [{ id: "requestType", value: "bug" }],
     shownCounts: { "status:done": 50 },
     collapsedGroups: ["status:open"],
+    foldedFollowUps: [],
     ordering: "newest",
     grouping: "status",
     columnVisibility: {},
@@ -419,6 +420,7 @@ describe("The list's display in its address (#275)", () => {
     ordering: "oldest",
     grouping: "status",
     collapsedGroups: ["status:done"],
+    foldedFollowUps: [] as string[],
     shownCounts: { "status:open": 50 },
   } as const;
   const shown = { ...display, collapsedGroups: [...display.collapsedGroups] };

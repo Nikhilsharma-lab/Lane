@@ -20,6 +20,7 @@ import {
   isTypingTarget,
   listCommand,
   nextKey,
+  originalKeyOf,
   requestIdOf,
   tabbableKey,
   type GridKey,
@@ -41,9 +42,12 @@ export type RequestGridOptions = {
   /** Toggles a Request's selection (X). */
   toggleSelected: (id: string) => void;
   /** Plan item 2.12: Space on a Request row previews it. Returns false when the preview is not available (phones). */
-  onPeek?: (id: string) => boolean;
+  onPeek?: (id: string, key: GridKey) => boolean;
   /** Keyboard movement follows an open preview; pointer focus on a control does not. */
-  onNavigate?: (id: string) => void;
+  onNavigate?: (id: string, key: GridKey) => void;
+  /** #564: an Original Request row's follow-ups, null when none show under it. → and ← unfold and fold them. */
+  followUpsOf?: (key: GridKey) => { folded: boolean } | null;
+  setFollowUpsFolded?: (key: GridKey, folded: boolean) => void;
 };
 
 /** Plan item 2.12: the open preview beside the list. J and K pressed in it move the list from its active row. */
@@ -65,6 +69,8 @@ export function useRequestGrid({
   toggleSelected,
   onPeek,
   onNavigate,
+  followUpsOf,
+  setFollowUpsFolded,
 }: RequestGridOptions) {
   const [active, setActiveState] = useState<{ key: GridKey; index: number } | null>(null);
   const [focusTick, setFocusTick] = useState(0);
@@ -137,10 +143,14 @@ export function useRequestGrid({
   const move = (key: GridKey, command: GridMove) => {
     const target = nextKey(keys, key, command);
     if (!target) return false;
-    focusKey(target.key);
-    const id = requestIdOf(target.key);
-    if (id) onNavigate?.(id);
+    focusRow(target.key);
     return true;
+  };
+  /** Focuses a row by key, and an open preview follows it to its Request. */
+  const focusRow = (key: GridKey) => {
+    focusKey(key);
+    const id = requestIdOf(key);
+    if (id) onNavigate?.(id, key);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -170,26 +180,38 @@ export function useRequestGrid({
         break;
       }
       case "expand": {
-        if (!group) return;
-        if (isCollapsed(group)) toggleGroup(group, false);
-        else {
-          const first = keys[keys.indexOf(key) + 1];
-          if (first && !isGroupKey(first)) {
-            focusKey(first);
-            const id = requestIdOf(first);
-            if (id) onNavigate?.(id);
-          }
+        const first = keys[keys.indexOf(key) + 1];
+        if (group) {
+          if (isCollapsed(group)) toggleGroup(group, false);
+          else if (first && !isGroupKey(first)) focusRow(first);
+          break;
         }
+        // #564: on an Original Request, → shows its follow-ups, then steps to the first of them.
+        const followUps = followUpsOf?.(key);
+        if (!followUps) return;
+        if (followUps.folded) setFollowUpsFolded?.(key, false);
+        else if (first && originalKeyOf(first) === key) focusRow(first);
         break;
       }
       case "collapse": {
         if (group) {
           if (!isCollapsed(group)) toggleGroup(group, true);
-        } else {
-          const header = headerOf(keys, key);
-          if (!header) return;
-          focusKey(header);
+          break;
         }
+        // #564: ← folds an Original Request's follow-ups, then steps out to the row it is nested under.
+        const followUps = followUpsOf?.(key);
+        if (followUps && !followUps.folded) {
+          setFollowUpsFolded?.(key, true);
+          break;
+        }
+        const original = originalKeyOf(key);
+        if (original && keys.includes(original)) {
+          focusRow(original);
+          break;
+        }
+        const header = headerOf(keys, key);
+        if (!header) return;
+        focusKey(header);
         break;
       }
       case "activate": {
@@ -218,7 +240,7 @@ export function useRequestGrid({
         }
         // Space on a control inside the row is that control's own; a group header has nothing to preview.
         const id = requestIdOf(key);
-        if (target !== row || !id || !onPeek?.(id)) return;
+        if (target !== row || !id || !onPeek?.(id, key)) return;
         break;
       }
     }

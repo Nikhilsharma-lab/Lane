@@ -8,6 +8,20 @@ import { isShown } from "@/lib/keyboard-guards";
 export { isShown, overlayOpen } from "@/lib/keyboard-guards";
 
 export const requestRowSelector = (id: string) => `[role="row"][data-request-id="${CSS.escape(id)}"]`;
+
+/**
+ * #564: a Request may show in more than one row (its own, and nested under its Original Request). A return to the
+ * Request lands on its own copy (`data-request-home`) when that shows, else on the first copy that does. A row key
+ * ("r:…") names one copy.
+ */
+export function shownRowOf(target: string): HTMLElement | null {
+  if (target.startsWith("r:")) {
+    const row = document.querySelector<HTMLElement>(`[role="row"][data-grid-row="${CSS.escape(target)}"]`);
+    return isShown(row) ? row : null;
+  }
+  const rows = [...document.querySelectorAll<HTMLElement>(requestRowSelector(target))].filter(isShown);
+  return rows.find((row) => "requestHome" in row.dataset) ?? rows[0] ?? null;
+}
 const WORKSPACE = '[data-slot="requests-workspace"]';
 const TAB_STOP = '[role="row"][tabindex="0"]';
 // A214: the list toolbar's title filter (data-table-toolbar.tsx), named apart from workspace search.
@@ -26,8 +40,9 @@ export function mayRestoreFocus() {
   );
 }
 
-function focus(element: HTMLElement) {
-  element.focus({ preventScroll: true });
+/** `visible`: the row shows the keyboard ring even after pointer use (#565: where a new follow-up landed). */
+function focus(element: HTMLElement, visible = false) {
+  element.focus(visible ? ({ preventScroll: true, focusVisible: true } as FocusOptions) : { preventScroll: true });
   element.scrollIntoView({ block: "nearest" });
   return document.activeElement === element;
 }
@@ -35,7 +50,7 @@ function focus(element: HTMLElement) {
 export type RestoredTo = "row" | "nearby" | "tab-stop" | "filter" | "none";
 
 /**
- * Focuses the Request's row when it is shown. Otherwise the row now at
+ * Focuses the Request's row when it is shown (its own copy first, #564). Otherwise the row now at
  * `index` among the grid's rows (the one that took its place), then the
  * grid's tab stop, then the title filter. Does nothing while focus is
  * somewhere the person put it.
@@ -45,8 +60,8 @@ export function restoreRequestFocus(
   { index = -1, force = false }: { index?: number; force?: boolean } = {},
 ): RestoredTo {
   if (!force && !mayRestoreFocus()) return "none";
-  const row = document.querySelector(requestRowSelector(id));
-  if (isShown(row) && focus(row)) return "row";
+  const row = shownRowOf(id);
+  if (row && focus(row)) return "row";
   const workspace = document.querySelector(WORKSPACE) ?? document;
   if (index >= 0) {
     const rows = [...workspace.querySelectorAll("[data-grid-row]")].filter(isShown);
@@ -62,10 +77,10 @@ export function restoreRequestFocus(
 
 /** The index of this Request's row among the grid's shown rows, read before a move regroups it. */
 export function rowIndexOf(id: string) {
-  const row = document.querySelector(requestRowSelector(id));
+  const row = shownRowOf(id);
   const grid = row?.closest('[role="grid"], [role="treegrid"]');
   if (!row || !grid) return -1;
-  return [...grid.querySelectorAll("[data-grid-row]")].filter(isShown).indexOf(row as HTMLElement);
+  return [...grid.querySelectorAll("[data-grid-row]")].filter(isShown).indexOf(row);
 }
 
 /**
@@ -74,13 +89,19 @@ export function rowIndexOf(id: string) {
  * frame, for up to 20 frames. `onDone(true)` once the row has focus,
  * `onDone(false)` after giving up. Returns a cancel for an effect's cleanup.
  * The list's "Show it" reveal and the return from Request detail both use it.
+ * #564: `target` is a Request id (its own copy first) or a row key (that one copy); `onDone` gets the focused row.
+ * #565: `visible` gives the row the keyboard ring even after pointer use.
  */
-export function focusRowWhenShown(id: string, onDone: (focused: boolean) => void): () => void {
+export function focusRowWhenShown(
+  target: string,
+  onDone: (focused: boolean, row?: HTMLElement) => void,
+  { visible = false } = {},
+): () => void {
   let frame = 0;
   let attempts = 0;
   const attempt = () => {
-    const row = document.querySelector(requestRowSelector(id));
-    if (isShown(row) && focus(row)) return onDone(true);
+    const row = shownRowOf(target);
+    if (row && focus(row, visible)) return onDone(true, row);
     if (++attempts < 20) frame = window.requestAnimationFrame(attempt);
     else onDone(false);
   };

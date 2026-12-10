@@ -35,6 +35,19 @@ const request: OverviewRequest = {
   priority: "high",
 };
 
+describe("requestRowLabel for follow-ups (#564)", () => {
+  it("reads the row's pills: the original it follows up, and how many follow-ups show under it", () => {
+    const identity = { code: "LAN-12", priority: "high" } as const;
+    expect(requestRowLabel(request, identity, undefined, now, { followUpOf: "LAN-8" })).toBe(
+      "LAN-12, Signup drops at the phone step. In progress, High priority, Website, Bug, Assignee Sam Lee, Follow-up of LAN-8",
+    );
+    expect(requestRowLabel(request, identity, undefined, now, { followUps: 1 })).toBe(
+      "LAN-12, Signup drops at the phone step. In progress, High priority, Website, Bug, Assignee Sam Lee, 1 follow-up",
+    );
+    expect(requestRowLabel(request, identity, undefined, now, { followUps: 3 })).toMatch(/, 3 follow-ups$/);
+  });
+});
+
 describe("requestRowLabel", () => {
   it("reads every value the row shows, without dates", () => {
     expect(requestRowLabel(request, { code: "LAN-12", priority: "high" })).toBe(

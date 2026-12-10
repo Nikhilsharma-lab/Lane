@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 afterEach(() => vi.unstubAllGlobals());
 /** #275: the fixture's order, grouping and folded group, as every list address it writes carries them. */
 const DISPLAY = "order=oldest&group=project&folded=none";
-const DEFAULTS = { ordering: "newest", grouping: "status", collapsedGroups: [], shownCounts: {} };
+const DEFAULTS = { ordering: "newest", grouping: "status", collapsedGroups: [], foldedFollowUps: [], shownCounts: {} };
 
 function workspace(pathname = "/") {
   let view: ListViewState = {
@@ -34,6 +34,7 @@ function workspace(pathname = "/") {
     ordering: "oldest",
     grouping: "project",
     collapsedGroups: ["project:none"],
+    foldedFollowUps: [],
   };
   const original = view;
   let session: DetailSessionPatch = { sequence: { ids: ["a", "b"], openedId: "a" } };

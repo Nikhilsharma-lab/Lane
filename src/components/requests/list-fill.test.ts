@@ -11,6 +11,7 @@ const view: ListViewState = {
   ordering: "newest",
   grouping: "status",
   collapsedGroups: [],
+  foldedFollowUps: [],
   shownCounts: {},
   status: "all",
   project: "all",

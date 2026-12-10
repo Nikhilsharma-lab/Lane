@@ -193,6 +193,26 @@ export const NO_RELEASE_TO_RECORD = "This Request has no measurable impact, so t
 /** The Request's Goal, as far as the journey needs it: a reason here means No measurable impact. */
 export type JourneyGoal = { noMeasurableImpactReason: string | null };
 
+/** Why this viewer can take no journey action at all, or null when their role and membership allow some. */
+function viewerRefusal(viewer: Pick<JourneyViewer, "role" | "active">): string | null {
+  if (!canChangeThings(viewer.role)) return READ_ONLY_REASONS[viewer.role] ?? "You can’t change this Request.";
+  if (!viewer.active) return "Your workspace membership is no longer active.";
+  return null;
+}
+
+/**
+ * Create follow-up Request, by the one rule: any active member once the work was released. It needs only the saved
+ * facts and the viewer's role, so the Requests list's row menu asks it directly (#565).
+ */
+export function followUpAction(
+  facts: JourneyFacts,
+  viewer: Pick<JourneyViewer, "role" | "active">,
+): ActionAvailability {
+  const refusal = viewerRefusal(viewer);
+  if (refusal) return refuse(refusal);
+  return releasedOnce(facts) ? ALLOWED : refuse("Opens once the work is released.");
+}
+
 export function journeyActions(
   facts: JourneyFacts & JourneyGoal & { createdBy: string; takenOnBy: string | null },
   viewer: JourneyViewer,
@@ -209,9 +229,8 @@ export function journeyActions(
     handover: refuse(reason),
     followUp: refuse(reason),
   });
-  if (!canChangeThings(viewer.role))
-    return everything(READ_ONLY_REASONS[viewer.role] ?? "You can’t change this Request.");
-  if (!viewer.active) return everything("Your workspace membership is no longer active.");
+  const refusal = viewerRefusal(viewer);
+  if (refusal) return everything(refusal);
 
   const { status } = journeyStatus(facts);
   const isRequester = requesterOf(facts) === viewer.id;
@@ -264,6 +283,6 @@ export function journeyActions(
     closeWithoutResult: closeWithoutResult(),
     correctClosure: correctClosure(),
     handover: handover(),
-    followUp: releasedOnce(facts) ? ALLOWED : refuse("Opens once the work is released."),
+    followUp: followUpAction(facts, viewer),
   };
 }

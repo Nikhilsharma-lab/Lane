@@ -115,16 +115,26 @@ their own list in the journey, can't be removed, and are not iterations unless a
 Outcome report shows each grouped Request's iteration note, linking to the group. Same problem links leave Request
 list rows unchanged. Guests see no links; Viewers see all and change none.
 
-**Follow-ups on the Requests list (#553, approved 2026-12-10; target, not built):** "Create follow-up Request" keeps
-its rule: active Admins and Members, once a Request is Measuring or Closed with a release. It is now also in a Request
-row's right-click menu, and on Measuring it is a visible button instead of sitting under "More". Created from the
-list, the person stays on the list. Created from the Request page, Lane opens the new Request. On the Requests list
-and saved views, a Follow-up Request shows in its own group with a "Follow-up of LAN-n" pill. It shows again, without
-the pill, nested under its Original Request, and each level of a chain steps further in. A Request is never shown
-twice in one group. An Original Request's follow-ups start shown and fold behind its "N follow-ups" pill. Filters
-apply to nested rows, and counts include only rows shown. When the Original Request is hidden from the reader (Guest
-visibility, filters) or isn't loaded yet, the follow-up shows flat with no pill. Both copies are one Request for
-selection, bulk actions and the preview. Search, the Inbox, My work and the Outcome report keep their shape. The list
-read gains only `follow_up_of`. There is no new table, route or AI call.
+**Follow-ups on the Requests list (#553, approved 2026-12-10; #562, on the integration branch):** "Create
+follow-up Request" keeps its rule: active Admins and Members, once a Request is Measuring or Closed with a release.
+It is now also in a Request row's right-click menu, and on Measuring it is a visible button instead of sitting under
+"More". Created from the list, the person stays on the list. Created from the Request page, Lane opens the new
+Request. On the Requests list and saved views, a Follow-up Request shows in its own group with a "Follow-up of LAN-n"
+pill. It shows again, without the pill, nested under its Original Request, and each level of a chain steps further
+in. A Request is never shown twice in one group. An Original Request's follow-ups start shown and fold behind its "N
+follow-ups" pill. Filters apply to nested rows. A group counts its own Requests, a follow-up nested in its own group
+included, and never a copy nested from another group; the 25 rows a group shows first are top-level rows, so
+nested copies never use them up. When the Original Request is hidden from the reader (Guest visibility, filters) or
+isn't loaded yet, the follow-up shows flat with no pill. Both copies are one Request for selection, bulk actions and
+the preview. Search, the Inbox, My work and the Outcome report keep their shape. The list read gains only
+`follow_up_of`. There is no new table, route or AI call.
+
+Calls made in the build (2026-12-10): when filters hide a follow-up just created from the list, "Show it" widens only
+the filters that hide it and focuses the copy nested under the original that was right-clicked; if the widened
+filters still hide that original, it focuses the follow-up's own row instead (Nikhil kept this fallback on
+2026-12-10, refining user story 12's "then focusing the nested copy"). A follow-up that shows the "Follow-up of
+LAN-n" pill also has "Go to LAN-n" in its row menu, which does the pill's jump from the keyboard (Nikhil,
+2026-12-10). The folded originals travel in the list address as one `folded-follow-ups` per original. A list without
+grouping reads as a tree (a treegrid with levels) only while it shows nesting; otherwise it stays a grid.
 
 ---
