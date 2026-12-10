@@ -4,6 +4,7 @@ import { cleanupTestWorkspace, e2eDatabase, provisionTestWorkspace } from "./hel
 import { nextActionResponse } from "./helpers/action-response";
 import { registerBrowserTestOrganization, testEmail } from "./helpers/fixtures";
 import { seedMetricDefinitions } from "./helpers/metric-definitions";
+import { servesProductionBuild } from "./helpers/production-build";
 import { createTestUser, deleteTestUser, readTestSession, signInTestUser } from "./helpers/test-user";
 import { addTestMember } from "./helpers/workspaces";
 
@@ -272,7 +273,9 @@ test("the first Request guide reopens at the step left on, even after Back, and 
     await page.reload();
     await expect(progress).toHaveAccessibleName("Step 3 of 5: Ask Reviewers");
     await expect(guide.getByRole("form", { name: "Invite teammates" })).toBeVisible();
-    expect(missing).toEqual([]);
+    // #545: `next dev` names the invite form's file one way in the server's page and another in the browser, so the
+    // page asks for a file dev never wrote. Only a production build's file names are the ones that ship.
+    if (servesProductionBuild()) expect(missing).toEqual([]);
   } finally {
     await cleanupTestWorkspace(user.id);
     await deleteTestUser(user.id);

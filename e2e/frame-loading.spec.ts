@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "./helpers/test";
 
 import { cleanupTestWorkspace, seedPreviewFixtures, seedTestRequest } from "./helpers/cleanup";
 import { provisionAndSignIn } from "./helpers/auth";
+import { skipUnlessProductionBuild } from "./helpers/production-build";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { streamedIn } from "./helpers/streamed";
 
@@ -292,6 +293,8 @@ test("a Request page loaded in a tab that isn't drawing has one #request-title",
 test("B27: while a Request loads, its skeleton holds the comments part, shaped like the Conversation section and on the shared placeholder timing", async ({
   browser,
 }) => {
+  // Only the tap's own page read is held; the address moves at once because the read ahead brought the page's shape.
+  skipUnlessProductionBuild("`next dev` reads no page ahead, so the address waits for the held page");
   test.setTimeout(300_000);
   const user = await createTestUser("frame-loading-comments");
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

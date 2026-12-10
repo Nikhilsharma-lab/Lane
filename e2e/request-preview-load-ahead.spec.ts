@@ -2,6 +2,7 @@ import { expect, test, type Page } from "./helpers/test";
 import { cleanupTestWorkspace, seedPreviewFixtures } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
+import { productionBuildStep } from "./helpers/production-build";
 
 /**
  * #258 (speed fix 2): resting on a row, or keyboard focus stopping on one, reads its Request into the
@@ -344,26 +345,31 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
 
     // #284: where the Inbox opens a Request's own page (no preview), the pointer resting on an item loads that page
     // ahead, as keyboard focus does: the page, not the preview's read.
-    await test.step("Inbox, narrower window with a mouse: resting on an item loads its Request's page ahead", async () => {
-      await page.setViewportSize({ width: 1024, height: 900 });
-      await openLive(page, "/inbox");
-      const item = page.getByRole("region", { name: "For your information" }).locator("[data-inbox-item]").first();
-      await expect(item).toBeVisible();
-      // What the Inbox reads ahead by itself, once loaded and idle (the pages of the items on screen), is done first.
-      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
-      const href = (await item.getAttribute("data-request-href"))!;
-      const pageReads: string[] = [];
-      page.on("request", (request) => {
-        if (new URL(request.url()).pathname === href && request.headers()["rsc"] === "1") pageReads.push(request.url());
-      });
-      reads.length = 0;
-      await page.waitForTimeout(NO_READ_WINDOW_MS);
-      expect(pageReads).toEqual([]);
-      await item.hover();
-      await expect.poll(() => pageReads.length).toBeGreaterThan(0);
-      expect(reads).toEqual([]);
-      await page.setViewportSize({ width: 1440, height: 1000 });
-    });
+    await productionBuildStep(
+      "Inbox, narrower window with a mouse: resting on an item loads its Request's page ahead",
+      "`next dev` reads no page ahead",
+      async () => {
+        await page.setViewportSize({ width: 1024, height: 900 });
+        await openLive(page, "/inbox");
+        const item = page.getByRole("region", { name: "For your information" }).locator("[data-inbox-item]").first();
+        await expect(item).toBeVisible();
+        // What the Inbox reads ahead by itself, once loaded and idle (the pages of the items on screen), is done first.
+        await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
+        const href = (await item.getAttribute("data-request-href"))!;
+        const pageReads: string[] = [];
+        page.on("request", (request) => {
+          if (new URL(request.url()).pathname === href && request.headers()["rsc"] === "1")
+            pageReads.push(request.url());
+        });
+        reads.length = 0;
+        await page.waitForTimeout(NO_READ_WINDOW_MS);
+        expect(pageReads).toEqual([]);
+        await item.hover();
+        await expect.poll(() => pageReads.length).toBeGreaterThan(0);
+        expect(reads).toEqual([]);
+        await page.setViewportSize({ width: 1440, height: 1000 });
+      },
+    );
 
     await test.step("a narrow window does not load ahead", async () => {
       await page.setViewportSize({ width: 700, height: 1000 });

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, seedTestRequest } from "./helpers/cleanup";
 import { provisionAndSignIn } from "./helpers/auth";
+import { skipUnlessProductionBuild } from "./helpers/production-build";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 
 // Build 2 speed fix: the parts Build 2 loads lazily (the pressed state and fade, the popup's phone behaviour, the
@@ -26,6 +27,10 @@ const PHONE_NET = {
   downloadThroughput: (1.6 * 1024 * 1024) / 8,
   uploadThroughput: (750 * 1024) / 8,
 };
+
+// #545: on that link `next dev`'s code, compiled on first request and far larger, hasn't brought the lazy parts by the
+// time a visit is read, so whether they waited for load is answered only on a production build.
+const DEV_CODE = "`next dev`'s code is too large and too late on the phone's link to show the lazy parts";
 
 type Timing = { load: number; idle: number; scripts: { name: string; start: number }[] };
 
@@ -127,6 +132,7 @@ async function lazyStarts(
 test("on a cold first visit, Build 2's lazy parts wait for the page's load and the first idle moment after it", async ({
   page,
 }) => {
+  skipUnlessProductionBuild(DEV_CODE);
   test.setTimeout(420_000);
   const user = await createTestUser("load-order");
   try {
@@ -176,6 +182,7 @@ const REQUEST_PAGE_LAZY_PARTS = { ...LAZY_PARTS, "Iterations list": "Not linked 
 test("on a cold first visit to a Request drawn well before load, its lazy parts still wait for load and the first idle moment after it", async ({
   page,
 }) => {
+  skipUnlessProductionBuild(DEV_CODE);
   test.setTimeout(300_000);
   const user = await createTestUser("load-order-request");
   try {
@@ -210,6 +217,7 @@ test("on a cold first visit to a Request drawn well before load, its lazy parts 
 test("on a cold first visit to the Requests list drawn well before load, its links read their pages ahead only after load and the first idle moment after it", async ({
   page,
 }) => {
+  skipUnlessProductionBuild("`next dev` reads no page ahead");
   test.setTimeout(300_000);
   const user = await createTestUser("load-order-links");
   try {

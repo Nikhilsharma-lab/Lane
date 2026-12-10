@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "./helpers/test";
 
 import { cleanupTestWorkspace, seedPreviewFixtures } from "./helpers/cleanup";
 import { provisionAndSignIn } from "./helpers/auth";
+import { productionBuildStep, servesProductionBuild } from "./helpers/production-build";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { streamedIn } from "./helpers/streamed";
 
@@ -140,41 +141,47 @@ test("the Inbox: its own placeholder, the open item kept in the address, one lef
     const [first] = await seedPreviewFixtures(user.id, ["Kept open one", "Kept open two"]);
     const preview = page.getByRole("region", { name: "Request preview" });
 
-    await test.step("C14: going to the Inbox from the Requests list shows the Inbox's placeholder, never the list's", async () => {
-      await page.goto("/", { waitUntil: "domcontentloaded" });
-      await streamedIn(page);
-      await expect(page.locator("[data-request-grid]")).toBeVisible({ timeout: 60_000 });
-      await settle(page);
-      let release!: () => void;
-      const released = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      const inboxPage = (url: URL) => url.pathname === "/inbox";
-      const hold = async (route: Route) => {
-        if (route.request().headers()["rsc"] !== "1" || route.request().headers()["next-router-prefetch"])
-          return route.fallback();
-        await released;
-        await route.continue().catch(() => undefined);
-      };
-      await page.route(inboxPage, hold);
-      await page.evaluate(() => {
-        const seen: Record<string, boolean> = {};
-        (window as unknown as FirstSight).firstSight = seen;
-        new MutationObserver(() => {
-          if (document.querySelector('[data-skeleton="inbox"]')) seen.inbox = true;
-          if (document.querySelector('[data-skeleton="list"]')) seen.list = true;
-        }).observe(document.body, { subtree: true, childList: true, attributes: true });
-      });
-      await page
-        .getByRole("link", { name: /^Inbox/ })
-        .first()
-        .click();
-      await expect(page.locator('[data-skeleton="inbox"]')).toBeAttached({ timeout: 5_000 });
-      release();
-      await page.unroute(inboxPage, hold);
-      await expect(fyi(page).locator("[data-inbox-item]")).toHaveCount(2, { timeout: 30_000 });
-      expect(await page.evaluate(() => (window as unknown as FirstSight).firstSight)).toEqual({ inbox: true });
-    });
+    await productionBuildStep(
+      "C14: going to the Inbox from the Requests list shows the Inbox's placeholder, never the list's",
+      "`next dev` reads no page ahead, so the Inbox's placeholder hasn't arrived while its page is held",
+      async () => {
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+        await streamedIn(page);
+        await expect(page.locator("[data-request-grid]")).toBeVisible({ timeout: 60_000 });
+        await settle(page);
+        let release!: () => void;
+        const released = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        const inboxPage = (url: URL) => url.pathname === "/inbox";
+        const hold = async (route: Route) => {
+          if (route.request().headers()["rsc"] !== "1" || route.request().headers()["next-router-prefetch"])
+            return route.fallback();
+          await released;
+          await route.continue().catch(() => undefined);
+        };
+        await page.route(inboxPage, hold);
+        await page.evaluate(() => {
+          const seen: Record<string, boolean> = {};
+          (window as unknown as FirstSight).firstSight = seen;
+          new MutationObserver(() => {
+            if (document.querySelector('[data-skeleton="inbox"]')) seen.inbox = true;
+            if (document.querySelector('[data-skeleton="list"]')) seen.list = true;
+          }).observe(document.body, { subtree: true, childList: true, attributes: true });
+        });
+        await page
+          .getByRole("link", { name: /^Inbox/ })
+          .first()
+          .click();
+        await expect(page.locator('[data-skeleton="inbox"]')).toBeAttached({ timeout: 5_000 });
+        release();
+        await page.unroute(inboxPage, hold);
+        await expect(fyi(page).locator("[data-inbox-item]")).toHaveCount(2, { timeout: 30_000 });
+        expect(await page.evaluate(() => (window as unknown as FirstSight).firstSight)).toEqual({ inbox: true });
+      },
+    );
+    // The steps below start on the Inbox, where C14 leaves the page.
+    if (!servesProductionBuild()) await page.goto("/inbox");
 
     await test.step("section headings, empty lines and row text start at one left edge", async () => {
       const textLeft = (selector: string) =>

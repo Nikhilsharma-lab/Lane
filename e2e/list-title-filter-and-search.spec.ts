@@ -2,6 +2,7 @@ import { expect, test, type Page } from "./helpers/test";
 import { cleanupTestWorkspace, e2eDatabase, seedTestRequest } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
+import { productionBuildStep } from "./helpers/production-build";
 
 /**
  * Build 4 of #256 (#270): the Requests list's title filter and workspace search, driven as a person would.
@@ -251,26 +252,31 @@ test("workspace search: recent searches, empty results, names, labels, the phone
     expect(geometry.lines, "the long label wraps").toBeGreaterThan(1);
     expect(Math.abs(geometry.dot - geometry.square)).toBeLessThanOrEqual(1);
 
-    // Loading ahead: the Request highlighted from the keyboard loads its page; moving fast loads only where it stops.
-    const loaded: string[] = [];
-    page.on("request", (request) => {
-      const { pathname } = new URL(request.url());
-      if (request.headers()["rsc"] === "1" && pathname.startsWith("/requests/")) loaded.push(pathname);
-    });
-    await searchField(page).focus();
-    await page.keyboard.press("ArrowDown");
-    await expect.poll(() => loaded.length).toBeGreaterThan(0);
-    const firstHighlighted = await matches
-      .locator('[role="option"][aria-selected="true"]')
-      .getAttribute("data-search-result");
-    expect(loaded).toEqual([`/requests/${firstHighlighted}`]);
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
-    const last = await matches.locator('[role="option"][aria-selected="true"]').getAttribute("data-search-result");
-    await expect.poll(() => loaded).toContain(`/requests/${last}`);
-    await page.waitForTimeout(400);
-    expect(loaded, "the result passed over is not loaded").toHaveLength(2);
-    expect([first.id, second.id, third.id]).toContain(last);
+    await productionBuildStep(
+      "loading ahead: the Request highlighted from the keyboard loads its page; moving fast loads only where it stops",
+      "`next dev` reads no page ahead",
+      async () => {
+        const loaded: string[] = [];
+        page.on("request", (request) => {
+          const { pathname } = new URL(request.url());
+          if (request.headers()["rsc"] === "1" && pathname.startsWith("/requests/")) loaded.push(pathname);
+        });
+        await searchField(page).focus();
+        await page.keyboard.press("ArrowDown");
+        await expect.poll(() => loaded.length).toBeGreaterThan(0);
+        const firstHighlighted = await matches
+          .locator('[role="option"][aria-selected="true"]')
+          .getAttribute("data-search-result");
+        expect(loaded).toEqual([`/requests/${firstHighlighted}`]);
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("ArrowDown");
+        const last = await matches.locator('[role="option"][aria-selected="true"]').getAttribute("data-search-result");
+        await expect.poll(() => loaded).toContain(`/requests/${last}`);
+        await page.waitForTimeout(400);
+        expect(loaded, "the result passed over is not loaded").toHaveLength(2);
+        expect([first.id, second.id, third.id]).toContain(last);
+      },
+    );
 
     // A229: with no results, the preview column doesn't ask for a selection.
     await searchField(page).focus();

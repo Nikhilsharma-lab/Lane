@@ -177,6 +177,11 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
 - `LANE_E2E_START=1` serves the production build with `next start` instead of `next dev`, for a run against what
   ships and steadier timing. Build first, with the Turnstile test key in the bundle:
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA pnpm build`.
+- Under `next dev`, checks that only a production build can answer are skipped, with the reason in the report
+  (#545, `e2e/helpers/production-build.ts`): `next dev` reads no page ahead, compiles each lazy part on its first
+  request, names some lazy files differently in the server's page and the browser, and keeps only the sRGB fallback of
+  wide-gamut colours. That covers loading ahead, load order, layout shift, painted colours and offline before lazy
+  parts arrive. Run those specs with `LANE_E2E_START=1`, and re-record `e2e/theme-parity` only from a build.
 - Keep the Mac awake and its lid open: asleep, a run only fails its time limits. With the display off, headed
   (native) suites draw no frames.
 - A staging run needs Lane Staging's own `BETTER_AUTH_SECRET` in `.env.staging.local`, which is checked by
