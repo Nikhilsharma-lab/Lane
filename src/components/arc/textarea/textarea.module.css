@@ -9,8 +9,10 @@
 .control[aria-invalid="true"] { border-color: var(--input-error-border, var(--danger)); background: var(--input-error-background, var(--surface)); }
 .control:disabled { cursor: not-allowed; background: var(--surface-muted); opacity: var(--lane-opacity-medium); }
 /* Lane adaptation (plan item 2.3): a borderless field. It also removes Arc's own focus border and 3px halo above, so the caret is the only
-   focus cue; the keyboard and VoiceOver pass must confirm that is enough. */
-.plain, .plain:focus-visible, .plain[aria-invalid="true"] { min-height: auto; padding: 0; resize: none; border-color: transparent; border-radius: 0; background: transparent; box-shadow: none; }
+   focus cue; the keyboard and VoiceOver pass must confirm that is enough. The states undo only what .control's states
+   add, never the size: a field that sizes a plain textarea at the same specificity keeps it while focused (#575). */
+.plain { min-height: auto; padding: 0; resize: none; border-color: transparent; border-radius: 0; background: transparent; box-shadow: none; }
+.plain:focus-visible, .plain[aria-invalid="true"] { border-color: transparent; background: transparent; box-shadow: none; }
 @media (hover: hover) and (pointer: fine) { .plain:hover:not(:disabled, [aria-invalid="true"]) { border-color: transparent; } }
 /* The row's space is padding inside the clipped slot, so the height animates from a true zero. */
 .messageSlot { display: block; overflow: hidden; }
