@@ -121,6 +121,11 @@ export function NewRequestProvider({
   // closed form, already rendered, does not render again before the dialog's first frame.
   const [formActive, setFormActive] = useState(false);
   const [formHost, setFormHost] = useState<HTMLDivElement | null>(null);
+  // #552: one host for this provider, made here and never in a state updater. React replays a queued updater while
+  // an earlier transition is pending, so an updater that made the host made a new one on every render, and the form,
+  // remounted into each, crashed the workspace ("Maximum update depth exceeded").
+  const hostNode = useRef<HTMLDivElement | null>(null);
+  const ensureFormHost = useCallback(() => (hostNode.current ??= createFormHost()), []);
   // Try again, when the form couldn't load, opens the composer again as it was opened.
   const reopen = useRef<() => void>(() => {});
   // A transition: the closed form's first render yields to any input that arrives meanwhile.
@@ -132,8 +137,8 @@ export function NewRequestProvider({
   );
   const preload = composerForm.preload;
   useEffect(() => {
-    if (form && !formHost) startTransition(() => setFormHost((current) => current ?? createFormHost()));
-  }, [form, formHost]);
+    if (form && !formHost) startTransition(() => setFormHost(ensureFormHost()));
+  }, [ensureFormHost, form, formHost]);
   const busy = useRef(false);
   const closeAttempt = useRef<IntakeCloseAttempt | null>(null);
   const registerCloseAttempt = useCallback<RegisterIntakeCloseAttempt>((attempt) => {
@@ -169,14 +174,14 @@ export function NewRequestProvider({
         setGeneration((value) => value + 1);
         completed.current = false;
       }
-      setFormHost((current) => current ?? createFormHost());
+      setFormHost(ensureFormHost());
       if (!form) preload();
       setHasOpened(true);
       setOpen(true);
       setFormActive(false);
       startTransition(() => setFormActive(true));
     },
-    [form, hasOpened, preload, projectFilter, projectId, statusFilter],
+    [ensureFormHost, form, hasOpened, preload, projectFilter, projectId, statusFilter],
   );
   useEffect(() => {
     reopen.current = () => openComposer(trigger.current ?? undefined);
