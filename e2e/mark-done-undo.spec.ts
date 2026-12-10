@@ -1,4 +1,4 @@
-import { expect, test, type TestInfo } from "@playwright/test";
+import { expect, test, type TestInfo } from "./helpers/test";
 import postgres from "postgres";
 import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";

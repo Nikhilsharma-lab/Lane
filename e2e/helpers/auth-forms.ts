@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "./test";
 
 /**
  * #401: for suites that use Lane's signed-out forms. Every context a test opens calls from an address of the test's

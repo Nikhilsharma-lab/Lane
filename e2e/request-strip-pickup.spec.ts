@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase } from "./helpers/cleanup";
 import { answerIsItLive } from "./helpers/journey";

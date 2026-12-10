@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 
 import { cleanupTestWorkspace, provisionTestWorkspace } from "./helpers/cleanup";
 import { testEmail } from "./helpers/fixtures";

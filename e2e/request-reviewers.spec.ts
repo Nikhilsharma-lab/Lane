@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { createReviewTeam, createRequestThroughIntake, addReviewerThroughUI } from "./helpers/reviewers";
 
 test("a reviewer added while creating raises a concern; pickup confirms, then goes ahead; the list is read-only after; an unwanted Request is deleted before pickup", async ({

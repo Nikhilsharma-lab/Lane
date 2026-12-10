@@ -77,11 +77,11 @@ Feature switches (`LANE_BILLING_ENFORCED`, … see `.env.example`) go in `.env.l
 
 ## 3. Walk as each of the four roles
 
-A walk is a throwaway Playwright spec that uses the e2e helpers, so the safety check, the fixtures and their
-clean-up are the suites' own. Put it at `e2e/walk-<ticket>.spec.ts` and delete it before you commit:
+A walk is a throwaway Playwright spec that uses the e2e helpers, so the safety check, the fixtures, their clean-up
+and the crash tripwire (`e2e/helpers/test.ts`, #552) are the suites' own. Put it at `e2e/walk-<ticket>.spec.ts` and delete it before you commit:
 
 ```ts
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 import { createRoleWorkspace } from "./helpers/role-workspace";
 
 test("walk", async ({ browser }) => {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 import { cleanupTestWorkspace, seedPreviewFixtures } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";

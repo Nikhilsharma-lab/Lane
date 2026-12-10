@@ -260,6 +260,27 @@ describe("the auth screens' mount (#388)", () => {
   });
 });
 
+// #552: specs take `test` from e2e/helpers/test.ts, whose tripwire fails a test with the workspace's crash itself.
+describe("the e2e specs' test fence", () => {
+  it.each([
+    ["e2e/saved-views.spec.ts", `import { expect, test as imported } from "@playwright/test"`],
+    ["e2e/saved-views.spec.ts", `import { test as imported, type Page } from "@playwright/test"`],
+    ["e2e/theme-parity/walk.spec.ts", `import { test as imported } from "@playwright/test"`],
+  ])("refuses Playwright's test in %s: %s", async (filePath, source) => {
+    expect((await refusals(filePath, source)).join("\n")).toContain("Import test from ./helpers/test");
+  });
+
+  it.each([
+    ["e2e/saved-views.spec.ts", `import { expect, test as imported, type Page } from "./helpers/test"`],
+    ["e2e/saved-views.spec.ts", `import { expect as imported, type Page } from "@playwright/test"`],
+    ["e2e/saved-views.spec.ts", `import type { Page as imported } from "@playwright/test"`],
+    ["e2e/helpers/auth-forms.ts", `import { test as imported } from "@playwright/test"`],
+    ["e2e/better-auth.setup.ts", `import { test as imported } from "@playwright/test"`],
+  ])("leaves %s alone: %s", async (filePath, source) => {
+    expect(await refusals(filePath, source)).toEqual([]);
+  });
+});
+
 // #430: ESLint matched the import patterns whatever their case; oxlint does with `(?i)`. One case per pattern.
 describe("the import patterns ignore case", () => {
   it.each([

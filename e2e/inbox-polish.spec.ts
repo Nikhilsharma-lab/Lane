@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "./helpers/test";
 
 import { cleanupTestWorkspace, seedPreviewFixtures } from "./helpers/cleanup";
 import { provisionAndSignIn } from "./helpers/auth";

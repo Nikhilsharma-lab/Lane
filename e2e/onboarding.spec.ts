@@ -1,4 +1,4 @@
-import { expect, type Page, type Request } from "@playwright/test";
+import { expect, type Page, type Request } from "./helpers/test";
 
 import { openForm, test } from "./helpers/auth-forms";
 import { cleanupTestWorkspace, getProfileFullName, getProfileRole } from "./helpers/cleanup";

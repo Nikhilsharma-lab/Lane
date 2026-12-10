@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 
 import { finishFirstRuns } from "./helpers/cleanup";
 import { withE2EDatabase } from "./helpers/database";
