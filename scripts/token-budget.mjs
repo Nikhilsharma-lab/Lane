@@ -16,6 +16,10 @@ const EXEMPT = [
   [/^docs\/SESSION-STATE\.md$/, "append-only handoff log"],
   [/^docs\/.*\d{4}-\d{2}-\d{2}[^/]*$/, "dated record: a plan, spec or audit kept as written on that day"],
   [/^src\/styles\/theme\.css$/, "the one theme file: every visual value lives in it (ADR 0007)"],
+  [
+    /^docs\/operations\/better-auth-cutover\.md$/,
+    "the cutover runbook and its record: release wizards and docs cite its section numbers, and runbook.test.ts holds its quotes to the kit (#540)",
+  ],
 ];
 
 // Files already over budget when the hook arrived (2026-12-03). They pass until they are split; the list only shrinks.

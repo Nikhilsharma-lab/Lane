@@ -4,25 +4,10 @@
 import { appendFileSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import {
-  localServerUrl,
-  MADE_UP_PASSPHRASE,
-  MADE_UP_PASSWORD,
-  makeGnupg,
-  makeScratch,
-  makeWorkingFolder,
-  putFile,
-  rowCounts,
-  runKit,
-  schema,
-  sha256,
-  snapshotFolder,
-  stepLog,
-  tableDigests,
-  type Gnupg,
-  type KitRun,
-  type Scratch,
-} from "./test-kit";
+import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
+import { rowCounts, schema, tableDigests } from "./test-kit-catalog";
+import { MADE_UP_PASSPHRASE, makeGnupg, sha256, type Gnupg } from "./test-kit-exports";
+import { makeWorkingFolder, putFile, runKit, snapshotFolder, stepLog, type KitRun } from "./test-kit-run";
 import { missingAfter, missingOf } from "./test-kit-migrations";
 
 const MIGRATION_0056 = path.resolve(__dirname, "../../src/db/migrations/0056_drop_profile_avatar_url.sql");

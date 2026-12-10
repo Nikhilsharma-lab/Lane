@@ -4,13 +4,8 @@ import postgres from "postgres";
 import { migrationPlan } from "@/test/migration-plan";
 import { requireTestDatabase } from "@/test/test-database";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import {
-  makeScratch,
-  rowCounts,
-  schema as publicSchema,
-  tableDigests,
-  type Scratch,
-} from "../../scripts/cutover/test-kit";
+import { makeScratch, type Scratch } from "../../scripts/cutover/test-kit";
+import { rowCounts, schema as publicSchema, tableDigests } from "../../scripts/cutover/test-kit-catalog";
 
 /**
  * Migration 0056 (#516, spec #514): drops `profiles.avatar_url`, the Clerk-era column nothing has read or written

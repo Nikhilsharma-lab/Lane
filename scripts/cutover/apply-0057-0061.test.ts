@@ -6,22 +6,10 @@
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import {
-  localServerUrl,
-  MADE_UP_PASSPHRASE,
-  MADE_UP_PASSWORD,
-  makeGnupg,
-  makeScratch,
-  makeWorkingFolder,
-  runKit,
-  schema,
-  sha256,
-  stepLog,
-  tableDigests,
-  type Gnupg,
-  type KitRun,
-  type Scratch,
-} from "./test-kit";
+import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
+import { schema, tableDigests } from "./test-kit-catalog";
+import { MADE_UP_PASSPHRASE, makeGnupg, sha256, type Gnupg } from "./test-kit-exports";
+import { makeWorkingFolder, runKit, stepLog, type KitRun } from "./test-kit-run";
 import { missingAfter, missingOf } from "./test-kit-migrations";
 
 const MIGRATIONS = path.resolve(__dirname, "../../src/db/migrations");

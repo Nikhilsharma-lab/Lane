@@ -4,21 +4,10 @@
 import { chmodSync, existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  localServerUrl,
-  MADE_UP_PASSPHRASE,
-  makeGnupg,
-  makeScratch,
-  makeWorkingFolder,
-  putFile,
-  runKit,
-  snapshotFolder,
-  stepLog,
-  tableDigests,
-  type Gnupg,
-  type KitRun,
-  type Scratch,
-} from "./test-kit";
+import { localServerUrl, makeScratch, type Scratch } from "./test-kit";
+import { tableDigests } from "./test-kit-catalog";
+import { MADE_UP_PASSPHRASE, makeGnupg, type Gnupg } from "./test-kit-exports";
+import { makeWorkingFolder, putFile, runKit, snapshotFolder, stepLog, type KitRun } from "./test-kit-run";
 
 let scratch: Scratch;
 let gnupg: Gnupg;

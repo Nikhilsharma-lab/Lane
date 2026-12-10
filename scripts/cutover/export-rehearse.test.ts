@@ -6,27 +6,18 @@ import { randomBytes } from "node:crypto";
 import { appendFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { MADE_UP_PASSWORD, localServerUrl, makeScratch, rewriteDump, type Scratch } from "./test-kit";
+import { databaseExists, tableDigests } from "./test-kit-catalog";
 import {
   MADE_UP_PASSPHRASE,
-  MADE_UP_PASSWORD,
-  databaseExists,
-  localServerUrl,
   makeGnupg,
-  makeScratch,
-  makeWorkingFolder,
   onlyExport,
   openExport,
-  putFile,
-  rewriteDump,
-  runKit,
   sealExport,
   sha256,
-  snapshotFolder,
-  stepLog,
-  tableDigests,
   type Gnupg,
-  type Scratch,
-} from "./test-kit";
+} from "./test-kit-exports";
+import { makeWorkingFolder, putFile, runKit, snapshotFolder, stepLog } from "./test-kit-run";
 
 const BRIEF = "%PDF-1.7 made-up brief 412";
 const NOTES = "made-up notes 412, two levels down";
