@@ -6,28 +6,18 @@
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { handToOwner, localServerUrl, makeScratch, rewriteDump, type Owner, type Scratch } from "./test-kit";
+import { keysAndTriggers, tableDigests } from "./test-kit-catalog";
 import {
-  handToOwner,
-  keysAndTriggers,
-  localServerUrl,
   MADE_UP_PASSPHRASE,
   makeGnupg,
-  makeScratch,
-  makeWorkingFolder,
   onlyExport,
   openExport,
-  putFile,
-  rewriteDump,
-  runKit,
   sealExport,
   sha256,
-  stepLog,
-  tableDigests,
   type Gnupg,
-  type KitRun,
-  type Owner,
-  type Scratch,
-} from "./test-kit";
+} from "./test-kit-exports";
+import { makeWorkingFolder, putFile, runKit, stepLog, type KitRun } from "./test-kit-run";
 import { OWNER_CHECK } from "./rollback.mts";
 
 const NEWEST = "2031-01-02 03:04:05.678901+00";

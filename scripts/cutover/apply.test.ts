@@ -3,21 +3,10 @@
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import {
-  localServerUrl,
-  MADE_UP_PASSWORD,
-  makeGnupg,
-  makeScratch,
-  makeWorkingFolder,
-  rowCounts,
-  runKit,
-  schema,
-  sha256,
-  stepLog,
-  tableDigests,
-  type Gnupg,
-  type Scratch,
-} from "./test-kit";
+import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
+import { rowCounts, schema, tableDigests } from "./test-kit-catalog";
+import { makeGnupg, sha256, type Gnupg } from "./test-kit-exports";
+import { makeWorkingFolder, runKit, stepLog } from "./test-kit-run";
 
 const MIGRATION_0055 = path.resolve(__dirname, "../../src/db/migrations/0055_better_auth.sql");
 
