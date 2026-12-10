@@ -1,5 +1,20 @@
 # Shared Claude / Codex handoff
 
+## December 10: the four cutover files leave the token budget's baseline (#540)
+
+Issue [#540](https://github.com/Nikhilsharma-lab/Lane/issues/540). The baseline lists only `intake-form.tsx` and
+`intake-uploads.ts`.
+
+- **`src/lib/auth-server.ts`:** split by a pure move into `src/lib/auth-server-*.ts` (paths, roles, emails, code
+  limit, checks). `handleAuthRequest` and `askAuthServer` stay at `@/lib/auth-server`. Lint fences the parts as it
+  fences the module (`oxlint.config.mts`; `src/test/auth-fences.test.ts`).
+- **`scripts/cutover/test-kit.ts`:** split into `test-kit-run.ts`, `test-kit-exports.ts` and `test-kit-catalog.ts`;
+  the scratch databases stay.
+- **`scripts/cutover/kit.test.ts`:** its refusal table moved to `kit-refusals.ts`, a fixture, so it still clones one
+  scratch database (#428).
+- **`docs/operations/better-auth-cutover.md`:** exempt for good in `scripts/token-budget.mjs`. Unchanged: its section
+  numbers and links still hold for #544's and #550's wizards.
+
 ## December 10: #523 released to staging and production (#544)
 
 Spec [#523](https://github.com/Nikhilsharma-lab/Lane/issues/523) (Goal cards, the metric popup, Standard metrics and

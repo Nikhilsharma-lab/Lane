@@ -1,8 +1,1 @@
-[
-  "docs/operations/better-auth-cutover.md",
-  "scripts/cutover/kit.test.ts",
-  "scripts/cutover/test-kit.ts",
-  "src/app/(app)/intake/intake-form.tsx",
-  "src/app/(app)/intake/intake-uploads.ts",
-  "src/lib/auth-server.ts"
-]
+["src/app/(app)/intake/intake-form.tsx", "src/app/(app)/intake/intake-uploads.ts"]
