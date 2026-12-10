@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./helpers/test";
 
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace } from "./helpers/role-workspace";

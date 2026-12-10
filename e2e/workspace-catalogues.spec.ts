@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { test } from "./helpers/test";
 import { provisionAndSignIn } from "./helpers/auth";
 import { cleanupTestWorkspace } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";

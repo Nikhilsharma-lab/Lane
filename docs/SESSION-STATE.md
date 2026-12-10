@@ -1,5 +1,31 @@
 # Shared Claude / Codex handoff
 
+## December 10 — New Request's "Maximum update depth" crash, and its retro (#552)
+
+Bug [#552](https://github.com/Nikhilsharma-lab/Lane/issues/552) is fixed in three stacked PRs, none merged:
+[#559](https://github.com/Nikhilsharma-lab/Lane/pull/559) (the fix) ← [#560](https://github.com/Nikhilsharma-lab/Lane/pull/560)
+(the retro) ← [#561](https://github.com/Nikhilsharma-lab/Lane/pull/561) (the e2e tripwire). Merge in that order.
+
+- **Cause:** the composer made its form's host div inside a state updater. Clicked while that host's transition was
+  pending, React replayed the updater on every render, made a new host each time and remounted the form into it. The
+  Arc Button `setRefs` frame was only where React's counter ran out. Staging reached it by being slow, not by its
+  data: every spec makes fresh workspaces.
+- **Fix (#559):** one host per provider, made outside any updater. `e2e/composer-opens-as-its-code-arrives.spec.ts`
+  holds the form's chunk and slows the CPU 4x: red every run before, green after. `e2e/attachments.spec.ts` on Lane
+  Staging's database passed 2 of 2 (log in `~/Documents/Work/lane-build-notes/552-fix/`).
+- **Retro (#560):** `LANE_E2E_DB_DELAY_MS` slows a local database for e2e; the app Playwright starts reports nothing
+  to Sentry; `pnpm typecheck` skips stale `next dev` route types; `CODING_STANDARDS.md` gains "React state".
+- **Tripwire (#561):** specs import `test` from `e2e/helpers/test.ts`, which fails a test with the workspace's crash
+  itself; lint refuses the old import in `e2e/**/*.spec.ts`.
+- **Production (2026-12-10):** hotfixed on its own, at Nikhil's call: `hotfix/552-production` is increment 7's
+  `c6cac29c` plus the fix, as `e85b1c78`. It serves `app.uselane.app` as `dpl_6CiqCfYhifX9jicdNkWEPGp5d3ev`; the
+  rollback target is `dpl_D9Zr51KjNE7xKbwsfyUt4Fj4ZVZD` (tag `552-rollback-production`). Staging's domain still serves
+  #523's `86725f81`; the hotfix was checked there as a deployment without the domain. Record and logs:
+  `~/Documents/Work/lane-build-notes/552-fix/`.
+- **Release order:** `main` has the fix only once #559 merges. A production release from `main` before that brings
+  the crash back.
+- About 30 local "Maximum update depth" events in Sentry (environment `development`) were this session's runs.
+
 ## December 9: Increment 7 of Better Auth: Clerk retired (#514)
 
 Clerk was retired on Wednesday 2026-12-09. Spec [#514](https://github.com/Nikhilsharma-lab/Lane/issues/514), the

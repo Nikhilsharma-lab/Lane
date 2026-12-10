@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { test } from "./helpers/test";
 import { createReviewTeam, createRequestThroughIntake } from "./helpers/reviewers";
 import { signInTestUser } from "./helpers/test-user";
 import { impactSurfaces, verifyImpactEmptyAndTeammate, verifyImpactMyWork } from "./helpers/impact";

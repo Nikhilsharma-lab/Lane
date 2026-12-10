@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Request } from "@playwright/test";
+import { expect, test, type BrowserContext, type Request } from "./helpers/test";
 import { readFile } from "node:fs/promises";
 
 import { createServiceClient } from "../src/lib/supabase/admin";

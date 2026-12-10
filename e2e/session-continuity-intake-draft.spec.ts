@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 
 import { cleanupTestWorkspace, getTestWorkspaceId } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, endTestSessions } from "./helpers/test-user";

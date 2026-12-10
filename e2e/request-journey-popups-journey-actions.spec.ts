@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator } from "./helpers/test";
 import { chooseJourneyMore, journey, journeyStep } from "./helpers/journey";
 import {
   blurToPage,

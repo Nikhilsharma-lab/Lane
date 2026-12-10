@@ -120,6 +120,13 @@ const REFRESH_OWNERS = [
   // #296: the provider that holds the router for useServerRefresh; nothing else reaches its refresh.
   "src/components/shell/stable-router.tsx",
 ];
+// #552: specs take `test` from e2e/helpers/test.ts, whose tripwire fails a test with the workspace's crash itself.
+const PLAYWRIGHT_TEST = {
+  selector:
+    "ImportDeclaration[source.value='@playwright/test'][importKind!='type'] > ImportSpecifier[imported.name='test'][importKind!='type']",
+  message:
+    "Import test from ./helpers/test, not @playwright/test: it fails the test when the workspace crashes (#552).",
+};
 // oxlint has no no-restricted-syntax, so the syntax fences run ESLint's own through this plugin, as
 // lane/no-restricted-syntax, with the same selectors and messages.
 const LANE = ["./scripts/lint/oxlint-lane-plugin.mjs"];
@@ -308,6 +315,11 @@ export default defineConfig({
           },
         ],
       },
+    },
+    {
+      files: ["e2e/**/*.spec.ts"],
+      jsPlugins: LANE,
+      rules: { "lane/no-restricted-syntax": ["error", PLAYWRIGHT_TEST] },
     },
   ],
   // Override default ignores of eslint-config-next.

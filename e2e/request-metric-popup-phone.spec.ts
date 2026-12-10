@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "./helpers/test";
 
 import { behaviourReady } from "./focus-escape-bottom-panel-fixtures";
 import { provisionAndSignIn } from "./helpers/auth";
