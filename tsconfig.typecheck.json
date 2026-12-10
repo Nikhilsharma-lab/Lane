@@ -1,0 +1,6 @@
+// pnpm typecheck. `next dev` adds its dev route types to tsconfig.json's include, and they go stale across branches
+// (#552 retro), so this checks the ones `next typegen` writes fresh, as the pre-commit hook's tsconfig does.
+{
+  "extends": "./tsconfig.json",
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts"]
+}

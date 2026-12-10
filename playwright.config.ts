@@ -15,6 +15,9 @@ const localDatabase = process.env.LANE_E2E_LOCAL_DATABASE === "1";
 // starting `next dev`, so a local run checks what ships. docs/agents/local-browser-checks.md §7.
 const serveBuild = process.env.LANE_E2E_START === "1";
 const distDir = serveBuild ? ".next" : ".next-e2e";
+// #552 retro: LANE_E2E_DB_DELAY_MS=<ms> puts the app, not the fixtures, behind scripts/e2e/slow-database.mjs, so a
+// local run loads as late as Lane Staging does. Local databases only. docs/agents/local-browser-checks.md §7.
+const databaseDelay = process.env.LANE_E2E_DB_DELAY_MS;
 dotenv.config({ path: ".env.local" });
 if (!localDatabase) {
   dotenv.config({ path: ".env.staging.local", override: true });
@@ -76,6 +79,43 @@ function e2eConfig() {
   const runtimeDatabaseUrl = new URL(target.databaseUrl);
   if (runtimeDatabaseUrl.hostname.endsWith(".pooler.supabase.com")) runtimeDatabaseUrl.port = "6543";
   const port = new URL(target.baseURL).port || "3100";
+  let slowDatabase: { command: string; port: number; reuseExistingServer: boolean } | null = null;
+  if (databaseDelay) {
+    if (!localDatabase || !(Number(databaseDelay) >= 0)) {
+      throw new Error(
+        "[e2e] LANE_E2E_DB_DELAY_MS takes milliseconds, and slows only a local database (LANE_E2E_LOCAL_DATABASE=1).",
+      );
+    }
+    const proxyPort = 20000 + Number(port);
+    const postgres = `${runtimeDatabaseUrl.hostname}:${runtimeDatabaseUrl.port || "5432"}`;
+    slowDatabase = {
+      command: `node scripts/e2e/slow-database.mjs ${proxyPort} ${postgres} ${databaseDelay}`,
+      port: proxyPort,
+      reuseExistingServer: false,
+    };
+    runtimeDatabaseUrl.hostname = "127.0.0.1";
+    runtimeDatabaseUrl.port = String(proxyPort);
+  }
+  const app = {
+    command: `LANE_ENV_FILE=/dev/null NEXT_DIST_DIR=${distDir} PORT=${port} node node_modules/next/dist/bin/next ${serveBuild ? `start -p ${port}` : "dev"}`,
+    env: {
+      ...process.env,
+      LANE_ENV_FILE: "/dev/null",
+      NEXT_DIST_DIR: distDir,
+      DATABASE_URL: runtimeDatabaseUrl.toString(),
+      PORT: port,
+      BETTER_AUTH_URL: target.baseURL,
+      // #552 retro: a crash a spec provokes is not production's, so this app reports nothing to Sentry. A
+      // build served with LANE_E2E_START keeps the browser DSN it was built with.
+      NEXT_PUBLIC_SENTRY_DSN: "",
+      ...TURNSTILE_TEST_KEYS,
+    },
+    url: target.baseURL,
+    reuseExistingServer: false,
+    // A fresh checkout compiles both the app entry and the sign-in page before
+    // Playwright's readiness request completes.
+    timeout: 120_000,
+  };
   return defineConfig({
     testDir: "./e2e",
     timeout: 120_000,
@@ -101,25 +141,7 @@ function e2eConfig() {
       },
     ],
     webServer:
-      target.baseURL === "https://lane-staging.vercel.app"
-        ? undefined
-        : {
-            command: `LANE_ENV_FILE=/dev/null NEXT_DIST_DIR=${distDir} PORT=${port} node node_modules/next/dist/bin/next ${serveBuild ? `start -p ${port}` : "dev"}`,
-            env: {
-              ...process.env,
-              LANE_ENV_FILE: "/dev/null",
-              NEXT_DIST_DIR: distDir,
-              DATABASE_URL: runtimeDatabaseUrl.toString(),
-              PORT: port,
-              BETTER_AUTH_URL: target.baseURL,
-              ...TURNSTILE_TEST_KEYS,
-            },
-            url: target.baseURL,
-            reuseExistingServer: false,
-            // A fresh checkout compiles both the app entry and the sign-in page before
-            // Playwright's readiness request completes.
-            timeout: 120_000,
-          },
+      target.baseURL === "https://lane-staging.vercel.app" ? undefined : slowDatabase ? [slowDatabase, app] : app,
   });
 }
 

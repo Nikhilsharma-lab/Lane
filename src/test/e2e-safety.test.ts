@@ -135,6 +135,11 @@ describe("the pin on Lane Staging", () => {
     expect(config.webServer).toBeUndefined();
   });
 
+  it("refuses to slow Lane Staging's database, which is slow already (#552 retro)", async () => {
+    vi.stubEnv("LANE_E2E_DB_DELAY_MS", "300");
+    await expect(import("../../playwright.config")).rejects.toThrow(/slows only a local database/);
+  });
+
   it("proves the app's auth in a setup project every suite waits for", async () => {
     const { default: config } = await import("../../playwright.config");
     const [setup, ...suites] = config.projects!;
@@ -206,6 +211,28 @@ describe("the local database", () => {
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
       },
     });
+  });
+
+  it("reports nothing to Sentry from the app, whatever the env file holds (#552 retro)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://made-up@example.ingest.sentry.io/1");
+    const { default: config } = await import("../../playwright.config");
+    expect(config.webServer).toMatchObject({ env: { NEXT_PUBLIC_SENTRY_DSN: "" } });
+  });
+
+  it("puts only the app behind the slow database when LANE_E2E_DB_DELAY_MS is set (#552 retro)", async () => {
+    vi.stubEnv("LANE_E2E_DB_DELAY_MS", "300");
+    const { default: config } = await import("../../playwright.config");
+    expect(config.webServer).toMatchObject([
+      { command: "node scripts/e2e/slow-database.mjs 23259 localhost:5432 300", port: 23259 },
+      { env: { DATABASE_URL: "postgresql://nikhilsharma@127.0.0.1:23259/lane_test_257_fix" } },
+    ]);
+    // The fixtures keep their direct connection.
+    expect(process.env.DATABASE_URL).toBe(LOCAL_DB);
+  });
+
+  it("refuses a database delay that isn't milliseconds", async () => {
+    vi.stubEnv("LANE_E2E_DB_DELAY_MS", "slow");
+    await expect(import("../../playwright.config")).rejects.toThrow(/takes milliseconds/);
   });
 });
 

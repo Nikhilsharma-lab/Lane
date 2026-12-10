@@ -10,6 +10,13 @@ or `pnpm design:check` instead. Also binding: the working rules in `AGENTS.md`, 
   go in the body only. Mail from Lane's verified domain lends its authority to the subject line, so an
   inviter-chosen workspace name there reads as Lane speaking (#358 review).
 
+## React state
+
+- **A state updater only computes the next value from the current one.** React replays queued updaters (in
+  StrictMode, and while an earlier transition is still pending), so anything with identity (a DOM node, a
+  subscription, an id) is made once, outside the updater, and passed in. An updater that made the composer's host
+  div made a new one on every replay; the form remounted into each until React stopped it (#552).
+
 ## Adapters
 
 - **The adapter that produces a result format owns its parsing.** When a caller needs to classify an
