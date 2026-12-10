@@ -112,7 +112,19 @@ problem" after the journey: the group oldest first by filing time, each with its
 (or its reason when Closed without a result), the Request being read highlighted with its number ("3rd
 iteration"). The number is worked out from creation order when read, never stored. Follow-ups keep their link and
 their own list in the journey, can't be removed, and are not iterations unless also linked as Same problem. The
-Outcome report shows each grouped Request's iteration note, linking to the group. Request list rows are unchanged.
-Guests see no links; Viewers see all and change none.
+Outcome report shows each grouped Request's iteration note, linking to the group. Same problem links leave Request
+list rows unchanged. Guests see no links; Viewers see all and change none.
+
+**Follow-ups on the Requests list (#553, approved 2026-12-10; target, not built):** "Create follow-up Request" keeps
+its rule: active Admins and Members, once a Request is Measuring or Closed with a release. It is now also in a Request
+row's right-click menu, and on Measuring it is a visible button instead of sitting under "More". Created from the
+list, the person stays on the list. Created from the Request page, Lane opens the new Request. On the Requests list
+and saved views, a Follow-up Request shows in its own group with a "Follow-up of LAN-n" pill. It shows again, without
+the pill, nested under its Original Request, and each level of a chain steps further in. A Request is never shown
+twice in one group. An Original Request's follow-ups start shown and fold behind its "N follow-ups" pill. Filters
+apply to nested rows, and counts include only rows shown. When the Original Request is hidden from the reader (Guest
+visibility, filters) or isn't loaded yet, the follow-up shows flat with no pill. Both copies are one Request for
+selection, bulk actions and the preview. Search, the Inbox, My work and the Outcome report keep their shape. The list
+read gains only `follow_up_of`. There is no new table, route or AI call.
 
 ---
