@@ -129,6 +129,10 @@ _Avoid_: Edit, amendment
 A new Request linked to a released one, for further work. It starts again at Open, and reviewers answer it again. It is not a **Reopen**: a released or Closed Request never goes back, so further work is a new Request.
 _Avoid_: Calling a follow-up a reopen, child Request
 
+**Original Request**:
+The released Request a Follow-up Request links back to. A Follow-up Request can itself be the original of a later one.
+_Avoid_: Parent
+
 ## Linking Requests
 
 **Same problem link**:
