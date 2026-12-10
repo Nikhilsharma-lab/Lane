@@ -170,7 +170,8 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
 
 - `LANE_E2E_LOCAL_DATABASE=1` accepts only a `lane_test_*` database on `localhost`/`127.0.0.1` and a local `http://`
   app. The run signs its test sessions with `.env.local`'s `BETTER_AUTH_SECRET`; the setup project proves the app
-  accepts one before any suite runs.
+  accepts one before any suite runs. The main checkout's `.env.local` has none: there, put a made-up one in front
+  of the command (`BETTER_AUTH_SECRET=any-made-up-local-value-of-32-characters …`) rather than editing that file.
 - `LANE_E2E_ALLOW_REMOTE=1` is still needed, on purpose: it is the consent for what stays remote. Specs with
   attachments write to Lane Staging's file storage, and the few with a real send use Resend.
 - `LANE_E2E_START=1` serves the production build with `next start` instead of `next dev`, for a run against what
@@ -180,6 +181,19 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
   (native) suites draw no frames.
 - A staging run needs Lane Staging's own `BETTER_AUTH_SECRET` in `.env.staging.local`, which is checked by
   fingerprint (`e2e/helpers/staging-pin.ts`). That file is Nikhil's.
+- The app Playwright starts reports nothing to Sentry, whatever `.env.local` says.
+- Kept runs (logs, Playwright output, `error-context.md`) live in `~/Documents/Work/lane-build-notes/<build>/suites/`.
+  An issue citing one gives its absolute path.
+
+**A spec that fails only on Lane Staging:** suspect its **speed** before its data. Every spec makes fresh
+workspaces, so staging's data rarely differs; its database is a cross-region round trip away, so its pages load
+seconds later (#552).
+
+- `LANE_E2E_DB_DELAY_MS=300` (local databases only) puts the app behind `scripts/e2e/slow-database.mjs`, which holds
+  every database message 300 ms each way; fixtures still connect directly. `/intake` then loads in about 3.7 s.
+- A race in the browser may still land only now and then. Once you know which code arrives late, pin it as
+  `e2e/composer-opens-as-its-code-arrives.spec.ts` does: hold that chunk with `page.route`, slow the CPU
+  (`Emulation.setCPUThrottlingRate`), and act as it lands. That spec went red every run, with no database delay.
 
 **Comparing base and head** (a split or refactor that must keep the same pass/fail set):
 
