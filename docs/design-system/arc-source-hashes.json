@@ -311,7 +311,7 @@
     "source": "https://uiarc.dev/r/textarea.json",
     "file": "src/components/arc/textarea/textarea.module.css",
     "upstreamSha256": "57a9294f6f7eea903296334bf1203982b41736aa1082a83af4dc2e8bbc6a144c",
-    "localSha256": "7fc1dc9d745a95336deeafb24f5ab08196b6c9469df41e32f7d9730be61fdd47"
+    "localSha256": "9b4fcb521980e91d34c738e34c22e9484542ceb509b6827c02d85e2660604e76"
   },
   {
     "id": "textarea",
