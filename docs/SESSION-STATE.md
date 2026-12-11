@@ -1,5 +1,27 @@
 # Shared Claude / Codex handoff
 
+## December 11 — Escape went to the layer under a popup that had just opened (#551 spec flake, #573, #578)
+
+`e2e/standard-metric-switches.spec.ts` (#551) flaked at "switching CSAT back on…": the metric popup stayed open after
+Escape. A real bug: Radix's dismissable layer listened for Escape only while it last rendered as the top layer, so for
+~50 ms after a popup or picker opened over the New Request composer, Escape closed the composer (and left the metric
+popup orphaned over the page). Both are merged on `main`; production (`877a8c17`, #523's release) doesn't have them.
+
+- **#573** handed Escape on between Lane popups. **#578** replaced it with `patches/@radix-ui__react-dismissable-layer@1.1.19.patch`
+  (Nikhil's call): every layer listens from the start and acts only if it is on top when the key arrives, so popups,
+  pickers, menus and selects all get it. `e2e/popup-escape-over-popup.spec.ts` presses Escape the moment a layer joins
+  Radix's set: red every run without the patch. `DEFERRED.md`'s **RADIX LAYER UPGRADE** says what to do when the
+  package moves; 1.2.4 still has the gap.
+- **#578 also:** `scripts/design-system/colour.mjs` reads `lab()`/`lch()`, which a production build paints `oklch()` as,
+  so specs with contrast checks run under `LANE_E2E_START=1`.
+- **Local Redis:** the main checkout's `.env.local` used production's Upstash (the store `lane-local-ratelimit`, connected
+  to production on 2026-12-04), so local runs wrote rate-limit counts into it. It now uses its own database
+  (`peaceful-panther-186917`), set by `~/Documents/Work/lane-build-notes/551-flaky/local-redis.sh`.
+  `docs/agents/local-browser-checks.md` §2 says local KV is staging's or your own.
+- **Owed:** the next production release from `main` carries #573 and #578. Keep `hotfix/552-production` and the tag
+  `552-rollback-production` while #523's release can still roll back to the hotfix. Diagnosis notes:
+  `~/Documents/Work/lane-build-notes/551-flaky/`.
+
 ## December 10: the four cutover files leave the token budget's baseline (#540)
 
 Issue [#540](https://github.com/Nikhilsharma-lab/Lane/issues/540). The baseline lists only `intake-form.tsx` and
