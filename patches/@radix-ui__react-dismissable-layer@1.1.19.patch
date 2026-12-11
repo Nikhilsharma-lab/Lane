@@ -1,0 +1,76 @@
+diff --git a/dist/index.js b/dist/index.js
+index 3fef516c8d5679d16fe2e004e8d98ff24c0fb45b..00cdd86ef779098369cfc8d99bf4a62a851152b5 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -125,24 +125,30 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+       onInteractOutside?.(event);
+       if (!event.defaultPrevented) onDismiss?.();
+     }, ownerDocument);
+-    const isHighestLayer = node ? index === layers.length - 1 : false;
+     const handleKeyDown = (0, import_react_use_callback_ref.useCallbackRef)((event) => {
+       if (event.key !== "Escape") {
+         return;
+       }
++      // Lane patch (#551): act only if this layer is the top one when the key arrives, not when it last rendered.
++      // A layer that just opened above it is in the set before this layer re-renders.
++      const current = Array.from(context.layers);
++      if (!node || current.indexOf(node) !== current.length - 1) {
++        return;
++      }
+       onEscapeKeyDown?.(event);
+       if (!event.defaultPrevented && onDismiss) {
+         event.preventDefault();
+         onDismiss();
+       }
+     });
++    // Lane patch (#551): every layer listens from the commit that gives it its node, before it joins the set below.
+     React.useEffect(() => {
+-      if (!isHighestLayer) {
++      if (!node) {
+         return;
+       }
+       ownerDocument.addEventListener("keydown", handleKeyDown, { capture: true });
+       return () => ownerDocument.removeEventListener("keydown", handleKeyDown, { capture: true });
+-    }, [ownerDocument, isHighestLayer, handleKeyDown]);
++    }, [ownerDocument, node, handleKeyDown]);
+     React.useEffect(() => {
+       if (!node) return;
+       if (disableOutsidePointerEvents) {
+diff --git a/dist/index.mjs b/dist/index.mjs
+index b30bb957ec4911a88217d130af18fa7ca290c408..ac0bee74971923446639b01fb0e5ebf91e435d3a 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -87,24 +87,30 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+       onInteractOutside?.(event);
+       if (!event.defaultPrevented) onDismiss?.();
+     }, ownerDocument);
+-    const isHighestLayer = node ? index === layers.length - 1 : false;
+     const handleKeyDown = useCallbackRef((event) => {
+       if (event.key !== "Escape") {
+         return;
+       }
++      // Lane patch (#551): act only if this layer is the top one when the key arrives, not when it last rendered.
++      // A layer that just opened above it is in the set before this layer re-renders.
++      const current = Array.from(context.layers);
++      if (!node || current.indexOf(node) !== current.length - 1) {
++        return;
++      }
+       onEscapeKeyDown?.(event);
+       if (!event.defaultPrevented && onDismiss) {
+         event.preventDefault();
+         onDismiss();
+       }
+     });
++    // Lane patch (#551): every layer listens from the commit that gives it its node, before it joins the set below.
+     React.useEffect(() => {
+-      if (!isHighestLayer) {
++      if (!node) {
+         return;
+       }
+       ownerDocument.addEventListener("keydown", handleKeyDown, { capture: true });
+       return () => ownerDocument.removeEventListener("keydown", handleKeyDown, { capture: true });
+-    }, [ownerDocument, isHighestLayer, handleKeyDown]);
++    }, [ownerDocument, node, handleKeyDown]);
+     React.useEffect(() => {
+       if (!node) return;
+       if (disableOutsidePointerEvents) {

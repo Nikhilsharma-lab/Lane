@@ -73,6 +73,9 @@ Do the `sed` before you start anything: `next.config.ts` loads `.env.local` **ov
 | attachments (Lane Staging's private storage) | `SUPABASE_SECRET_KEY`                                       |
 | a Google round trip (§5)                     | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                  |
 
+The `KV_REST_API_*` pair is Lane Staging's Upstash Redis or one of your own, never production's: a local app writes
+its rate-limit counts there. Until 2026-12-10 the main checkout's `.env.local` held production's (#551).
+
 Feature switches (`LANE_BILLING_ENFORCED`, … see `.env.example`) go in `.env.local` only for the walk.
 
 ## 3. Walk as each of the four roles

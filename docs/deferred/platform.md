@@ -76,3 +76,15 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
   invitations can be accepted, so it needs its own careful flow; the first Better Auth account section has name,
   password, Google and signed-in devices only. Until then the change is made by hand. Trigger: the first person who
   asks. — #333, 2026-11-20.
+
+## RADIX LAYER UPGRADE — when @radix-ui/react-dismissable-layer moves past 1.1.19, or Radix fixes Escape upstream
+
+- **Lane patches Radix's dismissable layer** (`patches/@radix-ui__react-dismissable-layer@1.1.19.patch`, listed in
+  `pnpm-workspace.yaml`; Nikhil's call, 2026-12-10, #551). Upstream, a layer listens for Escape only while it last
+  rendered as the top one, and doesn't check again when the key comes. For a moment after a popup, picker or menu
+  opened over another layer, the one underneath took Escape: the New Request composer closed under its metric popup
+  or a property picker. The patch makes every layer listen from the start and act only if it is the top one when the
+  key arrives. `e2e/popup-escape-over-popup.spec.ts` goes red without it.
+- **The patch is pinned to 1.1.19**, so a Radix upgrade that moves this package fails `pnpm install` until it is
+  redone. Then check the new version: 1.2.4 (2026-12-07) still has the gap. If it is fixed upstream, drop the patch
+  and its `patchedDependencies` line; if not, redo it with `pnpm patch` and rerun that spec. Source: #551 diagnosis.
