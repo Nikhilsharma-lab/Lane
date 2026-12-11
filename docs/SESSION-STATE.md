@@ -16,6 +16,48 @@ Issue [#579](https://github.com/Nikhilsharma-lab/Lane/issues/579), both parts (N
   Postgres, with made-up values only. No secrets or repo settings needed. Screenshot specs stay out (`-darwin`
   baselines). `docs/agents/local-browser-checks.md` §7.
 
+## December 11 — Escape went to the layer under a popup that had just opened (#551 spec flake, #573, #578)
+
+`e2e/standard-metric-switches.spec.ts` (#551) flaked at "switching CSAT back on…": the metric popup stayed open after
+Escape. A real bug: Radix's dismissable layer listened for Escape only while it last rendered as the top layer, so for
+~50 ms after a popup or picker opened over the New Request composer, Escape closed the composer (and left the metric
+popup orphaned over the page). Both are merged on `main`; production (`877a8c17`, #523's release) doesn't have them.
+
+- **#573** handed Escape on between Lane popups. **#578** replaced it with `patches/@radix-ui__react-dismissable-layer@1.1.19.patch`
+  (Nikhil's call): every layer listens from the start and acts only if it is on top when the key arrives, so popups,
+  pickers, menus and selects all get it. `e2e/popup-escape-over-popup.spec.ts` presses Escape the moment a layer joins
+  Radix's set: red every run without the patch. `DEFERRED.md`'s **RADIX LAYER UPGRADE** says what to do when the
+  package moves; 1.2.4 still has the gap.
+- **#578 also:** `scripts/design-system/colour.mjs` reads `lab()`/`lch()`, which a production build paints `oklch()` as,
+  so specs with contrast checks run under `LANE_E2E_START=1`.
+- **Local Redis:** the main checkout's `.env.local` used production's Upstash (the store `lane-local-ratelimit`, connected
+  to production on 2026-12-04), so local runs wrote rate-limit counts into it. It now uses its own database
+  (`peaceful-panther-186917`), set by `~/Documents/Work/lane-build-notes/551-flaky/local-redis.sh`.
+  `docs/agents/local-browser-checks.md` §2 says local KV is staging's or your own.
+- **Owed:** the next production release from `main` carries #573 and #578. Keep `hotfix/552-production` and the tag
+  `552-rollback-production` while #523's release can still roll back to the hotfix. Diagnosis notes:
+  `~/Documents/Work/lane-build-notes/551-flaky/`.
+
+## December 11: two e2e failures fixed, one of them a production bug (#574, #575)
+
+- **#574 ([PR #576](https://github.com/Nikhilsharma-lab/Lane/pull/576)):** `selection-controls.spec.ts`'s four
+  chosen-radio baselines were stale after #544 gave chosen radios the accent. Re-recorded at Nikhil's call. Fonts were
+  not the cause. `docs/design-system/theme-file.md` now says to re-run screenshot specs after a token change.
+- **#575 ([PR #577](https://github.com/Nikhilsharma-lab/Lane/pull/577)):** in New Request, a Goal card missed the click
+  when the Description had focus. The plain Textarea dropped its size while focused, so blurring it pushed the cards
+  44 px down mid-click. **This has been in production since #523's release (2026-12-10).** Nikhil's call: no hotfix,
+  as a second click is expected to work; it ships with the next release from `main`, which also carries #562.
+  `instant-create.spec.ts`'s "with files" test now skips without `ANTHROPIC_API_KEY`, `KV_REST_API_URL` and
+  `KV_REST_API_TOKEN`. The main checkout's `.env.local` gained the KV pair on 2026-12-11; worktrees' made-up files
+  still lack it. With real keys it passed on `main` `f9295451` against a local database
+  ([comment](https://github.com/Nikhilsharma-lab/Lane/issues/575#issuecomment-7611285751)).
+- **Next release's staging walk must include:** New Request with a file attached, Review Request with the real AI gate,
+  then Create. Check that the Metric and Pass/fail cards take the first click after typing a Description, and that the
+  upload step stays visible.
+- **In progress:** [#579](https://github.com/Nikhilsharma-lab/Lane/issues/579), Nikhil's call 2026-12-11: both parts,
+  the AI gate locally without real keys and a small Playwright job in CI. CI runs none today, which is how #574 and
+  #575 reached `main`. Logs: `~/Documents/Work/lane-build-notes/574-575/`.
+
 ## December 10: the four cutover files leave the token budget's baseline (#540)
 
 Issue [#540](https://github.com/Nikhilsharma-lab/Lane/issues/540). The baseline lists only `intake-form.tsx` and
