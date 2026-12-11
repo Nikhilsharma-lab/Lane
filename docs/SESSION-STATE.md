@@ -22,6 +22,26 @@ popup orphaned over the page). Both are merged on `main`; production (`877a8c17`
   `552-rollback-production` while #523's release can still roll back to the hotfix. Diagnosis notes:
   `~/Documents/Work/lane-build-notes/551-flaky/`.
 
+## December 11: two e2e failures fixed, one of them a production bug (#574, #575)
+
+- **#574 ([PR #576](https://github.com/Nikhilsharma-lab/Lane/pull/576)):** `selection-controls.spec.ts`'s four
+  chosen-radio baselines were stale after #544 gave chosen radios the accent. Re-recorded at Nikhil's call. Fonts were
+  not the cause. `docs/design-system/theme-file.md` now says to re-run screenshot specs after a token change.
+- **#575 ([PR #577](https://github.com/Nikhilsharma-lab/Lane/pull/577)):** in New Request, a Goal card missed the click
+  when the Description had focus. The plain Textarea dropped its size while focused, so blurring it pushed the cards
+  44 px down mid-click. **This has been in production since #523's release (2026-12-10).** Nikhil's call: no hotfix,
+  as a second click is expected to work; it ships with the next release from `main`, which also carries #562.
+  `instant-create.spec.ts`'s "with files" test now skips without `ANTHROPIC_API_KEY`, `KV_REST_API_URL` and
+  `KV_REST_API_TOKEN`. The main checkout's `.env.local` gained the KV pair on 2026-12-11; worktrees' made-up files
+  still lack it. With real keys it passed on `main` `f9295451` against a local database
+  ([comment](https://github.com/Nikhilsharma-lab/Lane/issues/575#issuecomment-7611285751)).
+- **Next release's staging walk must include:** New Request with a file attached, Review Request with the real AI gate,
+  then Create. Check that the Metric and Pass/fail cards take the first click after typing a Description, and that the
+  upload step stays visible.
+- **In progress:** [#579](https://github.com/Nikhilsharma-lab/Lane/issues/579), Nikhil's call 2026-12-11: both parts,
+  the AI gate locally without real keys and a small Playwright job in CI. CI runs none today, which is how #574 and
+  #575 reached `main`. Logs: `~/Documents/Work/lane-build-notes/574-575/`.
+
 ## December 10: the four cutover files leave the token budget's baseline (#540)
 
 Issue [#540](https://github.com/Nikhilsharma-lab/Lane/issues/540). The baseline lists only `intake-form.tsx` and
