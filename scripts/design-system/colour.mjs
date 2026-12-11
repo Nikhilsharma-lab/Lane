@@ -2,7 +2,8 @@
 // Used by the design check (contrast warnings), the brand-asset generator (hex for icons and
 // tab colours) and the theme parity e2e (painted contrast). Types: colour.d.mts.
 //
-// OKLab uses Björn Ottosson's matrices and the CSS Color 4 sRGB transfer function.
+// OKLab uses Björn Ottosson's matrices and the CSS Color 4 sRGB transfer function. CIE Lab and LCH, which a
+// production build's CSS turns oklch() into (#551), use CSS Color 4's D50 Lab → XYZ → Bradford D65 → sRGB.
 
 const channel = (value, scale = 1) => {
   const text = value.trim();
@@ -26,13 +27,36 @@ const oklabToLinear = (L, a, b) => {
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
 };
+// CIE Lab (D50) → linear-light sRGB.
+const labToLinear = (L, a, b) => {
+  const [kappa, epsilon] = [24389 / 27, 216 / 24389];
+  const fy = (L + 16) / 116;
+  const [fx, fz] = [fy + a / 500, fy - b / 200];
+  const [x, y, z] = [
+    (fx ** 3 > epsilon ? fx ** 3 : (116 * fx - 16) / kappa) * (0.3457 / 0.3585),
+    L > kappa * epsilon ? fy ** 3 : L / kappa,
+    (fz ** 3 > epsilon ? fz ** 3 : (116 * fz - 16) / kappa) * ((1 - 0.3457 - 0.3585) / 0.3585),
+  ];
+  const [X, Y, Z] = [
+    0.955473421488075 * x - 0.02309845494876471 * y + 0.06325924320057072 * z,
+    -0.0283697093338637 * x + 1.0099953980813041 * y + 0.021041441191917323 * z,
+    0.012314014864481998 * x - 0.020507649298898964 * y + 1.330365926242124 * z,
+  ];
+  return [
+    3.2409699419045226 * X - 1.537383177570094 * Y - 0.4986107602930034 * Z,
+    -0.9692436362808796 * X + 1.8759675015077202 * Y + 0.04155505740717559 * Z,
+    0.05563007969699366 * X - 0.20397695888897652 * Y + 1.0569715142428786 * Z,
+  ];
+};
+// CIE Lab/LCH lightness: 100% is 100; a, b at 100% are 125, and chroma at 100% is 150.
+const cieChannel = (value, full) => (value.trim().endsWith("%") ? channel(value) * full : channel(value));
 const hslToGamma = (h, s, l) =>
   [0, 8, 4].map((n) => {
     const k = (n + h / 30) % 12;
     return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
   });
 
-// A CSS colour literal (hex, white/black, rgb(a), hsl(a), oklch, oklab) → linear-light sRGB
+// A CSS colour literal (hex, white/black, rgb(a), hsl(a), oklch, oklab, lch, lab) → linear-light sRGB
 // (unclipped, so out-of-gamut colours stay visible to callers) and alpha. null for anything
 // else (color-mix, var(), other keywords).
 export function parseColour(value) {
@@ -45,7 +69,7 @@ export function parseColour(value) {
     const byte = (i) => Number.parseInt(digits.slice(i, i + 2), 16) / 255;
     return { linear: [0, 2, 4].map((i) => toLinear(byte(i))), alpha: digits.length === 8 ? byte(6) : 1 };
   }
-  const fn = text.match(/^(oklch|oklab|hsla?|rgba?)\((.*)\)$/);
+  const fn = text.match(/^(oklch|oklab|lch|lab|hsla?|rgba?)\((.*)\)$/);
   if (!fn) return null;
   const [body, slashAlpha] = fn[2].split("/");
   const parts = body.trim().split(/[\s,]+/);
@@ -58,6 +82,11 @@ export function parseColour(value) {
     const chroma = labChannel(y);
     const hue = (Number.parseFloat(z) * Math.PI) / 180;
     linear = oklabToLinear(channel(x), chroma * Math.cos(hue), chroma * Math.sin(hue));
+  } else if (fn[1] === "lab") linear = labToLinear(cieChannel(x, 100), cieChannel(y, 125), cieChannel(z, 125));
+  else if (fn[1] === "lch") {
+    const chroma = cieChannel(y, 150);
+    const hue = (Number.parseFloat(z) * Math.PI) / 180;
+    linear = labToLinear(cieChannel(x, 100), chroma * Math.cos(hue), chroma * Math.sin(hue));
   } else if (fn[1].startsWith("hsl"))
     linear = hslToGamma(Number.parseFloat(x), channel(y, 100), channel(z, 100)).map(toLinear);
   else linear = [x, y, z].map((part) => toLinear(channel(part, 255)));
@@ -67,7 +96,7 @@ export function parseColour(value) {
 // An opaque colour → #rrggbb, out-of-gamut channels clipped. Throws on see-through or unknown.
 export function toHex(value) {
   const colour = parseColour(value);
-  if (!colour) throw new Error(`Unsupported colour (expected hex, rgb, hsl, oklch or oklab): ${value}`);
+  if (!colour) throw new Error(`Unsupported colour (expected hex, rgb, hsl, oklch, oklab, lch or lab): ${value}`);
   if (colour.alpha < 1) throw new Error(`Expected an opaque colour, got ${value}`);
   return `#${colour.linear
     .map((c) =>
@@ -90,7 +119,7 @@ export const luminance = (linear) => {
 export function contrastRatio(foreground, background) {
   const read = (value) => {
     const colour = parseColour(value);
-    if (!colour) throw new Error(`Unsupported colour (expected hex, rgb, hsl, oklch or oklab): ${value}`);
+    if (!colour) throw new Error(`Unsupported colour (expected hex, rgb, hsl, oklch, oklab, lch or lab): ${value}`);
     return { linear: colour.linear.map(clip), alpha: colour.alpha };
   };
   const back = read(background);

@@ -18,6 +18,14 @@ describe("contrastRatio", () => {
     expect(contrastRatio("oklab(0 0 0 / 0.5)", "oklab(1 0 0)")).toBeCloseTo(3.98, 1);
   });
 
+  it("reads lab() and lch(), which a production build paints oklch() as (#551)", () => {
+    expect(contrastRatio("lab(0 0 0)", "lab(100 0 0)")).toBeCloseTo(21, 2);
+    // CSS Color 4's D50 Lab for #0000ff, as lab() and as lch(), against white: the same as the hex.
+    const blue = contrastRatio("#0000ff", "#ffffff");
+    expect(contrastRatio("lab(29.5683 68.2874 -112.0294)", "lab(100 0 0)")).toBeCloseTo(blue, 2);
+    expect(contrastRatio("lch(29.5683 131.2014 301.3684)", "lab(100 0 0)")).toBeCloseTo(blue, 2);
+  });
+
   it("refuses a value that is not a painted oklab colour", () => {
     expect(() => contrastRatio("red", "oklab(1 0 0)")).toThrow(/oklab/);
   });

@@ -49,15 +49,6 @@ export type Popup = {
 };
 const PopupContext = createContext<Popup | null>(null);
 
-/** #551: each open popup's own Escape, by its content element, so another popup can hand the key on. */
-const escapes = new WeakMap<Element, (event: KeyboardEvent) => void>();
-/** The newest open popup: portals append to the body, so it comes last. A closing one is on its way out. */
-function topPopup() {
-  return [...document.querySelectorAll("[data-popup-content]")]
-    .filter((content) => !content.closest('[data-state="closed"]'))
-    .at(-1);
-}
-
 export function Dialog({
   open: openProp,
   defaultOpen = false,
@@ -160,7 +151,6 @@ export function DialogContent({
   fixedSheet = false,
   onOpenAutoFocus,
   onCloseAutoFocus,
-  onEscapeKeyDown,
   children,
   ...props
 }: DialogContentProps) {
@@ -209,29 +199,6 @@ export function DialogContent({
       focusWithoutScroll(target);
     }
   };
-  // #551: Radix gives Escape to the layer it last rendered as the top one, so for a moment after a popup opens over
-  // this one, this one hears the new popup's Escape and would close under it. It hands the key to the newest popup,
-  // which handles it as its own, and stays open.
-  const escapeHere = useRef<(event: KeyboardEvent) => void>(() => {});
-  useLayoutEffect(() => {
-    escapeHere.current = (event) => {
-      onEscapeKeyDown?.(event);
-      if (!event.defaultPrevented) change(false);
-    };
-  });
-  const escaped: ArcDialogContentProps["onEscapeKeyDown"] = (event) => {
-    const top = topPopup();
-    const handOff = top && top !== contentRef.current ? escapes.get(top) : undefined;
-    if (!handOff) return onEscapeKeyDown?.(event);
-    handOff(event);
-    event.preventDefault();
-  };
-  // Registered as the content mounts, before Radix's effects can pass it a key.
-  const content = useCallback((node: HTMLDivElement | null) => {
-    if (contentRef.current) escapes.delete(contentRef.current);
-    contentRef.current = node;
-    if (node) escapes.set(node, (event) => escapeHere.current(event));
-  }, []);
   const closed: ArcDialogContentProps["onCloseAutoFocus"] = (event) => {
     onCloseAutoFocus?.(event);
     if (event.defaultPrevented) return;
@@ -248,13 +215,13 @@ export function DialogContent({
   // this popup: Chrome sends a pointerdown with Enter on Keep editing, which, as a sibling, this popup could still take
   // as one right after the prompt opened, and ask again.
   const body = (
-    <div ref={content} className={styles.content} data-popup-content="">
+    <div ref={contentRef} className={styles.content} data-popup-content="">
       {children}
       {prompt}
     </div>
   );
   const desktop = (
-    <ArcDialogContent {...props} onOpenAutoFocus={opened} onCloseAutoFocus={closed} onEscapeKeyDown={escaped}>
+    <ArcDialogContent {...props} onOpenAutoFocus={opened} onCloseAutoFocus={closed}>
       {body}
     </ArcDialogContent>
   );
@@ -274,7 +241,7 @@ export function DialogContent({
         fixed: fixedSheet,
         className: [styles.sheet, sheetClassName].filter(Boolean).join(" "),
         confirmDismiss: () => dismissible && !losesText() && (canDismiss?.() ?? true),
-        contentProps: { ...panelProps, onOpenAutoFocus: opened, onCloseAutoFocus: closed, onEscapeKeyDown: escaped },
+        contentProps: { ...panelProps, onOpenAutoFocus: opened, onCloseAutoFocus: closed },
         children: body,
       }}
     />
