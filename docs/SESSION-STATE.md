@@ -10,13 +10,15 @@
   44 px down mid-click. **This has been in production since #523's release (2026-12-10).** Nikhil's call: no hotfix,
   as a second click is expected to work; it ships with the next release from `main`, which also carries #562.
   `instant-create.spec.ts`'s "with files" test now skips without `ANTHROPIC_API_KEY`, `KV_REST_API_URL` and
-  `KV_REST_API_TOKEN`, and no local `.env.local` has the KV pair.
+  `KV_REST_API_TOKEN`. The main checkout's `.env.local` gained the KV pair on 2026-12-11; worktrees' made-up files
+  still lack it. With real keys it passed on `main` `f9295451` against a local database
+  ([comment](https://github.com/Nikhilsharma-lab/Lane/issues/575#issuecomment-7611285751)).
 - **Next release's staging walk must include:** New Request with a file attached, Review Request with the real AI gate,
   then Create. Check that the Metric and Pass/fail cards take the first click after typing a Description, and that the
-  upload step stays visible. This is the end-to-end check the skipped local test can't make.
-- **Owed:** [#579](https://github.com/Nikhilsharma-lab/Lane/issues/579), the AI gate locally without real keys, and
-  whether Playwright runs in CI. CI runs none today, which is how #574 and #575 reached `main`. Logs:
-  `~/Documents/Work/lane-build-notes/574-575/`.
+  upload step stays visible.
+- **In progress:** [#579](https://github.com/Nikhilsharma-lab/Lane/issues/579), Nikhil's call 2026-12-11: both parts,
+  the AI gate locally without real keys and a small Playwright job in CI. CI runs none today, which is how #574 and
+  #575 reached `main`. Logs: `~/Documents/Work/lane-build-notes/574-575/`.
 
 ## December 10: the four cutover files leave the token budget's baseline (#540)
 
