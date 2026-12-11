@@ -69,7 +69,7 @@ Do the `sed` before you start anything: `next.config.ts` loads `.env.local` **ov
 | The walk needs                               | Names                                                       |
 | -------------------------------------------- | ----------------------------------------------------------- |
 | a code or invitation email that really sends | `RESEND_API_KEY`, `LANE_AUTH_EMAIL_FROM`                    |
-| the AI check when filing a Request           | `ANTHROPIC_API_KEY`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` |
+| the real AI check when filing a Request (§7) | `ANTHROPIC_API_KEY`, `KV_REST_API_URL`, `KV_REST_API_TOKEN` |
 | attachments (Lane Staging's private storage) | `SUPABASE_SECRET_KEY`                                       |
 | a Google round trip (§5)                     | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                  |
 
@@ -175,6 +175,17 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
   app. The run signs its test sessions with `.env.local`'s `BETTER_AUTH_SECRET`; the setup project proves the app
   accepts one before any suite runs. The main checkout's `.env.local` has none: there, put a made-up one in front
   of the command (`BETTER_AUTH_SECRET=any-made-up-local-value-of-32-characters …`) rather than editing that file.
+- **The AI gate without real keys (#579).** On a local database with no KV (the made-up `.env.local`), Review
+  Request runs the gate's own parsing and signing on local stand-ins: the AI check always answers Problem, keeping
+  the typed words, and the limit is the same five reviews a minute, counted in the server's memory. No AI call is
+  made. The app's log says so at startup. `src/lib/ai-review-stand-in.ts` turns them on only when the app has
+  `LANE_E2E_LOCAL_DATABASE=1`, a local `lane_test_*` database, a local `http://` sign-in address, no KV and no
+  Vercel names, so production and Lane Staging can't reach them (production also refuses to start without KV). With
+  KV in `.env.local` (Lane Staging's or your own), the real check runs instead.
+- **The CI set.** `scripts/e2e/ci-specs.sh` runs the specs CI runs (`.github/workflows/test.yml`, job `e2e`) the
+  same way here: it resets this checkout's database, then runs them with made-up values only, whatever `.env.local`
+  holds. Take the shared browser lock first. `LANE_E2E_START=1` builds and serves the production build, as CI does.
+  The screenshot specs stay out of CI: their baselines are macOS-only (`-darwin`).
 - `LANE_E2E_ALLOW_REMOTE=1` is still needed, on purpose: it is the consent for what stays remote. Specs with
   attachments write to Lane Staging's file storage, and the few with a real send use Resend.
 - `LANE_E2E_START=1` serves the production build with `next start` instead of `next dev`, for a run against what

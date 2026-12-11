@@ -1,5 +1,21 @@
 # Shared Claude / Codex handoff
 
+## December 11: the AI gate runs locally without real keys, and CI runs a Playwright set (#579)
+
+Issue [#579](https://github.com/Nikhilsharma-lab/Lane/issues/579), both parts (Nikhil's call, 2026-12-11). Branch
+`e2e/579-local-ai-gate-and-ci`. Notes and logs: `~/Documents/Work/lane-build-notes/579/`.
+
+- **Stand-in:** `src/lib/ai-review-stand-in.ts`. With `LANE_E2E_LOCAL_DATABASE=1`, a local `lane_test_*` database, a
+  local `http://` sign-in address, no KV and no Vercel names, `checkAiRateLimit` counts the same five reviews a minute
+  in memory and `triageRequest` asks a local model that always answers Problem, through the gate's own parsing and
+  signing. No new AI call, route or table. Production and Lane Staging fail every one of those conditions, and
+  production still refuses to start without KV (`src/lib/env.test.ts`).
+- **The files test** in `e2e/instant-create.spec.ts` runs with the real keys or the stand-in.
+- **CI:** `.github/workflows/test.yml` job `e2e` runs `scripts/e2e/ci-specs.sh` (instant-create, the #552 composer
+  spec, the two Requests-list follow-up specs, request-journey-current) on a production build against the job's
+  Postgres, with made-up values only. No secrets or repo settings needed. Screenshot specs stay out (`-darwin`
+  baselines). `docs/agents/local-browser-checks.md` §7.
+
 ## December 10: the four cutover files leave the token budget's baseline (#540)
 
 Issue [#540](https://github.com/Nikhilsharma-lab/Lane/issues/540). The baseline lists only `intake-form.tsx` and
