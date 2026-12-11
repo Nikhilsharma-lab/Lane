@@ -1,6 +1,7 @@
 import { APICallError, generateText, type LanguageModel, NoObjectGeneratedError, Output, RetryError } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import * as z from "zod";
+import { aiReviewStandIn, standInTriageModel } from "@/lib/ai-review-stand-in";
 import { refineFraming } from "@/lib/request-framing";
 
 // Explicit baseURL because Claude Desktop sets ANTHROPIC_BASE_URL to
@@ -120,8 +121,14 @@ export function createTriage({ model, timeoutMs }: { model: LanguageModel; timeo
   };
 }
 
-/** The gate's check: Claude Haiku 4.5, abandoned after 15 seconds. */
-export const triageRequest = createTriage({ model: anthropic("claude-haiku-4-5"), timeoutMs: TRIAGE_TIMEOUT_MS });
+const claudeTriage = createTriage({ model: anthropic("claude-haiku-4-5"), timeoutMs: TRIAGE_TIMEOUT_MS });
+const standInTriage = createTriage({ model: standInTriageModel, timeoutMs: TRIAGE_TIMEOUT_MS });
+
+/** The gate's check: Claude Haiku 4.5, abandoned after 15 seconds. On the local e2e app without KV, its stand-in
+ * (#579, src/lib/ai-review-stand-in.ts), which production and Lane Staging never reach. */
+export function triageRequest(input: { title: string; description: string }): Promise<TriageOutcome> {
+  return (aiReviewStandIn() ? standInTriage : claudeTriage)(input);
+}
 
 async function runTriage(
   model: LanguageModel,
