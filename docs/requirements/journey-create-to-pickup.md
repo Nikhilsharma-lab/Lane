@@ -74,10 +74,21 @@ Before saving, the Intake gate classifies the submission as:
 - Problem
 - Solution
 - Hybrid
+- Unclear (refused, never saved; below)
 
 For a solution or hybrid, Lane proposes a problem-framed version and explains why. The submitter may edit the
 reframe and must confirm it before saving. The gate must preserve the submitter's meaning, expose uncertainty,
 and fail recoverably. It must not fabricate user evidence.
+
+**Unclear — 2026-12-12 (Nikhil's approval):** the gate has a fourth answer, Unclear, for a title and description no
+reasonable reader could understand: random characters, keyboard mashing, placeholder text ("test", "asdf") or words
+with no product meaning. Short or vague Requests that still name something ("Checkout is confusing") are classified
+as usual, and in doubt the gate does not choose Unclear. The gate refuses Unclear text: nothing is saved, no review is
+signed, and the composer stays on the form with the text kept and focus on the Description. Its warning reads "This
+isn’t human readable" and "Use plain words to describe the Request: who is affected and what happens. Then review
+again. Your text is still here." The requester edits and reviews again. Edit Request's re-check refuses it the same
+way and keeps the saved Request. Unclear is never a saved classification, and the gate still scores nothing.
+Solution-shaped text is still reframed. No migration, route or new AI call.
 
 Editing an Open Request runs the gate again only when its description changes (#280, 2026-11-09; code only, no
 schema change). A title-only edit keeps the saved classification, "Problem to solve" and "Suggested change". When a

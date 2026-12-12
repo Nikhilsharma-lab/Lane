@@ -36,6 +36,7 @@ const SAVE = source("src/app/(app)/intake/intake-save.ts");
 const ACTIONS = source("src/app/(app)/intake/actions.ts");
 const TRIAGE = source("src/lib/ai/triage.ts");
 const TOKEN = source("src/lib/triage-token.ts");
+const FRAMING = source("src/lib/request-framing.ts");
 // The draft's scope and age live in the schema-free key module the composer provider also reads.
 const DRAFT = source("src/lib/intake-draft.ts") + source("src/lib/intake-draft-key.ts");
 const EDIT_FORM = source("src/app/(app)/requests/[id]/edit-request-form.tsx");
@@ -81,6 +82,21 @@ describe("Intake Gate contract", () => {
     expect(TRIAGE).not.toContain("qualityScore");
     expect(TRIAGE).not.toContain("qualityFlags");
     expect(TRIAGE).not.toContain("suggestions:");
+  });
+
+  it("refuses unclear text instead of saving it as a fourth classification (2026-12-12)", () => {
+    // The model may answer unclear; the gate refuses it, so a review, a draft and a Request only ever carry three.
+    expect(TRIAGE).toContain('"unclear"');
+    const three = 'classification: z.enum(["problem", "solution", "hybrid"])';
+    expect(TOKEN).toContain(three);
+    expect(DRAFT).toContain(three);
+    expect(FRAMING).toContain('export type Classification = "problem" | "solution" | "hybrid";');
+    expect(TOKEN).not.toContain("unclear");
+    expect(DRAFT).not.toContain("unclear");
+    expect(FRAMING).not.toContain("unclear");
+    // The refusal stops before anything is signed.
+    expect(ACTIONS.indexOf('outcome.kind === "unclear"')).toBeGreaterThan(-1);
+    expect(ACTIONS.indexOf('outcome.kind === "unclear"')).toBeLessThan(ACTIONS.indexOf("createTriageToken("));
   });
 
   it("keeps loading and recovery states explicit and accessible", () => {

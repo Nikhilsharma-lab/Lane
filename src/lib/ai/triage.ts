@@ -13,11 +13,7 @@ const anthropic = createAnthropic({
 
 const GENERATED_TEXT_MAX = 2_000;
 
-const classification = z
-  .enum(["problem", "solution", "hybrid"])
-  .describe(
-    "problem = need without a prescribed solution; solution = prescribed answer without a clear need; hybrid = both.",
-  );
+const classification = z.enum(["problem", "solution", "hybrid"]);
 const problemText = z.string().min(10).max(GENERATED_TEXT_MAX);
 const solutionText = z.string().min(1).max(GENERATED_TEXT_MAX);
 
@@ -25,14 +21,19 @@ const solutionText = z.string().min(1).max(GENERATED_TEXT_MAX);
  * What the model must answer. The problem is required for every
  * classification: Haiku is held to this schema while it writes, so a solution
  * can't come back without one (while it was nullable, some did). For a problem
- * it is discarded.
+ * it is discarded. The model may also answer unclear, for text nobody could
+ * read, which the gate refuses (2026-12-12).
  */
 const modelTriageSchema = z.object({
-  classification,
-  reframedProblem: problemText.describe("The concise underlying problem, always. Discarded for problem."),
+  classification: z
+    .enum([...classification.options, "unclear"])
+    .describe(
+      "problem = need without a prescribed solution; solution = prescribed answer without a clear need; hybrid = both; unclear = no reasonable reader could tell what the request is about.",
+    ),
+  reframedProblem: problemText.describe("The concise underlying problem, always. Discarded for problem and unclear."),
   extractedSolution: solutionText
     .nullable()
-    .describe("The requester's proposed solution for hybrid. Null for problem and solution."),
+    .describe("The requester's proposed solution for hybrid. Null for problem, solution and unclear."),
 });
 
 /**
@@ -46,13 +47,17 @@ const triageSchema = z
 
 export type TriageResult = z.infer<typeof triageSchema>;
 type ModelTriageResult = z.infer<typeof modelTriageSchema>;
+/** What the gate makes of the model's answer: a classified Request, or the refusal of text nobody could read. */
+type TriageAnswer = TriageResult | { classification: "unclear" };
 export type TriageFailureKind = "timeout" | "rate_limited" | "malformed" | "network" | "provider";
 
 const TRIAGE_TIMEOUT_MS = 15_000;
 
-/** The AI check's answer: the triage, or why it couldn't finish (and the provider's HTTP status for the log). */
+/** The AI check's answer: the triage, the refusal of unclear text (2026-12-12), or why it couldn't finish (and the
+ * provider's HTTP status for the log). */
 export type TriageOutcome =
   | { ok: true; triage: TriageResult }
+  | { ok: false; kind: "unclear" }
   | { ok: false; kind: TriageFailureKind; status: number | undefined; error: unknown };
 
 function escapeXml(value: string): string {
@@ -69,9 +74,11 @@ function escapeXml(value: string): string {
  * model's problem statement is discarded. A solution's own words are already
  * the suggested change, so the one Haiku often extracts anyway is discarded
  * too. What remains still passes the strict cross-field contract without
- * repair or guessing.
+ * repair or guessing. Unclear keeps nothing: it is the gate's refusal, never a
+ * classification a review signs or a Request saves.
  */
-export function normalizeTriageOutput(output: ModelTriageResult): TriageResult {
+export function normalizeTriageOutput(output: ModelTriageResult): TriageAnswer {
+  if (output.classification === "unclear") return { classification: "unclear" };
   if (output.classification === "problem") {
     return triageSchema.parse({ ...output, reframedProblem: null, extractedSolution: null });
   }
@@ -118,7 +125,8 @@ function triageFailureStatus(error: unknown): number | undefined {
 export function createTriage({ model, timeoutMs }: { model: LanguageModel; timeoutMs: number }) {
   return async function triage(input: { title: string; description: string }): Promise<TriageOutcome> {
     try {
-      return { ok: true, triage: await runTriage(model, timeoutMs, input) };
+      const answer = await runTriage(model, timeoutMs, input);
+      return answer.classification === "unclear" ? { ok: false, kind: "unclear" } : { ok: true, triage: answer };
     } catch (error) {
       return { ok: false, kind: classifyTriageFailure(error), status: triageFailureStatus(error), error };
     }
@@ -141,7 +149,7 @@ async function runTriage(
     title: string;
     description: string;
   },
-): Promise<TriageResult> {
+): Promise<TriageAnswer> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -170,9 +178,11 @@ CLASSIFICATION — This is the most important part. Classify the request as:
 
 - "hybrid": Contains BOTH a clear problem AND a proposed solution.
 
-Always extract and rephrase the underlying problem as a clear, empathetic problem statement in reframedProblem, whatever the classification (for "problem" it is discarded and the requester's own words are kept). Keep it below 120 words and write it as if you're helping the team understand what user need is really being addressed.
+- "unclear": The title and description don't describe any recognisable problem, need or change: random characters, keyboard mashing, placeholder text ("test", "asdf"), or words with no product meaning. Use it only when no reasonable reader could tell what the request is about. Short or vague requests that still name something ("Checkout is confusing") are NOT unclear; classify them as usual. When in doubt, do not choose unclear.
 
-If "hybrid": also preserve the requester's proposed solution in extractedSolution (lightly cleaned up). For "problem" and "solution", extractedSolution is null.
+Always extract and rephrase the underlying problem as a clear, empathetic problem statement in reframedProblem, whatever the classification (for "problem" it is discarded and the requester's own words are kept; for "unclear", write one sentence saying the request doesn't describe a recognisable problem, which is discarded too). Keep it below 120 words and write it as if you're helping the team understand what user need is really being addressed.
+
+If "hybrid": also preserve the requester's proposed solution in extractedSolution (lightly cleaned up). For "problem", "solution" and "unclear", extractedSolution is null.
 
 Return only the required structured result. Do not score the request, add suggestions, or ask follow-up questions.`,
     });

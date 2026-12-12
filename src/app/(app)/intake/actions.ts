@@ -33,6 +33,7 @@ import { checkPredictionMetrics } from "@/lib/metrics-library-predictions";
 import { newRequestBlock } from "@/lib/billing";
 import { billingEnforced } from "@/lib/feature-switches";
 import { reviewersForNewRequest, revalidateSavedRequest, savedListRow } from "./intake-save-helpers";
+import { UNCLEAR_BODY, UNCLEAR_TITLE } from "./gate-failure";
 
 export type IntakeFailureCode =
   | "validation"
@@ -45,7 +46,9 @@ export type IntakeFailureCode =
   | "review_expired"
   | "save_failed"
   /** #213: the Free Requests are used (or the plan lapsed) and an Admin needs to pay. */
-  | "billing_blocked";
+  | "billing_blocked"
+  /** 2026-12-12: the gate refused text no reasonable reader could understand; the requester edits and reviews again. */
+  | "unclear";
 
 export type IntakeFailure = {
   code: IntakeFailureCode;
@@ -73,6 +76,8 @@ const TRIAGE_FAILURES: Record<TriageFailureKind, IntakeFailure> = {
   network: { code: "network", message: REVIEW_UNAVAILABLE },
   provider: { code: "provider", message: REVIEW_UNAVAILABLE },
 };
+/** The gate's answer to text nobody could read: refused at the description, with nothing signed. */
+const UNCLEAR: IntakeFailure = { code: "unclear", field: "description", message: `${UNCLEAR_TITLE}. ${UNCLEAR_BODY}` };
 
 /** Only the initial guard's explicit expiry marker becomes this. */
 function sessionFailure(): IntakeFailure {
@@ -225,6 +230,7 @@ export async function runTriage(
     description: reviewed.description,
   });
   if (!outcome.ok) {
+    if (outcome.kind === "unclear") return { success: false, error: UNCLEAR };
     console.error("[intake] triage failed:", { kind: outcome.kind, statusCode: outcome.status, error: outcome.error });
     return { success: false, error: TRIAGE_FAILURES[outcome.kind] };
   }

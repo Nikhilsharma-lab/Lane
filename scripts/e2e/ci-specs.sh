@@ -22,6 +22,7 @@ SPECS=(
   e2e/request-list-follow-ups.spec.ts
   e2e/request-list-create-follow-up.spec.ts
   e2e/request-journey-current.spec.ts
+  e2e/intake-unclear.spec.ts
 )
 port="${E2E_PORT:-3100}"
 base="http://localhost:$port"
