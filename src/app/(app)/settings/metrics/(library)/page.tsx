@@ -77,13 +77,13 @@ export default async function MetricsPage({
                 />
               ))}
             </SettingsGroup>
-            <SettingsGroup label="Custom metrics" labelId="custom-metrics" description="Your workspace’s metrics.">
+            <SettingsGroup
+              label="Custom metrics"
+              labelId="custom-metrics"
+              description="Your workspace’s metrics."
+              action={isAdmin && <AddMetricDialog orgId={workspace.orgId} />}
+            >
               <SettingsBlock className={styles.library}>
-                {isAdmin && (
-                  <div className={styles.toolbar}>
-                    <AddMetricDialog orgId={workspace.orgId} />
-                  </div>
-                )}
                 <MetricDefinitionList definitions={active} addDefinition={addDefinition} />
                 {view === "archived" && (
                   <div className={styles.archived}>

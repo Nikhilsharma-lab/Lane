@@ -166,10 +166,16 @@ describe("Settings → Metrics", () => {
   );
 
   // 2026-12-12: only Admins create their own metrics and see archived ones.
-  it("offers an Admin 'Add metric' and 'Show archived' under Custom metrics", async () => {
+  it("offers an Admin 'Add metric' on the Custom metrics heading's line, and 'Show archived' at the bottom", async () => {
     session.workspace = as("admin");
     const custom = group(await open(), "custom-metrics");
-    expect(custom).toMatch(ADD_METRIC);
+    // 2026-12-12 (#587 review): the button is in the group's header, and the card starts with the first metric.
+    const header = custom.slice(0, custom.indexOf("</header>"));
+    expect(header).toContain('<h3 id="custom-metrics">Custom metrics</h3>');
+    expect(header).toMatch(ADD_METRIC);
+    const card = custom.slice(custom.indexOf("</header>"));
+    expect(card).not.toMatch(ADD_METRIC);
+    expect(text(card).trim()).toMatch(/^Action count /);
     expect(custom).toMatch(/<a[^>]*href="\/settings\/metrics\?show=archived"[^>]*>Show archived<\/a>/);
     expect(custom.indexOf("Show archived")).toBeGreaterThan(custom.indexOf("User error rate"));
   });
@@ -178,6 +184,9 @@ describe("Settings → Metrics", () => {
     session.workspace = as(role);
     const html = await open();
     expect(html).not.toMatch(ADD_METRIC);
+    expect(text(group(html, "custom-metrics")).trim()).toMatch(
+      /^Custom metrics Your workspace’s metrics\. Action count /,
+    );
     expect(html).not.toContain("Show archived");
   });
 

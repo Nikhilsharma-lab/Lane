@@ -73,8 +73,21 @@ test("Settings → Metrics: Standard metrics then Custom metrics, for an Admin, 
       await expect(standard).toContainText("How many people answer 4 or 5 to “How satisfied are you?”");
       const headings = page.getByRole("heading", { level: 3 });
       await expect(headings).toHaveText(["Standard metrics", "Custom metrics"]);
-      await expect(custom.getByRole("button", { name: "Add metric", exact: true })).toBeVisible();
-      await expect(custom.getByRole("link", { name: "Conversion rate", exact: true })).toBeVisible();
+      const addMetric = custom.getByRole("button", { name: "Add metric", exact: true });
+      await expect(addMetric).toBeVisible();
+      const first = custom.getByRole("link", { name: "Conversion rate", exact: true });
+      await expect(first).toBeVisible();
+      // #587 review: Add metric is on the Custom metrics heading's line, at its end, and the card starts with a metric.
+      const [heading, button, metric, card] = await Promise.all([
+        custom.getByRole("heading", { name: "Custom metrics" }).boundingBox(),
+        addMetric.boundingBox(),
+        first.boundingBox(),
+        custom.getByRole("list", { name: "Custom metrics" }).boundingBox(),
+      ]);
+      expect(button!.y).toBeLessThanOrEqual(heading!.y + heading!.height);
+      expect(button!.x).toBeGreaterThan(heading!.x + heading!.width);
+      expect(button!.y + button!.height).toBeLessThan(metric!.y);
+      expect(button!.x + button!.width).toBeGreaterThanOrEqual(card!.x + card!.width);
       await expect(custom.getByRole("link", { name: "Show archived", exact: true })).toBeVisible();
       await shot(page, "admin-active");
     });

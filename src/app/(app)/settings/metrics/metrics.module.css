@@ -1,11 +1,5 @@
 /* Settings → Metrics (#197). All visual values come from the theme file (src/styles/theme.css). */
-/* Custom metrics' "Add metric" (Admins), at the end of the line above the list. */
-.toolbar {
-  display: flex;
-  justify-content: flex-end;
-  width: 100%;
-}
-/* #287: the toolbar and the list fill the group's content block. */
+/* #287: the list fills the group's content block. */
 .library.library {
   align-items: stretch;
 }

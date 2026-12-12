@@ -57,3 +57,6 @@ Settings → Metrics' "Standard metrics" group (#510, variant A) has one switch 
   (`variant="secondary"`, `size="sm"`, "Add"), as other Settings rows' actions are. `src/components/arc/switch/` and its
   pinned `@radix-ui/react-switch` stay installed, unchanged and unused, with their adaptations above; no Arc source file
   changes.
+- `SettingsGroup` takes an optional `action`, one button for the whole group at the end of its label's line (Arc
+  Pro's `settings-page` Group has no header action; this follows its `plan` row's text-left, action-right layout).
+  Custom metrics' Admin-only "Add metric" sits there, so the card starts with the first metric (Nikhil, #587 review).
