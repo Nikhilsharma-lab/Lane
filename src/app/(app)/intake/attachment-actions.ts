@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 
 import { and, count, eq, isNull, not, or, sql, sum } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { db, requestAttachments, requests } from "@/db";
@@ -376,6 +377,12 @@ export async function finalizeAttachmentUpload(
       return { success: false, error: { code: "request_unavailable", message: finalized.refused } };
     }
     if ("replaced" in finalized && finalized.replaced.length) await removeReplacedPrdFiles(finalized.replaced);
+    // The PRD changed, so the list's Needs a PRD or brief and the Request page reload. Creating with a PRD file saves
+    // the Request before this upload and refreshes nothing after it (useNewRequestCreated), so only this does.
+    if ("replaced" in finalized && isPrdUploadPath(attachment.storagePath)) {
+      revalidatePath("/");
+      revalidatePath(`/requests/${parsed.data.requestId}`);
+    }
     return finalized.success ? { success: true } : finalized;
   } catch (error) {
     console.error("[intake/attachments] finalize failed:", error);
