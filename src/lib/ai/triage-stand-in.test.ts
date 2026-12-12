@@ -56,6 +56,19 @@ describe("triageRequest's local stand-in (#579)", () => {
     expect(anthropic.calls).toEqual([]);
   });
 
+  it("on the local e2e app, refuses keyboard mashing that starts with asdf as unclear, so e2e can walk the refusal", async () => {
+    const { triageRequest } = await import("./triage");
+    expect(await triageRequest({ title: "asdf qwer", description: "lkjh poiu zxcv mnbv qwerty uiop" })).toEqual({
+      ok: false,
+      kind: "unclear",
+    });
+    // Only the title decides: a real Request that mentions it in its description is still a Problem.
+    expect(
+      await triageRequest({ title: "Shortcut hint is wrong", description: "The hint says asdf instead of the keys." }),
+    ).toMatchObject({ ok: true, triage: { classification: "problem" } });
+    expect(anthropic.calls).toEqual([]);
+  });
+
   it.each([
     ["production", { VERCEL: "1", VERCEL_ENV: "production", KV_REST_API_URL: "https://x", KV_REST_API_TOKEN: "t" }],
     ["a preview", { VERCEL: "1", VERCEL_ENV: "preview" }],

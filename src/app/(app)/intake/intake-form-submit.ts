@@ -157,6 +157,17 @@ export function createIntakeFormSubmit({
       run: () => callAction(() => (editing ? runTriage(data, context, editing.request.id) : runTriage(data, context))),
       receive: (result: TriageResponse) => {
         if (!result.success) {
+          if (result.error.code === "unclear") {
+            // The gate refused text nobody could read: its notice says why, and focus goes to the words to change.
+            setFailure(result.error);
+            focusAfterCompose.current = "none";
+            setStage("compose");
+            const focusTimeout = window.setTimeout(
+              session.guard(() => setFocus("description")),
+              0,
+            );
+            return () => window.clearTimeout(focusTimeout);
+          }
           if (result.error.code === "validation" && result.error.field) {
             if (result.error.field === "editedProblemText" || result.error.field === "reviewers") {
               setFailure(result.error);

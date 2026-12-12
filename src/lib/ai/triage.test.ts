@@ -31,6 +31,23 @@ describe("Intake triage output boundary", () => {
     });
   });
 
+  it("refuses text nobody could read, keeping none of the model's words, so it is never a saved classification", () => {
+    expect(
+      normalizeTriageOutput({
+        classification: "unclear",
+        reframedProblem: "The request doesn't describe a recognisable problem or need.",
+        extractedSolution: null,
+      }),
+    ).toEqual({ classification: "unclear" });
+    expect(
+      normalizeTriageOutput({
+        classification: "unclear",
+        reframedProblem: "The request doesn't describe a recognisable problem or need.",
+        extractedSolution: "asdf",
+      }),
+    ).toEqual({ classification: "unclear" });
+  });
+
   it("keeps the strict contract for hybrid outcomes", () => {
     expect(() =>
       normalizeTriageOutput({
@@ -148,6 +165,35 @@ describe("the AI check against a model", () => {
       ok: true,
       triage: { classification: "problem", reframedProblem: null, extractedSolution: null },
     });
+  });
+  it("lets the model answer unclear, with the approved rule in its prompt", async () => {
+    let schema: unknown;
+    let prompt = "";
+    await triageWith(async (options) => {
+      schema = options.responseFormat?.type === "json" ? options.responseFormat.schema : undefined;
+      prompt = JSON.stringify(options.prompt);
+      return answer("not json");
+    });
+    expect(schema).toMatchObject({
+      properties: { classification: { enum: ["problem", "solution", "hybrid", "unclear"] } },
+    });
+    expect(prompt).toContain(
+      JSON.stringify(
+        `- "unclear": The title and description don't describe any recognisable problem, need or change: random characters, keyboard mashing, placeholder text ("test", "asdf"), or words with no product meaning. Use it only when no reasonable reader could tell what the request is about. Short or vague requests that still name something ("Checkout is confusing") are NOT unclear; classify them as usual. When in doubt, do not choose unclear.`,
+      ).slice(1, -1),
+    );
+  });
+  it("answers unclear as the gate's refusal, never as a triage to sign or save", async () => {
+    const outcome = await triageWith(
+      answer(
+        JSON.stringify({
+          classification: "unclear",
+          reframedProblem: "The request doesn't describe a recognisable problem or need.",
+          extractedSolution: null,
+        }),
+      ),
+    );
+    expect(outcome).toEqual({ ok: false, kind: "unclear" });
   });
   it("says malformed for an answer that isn't the triage shape", async () => {
     expect(await triageWith(answer("not json"))).toMatchObject({ ok: false, kind: "malformed" });

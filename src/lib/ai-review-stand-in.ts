@@ -41,24 +41,33 @@ function parse(value: string | undefined): URL | null {
   }
 }
 
+/** A title the stand-in reads as keyboard mashing, so e2e can walk the gate's refusal of unclear text. */
+const MASHED_TITLE = /<user_title>\s*asdf\b/i;
+
 /**
- * The stand-in for Claude Haiku 4.5 in the gate's check (src/lib/ai/triage.ts): no network, no provider. It always
- * answers Problem, the classification that keeps the submitter's own words and invents nothing; the problem statement
- * every answer must carry is discarded for Problem. The answer still goes through the gate's own parsing and signing.
+ * The stand-in for Claude Haiku 4.5 in the gate's check (src/lib/ai/triage.ts): no network, no provider. It answers
+ * Problem, the classification that keeps the submitter's own words and invents nothing; the problem statement every
+ * answer must carry is discarded for Problem. A title starting "asdf" it answers Unclear, which the gate refuses. The
+ * answer still goes through the gate's own parsing and signing.
  */
 export const standInTriageModel: Exclude<LanguageModel, string> = {
   specificationVersion: "v3",
   provider: "lane-e2e-stand-in",
   modelId: "problem",
   supportedUrls: {},
-  async doGenerate() {
+  async doGenerate({ prompt }) {
+    const asked = prompt
+      .flatMap((message) => (message.role === "user" ? message.content : []))
+      .map((part) => (part.type === "text" ? part.text : ""))
+      .join("");
+    const classification = MASHED_TITLE.test(asked) ? "unclear" : "problem";
     return {
       content: [
         {
           type: "text",
           text: JSON.stringify({
-            classification: "problem",
-            reframedProblem: "The stand-in's problem statement, discarded for Problem.",
+            classification,
+            reframedProblem: "The stand-in's problem statement, discarded for Problem and Unclear.",
             extractedSolution: null,
           }),
         },

@@ -14,6 +14,9 @@ export type GateNotice = {
 };
 
 export const REVIEW_UNAVAILABLE_TITLE = "Review unavailable right now";
+/** The gate's refusal of text no reasonable reader could understand (2026-12-12): nothing is signed or saved. */
+export const UNCLEAR_TITLE = "This isn’t human readable";
+export const UNCLEAR_BODY = `Use plain words to describe the Request: who is affected and what happens. Then review again. ${TEXT_KEPT}`;
 
 /** Plan item 2.3: the action threw. Offline says so; anything else reads as the review being unavailable. */
 export function thrownGateFailure(online: boolean): ClientGateFailure {
@@ -42,6 +45,8 @@ export function gateFailureNotice(failure: GateFailure): GateNotice {
       return { tone: "warning", title: OFFLINE_LINE, body: failure.message, signIn: false };
     case "rate_limited":
       return { tone: "warning", title: "Review limit reached", body: failure.message, signIn: false };
+    case "unclear":
+      return { tone: "warning", title: UNCLEAR_TITLE, body: UNCLEAR_BODY, signIn: false };
     case "billing_blocked":
       // #213: the Free Requests are used; the message says why and that an Admin needs to pay.
       return {

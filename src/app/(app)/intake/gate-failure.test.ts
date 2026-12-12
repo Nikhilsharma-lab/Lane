@@ -14,6 +14,7 @@ vi.mock("@/db", () => ({ db: {}, requests: {} }));
 vi.mock("@/lib/ai/triage", () => ({
   triageRequest: async () => {
     boundary.aiCalls += 1;
+    if (boundary.kind === "unclear") return { ok: false, kind: "unclear" };
     return {
       ok: false,
       kind: boundary.kind,
@@ -99,6 +100,24 @@ describe("AI gate failures on the server (plan item 2.3)", () => {
     );
   });
 
+  it("refuses unclear text at the description with no signed review, and logs no failure (2026-12-12)", async () => {
+    boundary.kind = "unclear";
+    vi.mocked(console.error).mockClear();
+    const { runTriage } = await import("./actions");
+    const result = await runTriage(input, { orgId: "org_a" });
+    expect(result).toEqual({
+      success: false,
+      error: {
+        code: "unclear",
+        field: "description",
+        message:
+          "This isn’t human readable. Use plain words to describe the Request: who is affected and what happens. Then review again. Your text is still here.",
+      },
+    });
+    expect(result).not.toHaveProperty("token");
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it("keeps Lane's own limit as rate_limited, with its wait, and spends no AI call", async () => {
     boundary.limit = { allowed: false, retryAfterMs: 12_400 };
     const { runTriage } = await import("./actions");
@@ -138,6 +157,22 @@ describe("AI gate failures in the composer (plan item 2.3)", () => {
       tone: "warning",
       title: "You’re offline",
       body: "You’re offline, this will work when you’re back. Your text is still here.",
+      signIn: false,
+    });
+  });
+
+  it("says text nobody could read isn't human readable, and how to describe the Request instead", () => {
+    expect(
+      gateFailureNotice({
+        code: "unclear",
+        field: "description",
+        message:
+          "This isn’t human readable. Use plain words to describe the Request: who is affected and what happens. Then review again. Your text is still here.",
+      }),
+    ).toEqual({
+      tone: "warning",
+      title: "This isn’t human readable",
+      body: "Use plain words to describe the Request: who is affected and what happens. Then review again. Your text is still here.",
       signIn: false,
     });
   });
