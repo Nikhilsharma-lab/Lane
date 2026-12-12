@@ -33,9 +33,14 @@
   padding-top: var(--space-4);
   border-top: var(--border-width) solid var(--border-subtle);
 }
-.main > header + section {
+.main > header + section,
+.main > header + [data-pickup-blocked] + section {
   padding-top: 0;
   border-top: 0;
+}
+/* #591: the preview's column has no gap, so the Alert keeps its own space above the Problem. */
+.root[data-detail-peek] .main > [data-pickup-blocked] {
+  margin-bottom: var(--space-4);
 }
 .root[data-detail-peek] .main > section:first-child {
   padding-top: 0;

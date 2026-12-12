@@ -21,7 +21,7 @@ describe("canEditRequest", () => {
 });
 
 const member = { isGuest: false };
-const NOT_READY = { code: "plan" as const, reason: "Add the current value before picking up this Request." };
+const NOT_READY = { code: "plan" as const, reason: "Add the metric’s current value before pickup." };
 const unlocked = { exceptionClosure: null, outcomeClosure: null, pickupBlockedReason: null };
 
 describe("availableMove", () => {
@@ -88,7 +88,7 @@ describe("moveRefusal", () => {
 describe("pickupBlockedMessage", () => {
   it("tells someone who can edit the plan what to fix, and anyone else who can", () => {
     expect(pickupBlockedMessage(NOT_READY, null)).toBe(NOT_READY.reason);
-    expect(pickupBlockedMessage(NOT_READY, "Sam Lee")).toBe("Ask Sam Lee to add current values before pickup.");
+    expect(pickupBlockedMessage(NOT_READY, "Sam Lee")).toBe("Sam Lee needs to finish the goal before pickup.");
   });
   // #280 (decisions.md item 6): a Guest submission's reasons never send a Member to the Guest.
   it("says a waiting Guest submission's reason as it is: any Member can take it on", () => {
@@ -97,7 +97,7 @@ describe("pickupBlockedMessage", () => {
       expectedImpact: null,
       noMeasurableImpactReason: null,
     })!;
-    expect(pickupBlockedMessage(waiting, "Sam Lee")).toBe("Take this Guest submission on before picking it up.");
+    expect(pickupBlockedMessage(waiting, "Sam Lee")).toBe("Take this on before pickup.");
   });
   it("sends someone else to whoever took the submission on to set the goal", () => {
     const takenOn = guestPickupRefusal({
@@ -105,11 +105,11 @@ describe("pickupBlockedMessage", () => {
       expectedImpact: null,
       noMeasurableImpactReason: null,
     })!;
-    expect(pickupBlockedMessage(takenOn, null)).toBe("Set the goal before picking up this Request.");
-    expect(pickupBlockedMessage(takenOn, "Mo Taker")).toBe("Ask Mo Taker to set the goal before pickup.");
+    expect(pickupBlockedMessage(takenOn, null)).toBe("Set a goal before pickup.");
+    expect(pickupBlockedMessage(takenOn, "Mo Taker")).toBe("Mo Taker needs to set a goal before pickup.");
   });
-  // #534: the PRD rule's reason reads the same to everyone, on every way of picking up.
-  it("says a missing PRD the same way to everyone", () => {
+  // #534: the PRD rule, on every way of picking up; #591 names who adds it.
+  it("tells someone who can't add the missing PRD who can (#591)", () => {
     const block = pickupBlock({
       guestSubmission: null,
       expectedImpact: { kind: "metric", metric: "Signups", baseline: 1, target: 2, unit: "%", source: "Funnel" },
@@ -118,8 +118,8 @@ describe("pickupBlockedMessage", () => {
       prdUrl: null,
       prdAttachmentId: null,
     })!;
-    expect(pickupBlockedMessage(block, null)).toBe("This Request requires a PRD or brief.");
-    expect(pickupBlockedMessage(block, "Sam Lee")).toBe("This Request requires a PRD or brief.");
+    expect(pickupBlockedMessage(block, null)).toBe("Add a PRD or brief before pickup.");
+    expect(pickupBlockedMessage(block, "Sam Lee")).toBe("Sam Lee needs to add a PRD or brief before pickup.");
   });
 });
 

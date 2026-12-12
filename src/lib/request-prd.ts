@@ -18,7 +18,7 @@ export const PRD_REMOVE = "Remove PRD or brief";
 export const PRD_LOCKED = "The PRD or brief can only change while the Request is Open.";
 /** #534: the list badge on an Open, measured Request without a PRD, and why pickup refuses it. */
 export const NEEDS_PRD = "Needs a PRD or brief";
-export const PRD_REQUIRED: PickupBlock = { code: "prd", reason: "This Request requires a PRD or brief." };
+export const PRD_REQUIRED: PickupBlock = { code: "prd", reason: "Add a PRD or brief before pickup." };
 
 /** The PRD as a file (#533): the Request page names it, and it downloads through the attachments' signed path. */
 export type PrdFile = { id: string; fileName: string; sizeBytes: number };

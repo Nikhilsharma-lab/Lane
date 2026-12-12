@@ -17,7 +17,7 @@ vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 const ORG = "org_prd_pickup";
 const OWNER = "user_prd_pickup_owner",
   MEMBER = "user_prd_pickup_member";
-const NEEDS_PRD = "This Request requires a PRD or brief.";
+const NEEDS_PRD = "Add a PRD or brief before pickup.";
 const LINK = "https://docs.example.test/prd";
 let connection: ReturnType<typeof postgres>;
 const api = () => import("./actions");
@@ -122,13 +122,13 @@ describe("Pick up and the PRD", () => {
 
   it("reports the Guest, goal and measurement-plan reasons before the PRD", async () => {
     expect(await pickUp(await seed({ guest: "waiting" }))).toEqual({
-      error: "Take this Guest submission on before picking it up.",
+      error: "Take this on before pickup.",
     });
     expect(await pickUp(await seed({ guest: "taken_on", goal: null }))).toEqual({
-      error: "Set the goal before picking up this Request.",
+      error: "Set a goal before pickup.",
     });
     expect(await pickUp(await seed({ goal: incomplete }))).toEqual({
-      error: "Add the current value before picking up this Request.",
+      error: "Add the metric’s current value before pickup.",
     });
   });
 

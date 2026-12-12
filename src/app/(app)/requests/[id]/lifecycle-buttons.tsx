@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { Alert } from "@/components/arc/alert/alert";
 import { Button } from "@/components/arc/button/button";
 import { useDelayedBusy } from "@/hooks/use-delayed-busy";
 import { useRecoverableAction } from "@/hooks/use-recoverable-action";
@@ -29,7 +30,8 @@ const NETWORK_ERRORS: Record<LifecycleMove, string> = {
  * holds Mark Done. Until the move is confirmed that button can't be pressed
  * (the double-submit guard) and looks busy only past the placeholder delay;
  * a refusal rolls the overlay back, and Pick up with it. A Pick up that
- * can't be made yet says why in visible text beside it, never only on hover.
+ * can't be made yet stays greyed in the strip and says why in the body
+ * (PickupBlockedAlert, #591), never only on hover.
  */
 export function LifecycleButtons({
   requestId,
@@ -115,11 +117,11 @@ export function LifecycleButtons({
   if (!move) return null;
   if (move.blockedReason)
     return (
-      <div ref={slot} data-slot="request-lifecycle-actions" className={styles.blocked}>
-        <p id={reasonId} className={styles.reason}>
+      <div ref={slot} data-slot="request-lifecycle-actions" className="flex items-center">
+        <span id={reasonId} className="sr-only">
           {pickupBlockedMessage(move.blockedReason, pickupRequester)}
-        </p>
-        <Button size="sm" disabled aria-describedby={reasonId} className={styles.greyed}>
+        </span>
+        <Button size="sm" disabled aria-describedby={reasonId} className={styles.move}>
           Pick up
         </Button>
       </div>
@@ -141,5 +143,30 @@ export function LifecycleButtons({
         {move.label}
       </Button>
     </div>
+  );
+}
+
+/**
+ * #591: why Pick up is greyed, as an Alert under the title (the strip is one 44px row on every page, so the reason
+ * gets the body's full width). A Guest submission waiting to be taken on is left to its notice, which says so to every
+ * reader, with the Take on button.
+ */
+export function PickupBlockedAlert({
+  status,
+  pickupBlockedReason,
+  pickupRequester = null,
+}: {
+  status: RequestStatus;
+  pickupBlockedReason: PickupBlock | null;
+  pickupRequester?: string | null;
+}) {
+  const detail = useOptionalDetailRequest();
+  const move = availableMove({ status: detail?.request.status ?? status, pickupBlockedReason }, { isGuest: false });
+  const reason = move?.blockedReason;
+  if (!reason || reason.code === "take_on_first") return null;
+  return (
+    <Alert tone="info" title="Can’t pick up yet" data-pickup-blocked="">
+      {pickupBlockedMessage(reason, pickupRequester)}
+    </Alert>
   );
 }

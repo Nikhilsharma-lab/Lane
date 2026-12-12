@@ -88,13 +88,14 @@ export function moveRefusal(
   return null;
 }
 
-/** A blocked pickup, said to this viewer: someone who can't edit the plan is told who can. A waiting Guest
- * submission's reason is said as it is, since any Member may take it on (#280), and so is a missing PRD (#534): the same
- * words on every way of picking up. */
+/** A blocked pickup, said to this viewer: someone who can't edit the Request is told who can. A waiting Guest
+ * submission's reason is said as it is, since any Member may take it on (#280). The same words on every way of picking
+ * up; Nikhil approved them on #591. */
 export function pickupBlockedMessage({ code, reason }: PickupBlock, requester: string | null): string {
-  if (!requester || code === "take_on_first" || code === "prd") return reason;
-  if (code === "set_the_goal") return `Ask ${requester} to set the goal before pickup.`;
-  return `Ask ${requester} to add current values before pickup.`;
+  if (!requester || code === "take_on_first") return reason;
+  if (code === "set_the_goal") return `${requester} needs to set a goal before pickup.`;
+  if (code === "prd") return `${requester} needs to add a PRD or brief before pickup.`;
+  return `${requester} needs to finish the goal before pickup.`;
 }
 
 /**

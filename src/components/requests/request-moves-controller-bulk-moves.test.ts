@@ -34,7 +34,7 @@ it("mixed readiness asks once for ready Requests and keeps partial saved moves w
     moved: ["r1"],
     failed: [
       { id: "r3", error: "This Request is no longer Open." },
-      { id: "r2", error: "LAN-2: Ask Ana to add current values before pickup." },
+      { id: "r2", error: "LAN-2: Ana needs to finish the goal before pickup." },
     ],
     notReadyOnly: false,
     detached: false,
@@ -90,7 +90,7 @@ it("bulk Done owns one independent Undo for moved IDs and preserves partial reve
   expect(a.undoStore.get()).toBe(pointer);
 });
 
-it("sets a Request without its PRD aside before Pick up anyway?, in the same words for everyone (#534)", async () => {
+it("sets a Request without its PRD aside before Pick up anyway?, naming who adds it (#534, #591)", async () => {
   const a = app();
   const targets = [
     { ...request, status: "open" as const, requester: null },
@@ -111,7 +111,7 @@ it("sets a Request without its PRD aside before Pick up anyway?, in the same wor
   call.response.resolve({ moved: ["r1"], failed: [] });
   expect(await move).toMatchObject({
     moved: ["r1"],
-    failed: [{ id: "r2", error: "LAN-2: This Request requires a PRD or brief." }],
+    failed: [{ id: "r2", error: "LAN-2: Ana needs to add a PRD or brief before pickup." }],
     notReadyOnly: true,
   });
 });

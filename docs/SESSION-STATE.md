@@ -1,5 +1,20 @@
 # Shared Claude / Codex handoff
 
+## December 12: Pick up's blocked reason is an Alert under the title, in plain words (#591)
+
+A task ticket on the wayfinder map [#590](https://github.com/Nikhilsharma-lab/Lane/issues/590). Branch
+`fix/591-pickup-blocked-reason`. Nikhil approved the layout and every reason's before/after
+([#591 comment](https://github.com/Nikhilsharma-lab/Lane/issues/591#issuecomment-7648219896)).
+
+- The greyed Pick up stays in the 44px strip at every width (phones included) and is described by the reason. The
+  reason shows as the installed Arc Alert ("Can’t pick up yet") under the title, on the Request page and in the
+  preview. A Guest submission waiting to be taken on has no Alert: its notice already says so to every reader.
+- Every reason ends in "before pickup"; someone who can't fix it is told who can ("Ada Admin needs to add a PRD or
+  brief before pickup."), the PRD reason included. The two "No existing data" lines changed in the New Request form
+  too, so the plain-language pass (#592) treats them as done.
+- Local runs: the four affected specs pass; screenshots (390/768/1440, light and dark, Admin and Member) in
+  `~/Documents/Work/lane-build-notes/591/shots/`.
+
 ## December 12: three staging bugs fixed for release #582; the unclear gate outcome and the Metrics redesign in review
 
 Release [#582](https://github.com/Nikhilsharma-lab/Lane/issues/582)'s first staging walk (on `f9295451`, 2026-12-11)
