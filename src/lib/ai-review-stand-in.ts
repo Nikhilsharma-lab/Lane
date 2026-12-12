@@ -43,8 +43,8 @@ function parse(value: string | undefined): URL | null {
 
 /**
  * The stand-in for Claude Haiku 4.5 in the gate's check (src/lib/ai/triage.ts): no network, no provider. It always
- * answers Problem, the classification that keeps the submitter's own words and invents nothing. The answer still goes
- * through the gate's own parsing and signing.
+ * answers Problem, the classification that keeps the submitter's own words and invents nothing; the problem statement
+ * every answer must carry is discarded for Problem. The answer still goes through the gate's own parsing and signing.
  */
 export const standInTriageModel: Exclude<LanguageModel, string> = {
   specificationVersion: "v3",
@@ -56,7 +56,11 @@ export const standInTriageModel: Exclude<LanguageModel, string> = {
       content: [
         {
           type: "text",
-          text: JSON.stringify({ classification: "problem", reframedProblem: null, extractedSolution: null }),
+          text: JSON.stringify({
+            classification: "problem",
+            reframedProblem: "The stand-in's problem statement, discarded for Problem.",
+            extractedSolution: null,
+          }),
         },
       ],
       finishReason: { unified: "stop", raw: undefined },

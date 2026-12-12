@@ -17,7 +17,21 @@ describe("Intake triage output boundary", () => {
     });
   });
 
-  it("keeps the strict contract for solution and hybrid outcomes", () => {
+  it("drops the suggested change Haiku adds to a solution, since the submitter's words already are one", () => {
+    expect(
+      normalizeTriageOutput({
+        classification: "solution",
+        reframedProblem: "People don't notice the checkout button, so fewer of them complete their purchase.",
+        extractedSolution: "Increase the checkout button size and change its color to green.",
+      }),
+    ).toEqual({
+      classification: "solution",
+      reframedProblem: "People don't notice the checkout button, so fewer of them complete their purchase.",
+      extractedSolution: null,
+    });
+  });
+
+  it("keeps the strict contract for hybrid outcomes", () => {
     expect(() =>
       normalizeTriageOutput({
         classification: "hybrid",
@@ -70,6 +84,69 @@ describe("the AI check against a model", () => {
         reframedProblem: "Buyers can't choose a delivery slot at checkout.",
         extractedSolution: null,
       },
+    });
+  });
+  it("holds the model to writing a problem for every classification", async () => {
+    let schema: unknown;
+    await triageWith(async (options) => {
+      schema = options.responseFormat?.type === "json" ? options.responseFormat.schema : undefined;
+      return answer("not json");
+    });
+    expect(schema).toMatchObject({
+      required: expect.arrayContaining(["classification", "reframedProblem", "extractedSolution"]),
+      properties: { reframedProblem: { type: "string" } },
+    });
+    expect(JSON.stringify((schema as { properties: object }).properties)).not.toMatch(
+      /"reframedProblem":\{[^}]*"null"/,
+    );
+  });
+  it.each([
+    // Haiku 4.5's answers while the problem was optional (live, 2026-12-12): "Review unavailable" for the requester.
+    [
+      "Make the button bigger",
+      {
+        classification: "solution",
+        reframedProblem: null,
+        extractedSolution:
+          "Increase the checkout button size and change its color to green to encourage users to click it.",
+      },
+    ],
+    ["Change the header color", { classification: "solution", reframedProblem: null, extractedSolution: null }],
+  ])("refuses a solution without a problem (%s), which the schema no longer lets Haiku write", async (_, raw) => {
+    expect(await triageWith(answer(JSON.stringify(raw)))).toMatchObject({ ok: false, kind: "malformed" });
+  });
+  it("accepts a solution Haiku answers with a suggested change too, keeping only the problem", async () => {
+    const outcome = await triageWith(
+      answer(
+        JSON.stringify({
+          classification: "solution",
+          reframedProblem: "People don't notice the checkout button, so fewer of them complete their purchase.",
+          extractedSolution: "Change the header color to blue and make the logo bigger.",
+        }),
+      ),
+    );
+    expect(outcome).toEqual({
+      ok: true,
+      triage: {
+        classification: "solution",
+        reframedProblem: "People don't notice the checkout button, so fewer of them complete their purchase.",
+        extractedSolution: null,
+      },
+    });
+  });
+  it("discards the problem the model must write for a problem", async () => {
+    const outcome = await triageWith(
+      answer(
+        JSON.stringify({
+          classification: "problem",
+          reframedProblem: "Mobile buyers can't find how to pay, so many leave at the payment step.",
+          extractedSolution: null,
+        }),
+      ),
+    );
+    expect(outcome).toEqual({
+      ok: true,
+      triage: { classification: "problem", reframedProblem: null, extractedSolution: null },
     });
   });
   it("says malformed for an answer that isn't the triage shape", async () => {
