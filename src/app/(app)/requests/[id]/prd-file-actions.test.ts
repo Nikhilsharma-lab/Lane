@@ -4,6 +4,7 @@
  * attachments' five files and 25 MB. Choosing a file replaces a link and an earlier file; the replaced file is
  * removed. Seam: the actions on the real test database, with the session and Storage faked.
  */
+import { revalidatePath } from "next/cache";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/session";
@@ -77,6 +78,7 @@ beforeEach(() => {
   storage.objects.clear();
   storage.uploads.clear();
   storage.removed.length = 0;
+  vi.mocked(revalidatePath).mockClear();
   as(REQUESTER);
 });
 afterAll(async () => {
@@ -132,6 +134,31 @@ describe("A PRD file", () => {
     const [file] = await filesOf(id);
     expect(file).toMatchObject({ id: uploaded.attachmentId, file_name: "prd.pdf" });
     expect(file.storage_path).toBe(`${ORG}/${id}/prd/${uploaded.attachmentId}`);
+  });
+
+  it("clears the list's Needs a PRD or brief once it lands, and reloads the list and the Request page", async () => {
+    // Creating with a PRD file saves first, then uploads; the composer doesn't refresh after, so finalize must.
+    const goal = {
+      kind: "metric",
+      metric: "Signup completion",
+      baseline: null,
+      target: 70,
+      unit: "%",
+      source: "Signup funnel",
+      reviewAfterDays: 30,
+    };
+    const id = await request();
+    await sql`update requests set expected_impact = ${sql.json(goal)} where id = ${id}`;
+    const { loadRequestList } = await import("@/lib/data/requests");
+    const needsPrd = async () =>
+      (await loadRequestList({ userId: REQUESTER, orgId: ORG, role: "member" })).rows.find((row) => row.id === id)
+        ?.needsPrd;
+    expect(await needsPrd()).toBe(true);
+
+    expect(await upload(id)).toMatchObject({ success: true });
+    expect(await needsPrd()).toBe(false);
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+    expect(revalidatePath).toHaveBeenCalledWith(`/requests/${id}`);
   });
 
   it("has its own allowance: five attachments totalling 25 MB still take one, and it takes no attachment's place", async () => {
