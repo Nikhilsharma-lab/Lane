@@ -8,7 +8,7 @@ import { FieldError } from "@/components/forms/field-error";
 import type { MetricDefinitionValues } from "@/components/metrics/metric-definition-form";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/popup/adaptive-dialog";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
-import type { StandardMetric } from "@/lib/standard-metrics";
+import type { StandardMetric, StandardMetricAnswers } from "@/lib/standard-metrics";
 import { PHONE_PANEL } from "@/lib/use-media-query";
 import { MetricPopupList } from "./metric-popup-list";
 import { activeMetricNamed } from "./metric-popup-options";
@@ -96,19 +96,20 @@ export function MetricPopup({
     setOpen(false);
   };
 
-  async function addMetric(values: MetricDefinitionValues) {
-    const result = await library.add(values);
+  async function picked(saving: ReturnType<MetricLibrary["add"]>) {
+    const result = await saving;
     if ("error" in result) return result;
     // Someone added the name meanwhile: the library now holds it, so the form offers it ("Use this metric").
     if (!result.existing) pick(result.metric);
     return { ok: true as const };
   }
+  const addMetric = (values: MetricDefinitionValues) => picked(library.add(values));
+  const addStandard = (answers: StandardMetricAnswers) => picked(library.addStandard(answers));
   /** Add and a Standard metric's questions save the same way, and offer a name the library already has. */
   const addProps = {
     existingNamed: (name: string) => activeMetricNamed(library.metrics, name),
     onUseExisting: pick,
     onCancel: backToList,
-    onSubmit: addMetric,
     onPendingChange: (busy: boolean) => {
       setPending(busy);
       onBusyChange?.(busy);
@@ -186,11 +187,11 @@ export function MetricPopup({
         >
           {standard ? (
             <div className={styles.add}>
-              <StandardMetricForm metric={standard} {...addProps} />
+              <StandardMetricForm metric={standard} {...addProps} onSubmit={addStandard} />
             </div>
           ) : adding !== null ? (
             <div className={styles.add}>
-              <GuidedMetricForm initialName={adding} {...addProps} />
+              <GuidedMetricForm initialName={adding} {...addProps} onSubmit={addMetric} />
             </div>
           ) : (
             <MetricPopupList

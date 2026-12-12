@@ -49,7 +49,6 @@ export function GuidedMetricForm({
   onUseExisting,
   onSubmit,
   onSaved,
-  onBack,
   onCancel,
   onPendingChange,
 }: {
@@ -62,8 +61,6 @@ export function GuidedMetricForm({
   onUseExisting?: (metric: MetricChoice) => void;
   onSubmit: (values: MetricDefinitionValues) => Promise<MetricFormResult>;
   onSaved?: () => void;
-  /** Settings → Metrics' "Describe your own" (#529): back to the Standard metrics it was opened from. */
-  onBack?: () => void;
   onCancel: () => void;
   onPendingChange?: (pending: boolean) => void;
 }) {
@@ -193,7 +190,6 @@ export function GuidedMetricForm({
       <MetricFormActions
         pending={pending}
         submitLabel={known && onUseExisting ? "Use this metric" : submitLabel}
-        onBack={onBack}
         onCancel={onCancel}
       />
     </form>

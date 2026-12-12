@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MetricDefinitionList, type MetricDefinitionListItem } from "./metric-definition-list";
 
-// #196: the Metrics page's list of Metric definitions.
+// #196: the Metrics page's list of Metric definitions, under Custom metrics (2026-12-12).
 const conversion: MetricDefinitionListItem = {
   id: "d1",
   name: "Conversion rate",
@@ -32,7 +32,7 @@ const text = (html: string) =>
 describe("The Metrics page list", () => {
   it("names each definition as a heading, with its unit and how it's counted", () => {
     const html = render([conversion]);
-    expect(html).toContain('aria-label="Metric definitions"');
+    expect(html).toContain('aria-label="Custom metrics"');
     const [item] = items(html);
     expect(item).toMatch(/<h4[^>]*><a[^>]*href="\/settings\/metrics\/d1"[^>]*>Conversion rate<\/a><\/h4>/);
     expect(text(item)).toContain("Conversion rate Percentage");

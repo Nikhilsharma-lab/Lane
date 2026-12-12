@@ -1,13 +1,14 @@
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { VIEWER_REFUSAL, type WorkspacePermission } from "@/lib/auth-guard";
-import { buildStandardMetric, standardMetric, type StandardMetricKey } from "@/lib/standard-metrics";
+import { standardMetric, type StandardMetricAnswers, type StandardMetricKey } from "@/lib/standard-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 
-// #529: Standard metrics. The popup's choices offer them to Members and Admins only, and an answer saves an ordinary
-// Metric definition through the popup's add action (or Settings → Metrics' add action). Seam: those actions, called
-// directly on the real test database with the session seam faked; the saved row is read back by SQL. The expected
-// names and counting lines are #495's table.
+// #529: Standard metrics. The popup's choices offer all seven to Members and Admins only, and the answers save an
+// ordinary Metric definition through the popup's Standard metric action (or Settings → Metrics' one), which builds the
+// definition from the answers on the server (2026-12-12). Seam: those actions, called directly on the real test
+// database with the session seam faked; the saved row is read back by SQL. The expected names and counting lines are
+// #495's table.
 const ORG = "org_standard_metrics";
 const MEMBER = "user_standard_metrics";
 const session = vi.hoisted(() => ({ userId: "user_standard_metrics", orgId: "org_standard_metrics", role: "member" }));
@@ -18,20 +19,16 @@ vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 let sql: ReturnType<typeof postgres>;
 const as = (role: WorkspacePermission) => Object.assign(session, { userId: MEMBER, orgId: ORG, role });
 /** What a person's answers to a Standard metric send, the suggested name kept unless `name` is given. */
-function answered(
+const answered = (
   key: StandardMetricKey,
   answers: string[],
   choice: { unit?: "seconds" | "minutes"; name?: string } = {},
-) {
-  const result = buildStandardMetric(standardMetric(key), { answers, ...choice });
-  if (!result.ok) throw new Error(JSON.stringify(result));
-  return result.values;
-}
+): StandardMetricAnswers => ({ key, answers, ...choice });
 const actions = () => import("./metric-actions");
-const fromPopup = async (values: ReturnType<typeof answered>) =>
-  (await actions()).addPredictionMetric(values, { orgId: ORG });
-const fromSettings = async (values: ReturnType<typeof answered>) =>
-  (await import("../settings/metrics/actions")).addMetricDefinition(values, { orgId: ORG });
+const fromPopup = async (values: StandardMetricAnswers) =>
+  (await actions()).addPredictionStandardMetric(values, { orgId: ORG });
+const fromSettings = async (values: StandardMetricAnswers) =>
+  (await import("../settings/metrics/actions")).addStandardMetricDefinition(values, { orgId: ORG });
 const saved = (name: string) =>
   sql`select name, unit, how_counted from metric_definitions where org_id=${ORG} and name=${name} order by created_at`;
 
@@ -50,7 +47,9 @@ afterAll(async () => {
 });
 
 describe("the popup's choices", () => {
-  it("offer the seven Standard metrics to Members and Admins, in #495's order", async () => {
+  // 2026-12-12: the per-person switches are gone, so a row in the old switches table hides nothing.
+  it("offer all seven Standard metrics to Members and Admins, in #495's order", async () => {
+    await sql`insert into standard_metrics_switched_off (org_id,user_id,metric_key) values (${ORG},${MEMBER},'csat')`;
     for (const role of ["member", "admin"] as const) {
       as(role);
       const choices = await (await actions()).listPredictionMetrics({ impact: null }, { orgId: ORG });
@@ -71,7 +70,7 @@ describe("the popup's choices", () => {
     for (const role of ["viewer", "guest"] as const) {
       as(role);
       const choices = await (await actions()).listPredictionMetrics({ impact: null }, { orgId: ORG });
-      expect(choices).toMatchObject({ standardMetrics: [], canAddMetrics: false });
+      expect(choices).toMatchObject({ standardMetrics: [], canCreateMetrics: false });
     }
   });
 });

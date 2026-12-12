@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { guardCanChange } from "@/lib/auth-guard";
 import type { MetricDefinitionField } from "@/lib/metric-definition-rules";
-import { metricDefinitionFieldErrors, metricDefinitionInputSchema } from "@/lib/metric-definition-schema";
+import {
+  metricDefinitionFieldErrors,
+  metricDefinitionInputSchema,
+  OWN_METRICS_ADMINS,
+  standardMetricDefinition,
+} from "@/lib/metric-definition-schema";
+import { createsOwnMetrics } from "@/lib/role-rules";
+import type { StandardMetricAnswers } from "@/lib/standard-metrics";
 import {
   addMetricDefinition as addToLibrary,
   archiveMetricDefinition as archiveInLibrary,
@@ -14,9 +21,10 @@ import {
 import type { MetricsLibraryRefusal } from "@/lib/metrics-library-changes";
 
 /**
- * Settings → Metrics (#197): keeping the workspace's Metrics library accurate. Members and Admins add
- * and edit definitions; only Admins archive, restore and merge them (#202); Guests are refused everything. The
- * workspace comes from the page; who is acting, and their role, only from the session.
+ * Settings → Metrics (#197): keeping the workspace's Metrics library accurate. Members and Admins add Standard
+ * metrics and edit definitions; only Admins create their own metrics (2026-12-12) and archive, restore and merge them
+ * (#202); Viewers and Guests are refused everything. The workspace comes from the page; who is acting, and their role,
+ * only from the session.
  */
 
 type FieldErrors = Partial<Record<MetricDefinitionField, string>>;
@@ -36,6 +44,7 @@ function revalidate(id: string) {
 const refused = (result: MetricsLibraryRefusal) =>
   result.field ? { error: result.error, fields: { [result.field]: result.error } } : { error: result.error };
 
+/** "Add metric" under Custom metrics ("Describe your own"): Admins only, as the page offers it. */
 export async function addMetricDefinition(
   data: DefinitionData,
   context: { orgId: string },
@@ -44,8 +53,29 @@ export async function addMetricDefinition(
   if (!parsed.success) return { error: CHECK_FIELDS, fields: metricDefinitionFieldErrors(parsed.error) };
   const auth = await guardCanChange(context.orgId, LIBRARY_REFUSAL);
   if ("error" in auth) return auth;
+  if (!createsOwnMetrics(auth.role)) return { error: OWN_METRICS_ADMINS };
 
   const result = await addToLibrary(auth, auth.userId, parsed.data);
+  if ("error" in result) return refused(result);
+  revalidate(result.id);
+  return { ok: true, id: result.id };
+}
+
+/**
+ * A Standard metric's Add, for Members and Admins: the server builds the definition from the answers
+ * (`standardMetricDefinition`), so nothing but a Standard metric's counting line can be saved this way. A name the
+ * library already has is refused, as "Add metric" refuses it.
+ */
+export async function addStandardMetricDefinition(
+  data: StandardMetricAnswers,
+  context: { orgId: string },
+): Promise<MetricActionResult<{ id: string }>> {
+  const built = standardMetricDefinition(data);
+  if ("error" in built) return built;
+  const auth = await guardCanChange(context.orgId, LIBRARY_REFUSAL);
+  if ("error" in auth) return auth;
+
+  const result = await addToLibrary(auth, auth.userId, { ...built.values, link: null });
   if ("error" in result) return refused(result);
   revalidate(result.id);
   return { ok: true, id: result.id };

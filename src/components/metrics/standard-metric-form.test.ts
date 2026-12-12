@@ -5,13 +5,12 @@ import { standardMetric, type StandardMetricKey } from "@/lib/standard-metrics";
 import { StandardMetricForm } from "./standard-metric-form";
 
 // #529: picking a Standard metric asks its question (two for Conversion rate), suggests a name, and saves with Add metric.
-const render = (key: StandardMetricKey, more: { onBack?: () => void } = {}) =>
+const render = (key: StandardMetricKey) =>
   renderToStaticMarkup(
     createElement(StandardMetricForm, {
       metric: standardMetric(key),
       onSubmit: async () => ({ ok: true as const }),
       onCancel: () => {},
-      ...more,
     }),
   );
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -52,7 +51,9 @@ describe("a Standard metric's questions", () => {
     expect(text(render("retention"))).toContain("After how many days?");
   });
 
-  it("has a Back button where it opened from a list of Standard metrics (Settings → Metrics)", () => {
-    expect(text(render("csat", { onBack: () => {} }))).toMatch(/Back Cancel Add metric\s*$/);
+  // 2026-12-12: Settings → Metrics opens it from its own row's Add, so there is no list of Standard metrics to go back to.
+  it("has no Back, in Settings or the popup", () => {
+    expect(text(render("csat"))).toMatch(/ Cancel Add metric\s*$/);
+    expect(text(render("csat"))).not.toContain("Back");
   });
 });

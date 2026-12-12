@@ -193,6 +193,8 @@ export const settingsCatalog: SettingsEntry[] = [
     keywords: [
       "metrics library",
       "metric definitions",
+      "standard metrics",
+      "custom metrics",
       "units",
       "conversion rate",
       "adoption",

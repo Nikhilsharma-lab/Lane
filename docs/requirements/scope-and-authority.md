@@ -89,17 +89,31 @@ Goals still save names in the Request JSON until the picker work in #195 lands.
 Metrics library starts empty, and Lane adds no Metric definition to it. Instead Lane offers seven Standard metrics, one list
 in code for every workspace (Task completion rate, Time on task, Error rate, Conversion rate, Feature adoption rate, CSAT,
 Retention rate; wording in #495). A Standard metric is a way of counting, never a Metric definition or measured on its own.
-Members and Admins see them in the goal's metric popup, below the workspace's own metrics, and in Settings → Metrics' Add
-metric. Picking one asks one question, suggests a name the person can change, and saves an ordinary Metric definition through
-the library's add path; if an active definition has that name, Lane offers it instead. Viewers and Guests are offered none.
+Members and Admins see them in the goal's metric popup, below the workspace's own metrics, and in Settings → Metrics (each
+with its own Add since 2026-12-12, below). Picking one asks one question, suggests a name the person can change, and saves
+an ordinary Metric definition through the library's add path; if an active definition has that name, Lane offers it
+instead (Settings refuses it, as its other add does). Viewers and Guests are offered none.
 This replaces the seven starter metrics (Conversion rate, Action count and others) that Lane filled on a workspace's first
 read from #196: nothing writes a starter any more. In existing workspaces migration 0060 archived each starter that no
 Request's goal or guardrail used and nobody had renamed, with a history entry saying Lane archived it. Starters in use, or
 renamed, stay as they are for their Admins to archive or merge, and every starter row keeps its `starter_key`.
 Inline add (#199) supersedes the 2026-10-20 inline "Create metric" with no name or unit form: when the picker finds no
-metric with the typed name, Members and Admins add one from the picker with a name and a unit only. It is added to the
-library with a history entry and selected on the main metric or guardrail. An active definition with that name is offered
-instead. Guests can't add.
+metric with the typed name, Admins (Members too until 2026-12-12) add one from the picker with a name and a unit only. It is
+added to the library with a history entry and selected on the main metric or guardrail. An active definition with that name
+is offered instead. Members, Viewers and Guests can't.
+**Standard metrics and Custom metrics — 2026-12-12 (approved by Nikhil; reverses parts of #195, #197, #199, #523 and
+#531):** Settings → Metrics has two sections only. **Standard metrics** ("Add one to use it on Requests.") lists the seven
+Standard metrics as a read-only reference, each name with its line; Members and Admins get an Add on each row, which asks
+that Standard metric's questions and saves an ordinary Metric definition, recording nothing of which Standard metric it came
+from; Viewers see the rows with no Add. **Custom metrics** ("Your workspace’s metrics.") lists the workspace's own active
+Metric definitions as before (name to its page, unit, how it's counted, "Add how it's counted" for Members and Admins, View
+source). Only Admins create their own metrics ("Add metric", straight to "Describe your own"), in Settings and in the metric
+popup ("Add 'X'"); the server refuses a Member's, and builds a Standard metric's definition from its answers, so a Member
+can save only what a Standard metric's questions make. Members keep editing names and how a metric is counted; Admins keep
+archive, restore and merge. Archived metrics are Admins' only: "Show archived" at the bottom of Custom metrics adds them
+under the rest (`?show=archived`), and "Hide archived" takes them away; it replaces the Active and Archived filter. The
+per-person Standard metric switches (#531) are gone, from the page and from the popup, which lists all seven to Members and
+Admins; their table stays, unread (DEFERRED.md, STANDARD METRIC SWITCHES TABLE). Each definition's page is unchanged.
 Each definition's page (#203) lists every Request that used it, from the Impact read model (`buildDefinitionUses`), so
 visibility and result rules match the Impact page: main-metric uses and guardrail uses apart, each grouped by Project, with
 the goal beside actual (a guardrail's limit beside what was measured). A result still waiting shows as still due, with

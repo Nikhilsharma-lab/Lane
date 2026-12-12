@@ -114,8 +114,10 @@ test("a Viewer reads what a Member reads except Members, and finds nothing to ch
       await expect(page.getByRole("heading", { name: "Impact", level: 1 })).toBeVisible();
       await expect(page.getByRole("region", { name: /^Quarter note/ })).toBeVisible();
       await page.goto("/settings/metrics");
-      await expect(page.getByRole("list", { name: "Metric definitions" })).toContainText("Conversion rate");
+      await expect(page.getByRole("list", { name: "Custom metrics" })).toContainText("Conversion rate");
       await expect(button(page, "Add metric")).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Standard metrics" })).toContainText("Retention rate");
+      await expect(page.getByRole("region", { name: "Standard metrics" }).getByRole("button")).toHaveCount(0);
     });
 
     await test.step("files nothing", async () => {

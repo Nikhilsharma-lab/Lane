@@ -240,9 +240,10 @@ Viewer changes nothing, and a Guest files without a goal (#212), so they have no
    the count line and the rows' second lines are hidden.
 3. With the keyboard up, tap a row. The keyboard stays up until the pick, then the popup closes and the field names
    the metric.
-4. Search for a name the library doesn't have and choose "Add “…” to the Metrics library". Cancel and Add metric sit
-   just above the keyboard, and the field you type in stays in sight as you move from field to field. A Standard
-   metric's questions (pick "Task completion rate") behave the same way.
+4. As the Admin, search for a name the library doesn't have and choose "Add “…” to the Metrics library" (a Member isn't
+   offered it: only Admins create their own metrics). Cancel and Add metric sit just above the keyboard, and the field
+   you type in stays in sight as you move from field to field. As either, a Standard metric's questions (pick "Task
+   completion rate") behave the same way.
 5. With the popup open, go back (Android's Back, or the iOS swipe back). Only the popup closes; the Request form stays
    open with what you typed.
 

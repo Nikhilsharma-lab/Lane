@@ -6,8 +6,8 @@ import styles from "./metric-definition-form.module.css";
 
 /**
  * What the one-page Add (#528) and a Standard metric's questions (#529) share: the definition the library already has
- * under the name, or the counting line Lane will save; the note; and the actions bar (Back where the view opened from
- * a list in Settings, Cancel, and the save). On a phone the bar must stay the form's last child: the metric popup pins it.
+ * under the name, or the counting line Lane will save; the note; and the actions bar (Cancel and the save). On a phone
+ * the bar must stay the form's last child: the metric popup pins it.
  */
 export function NameOutcome({ known, howCounted }: { known: MetricChoice | null; howCounted: string | null }) {
   if (known)
@@ -30,17 +30,18 @@ export function NameOutcome({ known, howCounted }: { known: MetricChoice | null;
 }
 
 /**
- * Saving the definition, as both forms do once their own answers check out: pending while `onSubmit` runs (and told to
+ * Saving, as both forms do once their own answers check out: pending while `onSubmit` runs (and told to
  * `onPendingChange`), then `onSaved`, or the refusal shown, with a refused name handed to `onNameRefused`. A throw
- * keeps the answers and says so.
+ * keeps the answers and says so. What is sent is the form's: the one-page Add sends the definition, a Standard metric
+ * its answers.
  */
-export function useMetricSave(
+export function useMetricSave<Values = MetricDefinitionValues>(
   {
     onSubmit,
     onSaved,
     onPendingChange,
   }: {
-    onSubmit: (values: MetricDefinitionValues) => Promise<MetricFormResult>;
+    onSubmit: (values: Values) => Promise<MetricFormResult>;
     onSaved?: () => void;
     onPendingChange?: (pending: boolean) => void;
   },
@@ -48,7 +49,7 @@ export function useMetricSave(
 ) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  async function save(values: MetricDefinitionValues) {
+  async function save(values: Values) {
     setPending(true);
     onPendingChange?.(true);
     setError("");
@@ -79,21 +80,14 @@ export function NumbersLaterNote() {
 export function MetricFormActions({
   pending,
   submitLabel,
-  onBack,
   onCancel,
 }: {
   pending: boolean;
   submitLabel: string;
-  onBack?: () => void;
   onCancel: () => void;
 }) {
   return (
     <div className={styles.actions}>
-      {onBack && (
-        <Button type="button" variant="ghost" className={styles.back} disabled={pending} onClick={onBack}>
-          Back
-        </Button>
-      )}
       <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
         Cancel
       </Button>

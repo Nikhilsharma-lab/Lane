@@ -124,9 +124,10 @@ test("a Member reads everything and works on Requests, and invites no one", asyn
       await expect(settingsLink(page, "Billing")).toHaveCount(0);
     });
 
-    await test.step("changes the Metrics library", async () => {
+    await test.step("adds Standard metrics to the Metrics library, and creates none of their own (2026-12-12)", async () => {
       await page.goto("/settings/metrics");
-      await expect(button(page, "Add metric")).toBeVisible();
+      await expect(button(page, "Add Conversion rate")).toBeVisible();
+      await expect(button(page, "Add metric")).toHaveCount(0);
     });
   } finally {
     await team.close();

@@ -5,7 +5,8 @@ import { VIEWER_REFUSAL, type WorkspacePermission } from "@/lib/auth-guard";
 import { requireTestDatabase } from "@/test/test-database";
 
 // #528: the one-page Add saves through the popup's add action and Settings → Metrics' add action. Seam: those actions,
-// called directly on the real test database with the session seam faked; the saved row is read back by SQL.
+// called directly on the real test database with the session seam faked; the saved row is read back by SQL. Since
+// 2026-12-12 only Admins create their own metrics this way; Members add Standard metrics.
 const ORG = "org_one_page_add";
 const MEMBER = "user_one_page_add";
 const session = vi.hoisted(() => ({ userId: "user_one_page_add", orgId: "org_one_page_add", role: "member" }));
@@ -34,7 +35,7 @@ beforeAll(async () => {
   await sql`insert into organizations (id,name,slug) values (${ORG},'One-page Add','one-page-add')`;
   await sql`insert into profiles (id,full_name,email) values (${MEMBER},'Ada Adder','one-page-add@example.test')`;
 });
-beforeEach(() => as("member"));
+beforeEach(() => as("admin"));
 afterAll(async () => {
   if (!sql) return;
   await sql`delete from organizations where id=${ORG}`;
@@ -88,8 +89,14 @@ describe("adding from the one-page Add", () => {
     ).toHaveLength(1);
   });
 
-  it("refuses Viewers and Guests in both places, and saves nothing", async () => {
+  it("refuses Members, Viewers and Guests in both places, and saves nothing", async () => {
     const values = answered("count", { name: "Refused metric", event: "Something happens" });
+    as("member");
+    const adminsOnly = {
+      error: "Only Admins can create metrics. Add a Standard metric, or ask an Admin to create it.",
+    };
+    expect(await fromPopup(values)).toEqual(adminsOnly);
+    expect(await fromSettings(values)).toEqual(adminsOnly);
     as("viewer");
     expect(await fromPopup(values)).toEqual({ error: VIEWER_REFUSAL });
     expect(await fromSettings(values)).toEqual({ error: VIEWER_REFUSAL });

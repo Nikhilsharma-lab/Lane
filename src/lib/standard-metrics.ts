@@ -3,7 +3,9 @@
  * (metric-definition-rules.ts). A Standard metric is not stored: answering its question or questions makes an ordinary
  * Metric definition, saved through the library's add-or-offer path, and nothing records which Standard metric it came
  * from. The metric popup lists them to Members and Admins (the server sends their keys with the popup's choices), and
- * Settings → Metrics' Add metric opens on them.
+ * Settings → Metrics lists them under "Standard metrics", each with its own Add. Saving sends the answers, not the
+ * definition: the server builds the definition from them (`buildStandardMetric`), so a Member, who can't describe their
+ * own metric (2026-12-12), can only save what a Standard metric's questions make.
  */
 import { metricDefinitionProblems, tidyKey, tidyText, type MetricUnit } from "./metric-definition-rules";
 
@@ -17,6 +19,18 @@ export const STANDARD_METRIC_KEYS = [
   "retention",
 ] as const;
 export type StandardMetricKey = (typeof STANDARD_METRIC_KEYS)[number];
+
+/** The longest answer a Standard metric's question takes. */
+export const STANDARD_ANSWER_MAX = 70;
+
+/** What saving a Standard metric sends: which one, the answers in order, Time on task's unit, and a typed name. */
+export type StandardMetricAnswers = {
+  key: StandardMetricKey;
+  answers: string[];
+  unit?: MetricUnit;
+  /** The name the person typed over the suggestion; left out, the suggested name is saved. */
+  name?: string;
+};
 
 export type StandardQuestion = {
   label: string;

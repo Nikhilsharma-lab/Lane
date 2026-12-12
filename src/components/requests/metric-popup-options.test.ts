@@ -182,11 +182,12 @@ describe("what inline add offers to add", () => {
     expect(inlineAddName(library, "Old signups")).toBe("Old signups");
   });
 
-  // #526 (story 25): Viewers and Guests see the list with no way to add; the server says who can (canAddMetrics).
-  it("is offered only to someone who can add, once the library has loaded", () => {
-    const ready = { status: "ready" as const, metrics: library, canAddMetrics: true };
+  // #526 (story 25): Viewers and Guests see the list with no way to add; since 2026-12-12 Members add only Standard
+  // metrics, so "Add 'X'" is an Admin's. The server says who can (canCreateMetrics).
+  it("is offered only to someone who can create metrics, once the library has loaded", () => {
+    const ready = { status: "ready" as const, metrics: library, canCreateMetrics: true };
     expect(addRowName(ready, "Checkout completions")).toBe("Checkout completions");
-    expect(addRowName({ ...ready, canAddMetrics: false }, "Checkout completions")).toBeNull();
+    expect(addRowName({ ...ready, canCreateMetrics: false }, "Checkout completions")).toBeNull();
     expect(addRowName({ ...ready, status: "loading" }, "Checkout completions")).toBeNull();
     expect(addRowName(ready, "signup")).toBeNull();
   });

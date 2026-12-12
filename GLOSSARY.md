@@ -216,13 +216,20 @@ One entry in the Metrics library: a name, a unit, a link to where the metric liv
 how it is counted. It names the one thing it counts, such as checkout completion rate, never a family such as
 conversion rate. Results add up only when they share a Metric definition, audience and window. A change in
 what is counted makes a new Metric definition, not an edit.
-_Avoid_: Custom metric, KPI
+_Avoid_: KPI
+
+**Custom metric**:
+One of the workspace's own Metric definitions, as Settings → Metrics lists them under "Custom metrics": every one
+the workspace saved, whether an Admin described it or someone added it from a Standard metric. Only Admins create
+one from nothing. Accepted 2026-12-12, reversing #523 story 105, which kept "custom metric" out of copy, code and
+tests.
+_Avoid_: Workspace metric, my metric
 
 **Standard metric**:
-An industry-standard way of counting, such as task completion rate, that Lane offers to every workspace. It is not
-a Metric definition and is never measured on its own: picking one makes a Metric definition for the one thing it
-counts, such as checkout task completion rate.
-_Avoid_: Starter metric, template, default metric
+A widely used way of counting, such as task completion rate, that Lane offers to every workspace. It is not
+a Metric definition and is never measured on its own: adding one makes a Metric definition for the one thing it
+counts, such as checkout task completion rate, and it then shows under Custom metrics.
+_Avoid_: Starter metric, template, default metric, industry metric
 
 **Pass/fail check**:
 A yes-or-no goal, such as "keyboard users can finish checkout". It is not a Metric
