@@ -11,8 +11,9 @@ import { SectionHeading } from "./section-heading";
  * The Request page's "PRD or brief" section (#532, #496), under the goal summary: the PRD link with its domain, or
  * the PRD file by its name with `download` (#533), or, while an Open measured Request has none, "Needed before this
  * can be picked up." `control` is the PRD button, which the page gives only the Requester or an Admin while the
- * Request is Open; `offer` beside it is a Follow-up's "Use the PRD from ‹parent title›" (#535). `sameAs` names the
- * parent whose PRD this one is, for "Same as ‹parent title›’s PRD". A Request picked up without a PRD has no section.
+ * Request is Open, and `remove` goes on the PRD's row to the same people, after a file's download. `offer` beside the
+ * button is a Follow-up's "Use the PRD from ‹parent title›" (#535). `sameAs` names the parent whose PRD this one is,
+ * for "Same as ‹parent title›’s PRD". A Request picked up without a PRD has no section.
  */
 export function RequestPrdSection({
   prdUrl,
@@ -20,6 +21,7 @@ export function RequestPrdSection({
   download,
   needed,
   control,
+  remove,
   offer,
   sameAs = null,
 }: {
@@ -28,6 +30,7 @@ export function RequestPrdSection({
   download?: ReactNode;
   needed: boolean;
   control?: ReactNode;
+  remove?: ReactNode;
   offer?: ReactNode;
   sameAs?: { id: string; title: string } | null;
 }) {
@@ -38,9 +41,18 @@ export function RequestPrdSection({
         {PRD_LABEL}
       </SectionHeading>
       {prdUrl ? (
-        <PrdLink url={prdUrl} />
+        <PrdLink url={prdUrl} action={remove} />
       ) : file ? (
-        <PrdFileName name={file.fileName} sizeBytes={file.sizeBytes} action={download} />
+        <PrdFileName
+          name={file.fileName}
+          sizeBytes={file.sizeBytes}
+          action={
+            <>
+              {download}
+              {remove}
+            </>
+          }
+        />
       ) : (
         <p className={detailStyles.secondaryText}>{PRD_NEEDED}</p>
       )}

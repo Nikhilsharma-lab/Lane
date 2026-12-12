@@ -21,10 +21,12 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
 ## PRE-LAUNCH — hard gate (built or deleted before first paying customer)
 
 - ~~**Rate limiter is in-memory** (`Map`, leaks, resets on deploy). Swap to Upstash.~~ RESOLVED: swapped to
-  Upstash Redis sliding window — 10 req/60s per user, fail-open on Redis error or missing KV env
-  (`Ratelimit.slidingWindow(10, "60 s")` + prefix `lane:ratelimit:ai`, `src/lib/rate-limit.ts:22-23`;
-  fail-open `rate-limit.ts:29-31,42-45`). Mocked-Redis forge tests: `src/lib/rate-limit.test.ts` (3 tests).
-  Commits 3ad18fa, merged e368edc. — Day 2 #5.
+  Upstash Redis sliding window, per user (`Ratelimit.slidingWindow(5, "60 s")` + prefix `lane:ratelimit:ai`,
+  `src/lib/rate-limit.ts:18-22`). It now fails closed: a missing KV env, a limiter that can't start, a Redis error
+  and Upstash's own timeout answer (which reports success) all return `unavailable`, and the Intake gate refuses
+  without calling the AI (`rate-limit.ts:17,27,36-38`; `runTriage` in `src/app/(app)/intake/actions.ts`). It was
+  fail-open at 10 req/60s when first swapped. Mocked-Redis tests: `src/lib/rate-limit.test.ts` (9 tests). Commits
+  3ad18fa, merged e368edc; fail-closed since fd687c0e. — Day 2 #5.
 - ~~**N+1 queries on the detail page** (request + creator + assignee as 3 serial round-trips). Collapse to one
   query with LEFT JOINs. Perf — bites as request counts grow.~~ RESOLVED: collapsed to one aliased self-join
   query — `alias(profiles, "creator")` / `alias(profiles, "assignee")` + two `leftJoin`s

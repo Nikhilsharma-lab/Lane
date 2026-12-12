@@ -5,7 +5,10 @@ import { PRD_HINT, PRD_LABEL, type ParentPrd, parentPrdOffer } from "@/lib/reque
 import { PrdFileName } from "./prd-file-name";
 import { PrdLink } from "./prd-link";
 import { PrdLinkPopover } from "./prd-link-popover";
+import { PrdRemoveButton } from "./prd-remove-button";
 import styles from "./prd.module.css";
+
+const BUTTON_ID = "intake-prd-button";
 
 /**
  * The Request form's "PRD or brief" field (#532), under the Goal cards for a Metric or a Pass/fail check, and in the
@@ -40,6 +43,17 @@ export function PrdField({
 }) {
   const link = fromParent && parent ? (parent.prdUrl ?? "") : value;
   const file = fromParent && parent ? (parent.file?.fileName ?? null) : fileName;
+  // Removes a link, a file or the parent's PRD chosen here: an empty link clears all three.
+  const remove = (
+    <PrdRemoveButton
+      focusId={BUTTON_ID}
+      disabled={disabled}
+      onRemove={() => {
+        onChange("");
+        return true;
+      }}
+    />
+  );
   return (
     <div
       id="intake-prd"
@@ -56,9 +70,10 @@ export function PrdField({
           {PRD_HINT}
         </p>
       )}
-      {link ? <PrdLink url={link} /> : file && <PrdFileName name={file} />}
+      {link ? <PrdLink url={link} action={remove} /> : file && <PrdFileName name={file} action={remove} />}
       <div className={styles.row}>
         <PrdLinkPopover
+          id={BUTTON_ID}
           value={link}
           fileName={file}
           disabled={disabled}

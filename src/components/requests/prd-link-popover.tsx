@@ -5,7 +5,7 @@ import { Button } from "@/components/arc/button/button";
 import { Input } from "@/components/arc/input/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
 import { ATTACHMENT_ACCEPT, validateAttachmentMetadata } from "@/lib/request-attachments";
-import { PRD_ADD } from "@/lib/request-prd";
+import { PRD_ADD, PRD_CHANGE } from "@/lib/request-prd";
 import { httpsLinkSchema, USEFUL_LINK_MAX } from "@/lib/request-schema";
 import pickerLayout from "./request-picker-layout.module.css";
 import { pickerPopoverProps } from "./request-property-pickers";
@@ -15,9 +15,11 @@ import styles from "./prd.module.css";
  * The PRD's own button (#532), apart from Attach files and Add link: it adds, replaces or removes the PRD, a link or
  * a file (#533); one replaces the other. The link is checked with the Related link's rule before `onSave`, and a file
  * with the attachments' size and types before `onFile`; each answers an error to show, or null once done. Removing
- * saves an empty link, which removes either.
+ * saves an empty link, which removes either. Once one is set it reads "Change PRD or brief", and the PRD's row has its
+ * own Remove (`PrdRemoveButton`), which hands focus back to this button by its `id`.
  */
 export function PrdLinkPopover({
+  id,
   value,
   fileName = null,
   disabled,
@@ -25,6 +27,8 @@ export function PrdLinkPopover({
   onSave,
   onFile,
 }: {
+  /** The button's id, where the row's Remove puts focus. */
+  id: string;
   value: string;
   /** The PRD file's name, when the PRD is a file. */
   fileName?: string | null;
@@ -81,10 +85,17 @@ export function PrdLinkPopover({
   return (
     <Popover open={open && !disabled} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="secondary" size="sm" disabled={disabled} aria-invalid={invalid || undefined}>
+        <Button
+          id={id}
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+        >
           <span className={styles.buttonContent}>
             {value || fileName ? <CheckIcon aria-hidden="true" /> : <PlusIcon aria-hidden="true" />}
-            <span>{PRD_ADD}</span>
+            <span>{value || fileName ? PRD_CHANGE : PRD_ADD}</span>
           </span>
         </Button>
       </PopoverTrigger>

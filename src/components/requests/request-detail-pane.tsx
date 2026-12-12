@@ -9,7 +9,7 @@ import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
 import { closureLabel } from "@/lib/request-outcome";
 import { hasPrd, sameAsParentPrd } from "@/lib/request-prd";
 import { missingPrd } from "@/lib/request-pickup";
-import { PrdLinkControl } from "@/app/(app)/requests/[id]/prd-link-control";
+import { PrdLinkControl, PrdRemoveControl } from "@/app/(app)/requests/[id]/prd-link-control";
 import { ParentPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
 import { RequestPrdSection } from "./request-prd-section";
 import { RequestTimeline } from "./request-timeline";
@@ -148,6 +148,7 @@ export function RequestDetailPane({
           />
         ) : null
       }
+      remove={open && changes ? <PrdRemoveControl requestId={request.id} orgId={orgId} /> : null}
       offer={
         open && changes && !hasPrd(request) && parentPrd ? (
           <ParentPrdControl requestId={request.id} orgId={orgId} title={parentPrd.title} />

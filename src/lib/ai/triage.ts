@@ -13,32 +13,36 @@ const anthropic = createAnthropic({
 
 const GENERATED_TEXT_MAX = 2_000;
 
+const classification = z
+  .enum(["problem", "solution", "hybrid"])
+  .describe(
+    "problem = need without a prescribed solution; solution = prescribed answer without a clear need; hybrid = both.",
+  );
+const problemText = z.string().min(10).max(GENERATED_TEXT_MAX);
+const solutionText = z.string().min(1).max(GENERATED_TEXT_MAX);
+
 /**
- * The AI returns only the three values required by the approved gate.
- * Cross-field checks reject ambiguous or partially structured results instead
- * of guessing in the browser.
+ * What the model must answer. The problem is required for every
+ * classification: Haiku is held to this schema while it writes, so a solution
+ * can't come back without one (while it was nullable, some did). For a problem
+ * it is discarded.
  */
 const modelTriageSchema = z.object({
-  classification: z
-    .enum(["problem", "solution", "hybrid"])
-    .describe(
-      "problem = need without a prescribed solution; solution = prescribed answer without a clear need; hybrid = both.",
-    ),
-  reframedProblem: z
-    .string()
-    .min(10)
-    .max(GENERATED_TEXT_MAX)
-    .nullable()
-    .describe("A concise underlying problem for solution or hybrid. Null for problem."),
-  extractedSolution: z
-    .string()
-    .min(1)
-    .max(GENERATED_TEXT_MAX)
+  classification,
+  reframedProblem: problemText.describe("The concise underlying problem, always. Discarded for problem."),
+  extractedSolution: solutionText
     .nullable()
     .describe("The requester's proposed solution for hybrid. Null for problem and solution."),
 });
 
-const triageSchema = modelTriageSchema.superRefine(refineFraming);
+/**
+ * The gate's result: only the three values required by the approved gate.
+ * Cross-field checks reject ambiguous or partially structured results instead
+ * of guessing in the browser.
+ */
+const triageSchema = z
+  .object({ classification, reframedProblem: problemText.nullable(), extractedSolution: solutionText.nullable() })
+  .superRefine(refineFraming);
 
 export type TriageResult = z.infer<typeof triageSchema>;
 type ModelTriageResult = z.infer<typeof modelTriageSchema>;
@@ -61,20 +65,20 @@ function escapeXml(value: string): string {
 }
 
 /**
- * Problem-classified Requests keep the submitter's original wording, so an
- * unnecessary model rewrite is safe to discard. Solution and hybrid results
- * still pass the strict cross-field contract without repair or guessing.
+ * Problem-classified Requests keep the submitter's original wording, so the
+ * model's problem statement is discarded. A solution's own words are already
+ * the suggested change, so the one Haiku often extracts anyway is discarded
+ * too. What remains still passes the strict cross-field contract without
+ * repair or guessing.
  */
 export function normalizeTriageOutput(output: ModelTriageResult): TriageResult {
-  return triageSchema.parse(
-    output.classification === "problem"
-      ? {
-          ...output,
-          reframedProblem: null,
-          extractedSolution: null,
-        }
-      : output,
-  );
+  if (output.classification === "problem") {
+    return triageSchema.parse({ ...output, reframedProblem: null, extractedSolution: null });
+  }
+  if (output.classification === "solution") {
+    return triageSchema.parse({ ...output, extractedSolution: null });
+  }
+  return triageSchema.parse(output);
 }
 
 function classifyTriageFailure(error: unknown): TriageFailureKind {
@@ -166,11 +170,9 @@ CLASSIFICATION — This is the most important part. Classify the request as:
 
 - "hybrid": Contains BOTH a clear problem AND a proposed solution.
 
-If "solution" or "hybrid": extract and rephrase the underlying problem as a clear, empathetic problem statement in reframedProblem. Keep it below 120 words and write it as if you're helping the team understand what user need is really being addressed.
+Always extract and rephrase the underlying problem as a clear, empathetic problem statement in reframedProblem, whatever the classification (for "problem" it is discarded and the requester's own words are kept). Keep it below 120 words and write it as if you're helping the team understand what user need is really being addressed.
 
-If "hybrid": also preserve the requester's proposed solution in extractedSolution (lightly cleaned up).
-
-For "problem": reframedProblem and extractedSolution should both be null.
+If "hybrid": also preserve the requester's proposed solution in extractedSolution (lightly cleaned up). For "problem" and "solution", extractedSolution is null.
 
 Return only the required structured result. Do not score the request, add suggestions, or ask follow-up questions.`,
     });
