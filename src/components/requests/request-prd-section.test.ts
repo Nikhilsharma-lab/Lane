@@ -143,6 +143,38 @@ describe("the Request page's PRD or brief section", () => {
     expect(text(locked)).not.toContain("Add PRD or brief");
   });
 
+  it("gives the Requester and an Admin Remove on the PRD's row and calls the button Change once one is set", () => {
+    const prdFile = { id: "file-1", fileName: "Invoices PRD.pdf", sizeBytes: 2 * 1024 * 1024 };
+    const withFile = { prdAttachmentId: "file-1", prdFile };
+    for (const [request, reader] of [
+      [{ ...open, prdUrl: LINK }, {}],
+      [{ ...someoneElses, prdUrl: LINK }, { isAdmin: true }],
+      [{ ...open, ...withFile }, {}],
+    ] as const) {
+      const shown = prdSection(render(request as RequestDetail, reader));
+      expect(shown).toContain('aria-label="Remove PRD or brief"');
+      expect(text(shown)).toContain("Change PRD or brief");
+      expect(text(shown)).not.toContain("Add PRD or brief");
+    }
+    // A file keeps its download beside Remove.
+    expect(prdSection(render({ ...open, ...withFile } as RequestDetail))).toContain(
+      'aria-label="Download Invoices PRD.pdf"',
+    );
+  });
+
+  it("gives no Remove to another Member, a Viewer, or anyone once the Request is picked up", () => {
+    for (const reader of [{}, { readOnly: true }]) {
+      expect(prdSection(render({ ...someoneElses, prdUrl: LINK } as RequestDetail, reader))).not.toContain(
+        "Remove PRD or brief",
+      );
+    }
+    expect(prdSection(render({ ...pickedUp, prdUrl: LINK } as RequestDetail, { isAdmin: true }))).not.toContain(
+      "Remove PRD or brief",
+    );
+    // Nothing to remove yet.
+    expect(prdSection(render(open))).not.toContain("Remove PRD or brief");
+  });
+
   it("shows no section on an Open Request with No measurable impact and no PRD", () => {
     const none = { ...open, expectedImpact: null, noMeasurableImpactReason: "A copy change" } as RequestDetail;
     expect(prdSection(render(none))).toBeNull();
