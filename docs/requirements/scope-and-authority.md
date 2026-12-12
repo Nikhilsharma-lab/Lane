@@ -105,7 +105,7 @@ is offered instead. Members, Viewers and Guests can't.
 #531):** Settings → Metrics has two sections only. **Standard metrics** ("Add one to use it on Requests.") lists the seven
 Standard metrics as a read-only reference, each name with its line; Members and Admins get an Add on each row, which asks
 that Standard metric's questions and saves an ordinary Metric definition, recording nothing of which Standard metric it came
-from; Viewers see the rows with no Add. **Custom metrics** ("Your workspace’s metrics.") lists the workspace's own active
+from; Viewers see the rows with no Add. **Custom metrics** ("Metrics your workspace has added. Pick them on any Request.", reworded in #592) lists the workspace's own active
 Metric definitions as before (name to its page, unit, how it's counted, "Add how it's counted" for Members and Admins, View
 source). Only Admins create their own metrics ("Add metric", straight to "Describe your own"), in Settings and in the metric
 popup ("Add 'X'"); the server refuses a Member's, and builds a Standard metric's definition from its answers, so a Member

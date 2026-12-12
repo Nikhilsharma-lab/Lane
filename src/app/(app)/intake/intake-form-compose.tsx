@@ -246,7 +246,7 @@ export function IntakeFormCompose({
           />
           {guided && (
             <FirstRunHint>
-              Describe the problem people have, not the fix. Lane checks the framing when you review.
+              Describe the problem people have, not the fix. Lane’s AI checks this when you review.
             </FirstRunHint>
           )}
         </div>

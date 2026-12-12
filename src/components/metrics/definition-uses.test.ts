@@ -204,7 +204,7 @@ describe("Requests that used a Metric definition", () => {
     );
     const [guardrail] = items(html);
     expect(guardrail).toMatch(
-      /^LAN-1 Request 1 Closed Guarding Orders Limit At or below 20 Measured 25, outside the limit$/,
+      /^LAN-1 Request 1 Closed Main metric Orders Limit At or below 20 Measured 25, outside the limit$/,
     );
   });
 

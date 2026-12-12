@@ -115,7 +115,9 @@ describe("Settings → Metrics", () => {
         ["custom-metrics", "Custom metrics"],
       ]);
       expect(text(group(html, "standard-metrics"))).toContain("Standard metrics Add one to use it on Requests.");
-      expect(text(group(html, "custom-metrics"))).toContain("Custom metrics Your workspace’s metrics.");
+      expect(text(group(html, "custom-metrics"))).toContain(
+        "Custom metrics Metrics your workspace has added. Pick them on any Request.",
+      );
       expect(html).not.toMatch(/Metric definitions|Pass\/fail checks|industry|Only you see/i);
       expect(html).not.toContain('role="switch"');
     },
@@ -185,7 +187,7 @@ describe("Settings → Metrics", () => {
     const html = await open();
     expect(html).not.toMatch(ADD_METRIC);
     expect(text(group(html, "custom-metrics")).trim()).toMatch(
-      /^Custom metrics Your workspace’s metrics\. Action count /,
+      /^Custom metrics Metrics your workspace has added\. Pick them on any Request\. Action count /,
     );
     expect(html).not.toContain("Show archived");
   });

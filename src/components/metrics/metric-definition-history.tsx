@@ -25,7 +25,7 @@ const KIND: Record<MetricHistoryItem["kind"], string> = {
 const FIELDS = [
   ["name", "Name"],
   ["unit", "Unit"],
-  ["link", "Dashboard link"],
+  ["link", "Source link"],
   ["howCounted", "How it’s counted"],
 ] as const;
 

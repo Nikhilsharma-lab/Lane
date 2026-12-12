@@ -58,7 +58,7 @@ export async function offlineSwitchStaysUsable({ page, context, testInfo, otherO
   await workspaces.getByRole("menuitemradio", { name: OTHER_WORKSPACE }).click();
   // Curly apostrophes, as in the rest of the menu ("Couldn’t sign out").
   await expect(workspaces.getByRole("alert")).toHaveText(
-    "Couldn’t switch workspace. You’re offline, this will work when you’re back.",
+    "Couldn’t switch workspace. You’re offline. Try again once you’re back online.",
     { timeout: 5_000 },
   );
   // Try again is drawn as a button (Arc's secondary button), not as one more plain menu row.

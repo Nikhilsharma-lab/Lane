@@ -17,6 +17,8 @@ import {
 } from "./measurement-plan-fields-controls";
 
 const boundaries = GUARDRAIL_COMPARISONS;
+/** What a guardrail is for, shown once: beside Add guardrail, then under the first guardrail (#592). */
+const GUARDRAIL_HINT = "A metric that must not get worse while the main metric moves, such as error rate.";
 
 export function MeasurementPlanFieldsGuardrails({
   value,
@@ -85,6 +87,7 @@ export function MeasurementPlanFieldsGuardrails({
                 </Button>
               }
             />
+            {index === 0 && <p className={styles.hint}>{GUARDRAIL_HINT}</p>}
             <div className={styles.guardrailControls}>
               {metricPicker(
                 guardrail,
@@ -129,6 +132,7 @@ export function MeasurementPlanFieldsGuardrails({
           </section>
         );
       })}
+      {!value.guardrails.length && <p className={styles.hint}>{GUARDRAIL_HINT}</p>}
       <Button
         ref={addRef}
         type="button"

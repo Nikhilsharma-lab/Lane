@@ -22,8 +22,7 @@ const REAL = {
   title: "Checkout drop-off on mobile",
   description: "About 40% of mobile buyers leave at the payment step because they can’t find how to pay.",
 };
-const NOTICE_BODY =
-  "Use plain words to describe the Request: who is affected and what happens. Then review again. Your text is still here.";
+const NOTICE_BODY = "Say who has the problem and what goes wrong for them. Then review again. Your text is still here.";
 
 async function requestCount(orgId: string): Promise<number> {
   const sql = e2eDatabase();
@@ -39,7 +38,7 @@ async function requestCount(orgId: string): Promise<number> {
 
 /** The refusal as the composer shows it: the warning, the typing kept and focus on the Description. */
 async function expectRefused(form: Locator, typed: { title: string; description: string }) {
-  const notice = form.getByRole("status").filter({ hasText: "This isn’t human readable" });
+  const notice = form.getByRole("status").filter({ hasText: "Lane couldn’t tell what this is about" });
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await expect(notice).toContainText(NOTICE_BODY);
   await expect(form.getByRole("textbox", { name: "Description", exact: true })).toBeFocused();
@@ -105,7 +104,7 @@ test("the gate refuses text nobody could read, keeps it with focus on the Descri
     await expect(composer.getByRole("button", { name: "Create Request", exact: true })).toBeVisible({
       timeout: 45_000,
     });
-    await expect(composer.getByText("This isn’t human readable")).toHaveCount(0);
+    await expect(composer.getByText("Lane couldn’t tell what this is about")).toHaveCount(0);
   });
 });
 

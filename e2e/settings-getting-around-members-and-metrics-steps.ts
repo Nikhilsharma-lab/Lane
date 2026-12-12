@@ -72,7 +72,7 @@ export async function definitionFromGuide(page: Page) {
   // On its page the definition is read-only: shown, with nothing to add and its unit fixed.
   await item.getByRole("link", { name: "Trials started", exact: true }).click();
   const metric = page.getByRole("region", { name: "Trials started", exact: true });
-  await expect(metric.getByText("Saved definition", { exact: true })).toBeVisible();
+  await expect(metric.getByText("How it’s counted", { exact: true })).toBeVisible();
   await expect(metric.getByText(counted)).toBeVisible();
   await expect(metric.getByRole("button", { name: /Add how it’s counted/ })).toHaveCount(0);
   await expect(metric.getByRole("combobox", { name: "Unit" })).toHaveCount(0);

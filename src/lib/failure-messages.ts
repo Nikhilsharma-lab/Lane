@@ -13,7 +13,7 @@ export const OFFLINE_LINE = "You’re offline";
 export const TEXT_KEPT = "Your text is still here.";
 /** What any saving action says while the browser is offline. Nothing is changed or queued. As a
  * toast or alert title it has no full stop; inline it reads as a sentence. */
-export const OFFLINE_ANSWER_TITLE = "You’re offline, this will work when you’re back";
+export const OFFLINE_ANSWER_TITLE = "You’re offline. Try again once you’re back online";
 export const OFFLINE_ANSWER = `${OFFLINE_ANSWER_TITLE}.`;
 /** A change that didn't save: the toast title. */
 export const SAVE_FAILED_TITLE = "Couldn’t save";

@@ -270,11 +270,10 @@ describe("Editing a Metric definition", () => {
     const { editMetricDefinition } = await actions();
     for (const howCounted of ["Trials started per day.", ""]) {
       expect(await editMetricDefinition({ ...trialStarts, id, howCounted }, context())).toEqual({
-        error:
-          "This metric’s definition is saved and can’t change. To measure something different, create a new metric.",
+        error: "How this metric is counted is saved and can’t change. To count something different, add a new metric.",
         fields: {
           howCounted:
-            "This metric’s definition is saved and can’t change. To measure something different, create a new metric.",
+            "How this metric is counted is saved and can’t change. To count something different, add a new metric.",
         },
       });
     }

@@ -232,7 +232,7 @@ function MeasurementFields({
   return (
     <section
       id="intake-expected-impact"
-      aria-label="Request measurement"
+      aria-label="Measurement plan"
       tabIndex={-1}
       className={styles.plan}
       data-layout={layout}

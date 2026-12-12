@@ -26,10 +26,10 @@ const unit = z.string().trim().min(1, "Add the unit for this metric").max(IMPACT
 const source = z.string().trim().max(IMPACT_SOURCE_MAX).default("");
 const result = z.string().trim().min(1, "Describe the result you expect to verify").max(IMPACT_RESULT_MAX);
 const reviewDays = z
-  .number("Choose when to check the result after launch")
+  .number("Choose when to check the result after release")
   .int("Use a whole number of days")
-  .min(1, "Review at least 1 day after launch")
-  .max(IMPACT_REVIEW_DAYS_MAX, "Review within 3,650 days after launch");
+  .min(1, "Check at least 1 day after release")
+  .max(IMPACT_REVIEW_DAYS_MAX, "Check within 3,650 days after release");
 const guardrailOperator = z.enum(GUARDRAIL_OPERATORS);
 export const guardrailSchema = z.object({
   metric: z.string().trim().min(1, "Name the guardrail metric").max(IMPACT_METRIC_MAX),
@@ -301,7 +301,7 @@ export function impactSummaryLines(
       : impact.result;
   const days = impact.reviewAfterDays === 1 ? "1 day" : `${impact.reviewAfterDays} days`;
   const source = impact.source.trim();
-  const check = source ? `${source}, ${days} after launch` : `Check in ${days}`;
+  const check = source ? `${source}, ${days} after release` : `Check in ${days}`;
   return impact.guardrail ? [first, check, formatGuardrail(impact.guardrail)] : [first, check];
 }
 

@@ -238,7 +238,7 @@ export const measurementPlanSchema = measurementPlanDraftSchema
     const issue = (path: (string | number)[], message: string) => context.addIssue({ code: "custom", path, message });
     if (plan.primary.check === "custom") {
       if (plan.version !== 5 || plan.primary.key !== "check")
-        issue(["primary", "check"], "Choose a supported pass/fail result");
+        issue(["primary", "check"], "Choose a check from the list, or describe your own.");
       for (const [field, message] of Object.entries({
         result: "Describe what should work.",
         steps: "Say how someone can check it.",
@@ -248,7 +248,7 @@ export const measurementPlanSchema = measurementPlanDraftSchema
           issue(["primary", "checkDetails", field], message);
       }
     } else if (plan.primary.checkDetails !== undefined)
-      issue(["primary", "checkDetails"], "Custom answers belong to a custom pass/fail result.");
+      issue(["primary", "checkDetails"], "Choose “Describe another result…” to write your own check.");
     const validateMetric = (
       metric: MeasurementPrimaryDraft | MeasurementGuardrailDraft,
       path: (string | number)[],
@@ -267,7 +267,7 @@ export const measurementPlanSchema = measurementPlanDraftSchema
       if (metric.key === "definition" && !metric.name.trim())
         issue([...path, "key"], "Choose a metric from the Metrics library");
       if (metric.key === "check") {
-        if (guardrail) issue([...path, "key"], "Choose a numeric guardrail metric");
+        if (guardrail) issue([...path, "key"], "Choose a metric for this guardrail");
         else if (!(metric as MeasurementPrimaryDraft).check) issue([...path, "check"], "Choose a pass/fail check");
         if (
           metric.unit !== "" ||
@@ -275,7 +275,7 @@ export const measurementPlanSchema = measurementPlanDraftSchema
           ("target" in metric && metric.target !== null) ||
           metric.noBaseline
         )
-          issue(path, "A pass/fail check does not use numeric values");
+          issue(path, "A Pass/fail check has no numbers. Remove them, or pick a metric instead.");
         return;
       }
       if (metric.key === "custom" && !metric.name.trim()) issue([...path, "name"], "Name the custom metric");
@@ -289,9 +289,9 @@ export const measurementPlanSchema = measurementPlanDraftSchema
               ? ["seconds", "minutes"].includes(metric.unit)
               : ["percent", "count"].includes(metric.unit)))
       )
-        issue([...path, "unit"], "Choose a valid unit for this metric");
+        issue([...path, "unit"], "Choose the unit this metric is counted in.");
       if ("check" in metric && metric.check !== "")
-        issue([...path, "check"], "A numeric metric cannot include a pass/fail check");
+        issue([...path, "check"], "A goal is a metric or a Pass/fail check, not both. Keep one.");
       for (const field of ["current", "target", "limit"] as const) {
         if (!(field in metric)) continue;
         const value = metric[field as keyof typeof metric];
@@ -303,16 +303,16 @@ export const measurementPlanSchema = measurementPlanDraftSchema
         if (value < 0) issue([...path, field], "Enter zero or a positive number");
         if (metric.unit === "percent" && value > 100) issue([...path, field], "Enter a percentage from 0 to 100");
         if (metric.unit === "count" && !Number.isSafeInteger(value))
-          issue([...path, field], "Enter a whole number no larger than 9,007,199,254,740,991");
+          issue([...path, field], "Enter a smaller whole number.");
       }
       if (metric.noBaseline && metric.current !== null)
-        issue([...path, "current"], "Clear the current value when there is no existing data");
+        issue([...path, "current"], "Remove the current value, or untick No existing data.");
     };
     validateMetric(plan.primary, ["primary"], false);
     plan.guardrails.forEach((guardrail, index) => {
       validateMetric(guardrail, ["guardrails", index], true);
       if (plan.version === 2 && !["at_most", "at_least"].includes(guardrail.operator))
-        issue(["guardrails", index, "operator"], "Update the measurement plan to use this comparison");
+        issue(["guardrails", index, "operator"], "Choose this guardrail’s comparison again.");
     });
     if (plan.measurement.audience === "custom" && !plan.measurement.audienceName)
       issue(["measurement", "audienceName"], "Name the audience");
