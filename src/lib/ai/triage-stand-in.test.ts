@@ -69,6 +69,25 @@ describe("triageRequest's local stand-in (#579)", () => {
     expect(anthropic.calls).toEqual([]);
   });
 
+  it('on the local e2e app, answers Solution for a title starting "Make the button", so e2e can walk the reframe', async () => {
+    const { triageRequest } = await import("./triage");
+    expect(
+      await triageRequest({ title: "Make the button bigger", description: "Make the pay button bigger on checkout." }),
+    ).toEqual({
+      ok: true,
+      triage: {
+        classification: "solution",
+        reframedProblem: "Buyers can’t find how to pay at checkout.",
+        extractedSolution: null,
+      },
+    });
+    // Only the title decides.
+    expect(
+      await triageRequest({ title: "Checkout drop-off", description: "Make the button bigger, people miss it." }),
+    ).toMatchObject({ ok: true, triage: { classification: "problem" } });
+    expect(anthropic.calls).toEqual([]);
+  });
+
   it.each([
     ["production", { VERCEL: "1", VERCEL_ENV: "production", KV_REST_API_URL: "https://x", KV_REST_API_TOKEN: "t" }],
     ["a preview", { VERCEL: "1", VERCEL_ENV: "preview" }],

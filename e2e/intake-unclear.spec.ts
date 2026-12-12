@@ -10,7 +10,8 @@ import { aiReviewStandIn } from "../src/lib/ai-review-stand-in";
 // 2026-12-12 (journey-create-to-pickup §4.2): the AI gate refuses text no reasonable reader could understand. Nothing
 // is saved and no review is signed; the composer stays on the form with the text kept, says so, and puts focus on the
 // Description. Edited into a real problem, the review goes ahead. The gate's local stand-in (#579) answers Unclear for
-// a title starting "asdf" (src/lib/ai-review-stand-in.ts), so this runs only on a local database without KV.
+// a title starting "asdf" and Solution for one starting "Make the button" (src/lib/ai-review-stand-in.ts), so this
+// runs only on a local database without KV.
 
 const localStandIn = aiReviewStandIn({
   ...process.env,
@@ -106,6 +107,55 @@ test("the gate refuses text nobody could read, keeps it with focus on the Descri
       timeout: 45_000,
     });
     await expect(composer.getByText("This isn’t human readable")).toHaveCount(0);
+  });
+});
+
+// 2026-12-12 (§4.2): a solution is reframed, and the review tells the requester to start with the problem. The
+// stand-in answers Solution for a title starting "Make the button".
+test("a solution is reframed, and the review says to start with the problem, read with the focused heading", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await withUser("intake-solution", async (user) => {
+    const orgId = await provisionAndSignIn(page, user, {
+      name: "Sol Solution",
+      workspaceName: "Lane E2E Solution",
+      role: "pm",
+    });
+    await seedMetricDefinitions(orgId, user.id);
+    const composer = page.getByRole("dialog", { name: "New Request", exact: true });
+
+    await page.goto("/");
+    await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 60_000 });
+    await page.keyboard.press("c");
+    const title = composer.getByRole("textbox", { name: "Request title", exact: true });
+    await expect(title).toBeFocused();
+    await title.fill("Make the button bigger");
+    await composer
+      .getByRole("textbox", { name: "Description", exact: true })
+      .fill("Make the pay button bigger on the checkout page.");
+    await composer.getByRole("radio", { name: "Metric", exact: true }).click();
+    await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
+    await page.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
+    await composer.getByRole("spinbutton", { name: "Current value", exact: true }).fill("62");
+    await composer.getByRole("button", { name: "Review Request", exact: true }).click();
+
+    const heading = composer.getByRole("heading", { name: "Review Request", exact: true });
+    await expect(composer.getByRole("button", { name: "Create Request", exact: true })).toBeVisible({
+      timeout: 45_000,
+    });
+    const notice = composer.getByRole("note").filter({ hasText: "This is a solution, not a problem" });
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText(
+      "Describe the problem first: who is affected and what goes wrong. Lane rewrote yours as a problem below. Check it, then create the Request.",
+    );
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveAccessibleDescription(/This is a solution, not a problem/);
+    await expect(composer.getByRole("textbox", { name: "Problem to solve", exact: true })).toHaveValue(
+      "Buyers can’t find how to pay at checkout.",
+    );
+    await expect(composer.getByText("Your original Request", { exact: true })).toBeVisible();
   });
 });
 

@@ -60,10 +60,24 @@ export const earlierDraftFields = [
   { name: "uncertainty", label: "Open questions" },
 ] as const;
 
-// The review says when Lane's AI suggested the problem; a problem-shaped
-// Request needs no line of its own.
-export const aiAttribution: Record<Exclude<TriageResult["classification"], "problem">, string> = {
-  solution:
-    "Lane’s AI suggested a problem to solve from your description. Edit anything that doesn’t match what you know.",
-  hybrid: "Lane’s AI suggested a problem to solve from your description. Your suggested change will also be saved.",
+// 2026-12-12 (journey-create-to-pickup §4.2, Nikhil): when the gate reframed the Request, the review tells the
+// requester to start with the problem, so the habit forms. A problem-shaped Request gets no notice. Editing a Request
+// saves changes rather than creating one, so its body ends differently.
+export const reframeCoaching: Record<
+  Exclude<TriageResult["classification"], "problem">,
+  { tone: "warning" | "info"; title: string; body: string; editBody: string }
+> = {
+  solution: {
+    tone: "warning",
+    title: "This is a solution, not a problem",
+    body: "Describe the problem first: who is affected and what goes wrong. Lane rewrote yours as a problem below. Check it, then create the Request.",
+    editBody:
+      "Describe the problem first: who is affected and what goes wrong. Lane rewrote yours as a problem below. Check it, then save your changes.",
+  },
+  hybrid: {
+    tone: "info",
+    title: "Next time, start with the problem",
+    body: "Lane put the problem first and kept your suggested change. Check both, then create the Request.",
+    editBody: "Lane put the problem first and kept your suggested change. Check both, then save your changes.",
+  },
 };

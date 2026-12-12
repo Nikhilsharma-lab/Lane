@@ -177,7 +177,8 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
   of the command (`BETTER_AUTH_SECRET=any-made-up-local-value-of-32-characters …`) rather than editing that file.
 - **The AI gate without real keys (#579).** On a local database with no KV (the made-up `.env.local`), Review
   Request runs the gate's own parsing and signing on local stand-ins: the AI check answers Problem, keeping the typed
-  words (Unclear, which the gate refuses, for a title starting "asdf"), and the limit is the same five reviews a minute, counted in the server's memory. No AI call is
+  words (Unclear, which the gate refuses, for a title starting "asdf"; Solution, with a fixed problem, for one starting
+  "Make the button"), and the limit is the same five reviews a minute, counted in the server's memory. No AI call is
   made. The app's log says so at startup. `src/lib/ai-review-stand-in.ts` turns them on only when the app has
   `LANE_E2E_LOCAL_DATABASE=1`, a local `lane_test_*` database, a local `http://` sign-in address, no KV and no
   Vercel names, so production and Lane Staging can't reach them (production also refuses to start without KV). With

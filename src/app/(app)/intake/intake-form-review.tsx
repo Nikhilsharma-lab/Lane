@@ -28,7 +28,7 @@ import { OFFLINE_LINE, TEXT_KEPT } from "@/lib/failure-messages";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { Placeholder } from "@/components/loading/placeholder";
 import type RequestEditor from "./intake-form";
-import { aiAttribution, reveal } from "./intake-form-model";
+import { reframeCoaching, reveal } from "./intake-form-model";
 import { EarlierDraftDetails, FirstRunHint, IntakeNotice } from "./intake-form-notices";
 
 export function IntakeFormChecking({
@@ -118,18 +118,30 @@ export function IntakeFormReview({
   editing: ComponentProps<typeof RequestEditor>["editing"];
   preserveDraftForSignIn: () => void;
 }) {
+  const coaching = triage.classification === "problem" ? null : reframeCoaching[triage.classification];
   return (
     <div className={cn(reveal, "space-y-6")} aria-busy={creating || undefined}>
       <header className="space-y-2">
-        <h2 ref={headingRef} tabIndex={-1} className="text-lg font-medium" data-composer-autofocus="">
+        {/* Focus reads the coaching with the heading: a live region arriving with the review would lose to focus. */}
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-lg font-medium"
+          data-composer-autofocus=""
+          aria-describedby={coaching ? "intake-review-coaching" : undefined}
+        >
           Review Request
         </h2>
-        {triage.classification !== "problem" && <p className={styles.intro}>{aiAttribution[triage.classification]}</p>}
+        {coaching && (
+          <Alert id="intake-review-coaching" role="note" tone={coaching.tone} title={coaching.title}>
+            {editing ? coaching.editBody : coaching.body}
+          </Alert>
+        )}
         {guided && (
           <FirstRunHint>
             {triage.classification === "problem"
               ? "Lane’s framing check read this as a problem, so it keeps your wording."
-              : "This is Lane’s framing check: confirm the problem, or change it, before you create the Request."}
+              : "This is Lane’s framing check."}
           </FirstRunHint>
         )}
         {restoredDraft && (
