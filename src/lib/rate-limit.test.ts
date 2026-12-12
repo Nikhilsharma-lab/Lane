@@ -113,3 +113,64 @@ describe("checkAiRateLimit", () => {
     expect(boundary.limit).not.toHaveBeenCalled();
   });
 });
+
+// #579: the app Playwright starts on a local lane_test_* database, with the made-up .env.local (no KV).
+function asLocalE2EApp() {
+  vi.stubEnv("KV_REST_API_URL", "");
+  vi.stubEnv("KV_REST_API_TOKEN", "");
+  vi.stubEnv("VERCEL", "");
+  vi.stubEnv("VERCEL_ENV", "");
+  vi.stubEnv("LANE_E2E_LOCAL_DATABASE", "1");
+  vi.stubEnv("DATABASE_URL", "postgresql://postgres@localhost:5432/lane_test_lane_0123456789abcdef0123");
+  vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3400");
+}
+
+describe("checkAiRateLimit's local stand-in (#579)", () => {
+  it("keeps the same five reviews a minute per person, with no Upstash call", async () => {
+    asLocalE2EApp();
+    vi.useFakeTimers({ now: new Date("2026-12-11T09:00:00Z") });
+    try {
+      const { checkAiRateLimit } = await import("./rate-limit");
+      for (let review = 0; review < 5; review++)
+        expect(await checkAiRateLimit("user-1")).toEqual({ allowed: true, retryAfterMs: 0 });
+      vi.advanceTimersByTime(20_000);
+      expect(await checkAiRateLimit("user-1")).toEqual({
+        allowed: false,
+        reason: "rate_limited",
+        retryAfterMs: 40_000,
+      });
+      // Someone else has their own five.
+      expect(await checkAiRateLimit("user-2")).toEqual({ allowed: true, retryAfterMs: 0 });
+      vi.advanceTimersByTime(40_000);
+      expect(await checkAiRateLimit("user-1")).toEqual({ allowed: true, retryAfterMs: 0 });
+      expect(boundary.initialize).not.toHaveBeenCalled();
+      expect(boundary.limit).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["Vercel's production", { VERCEL: "1", VERCEL_ENV: "production" }],
+    ["a hosted database", { DATABASE_URL: "postgresql://postgres:pw@db.abcdefghijklmnop.supabase.co:5432/postgres" }],
+    ["a hosted sign-in address", { BETTER_AUTH_URL: "https://app.uselane.app" }],
+  ])("with the switch set on %s and no KV, AI review stays unavailable", async (_, hosted) => {
+    asLocalE2EApp();
+    for (const [name, value] of Object.entries(hosted)) vi.stubEnv(name, value);
+    const { checkAiRateLimit } = await import("./rate-limit");
+    expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "unavailable" });
+    expect(console.error).toHaveBeenCalledWith(
+      "[rate-limit] KV_REST_API_URL / KV_REST_API_TOKEN missing — AI review unavailable",
+    );
+  });
+
+  it("with KV set, the switch changes nothing: Upstash decides", async () => {
+    asLocalE2EApp();
+    vi.stubEnv("KV_REST_API_URL", "https://fake.upstash.io");
+    vi.stubEnv("KV_REST_API_TOKEN", "fake-token");
+    boundary.limit.mockResolvedValue({ ...allowed(), success: false, remaining: 0, reset: Date.now() + 30_000 });
+    const { checkAiRateLimit } = await import("./rate-limit");
+    expect(await checkAiRateLimit("user-1")).toMatchObject({ allowed: false, reason: "rate_limited" });
+    expect(boundary.limit).toHaveBeenCalledWith("user-1");
+  });
+});
