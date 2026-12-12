@@ -122,6 +122,7 @@ export function RequestDetailView({
   orgId,
   returnHref = "/",
   lifecycleActions,
+  pickupBlocked,
   commentForm,
   attachmentAction,
   currentValues,
@@ -141,6 +142,8 @@ export function RequestDetailView({
   orgId: string;
   returnHref?: string;
   lifecycleActions?: ReactNode;
+  /** #591: why Pick up is greyed, under the title. */
+  pickupBlocked?: ReactNode;
   commentForm: ReactNode;
   attachmentAction: (attachment: RequestAttachment) => ReactNode;
   currentValues?: ReactNode;
@@ -194,6 +197,7 @@ export function RequestDetailView({
                     <DetailStateLine />
                   </header>
                 )}
+                {!isGuest && !viewer.readOnly && pickupBlocked}
                 <RequestPanePanel value="overview">
                   <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
                     <SectionHeading level={2} id="problem-heading" className={detailStyles.blockHeading}>

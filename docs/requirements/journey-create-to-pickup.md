@@ -34,8 +34,8 @@ none; its reason stands in. The rule reads only the Goal, never labels. The PRD 
 and quick filings still work; only the Requester (the creator, or the Member who took on a Guest submission) or an
 Admin adds, replaces or removes it, only while the Request is Open, and it is fixed from pickup. A Guest may add one
 until their submission is taken on. Pickup (single, bulk and ⌘K) refuses a measured Open Request without one with
-"This Request requires a PRD or brief.", after the Guest, goal and measurement-plan reasons; the server and the
-database both enforce it. The list shows "Needs a PRD or brief" on such Requests ("Waiting to be taken on" instead
+"Add a PRD or brief before pickup." (someone who can't add it reads "‹Requester› needs to add a PRD or brief before
+pickup.", #591), after the Guest, goal and measurement-plan reasons; the server and the database both enforce it. The list shows "Needs a PRD or brief" on such Requests ("Waiting to be taken on" instead
 on a Guest submission not yet taken on). Lane checks only that a PRD exists, never reads or judges it. It applied
 to Open Requests straight away, with nothing backfilled; Requests picked up before the rule stay without one and
 show no warning. A Follow-up's Requester may copy the parent's PRD with one click. Research files and other

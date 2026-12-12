@@ -341,23 +341,23 @@ export function measurementRequestTypeIssue(impact: unknown, requestType: string
     impact.noBaseline === true
   ) {
     if (requestType !== "new_feature")
-      return "No existing data is only available for a Request with the New feature label. Add current numbers or change the labels.";
+      return "“No existing data” is only for new features. Add the current value, or label this Request New feature.";
     if (!("baseline" in impact) || impact.baseline !== null)
-      return "Clear the current value when there is no existing data.";
+      return "Remove the current value, or untick “No existing data”.";
   }
   const parsed = measurementPlanDraftSchema.safeParse(impact);
   return parsed.success && parsed.data.primary.noBaseline && requestType !== "new_feature"
-    ? "No existing data is only available for a Request with the New feature label. Add current numbers or change the labels."
+    ? "“No existing data” is only for new features. Add the current value, or label this Request New feature."
     : null;
 }
 /** Legacy snapshots retain their original pickup policy. */
 export function measurementReadiness(impact: unknown, requestType: string | null | undefined): string | null {
   if (!impact || typeof impact !== "object" || !("kind" in impact) || impact.kind !== "measurement") return null;
   const parsed = measurementPlanSchema.safeParse(impact);
-  if (!parsed.success) return "Complete the measurement plan before picking up this Request.";
+  if (!parsed.success) return "Fill in the rest of the goal before pickup.";
   const exceptionIssue = measurementRequestTypeIssue(parsed.data, requestType);
   if (exceptionIssue) return exceptionIssue;
   if (parsed.data.primary.key !== "check" && parsed.data.primary.current === null && !parsed.data.primary.noBaseline)
-    return "Add the current value before picking up this Request.";
+    return "Add the metric’s current value before pickup.";
   return null;
 }

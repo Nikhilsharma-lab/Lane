@@ -11,7 +11,7 @@ import { provisionAndSignIn } from "./helpers/auth";
 /**
  * #280: the strip's Pick up and Mark Done show the next state at once (first change within 0.1s), the new button
  * can't be pressed until the move is confirmed and looks busy only past the placeholder delay, and a refusal rolls
- * back with a message. A greyed Pick up says why in visible text (B19), for any Request.
+ * back with a message. A greyed Pick up says why in visible text (B19), in an Alert under the title (#591).
  */
 
 const goal = (current: number | null) => ({
@@ -122,24 +122,27 @@ async function pressAndWatch(page: Page, from: string) {
   );
 }
 
-test("a greyed Pick up says why in the strip, not only on hover (B19)", async ({ page }, info) => {
+test("a greyed Pick up says why in an Alert under the title, not only on hover (B19, #591)", async ({ page }, info) => {
   test.setTimeout(180_000);
   let user: TestUser | undefined;
   try {
     user = await createTestUser("strip-reason");
     const orgId = await provisionAndSignIn(page, user, { name: "Strip Reason", workspaceName: "Strip reason" });
     const id = await seedRequest(orgId, user.id, "Card details survive a failed payment", null);
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/requests/${id}`);
-      const reason = strip(page).getByText("Add the current value before picking up this Request.", { exact: true });
-      await expect(reason).toBeVisible();
-      expect((await reason.boundingBox())?.width ?? 0, `the reason is laid out as text at ${width}px`).toBeGreaterThan(
-        40,
-      );
-      // On a phone the reason stands alone in the slot; wider, it sits beside a greyed Pick up.
-      if (width > 640) await expect(strip(page).getByRole("button", { name: "Pick up", exact: true })).toBeDisabled();
-      else await expect(strip(page).getByRole("button", { name: "Pick up", exact: true })).toBeHidden();
+      const pickUp = strip(page).getByRole("button", { name: "Pick up", exact: true });
+      await expect(pickUp).toBeDisabled();
+      await expect(pickUp).toHaveAccessibleDescription("Add the metric’s current value before pickup.");
+      const alert = page.locator("[data-pickup-blocked]");
+      await expect(alert).toContainText("Can’t pick up yet");
+      await expect(alert).toContainText("Add the metric’s current value before pickup.");
+      // Its own line, under the title, as wide as the column.
+      const title = (await page.locator("#request-title").boundingBox())!;
+      const box = (await alert.boundingBox())!;
+      expect(box.y, `the Alert sits under the title at ${width}px`).toBeGreaterThan(title.y + title.height - 1);
+      expect(box.width, `the Alert takes the column's width at ${width}px`).toBeGreaterThan(title.width - 1);
       // Nothing in the strip is pushed past the screen's edge.
       const edge = await page
         .locator('[data-slot="page-strip"]')
