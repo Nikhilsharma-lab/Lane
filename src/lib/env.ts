@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { aiReviewStandIn } from "./ai-review-stand-in";
 import { BETTER_AUTH_NAMES, STRIPE_NAMES } from "./feature-switches";
 import { TURNSTILE_SITE_KEY_NAME } from "./turnstile-site-key";
 
@@ -69,6 +70,12 @@ export function checkServerEnv(options: EnvCheckOptions = {}): EnvCheck {
   if (production && !env.NEXT_PUBLIC_SENTRY_DSN) {
     warnings.push("NEXT_PUBLIC_SENTRY_DSN is not set. Errors will not reach GlitchTip (src/lib/error-reporting.ts).");
   }
+
+  // #579: never on production or Lane Staging (src/lib/ai-review-stand-in.ts says why); a local e2e app's log says so.
+  if (aiReviewStandIn(env))
+    warnings.push(
+      "LANE_E2E_LOCAL_DATABASE is on with no KV: AI review and its rate limit run on their local stand-ins (src/lib/ai-review-stand-in.ts), with no AI call.",
+    );
 
   // #206: Inbox email is off by default (src/lib/feature-switches.ts). Switched on, it needs these names.
   if (env.LANE_EMAIL_DELIVERY === "1") {

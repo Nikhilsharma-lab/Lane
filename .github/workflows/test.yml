@@ -129,3 +129,63 @@ jobs:
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
 
       - run: pnpm test
+
+  # #579: a small Playwright set (scripts/e2e/ci-specs.sh lists it) on a local lane_test_* database and the production
+  # build, with made-up values only: no secret, no Lane Staging, no production. Without KV the AI gate runs on its
+  # local stand-ins (src/lib/ai-review-stand-in.ts). The screenshot specs stay out: their baselines are macOS-only.
+  # The same script runs on a Mac (docs/agents/local-browser-checks.md §7): 70 s there, the build half of it.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=5
+
+    env:
+      # The local server; the script resets this checkout's own database on it, as `pnpm test` does.
+      DATABASE_URL: postgresql://postgres@localhost:5432/lane_test
+      LANE_E2E_START: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The reset needs psql, createdb and dropdb; the runner image has them. Any client 13+ talks to the 17 server.
+      - name: PostgreSQL client
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+
+      - name: Playwright's Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Belt and braces: the app is given made-up keys, and these hosts don't even resolve. Lane Staging's storage
+      # address is only pinned by e2e/helpers/safety.ts.
+      - name: Block Lane Staging's storage, Anthropic and Resend
+        run: echo "0.0.0.0 jznepeqghjixcrpuddym.supabase.co api.anthropic.com api.resend.com" | sudo tee -a /etc/hosts
+
+      - run: scripts/e2e/ci-specs.sh
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: test-results/
+          retention-days: 7

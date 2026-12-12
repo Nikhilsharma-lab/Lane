@@ -1,14 +1,19 @@
 import { Ratelimit } from "@upstash/ratelimit";
+import { aiReviewStandIn, standInRateLimit } from "./ai-review-stand-in";
 import { describeKvError, upstashRedis } from "./upstash";
 
-type RateLimitResult =
+export type RateLimitResult =
   | { allowed: true; retryAfterMs: 0 }
   | { allowed: false; reason: "rate_limited" | "unavailable"; retryAfterMs: number };
 
+/** Each person's AI reviews in any minute. */
+const REVIEWS_PER_MINUTE = 5;
 let ratelimit: Ratelimit | undefined;
 const unavailable: RateLimitResult = { allowed: false, reason: "unavailable", retryAfterMs: 0 };
 
 export async function checkAiRateLimit(userId: string): Promise<RateLimitResult> {
+  // #579: only the app Playwright starts on a local lane_test_* database without KV; never production or Lane Staging.
+  if (aiReviewStandIn()) return standInRateLimit(userId, REVIEWS_PER_MINUTE);
   try {
     if (!ratelimit) {
       // Initialization can reject malformed configuration too. Keep that failure
@@ -17,7 +22,7 @@ export async function checkAiRateLimit(userId: string): Promise<RateLimitResult>
       if (!redis) return unavailable;
       ratelimit = new Ratelimit({
         redis,
-        limiter: Ratelimit.slidingWindow(5, "60 s"),
+        limiter: Ratelimit.slidingWindow(REVIEWS_PER_MINUTE, "60 s"),
         prefix: "lane:ratelimit:ai",
       });
     }
