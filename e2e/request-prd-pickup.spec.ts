@@ -4,12 +4,12 @@ import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace, seedRoleRequest } from "./helpers/role-workspace";
 
 // #534 (#497): a measured Open Request without a PRD wears "Needs a PRD or brief" on the list (a waiting Guest
-// submission wears "Waiting to be taken on" instead), its Pick up is greyed with "This Request requires a PRD or
-// brief.", and adding a PRD on the Request page lets it be picked up.
+// submission wears "Waiting to be taken on" instead), its Pick up is greyed and the Alert under the title says
+// "Add a PRD or brief before pickup." (#591), and adding a PRD on the Request page lets it be picked up.
 
 const LINK = "https://docs.google.com/document/d/checkout-prd";
 const NEEDS = "Needs a PRD or brief";
-const REASON = "This Request requires a PRD or brief.";
+const REASON = "Add a PRD or brief before pickup.";
 
 const row = (page: Page, id: string) =>
   page.locator(`[data-request-grid] [data-request-id="${id}"]`).filter({ visible: true });
@@ -54,8 +54,10 @@ test("#534: the list badge, the greyed Pick up and its reason, and a PRD that le
 
     await test.step("its Pick up is greyed and says why", async () => {
       await page.goto(`/requests/${needs}`);
-      await expect(strip(page).getByText(REASON, { exact: true })).toBeVisible();
-      await expect(strip(page).getByRole("button", { name: "Pick up", exact: true })).toBeDisabled();
+      await expect(page.locator("[data-pickup-blocked]")).toContainText(REASON);
+      const pickUp = strip(page).getByRole("button", { name: "Pick up", exact: true });
+      await expect(pickUp).toBeDisabled();
+      await expect(pickUp).toHaveAccessibleDescription(REASON);
     });
 
     await test.step("adding a PRD lets it be picked up, and the badge goes", async () => {
@@ -65,7 +67,7 @@ test("#534: the list badge, the greyed Pick up and its reason, and a PRD that le
       await popover.getByRole("textbox", { name: "PRD or brief link" }).fill(LINK);
       await popover.getByRole("button", { name: "Save link", exact: true }).click();
       await expect(section.getByRole("link", { name: /docs\.google\.com/ })).toHaveAttribute("href", LINK);
-      await expect(strip(page).getByText(REASON, { exact: true })).toHaveCount(0);
+      await expect(page.locator("[data-pickup-blocked]")).toHaveCount(0);
       const pickUp = strip(page).getByRole("button", { name: "Pick up", exact: true });
       await expect(pickUp).toBeEnabled();
       await pickUp.click();

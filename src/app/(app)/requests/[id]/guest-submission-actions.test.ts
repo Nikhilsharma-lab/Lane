@@ -245,20 +245,20 @@ describe("taking on a Guest submission", () => {
     expect(await detailAs(MEMBER, id)).toMatchObject({
       request: {
         guestSubmission: { state: "waiting" },
-        pickupBlockedReason: { code: "take_on_first", reason: "Take this Guest submission on before picking it up." },
+        pickupBlockedReason: { code: "take_on_first", reason: "Take this on before pickup." },
       },
     });
     expect(await pickUpRequest(id, { orgId: ORG })).toEqual({
-      error: "Take this Guest submission on before picking it up.",
+      error: "Take this on before pickup.",
     });
     await takeOn(id, MEMBER);
     expect(await detailAs(MEMBER, id)).toMatchObject({
       request: {
-        pickupBlockedReason: { code: "set_the_goal", reason: "Set the goal before picking up this Request." },
+        pickupBlockedReason: { code: "set_the_goal", reason: "Set a goal before pickup." },
       },
     });
     as(OTHER);
-    expect(await pickUpRequest(id, { orgId: ORG })).toEqual({ error: "Set the goal before picking up this Request." });
+    expect(await pickUpRequest(id, { orgId: ORG })).toEqual({ error: "Set a goal before pickup." });
     // The Requester writes it; then the work can start.
     expect(await edit(id, MEMBER, { expectedImpact: prediction })).toEqual({ success: true });
     expect(await detailAs(MEMBER, id)).toMatchObject({

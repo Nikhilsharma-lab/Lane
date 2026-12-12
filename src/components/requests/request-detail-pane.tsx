@@ -3,7 +3,7 @@ import { canChange } from "@/lib/request-access-rules";
 import { pickupRequester } from "@/lib/request-lifecycle";
 import { CommentForm } from "@/app/(app)/requests/[id]/comment-form";
 import { AttachmentDownload } from "@/app/(app)/requests/[id]/attachment-download";
-import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons";
+import { LifecycleButtons, PickupBlockedAlert } from "@/app/(app)/requests/[id]/lifecycle-buttons";
 import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
 import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
 import { closureLabel } from "@/lib/request-outcome";
@@ -193,6 +193,15 @@ export function RequestDetailPane({
             status={request.status}
             context={{ orgId }}
             isGuest={isGuest}
+            pickupBlockedReason={pickupBlockedReason}
+            pickupRequester={requester}
+          />
+        )
+      }
+      pickupBlocked={
+        request.agreementBlocked ? null : (
+          <PickupBlockedAlert
+            status={request.status}
             pickupBlockedReason={pickupBlockedReason}
             pickupRequester={requester}
           />

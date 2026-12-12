@@ -27,9 +27,9 @@ export const WAITING_TO_BE_TAKEN_ON = "Waiting to be taken on";
 export type PickupBlock = { code: "take_on_first" | "set_the_goal" | "plan" | "prd"; reason: string };
 const TAKE_ON_FIRST: PickupBlock = {
   code: "take_on_first",
-  reason: "Take this Guest submission on before picking it up.",
+  reason: "Take this on before pickup.",
 };
-const SET_THE_GOAL: PickupBlock = { code: "set_the_goal", reason: "Set the goal before picking up this Request." };
+const SET_THE_GOAL: PickupBlock = { code: "set_the_goal", reason: "Set a goal before pickup." };
 
 /**
  * Why a Guest submission can't be picked up yet, or null: nobody picks it up while it waits, and the Member who took

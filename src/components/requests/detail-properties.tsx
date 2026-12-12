@@ -137,7 +137,7 @@ function usePropertyControls(inSheet = false) {
 
   // Decision 2026-10-21 (critique 2.5): a value this viewer cannot change reads as plain glyph and text, like
   // Assignee and Project; only a control that opens something keeps the chip.
-  // A pickup that isn't ready is explained by the strip's Pick up beside it, so Status offers no move then.
+  // A pickup that isn't ready is explained by the Alert under the title (#591), so Status offers no move then.
   // #133: a Measuring Request's due tag sits beside its status, in words, in the warning tone.
   const statusControl = (
     <>

@@ -64,7 +64,7 @@ test("Is it live? Not yet keeps Undo; exception closure, correction, follow-up a
         await page.waitForURL((url) => !url.pathname.endsWith(path));
         await expect(page.getByRole("region", { name: "Journey", exact: true })).toContainText("Follow-up of");
         // #534: a Follow-up starts without a PRD, so its Pick up says what it needs.
-        await expect(page.getByText("This Request requires a PRD or brief.", { exact: true })).toBeVisible();
+        await expect(page.locator("[data-pickup-blocked]")).toContainText("Add a PRD or brief before pickup.");
         const reads = await observeJourneyReads(page, path.split("/").at(-1)!, team.orgId);
         await reads.focusRefresh();
         await expect(outcome.getByText(/· Due in 14 days$/)).toBeVisible();
