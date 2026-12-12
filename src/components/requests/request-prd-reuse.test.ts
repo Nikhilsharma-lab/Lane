@@ -166,25 +166,39 @@ describe("An Iteration", () => {
 });
 
 describe("Edit Request's PRD or brief field", () => {
-  const field = (props: Partial<Parameters<typeof PrdField>[0]>) =>
-    text(
-      renderToStaticMarkup(
-        createElement(PrdField, {
-          value: "",
-          hint: true,
-          onChange: vi.fn(),
-          onFile: vi.fn(),
-          onUseParent: vi.fn(),
-          ...props,
-        }),
-      ),
+  const markup = (props: Partial<Parameters<typeof PrdField>[0]>) =>
+    renderToStaticMarkup(
+      createElement(PrdField, {
+        value: "",
+        hint: true,
+        onChange: vi.fn(),
+        onFile: vi.fn(),
+        onUseParent: vi.fn(),
+        ...props,
+      }),
     );
+  const field = (props: Partial<Parameters<typeof PrdField>[0]>) => text(markup(props));
 
   it("offers the parent's PRD beside the PRD button while none is chosen", () => {
     expect(field({ parent: linkParent })).toContain(OFFER);
     expect(field({ parent: linkParent, value: "https://docs.example.test/own" })).not.toContain(OFFER);
     expect(field({ parent: linkParent, fileName: "Mobile PRD.pdf" })).not.toContain(OFFER);
     expect(field({ parent: null })).not.toContain(OFFER);
+  });
+
+  it("offers Remove on the PRD's row and calls the button Change once one is chosen, the parent's included", () => {
+    for (const props of [
+      { value: "https://docs.example.test/own" },
+      { fileName: "Mobile PRD.pdf" },
+      { parent: linkParent, fromParent: true },
+    ]) {
+      const shown = field(props);
+      expect(shown).toContain("Change PRD or brief");
+      expect(shown).not.toContain("Add PRD or brief");
+      expect(markup(props)).toContain('aria-label="Remove PRD or brief"');
+    }
+    expect(field({})).toContain("Add PRD or brief");
+    expect(markup({})).not.toContain("Remove PRD or brief");
   });
 
   it("shows the parent's link or file once chosen, to be copied when the edit saves", () => {

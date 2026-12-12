@@ -4,7 +4,8 @@ import { createRoleWorkspace, seedRoleRequest } from "./helpers/role-workspace";
 
 // #532 (#496): the "PRD or brief" field sits under the Goal cards for a Metric or a Pass/fail check only, with its hint
 // and its own button. No measurable impact hides it and keeps the link. A Guest's form has it without the hint. The
-// Request page asks the Requester for one on an Open, measured Request.
+// Request page asks the Requester for one on an Open, measured Request. Once one is set, its row has Remove, and the
+// button reads "Change PRD or brief"; Remove hands focus to that button.
 
 const LINK = "https://docs.google.com/document/d/invoices-prd";
 const HINT = "Needed before this can be picked up. A file or a link.";
@@ -51,6 +52,8 @@ test("#532: the PRD field shows only for measured goals, keeps its link, and the
       await popover.getByRole("button", { name: "Save link", exact: true }).click();
       await expect(popover).toBeHidden();
       await expect(field.getByRole("link", { name: /docs\.google\.com/ })).toHaveAttribute("href", LINK);
+      await expect(field.getByRole("button", { name: "Change PRD or brief", exact: true })).toBeVisible();
+      await expect(field.getByRole("button", { name: "Add PRD or brief", exact: true })).toHaveCount(0);
     });
 
     await test.step("Pass/fail check keeps it; No measurable impact hides it; back again, it's still there", async () => {
@@ -60,6 +63,14 @@ test("#532: the PRD field shows only for measured goals, keeps its link, and the
       await expect(field).toHaveCount(0);
       await card("Metric").click();
       await expect(field.getByRole("link", { name: /docs\.google\.com/ })).toHaveAttribute("href", LINK);
+    });
+
+    await test.step("Remove on its row takes the link away without opening the popover, and focus goes to Add", async () => {
+      await field.getByRole("button", { name: "Remove PRD or brief", exact: true }).click();
+      await expect(field.getByRole("link", { name: /docs\.google\.com/ })).toHaveCount(0);
+      await expect(admin.page.getByRole("dialog", { name: "PRD or brief link" })).toHaveCount(0);
+      await expect(field.getByRole("button", { name: "Remove PRD or brief", exact: true })).toHaveCount(0);
+      await expect(field.getByRole("button", { name: "Add PRD or brief", exact: true })).toBeFocused();
     });
 
     await test.step("a Guest's form has the same field, without the hint", async () => {
@@ -81,6 +92,18 @@ test("#532: the PRD field shows only for measured goals, keeps its link, and the
       await popover.getByRole("button", { name: "Save link", exact: true }).click();
       await expect(section.getByRole("link", { name: /docs\.google\.com/ })).toHaveAttribute("href", LINK);
       await expect(section).not.toContainText("Needed before this can be picked up.");
+      await expect(section.getByRole("button", { name: "Change PRD or brief", exact: true })).toBeVisible();
+    });
+
+    await test.step("the Requester removes it from its row; it stays removed", async () => {
+      const section = admin.page.getByRole("region", { name: "PRD or brief", exact: true });
+      await section.getByRole("button", { name: "Remove PRD or brief", exact: true }).click();
+      await expect(section.getByRole("link", { name: /docs\.google\.com/ })).toHaveCount(0);
+      await expect(section).toContainText("Needed before this can be picked up.");
+      await expect(section.getByRole("button", { name: "Add PRD or brief", exact: true })).toBeFocused();
+      await admin.page.reload();
+      await expect(section).toContainText("Needed before this can be picked up.");
+      await expect(section.getByRole("link", { name: /docs\.google\.com/ })).toHaveCount(0);
     });
   } finally {
     await workspace.close();

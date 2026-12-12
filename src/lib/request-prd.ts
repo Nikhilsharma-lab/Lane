@@ -12,6 +12,9 @@ export const PRD_LABEL = "PRD or brief";
 export const PRD_HINT = "Needed before this can be picked up. A file or a link.";
 export const PRD_NEEDED = "Needed before this can be picked up.";
 export const PRD_ADD = "Add PRD or brief";
+/** The PRD button once one is set, and the icon button on its row that takes it away without the popover. */
+export const PRD_CHANGE = "Change PRD or brief";
+export const PRD_REMOVE = "Remove PRD or brief";
 export const PRD_LOCKED = "The PRD or brief can only change while the Request is Open.";
 /** #534: the list badge on an Open, measured Request without a PRD, and why pickup refuses it. */
 export const NEEDS_PRD = "Needs a PRD or brief";

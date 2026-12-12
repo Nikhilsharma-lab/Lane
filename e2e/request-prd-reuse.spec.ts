@@ -101,7 +101,7 @@ test("#535: a Follow-up uses its parent's PRD, and the Request page says Same as
       );
       await expect(offer(page)).toHaveCount(0);
 
-      await section(page).getByRole("button", { name: "Add PRD or brief", exact: true }).click();
+      await section(page).getByRole("button", { name: "Change PRD or brief", exact: true }).click();
       const popover = page.getByRole("dialog", { name: "PRD or brief link" });
       await popover.getByRole("textbox", { name: "PRD or brief link" }).fill(OTHER);
       await popover.getByRole("button", { name: "Save link", exact: true }).click();
