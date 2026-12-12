@@ -144,7 +144,7 @@ export function MetricPopupList({
               {typed
                 ? `No metric in the library is called “${typed}”.`
                 : "The Metrics library has no metrics to pick yet."}
-              {!library.canAddMetrics && " A Member or Admin can add it to the Metrics library."}
+              {!library.canCreateMetrics && " An Admin can add it to the Metrics library."}
             </p>
           )}
         </div>

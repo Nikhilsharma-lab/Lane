@@ -40,13 +40,13 @@ export function inlineAddName(metrics: readonly MetricChoice[], query: string): 
 
 /**
  * The name "Add 'X' to the Metrics library" offers (#526): only once the library has loaded, and only to someone the
- * server lets add metrics (Members and Admins; never Viewers or Guests).
+ * server lets create metrics (Admins, 2026-12-12; Members add Standard metrics instead).
  */
 export function addRowName(
-  library: { status: string; metrics: readonly MetricChoice[]; canAddMetrics: boolean },
+  library: { status: string; metrics: readonly MetricChoice[]; canCreateMetrics: boolean },
   query: string,
 ): string | null {
-  return library.status === "ready" && library.canAddMetrics ? inlineAddName(library.metrics, query) : null;
+  return library.status === "ready" && library.canCreateMetrics ? inlineAddName(library.metrics, query) : null;
 }
 
 /** The row "Add 'X' to the Metrics library" is known by among the metrics' ids. */

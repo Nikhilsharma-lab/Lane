@@ -6,7 +6,8 @@ import { requireTestDatabase } from "@/test/test-database";
 import { createTriageToken } from "@/lib/triage-token";
 
 // #199: adding a metric inline from the prediction form. Seam: the prediction form's add action, called directly
-// on the real database with the session seam faked; what it saved is read back through the Metrics library.
+// on the real database with the session seam faked; what it saved is read back through the Metrics library. Since
+// 2026-12-12 only Admins create their own metrics, so the person acts as an Admin unless a test says otherwise.
 const ORG = "org_inline_metric";
 const OTHER = "org_inline_metric_other";
 const MEMBER = "user_inline_metric_member";
@@ -39,7 +40,7 @@ beforeAll(async () => {
   await sql`insert into profiles (id,full_name,email) values (${MEMBER},'Mira Member','inline-member@example.test')`;
   vi.stubEnv("TRIAGE_TOKEN_SECRET", "inline-metric-test-secret".repeat(3));
 });
-beforeEach(() => as("member"));
+beforeEach(() => as("admin"));
 afterAll(async () => {
   if (!sql) return;
   await sql`delete from organizations where id in (${ORG}, ${OTHER})`;
@@ -139,16 +140,25 @@ describe("adding a metric inline", () => {
 });
 
 describe("who can add inline", () => {
-  it("tells the prediction form that Members and Admins can add, and Guests can't", async () => {
+  it("tells the prediction form that only Admins can create metrics (2026-12-12)", async () => {
     const { listPredictionMetrics } = await import("./metric-actions");
-    const canAdd = async (role: WorkspacePermission) => {
+    const canCreate = async (role: WorkspacePermission) => {
       as(role);
-      return ((await listPredictionMetrics({ impact: null }, { orgId: ORG })) as { canAddMetrics?: boolean })
-        .canAddMetrics;
+      return ((await listPredictionMetrics({ impact: null }, { orgId: ORG })) as { canCreateMetrics?: boolean })
+        .canCreateMetrics;
     };
-    expect(await canAdd("admin")).toBe(true);
-    expect(await canAdd("member")).toBe(true);
-    expect(await canAdd("guest")).toBe(false);
+    expect(await canCreate("admin")).toBe(true);
+    expect(await canCreate("member")).toBe(false);
+    expect(await canCreate("viewer")).toBe(false);
+    expect(await canCreate("guest")).toBe(false);
+  });
+
+  it("refuses a Member's own metric and adds nothing (2026-12-12)", async () => {
+    as("member");
+    expect(await add({ name: "Member metric", unit: "count" })).toEqual({
+      error: "Only Admins can create metrics. Add a Standard metric, or ask an Admin to create it.",
+    });
+    expect(await definitionsNamed("Member metric")).toHaveLength(0);
   });
 
   it("refuses Guests and adds nothing", async () => {

@@ -49,3 +49,14 @@ Settings → Metrics' "Standard metrics" group (#510, variant A) has one switch 
 ### Spec #562: an Original Request row keeps its own `aria-expanded` (#564, 2026-12-10)
 
 - `src/components/arc/context-menu/context-menu.tsx`: a target whose role takes no expanded state (a Requests grid row) keeps its own `aria-expanded` instead of losing it to the trigger props. An Original Request row says whether its follow-ups show; rows without one leave it out, as before. This narrows the plan item 2.4 adaptation in [Motion, shell and verification](adaptations-motion-shell-and-verification.md).
+
+### Settings → Metrics' two sections (2026-12-12)
+
+- Settings → Metrics no longer uses Arc `switch`: Nikhil removed the Standard metric switches (#531) when the page became
+  Standard metrics and Custom metrics. Each Standard metric is now a `SettingsRow` whose control is Arc `button`
+  (`variant="secondary"`, `size="sm"`, "Add"), as other Settings rows' actions are. `src/components/arc/switch/` and its
+  pinned `@radix-ui/react-switch` stay installed, unchanged and unused, with their adaptations above; no Arc source file
+  changes.
+- `SettingsGroup` takes an optional `action`, one button for the whole group at the end of its label's line (Arc
+  Pro's `settings-page` Group has no header action; this follows its `plan` row's text-left, action-right layout).
+  Custom metrics' Admin-only "Add metric" sits there, so the card starts with the first metric (Nikhil, #587 review).

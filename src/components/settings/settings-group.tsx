@@ -9,12 +9,14 @@ const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).j
 /**
  * #287 (D23, D31): one bordered row group in a Settings section, following the Arc Pro `settings-page` block's
  * Group on Lane tokens. An optional small label (and a line under it), then the rows and any content under them,
- * each set apart by a hairline. There is no footer: what a footer said is a row's hint, or it is gone.
+ * each set apart by a hairline. There is no footer: what a footer said is a row's hint, or it is gone. An optional
+ * `action` (one button for the whole group, such as Custom metrics' "Add metric") sits at the end of the label's line.
  */
 export function SettingsGroup({
   label,
   labelId,
   description,
+  action,
   children,
   className,
   as: Tag = "section",
@@ -26,10 +28,18 @@ export function SettingsGroup({
   labelId?: string;
   /** A line under the label, for what the whole group is about. */
   description?: ReactNode;
+  /** One action for the whole group, at the end of the label's line. */
+  action?: ReactNode;
   children: ReactNode;
   /** `div` inside a form the label already names, so the page doesn't get two landmarks with one name. */
   as?: "section" | "div";
 } & Omit<HTMLAttributes<HTMLElement>, "children">) {
+  const heading = (
+    <>
+      {label && <h3 id={labelId}>{label}</h3>}
+      {description && <p>{description}</p>}
+    </>
+  );
   return (
     <Tag
       {...props}
@@ -37,9 +47,15 @@ export function SettingsGroup({
       aria-labelledby={Tag === "section" && label && labelId ? labelId : props["aria-labelledby"]}
     >
       {(label || description) && (
-        <header className={styles.groupHead}>
-          {label && <h3 id={labelId}>{label}</h3>}
-          {description && <p>{description}</p>}
+        <header className={cx(styles.groupHead, !!action && styles.groupHeadWithAction)}>
+          {action ? (
+            <>
+              <div className={styles.groupHeadText}>{heading}</div>
+              <div className={styles.groupAction}>{action}</div>
+            </>
+          ) : (
+            heading
+          )}
         </header>
       )}
       <div className={styles.groupBox}>{children}</div>

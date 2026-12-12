@@ -50,8 +50,6 @@ async function workspaceState() {
     metrics:
       await connection`select id, name, unit, archived_at, merged_into_id from metric_definitions where org_id = ${ORG} order by id`,
     delivery: await connection`select count(*)::int as n from delivery_preferences where org_id = ${ORG}`,
-    standardSwitches:
-      await connection`select count(*)::int as n from standard_metrics_switched_off where org_id = ${ORG}`,
     quarterNotes: await connection`select count(*)::int as n from quarter_notes where org_id = ${ORG}`,
     slack: await connection`select count(*)::int as n from slack_connections where org_id = ${ORG}`,
     billing: await connection`select plan_state, founding_reserved_until from workspace_billing where org_id = ${ORG}`,
@@ -185,6 +183,14 @@ describe("every change is refused for a Viewer", () => {
       async () =>
         (await import("./intake/metric-actions")).addPredictionMetric({ name: "Refunds", unit: "count" }, ctx),
     ],
+    [
+      "add a Standard metric from the prediction form",
+      async () =>
+        (await import("./intake/metric-actions")).addPredictionStandardMetric(
+          { key: "csat", answers: ["Support chat"] },
+          ctx,
+        ),
+    ],
     ["comment", async () => (await import("./requests/[id]/actions")).addComment(membersRequest, comment(), ctx)],
     [
       "comment on their own Request",
@@ -308,10 +314,10 @@ describe("every change is refused for a Viewer", () => {
         ),
     ],
     [
-      "switch off a Standard metric",
+      "add a Standard metric",
       async () =>
-        (await import("./settings/metrics/standard-metric-switch-actions")).setStandardMetricSwitch(
-          { key: "csat", on: false },
+        (await import("./settings/metrics/actions")).addStandardMetricDefinition(
+          { key: "csat", answers: ["Support chat"] },
           ctx,
         ),
     ],
@@ -399,7 +405,7 @@ describe("what a Viewer still reads", () => {
       canCreate: false,
     });
     const metrics = await (await import("./intake/metric-actions")).listPredictionMetrics({ impact: null }, ctx);
-    expect(metrics).toMatchObject({ canOpenLibrary: true, canAddMetrics: false });
+    expect(metrics).toMatchObject({ canOpenLibrary: true, canCreateMetrics: false, standardMetrics: [] });
   });
 
   it("keeps a Viewer's own profile label theirs to change", async () => {

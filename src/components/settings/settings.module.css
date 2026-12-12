@@ -230,6 +230,21 @@
 .groupHead {
   margin-bottom: var(--space-2);
 }
+/* A group's one action (Custom metrics' "Add metric") at the end of its label's line; the line under the label wraps
+   beside it. */
+.groupHeadWithAction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-4);
+}
+.groupHeadText {
+  min-width: 0;
+}
+.groupAction {
+  display: flex;
+  align-items: center;
+}
 .groupHead h3 {
   margin: 0;
   color: var(--text-secondary);

@@ -1,11 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addPredictionMetric, listPredictionMetrics, type InlineMetricResult } from "@/app/(app)/intake/metric-actions";
+import {
+  addPredictionMetric,
+  addPredictionStandardMetric,
+  listPredictionMetrics,
+  type InlineMetricResult,
+} from "@/app/(app)/intake/metric-actions";
 import { callAction } from "@/lib/action-call";
 import type { MetricChoice } from "@/lib/metric-definition-rules";
 import { savedMetricsOf } from "@/lib/saved-metrics";
-import type { StandardMetricKey } from "@/lib/standard-metrics";
+import type { StandardMetricAnswers, StandardMetricKey } from "@/lib/standard-metrics";
 
 /** The Metrics library as the prediction form reads it (#198). */
 export type MetricLibrary = {
@@ -14,17 +19,21 @@ export type MetricLibrary = {
   /** By position (0 the main metric, then guardrails): the definition each metric of the form's prediction resolved to. */
   saved: (MetricChoice | null)[];
   canOpenLibrary: boolean;
-  /** Whether this person can add a metric from the form (#199; not Guests). */
-  canAddMetrics: boolean;
+  /** Whether this person can create their own metric from the form ("Add 'X'", #199): Admins only (2026-12-12). */
+  canCreateMetrics: boolean;
   /** The Standard metrics listed under the library (#529): none for Viewers and Guests, as the server sends them. */
   standardMetrics: StandardMetricKey[];
   error: string | null;
   reload: () => void;
   /** Adds a metric with a name and a unit (#199). The definition that comes back, new or already there, joins `metrics`. */
   add: (input: { name: string; unit: string; howCounted?: string | null }) => Promise<InlineMetricResult>;
+  /** Adds a Standard metric from its answers (#529), the same way. */
+  addStandard: (input: StandardMetricAnswers) => Promise<InlineMetricResult>;
 };
 
-type LibraryState = Omit<MetricLibrary, "reload" | "add">;
+type LibraryState = Omit<MetricLibrary, "reload" | "add" | "addStandard">;
+
+const UNAVAILABLE = "The Metrics library isn’t available here.";
 
 /** What the library must be asked about: older metrics it hasn't resolved, and definitions it hasn't offered. */
 function needsOf(impact: unknown, metrics: MetricChoice[]) {
@@ -47,8 +56,7 @@ function withMetric(metrics: MetricChoice[], metric: MetricChoice) {
  * Reads the library each time the form opens, and again while open only when the prediction in the form names
  * something it hasn't been asked about (a recovered draft). The read goes through the guarded action; failures leave a
  * retry. With no `orgId` (a closed composer) nothing is read, and nothing counts as asked, so the next open reads
- * afresh: the composer stays mounted while closed, and Settings may have changed the library or a Standard metric
- * switch meanwhile (#544).
+ * afresh: the composer stays mounted while closed, and Settings may have changed the library meanwhile (#544).
  */
 export function useMetricLibrary(orgId: string | undefined, impact: unknown): MetricLibrary {
   const [state, setState] = useState<LibraryState>({
@@ -56,7 +64,7 @@ export function useMetricLibrary(orgId: string | undefined, impact: unknown): Me
     metrics: [],
     saved: [],
     canOpenLibrary: false,
-    canAddMetrics: false,
+    canCreateMetrics: false,
     standardMetrics: [],
     error: null,
   });
@@ -82,7 +90,7 @@ export function useMetricLibrary(orgId: string | undefined, impact: unknown): Me
             metrics: result.metrics,
             saved: result.saved,
             canOpenLibrary: result.canOpenLibrary,
-            canAddMetrics: result.canAddMetrics,
+            canCreateMetrics: result.canCreateMetrics,
             standardMetrics: result.standardMetrics,
             error: null,
           });
@@ -98,15 +106,24 @@ export function useMetricLibrary(orgId: string | undefined, impact: unknown): Me
     );
   }, [orgId]);
 
+  /** The definition that came back, new or already there, joins `metrics`. */
+  const joined = useCallback((result: InlineMetricResult) => {
+    if ("ok" in result) setState((previous) => ({ ...previous, metrics: withMetric(previous.metrics, result.metric) }));
+    return result;
+  }, []);
   const add = useCallback(
     async (input: { name: string; unit: string; howCounted?: string | null }): Promise<InlineMetricResult> => {
-      if (!orgId) return { error: "The Metrics library isn’t available here." };
-      const result = await callAction(() => addPredictionMetric(input, { orgId }));
-      if ("ok" in result)
-        setState((previous) => ({ ...previous, metrics: withMetric(previous.metrics, result.metric) }));
-      return result;
+      if (!orgId) return { error: UNAVAILABLE };
+      return joined(await callAction(() => addPredictionMetric(input, { orgId })));
     },
-    [orgId],
+    [orgId, joined],
+  );
+  const addStandard = useCallback(
+    async (input: StandardMetricAnswers): Promise<InlineMetricResult> => {
+      if (!orgId) return { error: UNAVAILABLE };
+      return joined(await callAction(() => addPredictionStandardMetric(input, { orgId })));
+    },
+    [orgId, joined],
   );
 
   const needs = needsOf(impact, state.metrics);
@@ -121,5 +138,5 @@ export function useMetricLibrary(orgId: string | undefined, impact: unknown): Me
     load();
   }, [needs, load, orgId]);
 
-  return { ...state, reload: load, add };
+  return { ...state, reload: load, add, addStandard };
 }

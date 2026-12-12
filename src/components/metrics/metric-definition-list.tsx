@@ -22,7 +22,7 @@ const EMPTY = {
 };
 
 /**
- * The Metrics page's list (#196): each definition's name, unit, how it's counted and where it lives.
+ * The Metrics page's Custom metrics list (#196): each definition's name, unit, how it's counted and where it lives.
  * Each name opens the definition's own page (#197), where it is edited. `addDefinition` is what a definition without
  * how it's counted offers someone who can edit (#288); a Viewer (#210) reads the same facts with nothing to add.
  */
@@ -39,7 +39,7 @@ export function MetricDefinitionList({
     return <EmptyState icon={<ChartLine data-icon-size="2xl" aria-hidden="true" />} {...EMPTY[view]} />;
   }
   return (
-    <ul className={styles.list} aria-label={view === "archived" ? "Archived metric definitions" : "Metric definitions"}>
+    <ul className={styles.list} aria-label={view === "archived" ? "Archived metrics" : "Custom metrics"}>
       {definitions.map((definition) => (
         <li key={definition.id} className={styles.definition} data-metric-definition="">
           <div className={styles.heading}>

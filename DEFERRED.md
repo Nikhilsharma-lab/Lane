@@ -41,6 +41,7 @@ The entries live in `docs/deferred/`. Each open trigger is listed here by its he
 | PHONE FIRST-LOAD SIZE — on Nikhil's go for a code diet                                                         | [platform.md](docs/deferred/platform.md)                           |
 | AFTER THE BETTER AUTH CUTOVER — when auth email or account changes outgrow the first version                   | [platform.md](docs/deferred/platform.md)                           |
 | RADIX LAYER UPGRADE — when @radix-ui/react-dismissable-layer moves past 1.1.19, or Radix fixes Escape upstream | [platform.md](docs/deferred/platform.md)                           |
+| STANDARD METRIC SWITCHES TABLE — the next migration that touches the Metrics library, with Nikhil's approval   | [platform.md](docs/deferred/platform.md)                           |
 
 Resolved entries are in [docs/deferred/resolved.md](docs/deferred/resolved.md), under their original trigger headings. So
 are the triggers with nothing left open: PRE-GTM MUST-BUILD, RLS BACKSTOP (PATH 1), LOW PRIORITY / maybe never and

@@ -5,7 +5,11 @@ import { organizations, profiles } from "./users";
 
 /**
  * Migration 0059 (#531). The Standard metrics a person switched off in a workspace (Settings → Metrics, #510): one
- * row each, and no row is on. They leave only that person's metric popup in that workspace.
+ * row each, and no row is on. They left only that person's metric popup in that workspace.
+ *
+ * Unread since 2026-12-12: the switches were removed and the popup lists all seven Standard metrics to Members and
+ * Admins. The table and its rows stay; dropping them needs a migration and Nikhil's approval (docs/deferred/platform.md,
+ * "STANDARD METRIC SWITCHES TABLE").
  */
 export const standardMetricsSwitchedOff = pgTable(
   "standard_metrics_switched_off",

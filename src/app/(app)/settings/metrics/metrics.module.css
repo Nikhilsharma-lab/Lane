@@ -1,15 +1,38 @@
 /* Settings → Metrics (#197). All visual values come from the theme file (src/styles/theme.css). */
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-}
-/* #287: the toolbar and the list fill the group's content block. */
+/* #287: the list fills the group's content block. */
 .library.library {
   align-items: stretch;
+}
+/* "Show archived" (Admins): the archived metrics under the active ones, set apart by a hairline. */
+.archived {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.archivedLabel {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-body);
+}
+/* A small link at the bottom of Custom metrics, quieter than the metrics' names. */
+.archivedLink {
+  justify-self: start;
+  align-self: start;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  text-decoration: none;
+  border-radius: var(--corner-sm);
+}
+@media (hover: hover) and (pointer: fine) {
+  .archivedLink:hover {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
+  }
 }
 .backLink {
   display: inline-flex;

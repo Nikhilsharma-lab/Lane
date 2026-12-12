@@ -24,10 +24,17 @@ const active = async () => (await library()).listMetricDefinitions({ orgId });
 const historyOf = async (id: string) => (await library()).readMetricDefinitionHistory({ orgId }, id);
 const named = async (name: string) => (await all()).find((definition) => definition.name === name)!;
 
+/** Adds a metric of the workspace's own, as an Admin (only Admins create them, 2026-12-12), then acts as before. */
 async function add(input: Record<string, unknown> = trialStarts) {
-  const result = await (await actions()).addMetricDefinition(input as never, context());
-  if (!("ok" in result)) throw new Error(`add refused: ${result.error}`);
-  return result.id;
+  const before = { userId: session.userId, role: session.role };
+  Object.assign(session, { userId: ADMIN, role: "admin" });
+  try {
+    const result = await (await actions()).addMetricDefinition(input as never, context());
+    if (!("ok" in result)) throw new Error(`add refused: ${result.error}`);
+    return result.id;
+  } finally {
+    Object.assign(session, before);
+  }
 }
 
 beforeAll(async () => {
@@ -75,7 +82,7 @@ describe("Archiving and restoring a Metric definition", () => {
     expect(await restoreMetricDefinition({ id }, context())).toEqual({ ok: true });
     expect((await active()).find((definition) => definition.id === id)).toMatchObject({ archivedAt: null });
     expect((await historyOf(id)).map((entry) => [entry.kind, entry.authorId])).toEqual([
-      ["created", MEMBER],
+      ["created", ADMIN],
       ["archived", ADMIN],
       ["restored", ADMIN],
     ]);

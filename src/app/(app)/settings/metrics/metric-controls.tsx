@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "@/components/link";
 import { Button } from "@/components/arc/button/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/popup/adaptive-dialog";
 import { PermanentActionConfirmation } from "@/components/popup/permanent-action-confirmation";
 import { offerUndo } from "@/components/requests/undo-toast";
 import { RadioGroup } from "@/components/arc/radio-group/radio-group";
-import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 import { Select } from "@/components/arc/select/select";
 import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
 import dynamic from "next/dynamic";
@@ -339,20 +338,19 @@ export function MergeMetricControl({
   );
 }
 
-/** Active or archived definitions, kept in the address so the view survives a reload. */
-export function MetricLibraryFilter({ show }: { show: "active" | "archived" }) {
-  const router = useRouter();
+/**
+ * Custom metrics' "Show archived" (Admins only, 2026-12-12), at the bottom of the section: it adds the archived metrics
+ * under the active ones, kept in the address (`?show=archived`) so the view survives a reload, and turns into "Hide
+ * archived". It stays the same link, so focus stays on it, and the page doesn't scroll.
+ */
+export function ArchivedMetricsLink({ show }: { show: "active" | "archived" }) {
   return (
-    <SegmentedControl
-      label="Show metrics"
-      value={show}
-      options={[
-        { value: "active", label: "Active" },
-        { value: "archived", label: "Archived" },
-      ]}
-      onValueChange={(value) =>
-        router.push(value === "archived" ? "/settings/metrics?show=archived" : "/settings/metrics")
-      }
-    />
+    <Link
+      className={styles.archivedLink}
+      href={show === "archived" ? "/settings/metrics" : "/settings/metrics?show=archived"}
+      scroll={false}
+    >
+      {show === "archived" ? "Hide archived" : "Show archived"}
+    </Link>
   );
 }

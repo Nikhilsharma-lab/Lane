@@ -25,10 +25,17 @@ const active = async () => (await library()).listMetricDefinitions({ orgId });
 const historyOf = async (id: string) => (await library()).readMetricDefinitionHistory({ orgId }, id);
 const named = async (name: string) => (await all()).find((definition) => definition.name === name)!;
 
+/** Adds a metric of the workspace's own, as an Admin (only Admins create them, 2026-12-12), then acts as before. */
 async function add(input: Record<string, unknown> = trialStarts) {
-  const result = await (await actions()).addMetricDefinition(input as never, context());
-  if (!("ok" in result)) throw new Error(`add refused: ${result.error}`);
-  return result.id;
+  const before = { userId: session.userId, role: session.role };
+  Object.assign(session, { userId: ADMIN, role: "admin" });
+  try {
+    const result = await (await actions()).addMetricDefinition(input as never, context());
+    if (!("ok" in result)) throw new Error(`add refused: ${result.error}`);
+    return result.id;
+  } finally {
+    Object.assign(session, before);
+  }
 }
 
 beforeAll(async () => {
@@ -51,31 +58,39 @@ afterAll(async () => {
 });
 
 describe("Adding a Metric definition", () => {
-  it.each(["member", "admin"] as const)(
-    "lets a %s add one, recorded in its history with them as author",
-    async (role) => {
-      actAs(role);
-      const id = await add();
-      expect(await named("Trial starts")).toMatchObject({
-        id,
-        unit: "count",
-        link: trialStarts.link,
-        howCounted: trialStarts.howCounted,
-        createdBy: ROLES[role][0],
-        archivedAt: null,
-      });
-      const history = await historyOf(id);
-      expect(history).toHaveLength(1);
-      expect(history[0]).toMatchObject({
-        revision: 1,
-        kind: "created",
-        before: null,
-        authorId: ROLES[role][0],
-        after: { name: "Trial starts", unit: "count", link: trialStarts.link, howCounted: trialStarts.howCounted },
-      });
-      expect(history[0].createdAt).toBeInstanceOf(Date);
-    },
-  );
+  it("lets an Admin create one of the workspace's own, recorded in its history with them as author", async () => {
+    actAs("admin");
+    const result = await (await actions()).addMetricDefinition(trialStarts, context());
+    if (!("ok" in result)) throw new Error(result.error);
+    const { id } = result;
+    expect(await named("Trial starts")).toMatchObject({
+      id,
+      unit: "count",
+      link: trialStarts.link,
+      howCounted: trialStarts.howCounted,
+      createdBy: ADMIN,
+      archivedAt: null,
+    });
+    const history = await historyOf(id);
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({
+      revision: 1,
+      kind: "created",
+      before: null,
+      authorId: ADMIN,
+      after: { name: "Trial starts", unit: "count", link: trialStarts.link, howCounted: trialStarts.howCounted },
+    });
+    expect(history[0].createdAt).toBeInstanceOf(Date);
+  });
+
+  // 2026-12-12: only Admins create the workspace's own metrics; Members add Standard metrics.
+  it("refuses a Member's own metric and saves nothing", async () => {
+    actAs("member");
+    expect(await (await actions()).addMetricDefinition(trialStarts, context())).toEqual({
+      error: "Only Admins can create metrics. Add a Standard metric, or ask an Admin to create it.",
+    });
+    expect(await all()).toEqual([]);
+  });
 
   it("refuses a Guest and saves nothing", async () => {
     actAs("guest");
@@ -101,6 +116,7 @@ describe("Adding a Metric definition", () => {
 
   it("refuses a name an active definition already has, ignoring case, and says which", async () => {
     await add();
+    actAs("admin");
     const result = await (await actions()).addMetricDefinition({ ...trialStarts, name: "  TRIAL starts " }, context());
     expect(result).toMatchObject({
       error: "A metric called “Trial starts” already exists. Use that one, or choose another name.",
@@ -126,6 +142,79 @@ describe("Adding a Metric definition", () => {
         howCounted: "Keep how it’s counted to 500 characters or fewer.",
       },
     });
+  });
+});
+
+describe("Adding a Standard metric (2026-12-12)", () => {
+  const add = (data: unknown) =>
+    actions().then(({ addStandardMetricDefinition }) => addStandardMetricDefinition(data as never, context()));
+
+  it.each(["member", "admin"] as const)(
+    "lets a %s add one: the server builds the definition from the answers, with them as author",
+    async (role) => {
+      actAs(role);
+      const result = await add({ key: "task_completion", answers: ["Checkout"] });
+      if (!("ok" in result)) throw new Error(result.error);
+      expect(await named("Checkout task completion rate")).toMatchObject({
+        id: result.id,
+        unit: "percent",
+        link: null,
+        howCounted:
+          "Percentage of people who start checkout and finish it, in the measurement period. Each person counts once.",
+        createdBy: ROLES[role][0],
+      });
+      expect((await historyOf(result.id))[0]).toMatchObject({ kind: "created", authorId: ROLES[role][0] });
+    },
+  );
+
+  it("keeps a typed name and Time on task's seconds, and nothing else the request says", async () => {
+    const result = await add({
+      key: "time_on_task",
+      answers: ["Checkout"],
+      unit: "seconds",
+      name: "Checkout speed",
+      howCounted: "Anything I like.",
+      link: "https://example.test",
+    });
+    if (!("ok" in result)) throw new Error(result.error);
+    expect(await named("Checkout speed")).toMatchObject({
+      unit: "seconds",
+      link: null,
+      howCounted: "Median time from starting checkout to finishing it, in seconds. Unfinished attempts don’t count.",
+    });
+  });
+
+  it("refuses what isn't a Standard metric's answers, and saves nothing", async () => {
+    for (const data of [
+      { name: "Trial starts", unit: "count", howCounted: "Trials started per week." },
+      { key: "made_up", answers: ["Checkout"] },
+      { key: "csat", answers: [] },
+      { key: "csat", answers: ["x".repeat(71)] },
+      { key: "conversion", answers: ["Visit"] },
+      { key: "retention", answers: ["thirty"] },
+      { key: "error_rate", answers: ["Checkout"], unit: "percent" },
+    ])
+      expect(await add(data)).toEqual({ error: "Answer each question to add the metric." });
+    expect(await add({ key: "csat", answers: ["Support chat"], name: " " })).toEqual({
+      error: "Give the metric a name.",
+      fields: { name: "Give the metric a name." },
+    });
+    expect(await all()).toEqual([]);
+  });
+
+  it("refuses a name an active definition already has", async () => {
+    await add({ key: "csat", answers: ["Support chat"] });
+    expect(await add({ key: "csat", answers: ["support chat"] })).toMatchObject({
+      error: "A metric called “Support chat CSAT” already exists. Use that one, or choose another name.",
+    });
+  });
+
+  it("refuses a Guest (a Viewer: viewer-read-only-actions.test.ts)", async () => {
+    actAs("guest");
+    expect(await add({ key: "csat", answers: ["Support chat"] })).toEqual({
+      error: "You can’t change the Metrics library in this workspace.",
+    });
+    expect(await all()).toEqual([]);
   });
 });
 
@@ -303,6 +392,7 @@ describe("Metric definition history", () => {
   it("offers no action that edits or removes history", async () => {
     expect(Object.keys(await actions()).sort()).toEqual([
       "addMetricDefinition",
+      "addStandardMetricDefinition",
       "archiveMetricDefinition",
       "editMetricDefinition",
       "mergeMetricDefinitions",

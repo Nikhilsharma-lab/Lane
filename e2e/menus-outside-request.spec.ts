@@ -54,8 +54,7 @@ test.describe("#281 menus outside the Request page (B37)", () => {
       await behaviourReady(page);
       await page.getByRole("button", { name: "Add metric", exact: true }).click();
       const create = page.getByRole("dialog", { name: "Add metric", exact: true });
-      // #529: Add metric opens on the Standard metrics; the one-page Add is "Describe your own".
-      await create.getByRole("button", { name: /^Describe your own/ }).click();
+      // 2026-12-12: an Admin's Add metric opens straight on the one-page Add ("Describe your own").
       await create.getByRole("radio", { name: "How long?" }).click();
       const name = create.getByRole("textbox", { name: "Name", exact: true });
       await name.fill("Checkout time");

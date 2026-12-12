@@ -8,11 +8,13 @@ import {
   buildStandardMetric,
   isTimeMetric,
   standardCountingLine,
+  STANDARD_ANSWER_MAX,
   standardUnit,
   suggestedStandardName,
   type StandardMetric,
+  type StandardMetricAnswers,
 } from "@/lib/standard-metrics";
-import type { MetricDefinitionValues, MetricFormResult } from "./metric-definition-form";
+import type { MetricFormResult } from "./metric-definition-form";
 import { MetricFormActions, NameOutcome, NumbersLaterNote, useMetricSave } from "./metric-form-parts";
 import styles from "./metric-definition-form.module.css";
 
@@ -24,8 +26,9 @@ const TIME_UNITS = [
 /**
  * A Standard metric's questions (#529, wording from #495): its one line, its question (two for Conversion rate; Time on
  * task also seconds or minutes), a name that follows the answers until the person edits it, the counting line Lane
- * will save, the note and the actions. Saving makes an ordinary Metric definition. Used in the metric popup, where a
- * name the library already has offers that metric ("Use this metric"), and in Settings → Metrics' Add metric, with Back.
+ * will save, the note and the actions. Saving sends the answers, and the server makes an ordinary Metric definition from
+ * them. Used in the metric popup, where a name the library already has offers that metric ("Use this metric"), and by a
+ * Standard metric's Add in Settings → Metrics.
  */
 export function StandardMetricForm({
   metric,
@@ -33,7 +36,6 @@ export function StandardMetricForm({
   onUseExisting,
   onSubmit,
   onSaved,
-  onBack,
   onCancel,
   onPendingChange,
 }: {
@@ -41,9 +43,9 @@ export function StandardMetricForm({
   /** The active definition already called this, if any: it is offered ("Use this metric") in place of adding (#495). */
   existingNamed?: (name: string) => MetricChoice | null;
   onUseExisting?: (metric: MetricChoice) => void;
-  onSubmit: (values: MetricDefinitionValues) => Promise<MetricFormResult>;
+  /** Saves the answers: the server builds the definition from them (2026-12-12). */
+  onSubmit: (answers: StandardMetricAnswers) => Promise<MetricFormResult>;
   onSaved?: () => void;
-  onBack?: () => void;
   onCancel: () => void;
   onPendingChange?: (pending: boolean) => void;
 }) {
@@ -77,7 +79,12 @@ export function StandardMetricForm({
       focus(first === undefined ? '[data-field="name"] input' : `[data-field="answer-${first}"] input`);
       return;
     }
-    await save(result.values);
+    await save({
+      key: metric.key,
+      answers,
+      ...(isTimeMetric(metric) ? { unit } : {}),
+      ...(typedName === null ? {} : { name: typedName }),
+    });
   }
 
   return (
@@ -92,7 +99,7 @@ export function StandardMetricForm({
               description={question.hint}
               inputMode={question.days ? "numeric" : undefined}
               value={answers[at]}
-              maxLength={question.days ? 3 : 70}
+              maxLength={question.days ? 3 : STANDARD_ANSWER_MAX}
               onChange={(event) => {
                 const value = event.target.value;
                 setAnswers((list) => list.map((answer, index) => (index === at ? value : answer)));
@@ -144,7 +151,6 @@ export function StandardMetricForm({
       <MetricFormActions
         pending={pending}
         submitLabel={known && onUseExisting ? "Use this metric" : "Add metric"}
-        onBack={onBack}
         onCancel={onCancel}
       />
     </form>

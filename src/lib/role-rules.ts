@@ -36,6 +36,14 @@ export function managesWorkspace(role: WorkspacePermission): boolean {
   return role === "admin";
 }
 
+/**
+ * Admin only: creates the workspace's own metrics ("Describe your own", in Settings → Metrics and the metric popup).
+ * Members and Admins still add Standard metrics, and Members still edit names and how a metric is counted (2026-12-12).
+ */
+export function createsOwnMetrics(role: WorkspacePermission): boolean {
+  return role === "admin";
+}
+
 /** Anyone but a Viewer: may file, comment and change their own Requests. */
 export function canContribute(role: WorkspacePermission): boolean {
   return role !== "viewer";

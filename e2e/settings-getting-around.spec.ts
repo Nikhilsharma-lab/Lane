@@ -94,7 +94,7 @@ test("Settings: getting around, the Role row, Members' invite field, Metrics' Ar
       await definitionFromGuide(page);
     });
 
-    await test.step("Metrics: Add metric opens on the Standard metrics; Describe your own is one page, with Back (#528, #529)", async () => {
+    await test.step("Metrics: a Standard metric's Add asks its questions; Add metric is the one page (#528, #529)", async () => {
       await addMetricFromStandardMetrics(page);
     });
 

@@ -88,3 +88,13 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
 - **The patch is pinned to 1.1.19**, so a Radix upgrade that moves this package fails `pnpm install` until it is
   redone. Then check the new version: 1.2.4 (2026-12-07) still has the gap. If it is fixed upstream, drop the patch
   and its `patchedDependencies` line; if not, redo it with `pnpm patch` and rerun that spec. Source: #551 diagnosis.
+
+## STANDARD METRIC SWITCHES TABLE — the next migration that touches the Metrics library, with Nikhil's approval
+
+- **`standard_metrics_switched_off` stays, unread.** Migration 0059 (#531) made it for the per-person Standard metric
+  switches on Settings → Metrics. Nikhil removed the switches on 2026-12-12 (Settings → Metrics became Standard
+  metrics and Custom metrics): the popup lists all seven Standard metrics to Members and Admins, and nothing reads or
+  writes the table. Its rows, the schema file (`src/db/schema/standard-metric-switches.ts`) and the account deletion
+  steps that clear it are unchanged. Dropping it needs its own migration, run on staging first, and Nikhil's approval;
+  then remove the schema file and the deletion steps' rows for it. Trigger: the next migration that changes the
+  Metrics library's tables, or a schema tidy before the first paying customer, whichever comes first.
