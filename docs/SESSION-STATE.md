@@ -1,5 +1,23 @@
 # Shared Claude / Codex handoff
 
+## December 12: three staging bugs fixed for release #582; the unclear gate outcome and the Metrics redesign in review
+
+Release [#582](https://github.com/Nikhilsharma-lab/Lane/issues/582)'s first staging walk (on `f9295451`, 2026-12-11)
+found five things. Nikhil's call (2026-12-12): fold the three bugs into #582, and hold items 4 and 5 for the next
+release. #583 (#579) merged first, so all five PRs ran e2e in CI.
+
+- **Merged on `main` (`38dbe971`):**
+  - **#586:** Haiku sometimes answered `solution` with no problem to solve, and the gate showed "Review unavailable right now". The handoff blamed the extra suggested change, but that was only part of it. The model's schema now requires the problem for every classification (discarded for a problem), and a solution's suggested change is dropped. 8 of 8 live reviews passed after the fix. `docs/deferred/resolved.md` now says the rate limiter fails closed.
+  - **#584:** finalizing a PRD upload revalidates `/` and the Request's page, so "Needs a PRD or brief" clears after creating with a PRD file.
+  - **#585:** "Remove PRD or brief" on the PRD row in New Request and on the Request page (Requester or Admin, Open), and the button reads "Change PRD or brief" once one is set.
+- **Release #582 on staging:** still paused. In `release-main-2026-12-11/`, `release-record.env` lost only `BUILD_COMMIT` and the old Goal-card result. The promoted values stay, so `2-deploy.sh staging` takes its redeploy path; clearing them would make it refuse, as staging no longer serves `877a8c17`. `3-staging-checks.sh` has a new stage for the three fixes. Nikhil runs `2-deploy.sh staging` with `38dbe971`, then the checks. The wizard may flag `LANE_E2E_LOCAL_DATABASE` (#583): it is local-only and must never be set on Vercel. Plan comment:
+  [#582](https://github.com/Nikhilsharma-lab/Lane/issues/582#issuecomment-7643208138).
+- **In review, for the next release:**
+  - [PR #588](https://github.com/Nikhilsharma-lab/Lane/pull/588): a fourth gate outcome, **unclear**. Unreadable text is refused with Nikhil's copy, "This isn’t human readable", and never saved or stored as a classification. Live, all 5 gibberish samples came back unclear and no real Request did. §4.2 of `journey-create-to-pickup.md` was updated.
+  - [PR #587](https://github.com/Nikhilsharma-lab/Lane/pull/587): Settings → Metrics is **Standard metrics** then **Custom metrics**. Only Admins create their own metrics (the server rebuilds a Member's Standard metric from its answers), and the personal Standard switches are gone; their table stays unread (`DEFERRED.md`, STANDARD METRIC SWITCHES TABLE). This reverses parts of #523 and the "Members create" rule; `AGENTS.md`, `GLOSSARY.md` and `scope-and-authority.md` were updated.
+- Notes and live scripts: `~/Documents/Work/lane-build-notes/` (`bug-ai-gate/`, `bug-prd-badge/`, `bug-prd-remove/`,
+  `ai-gate-unclear/`, `metrics-library/`).
+
 ## December 11: the AI gate runs locally without real keys, and CI runs a Playwright set (#579)
 
 Issue [#579](https://github.com/Nikhilsharma-lab/Lane/issues/579), both parts (Nikhil's call, 2026-12-11). Branch
