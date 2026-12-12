@@ -134,7 +134,7 @@ export function IntakeFormReview({
         </h2>
         {coaching && (
           <Alert id="intake-review-coaching" role="note" tone={coaching.tone} title={coaching.title}>
-            {coaching.body}
+            {editing ? coaching.editBody : coaching.body}
           </Alert>
         )}
         {guided && (

@@ -85,8 +85,9 @@ with the problem, so the habit forms, in a notice under the "Review Request" hea
 solution gets a warning, "This is a solution, not a problem": "Describe the problem first: who is affected and what goes
 wrong. Lane rewrote yours as a problem below. Check it, then create the Request." A hybrid gets an info notice, "Next
 time, start with the problem": "Lane put the problem first and kept your suggested change. Check both, then create the
-Request." A problem gets none. It replaces the line that said Lane's AI suggested the problem, and Edit Request's
-re-check shows the same. Copy only: no migration, route or new AI call.
+Request." A problem gets none. It replaces the line that said Lane's AI suggested the problem. Edit Request's
+re-check shows the same notices, ending "then save your changes." instead, as an edit creates nothing. Copy only: no
+migration, route or new AI call.
 
 **Unclear — 2026-12-12 (Nikhil's approval):** the gate has a fourth answer, Unclear, for a title and description no
 reasonable reader could understand: random characters, keyboard mashing, placeholder text ("test", "asdf") or words

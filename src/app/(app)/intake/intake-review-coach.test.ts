@@ -116,4 +116,16 @@ describe("the review coaches the requester to start with the problem (2026-12-12
     expect(text(html)).toContain("This is Lane’s framing check.");
     expect(text(html)).not.toContain("confirm the problem, or change it");
   });
+
+  it("when editing, ends by asking to save the changes, as an edit creates nothing", () => {
+    const editing = { request: {}, onSaved: noop } as unknown as ComponentProps<typeof IntakeFormReview>["editing"];
+    const solution = text(render("solution", { editing }));
+    expect(solution).toContain(
+      "Describe the problem first: who is affected and what goes wrong. Lane rewrote yours as a problem below. Check it, then save your changes.",
+    );
+    expect(solution).not.toContain("create the Request");
+    expect(text(render("hybrid", { editing }))).toContain(
+      "Lane put the problem first and kept your suggested change. Check both, then save your changes.",
+    );
+  });
 });
