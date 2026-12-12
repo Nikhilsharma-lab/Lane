@@ -20,3 +20,7 @@ Agent worktrees live under `.claude/worktrees/` (git-ignored; lint and typecheck
 The full `pnpm test` takes about five minutes. While iterating, run the files you changed
 (`pnpm vitest run <files>`) and `pnpm typecheck`. Run the full suite once before you report done, and again only if
 merging the base branch brought in new commits.
+
+CI also runs a small Playwright set on a local database (#579). `scripts/e2e/ci-specs.sh` runs the same set in a
+worktree with made-up values only; hold the shared browser lock while it runs (`docs/agents/local-browser-checks.md`
+§7).

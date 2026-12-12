@@ -7,6 +7,7 @@ import { seedMetricDefinitions } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser, readTestSession, type TestUser } from "./helpers/test-user";
 import { intakeDraftScope, intakeDraftStorageKey, type IntakeDraft } from "../src/lib/intake-draft";
 import { createTriageToken } from "../src/lib/triage-token";
+import { aiReviewStandIn } from "../src/lib/ai-review-stand-in";
 
 // #286 (Build 7.5, spec #256 "Instant Create Request" and "Names and titles"): with no files, Create closes the
 // composer at once and the new row shows at the top of the Open group, marked as sending, under its typed title. It
@@ -264,16 +265,22 @@ test("instant Create: the row shows at once, sending, under its typed title, tak
   }
 });
 
-// With files, Review Request runs the real AI gate, as it does for everyone. The app turns AI review off without KV
-// (src/lib/rate-limit.ts), so with the made-up .env.local (docs/agents/local-browser-checks.md §2) the composer says
-// "Review unavailable right now" and never offers Create.
+// With files, Review Request runs the AI gate, as it does for everyone. Elsewhere the app turns AI review off without
+// KV (src/lib/rate-limit.ts), so the composer would say "Review unavailable right now" and never offer Create. On a
+// local database without KV (LANE_E2E_LOCAL_DATABASE=1, the made-up .env.local of docs/agents/local-browser-checks.md
+// §2), the gate's check and its rate limit run on their local stand-ins instead (#579). The app's sign-in address is
+// the run's base URL (playwright.config.ts).
 const AI_REVIEW_NAMES = ["ANTHROPIC_API_KEY", "KV_REST_API_URL", "KV_REST_API_TOKEN"];
 const aiReviewMissing = AI_REVIEW_NAMES.filter((name) => !process.env[name]?.trim());
+const localStandIn = aiReviewStandIn({
+  ...process.env,
+  BETTER_AUTH_URL: new URL(process.env.E2E_BASE_URL || "http://localhost:3100").origin,
+});
 
 test("instant Create with files keeps the visible upload step (#286)", async ({ page }) => {
   test.skip(
-    aiReviewMissing.length > 0,
-    `Review Request runs the AI gate, which needs ${AI_REVIEW_NAMES.join(", ")}. Missing: ${aiReviewMissing.join(", ")}.`,
+    aiReviewMissing.length > 0 && !localStandIn,
+    `Review Request runs the AI gate, which needs ${AI_REVIEW_NAMES.join(", ")} (missing: ${aiReviewMissing.join(", ")}), or its local stand-in: LANE_E2E_LOCAL_DATABASE=1 with no KV.`,
   );
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -26,6 +26,18 @@ function completeEnv(): Record<string, string> {
   return env;
 }
 const withoutAuthEmail = () => ({ ...completeEnv(), RESEND_API_KEY: "", LANE_AUTH_EMAIL_FROM: "" });
+/** #579: the app Playwright starts on a local lane_test_* database, with no KV. */
+function localE2EAppEnv(): Record<string, string> {
+  const env: Record<string, string> = {
+    ...completeEnv(),
+    LANE_E2E_LOCAL_DATABASE: "1",
+    DATABASE_URL: "postgresql://postgres@localhost:5432/lane_test_lane_0123456789abcdef0123",
+    BETTER_AUTH_URL: "http://localhost:3400",
+  };
+  delete env.KV_REST_API_URL;
+  delete env.KV_REST_API_TOKEN;
+  return env;
+}
 
 describe("checkServerEnv", () => {
   it("passes when every name is present", () => {
@@ -68,6 +80,24 @@ describe("checkServerEnv", () => {
     const check = checkServerEnv({ env, vercelEnv: "production" });
     expect(check.ok).toBe(false);
     expect(check.missing).toEqual(["KV_REST_API_URL", "KV_REST_API_TOKEN"]);
+  });
+
+  it("still refuses to start production without KV when the e2e stand-in's switch is set (#579)", () => {
+    // The stand-in (src/lib/ai-review-stand-in.ts) needs KV missing, so production can't start in its shape.
+    const env = localE2EAppEnv();
+
+    expect(checkServerEnv({ env, vercelEnv: "production" }).missing).toEqual(["KV_REST_API_URL", "KV_REST_API_TOKEN"]);
+    expect(() =>
+      reportServerEnv({ env, vercelEnv: "production", nodeEnv: "production", log: { warn: vi.fn() } }),
+    ).toThrow(MissingEnvError);
+  });
+
+  it("says when AI review runs on its local e2e stand-in (#579)", () => {
+    const env = { ...localE2EAppEnv(), RESEND_API_KEY: "", LANE_AUTH_EMAIL_FROM: "" };
+
+    expect(checkServerEnv({ env, vercelEnv: undefined }).warnings).toEqual([
+      "LANE_E2E_LOCAL_DATABASE is on with no KV: AI review and its rate limit run on their local stand-ins (src/lib/ai-review-stand-in.ts), with no AI call.",
+    ]);
   });
 
   it("warns, but does not fail, when NEXT_PUBLIC_SENTRY_DSN is missing in production", () => {
