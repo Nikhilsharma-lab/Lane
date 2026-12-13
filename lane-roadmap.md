@@ -15,7 +15,7 @@
 
 `REQUIREMENTS.md` defines Lane's confirmed behaviour. This roadmap sequences focused increments through
 the product thesis: one source of truth, measurable impact, problem-first Intake and support for design
-teams without surveillance. It records what Lane builds, reshapes or refuses, and in what order.
+teams. It records what Lane builds, reshapes or refuses, and in what order.
 
 **How to read it:** `REQUIREMENTS.md` §§4–5 records confirmed product behaviour; this file sequences focused
 increments. Optional reviewers replaced trio alignment on 2026-10-21. Later release order depends on dependencies
@@ -39,20 +39,20 @@ Profile/Preferences, Exports.
   Same position in the flow, inverted purpose. This is Lane's sharpest "we took a known pattern and turned it
   against itself" story.
 - **Insights (≈ Analytics).** Adopt analytics _only_ as problem-pattern insight (which problems recur, where
-  friction clusters) — never people-utilization, throughput, or velocity dashboards. The name is a landmine;
+  friction clusters) — never throughput or velocity dashboards. The name is a landmine;
   the definition must be locked when built.
 - **Guest (≈ Guest).** External requester who sees only their own requests (confirmed on-thesis from Plane's
   own model).
 - **Feature toggles.** Plane gates features per project; Lane can use feature flags to _roll apps out
   incrementally_, never to _gate by role_. Feature-gating yes, role-gating never.
 
-**REFUSE** — the velocity-and-surveillance machinery Lane is positioned _against_. Refusing these IS the product:
+**REFUSE** — the velocity machinery Lane is positioned _against_. Refusing these IS the product:
 
-- **Cycles / Sprints**, **Modules**, **Estimates / story points**, **burndown / velocity**, **worklogs /
-  time tracking**, **workspace-utilization & "active cycles" dashboards**, the **initiatives→epics→cycles
+- **Cycles / Sprints**, **Modules**, **Estimates / story points**, **burndown / velocity**,
+  **"active cycles" dashboards**, the **initiatives→epics→cycles
   hierarchy**, and **per-project custom workflow states** (Plane has 6 state groups + custom states; Lane
   keeps 3: Open / In Progress / Done, on purpose). Every one of these measures or maximizes throughput. A
-  design lead who opens Lane and sees no sprint, no velocity chart, no utilization metric — that's the wedge
+  design lead who opens Lane and sees no sprint, no velocity chart — that's the wedge
   landing.
 
 Refusing the REFUSE bucket is not deferral. It's positioning. These don't come back later.

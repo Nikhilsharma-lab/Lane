@@ -55,7 +55,7 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 - Truthful exception outcomes may close a Request: inconclusive, measurement unavailable, not launched or
   cancelled, rolled back, or superseded.
 - Design work is nonlinear and artifact-led; continuous text logging is not required.
-- No individual performance scoring or surveillance.
+- ~~No individual performance scoring or surveillance.~~ Withdrawn 2026-12-13 by Nikhil (`thesis-and-access.md`).
 - Arc registry/MCP source → local Arc composition → Storybook → implementation → verification is the product frontend workflow.
 
 **Confirmed 2026-09-28:**

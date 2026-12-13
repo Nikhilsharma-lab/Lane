@@ -5,7 +5,7 @@
 
 ## What Lane is
 
-Lane's foundations are **one source of truth for the product/journeys** and **goal versus actual result**, per Request and quarter/year. Optional reviewers advise before pickup and never gate it; the submitter owns results/closure. Documented exceptions stay outside measured-impact totals. Target authority: `REQUIREMENTS.md` (2026-10-06); this is not all implemented. **Support, not surveillance:** no time tracking, last active, utilization or individual rankings.
+Lane's foundations are **one source of truth for the product/journeys** and **goal versus actual result**, per Request and quarter/year. Optional reviewers advise before pickup and never gate it; the submitter owns results/closure. Documented exceptions stay outside measured-impact totals. Target authority: `REQUIREMENTS.md` (2026-10-06); this is not all implemented.
 
 ## Current implementation — target contract is in REQUIREMENTS.md
 
