@@ -1,5 +1,8 @@
 // PROTOTYPE (#597), throwaway: three directions for the Requests list and its preview, behind a picker.
 // Lives on the branch prototype/597-requests-list only. Never merge; never deploy. Nothing here saves.
+// NOT THE FINAL UI. This settled a direction (Triage) and its behaviour, nothing more. The real screens are built from
+// Arc's components (Arc Pro's Inbox triage and others), installed and adapted per docs/design-system/arc-sources.md.
+// Don't copy or port any code or CSS from this folder.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getMember, getWorkspace, sendAwayMemberless } from "@/lib/ensure-workspace";
