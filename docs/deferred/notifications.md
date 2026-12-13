@@ -17,16 +17,12 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   `Notification.snoozed_till`, `NOTIFICATION_SNOOZE_OPTIONS`, `NotificationItemSnoozeOption` component.
   Trigger: notification list gets unwieldy at volume (same as archive).
 
-- **@mentions + subscriber model — THESIS REFUSAL.** What: rich text @mention parsing, auto-subscribe
-  mentioned users, `IssueSubscriber` table (any user subscribes to any issue and gets all activity
-  notifications). Why: the subscriber model is watch-all-activity surveillance machinery — exactly
-  the kind of "performance through surveillance" Lane's thesis refuses. @mentions require rich text
-  editing, user lookup UI, and subscriber management — significant surface area for a tool that
-  believes individual support beats observation. This is NOT a backlog item. It is a deliberate
-  thesis-based refusal. Plane ref: `IssueSubscriber` model, `notification_task.py` subscriber logic,
-  `<mention-component>` HTML parsing. Trigger: revisit ONLY if per-individual notification (creator/
-  assignee/commenter) proves insufficient for real teams. The bar is "people are missing things they
-  need to act on," not "people want to watch everything."
+- **@mentions + subscriber model.** What: rich text @mention parsing, auto-subscribe mentioned users,
+  `IssueSubscriber` table (any user subscribes to any issue and gets its activity notifications). Why deferred:
+  rich text editing, user lookup UI and subscriber management are significant surface area. It was a thesis
+  refusal until 2026-12-13, when Nikhil withdrew the anti-surveillance thesis; it is now an open question for
+  the notification model. Plane ref: `IssueSubscriber` model, `notification_task.py` subscriber logic,
+  `<mention-component>` HTML parsing. Trigger: the notification-model decision.
 
 - ~~**Email notifications beyond authentication and workspace invitations.**~~ BUILT for Needs-you items only
   (#195 item 2, #206, 2026-10-25, on the integration branch): one email per item, once, through Resend, switched

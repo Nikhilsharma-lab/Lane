@@ -2,7 +2,7 @@
 
 Lane is a problem-first product operating system for product teams. Its current product turns unclear or
 solution-shaped Intake into an accepted Request, then carries that Request through a shared
-Open → In Progress → Done workflow without surveillance or role-specific dashboards.
+Open → In Progress → Done workflow without role-specific dashboards.
 
 - Production: [app.uselane.app](https://app.uselane.app)
 - Staging: [lane-staging.vercel.app](https://lane-staging.vercel.app)

@@ -95,7 +95,7 @@ Future agents may assist with bounded procedural work such as:
 - No agent changes lifecycle, goal, ownership, or closure without explicit confirmation.
 - No agent invents research findings, metrics, customer evidence, or certainty.
 - No hidden background automation, cron workflow, or external side effect is implied.
-- Agent activity may be audited for safety and reliability but never used to surveil people.
+- Agent activity may be audited for safety and reliability.
 
 ### Unresolved before any agent build
 
