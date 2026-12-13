@@ -3,6 +3,7 @@
 // time. Three panes: two-line rows; the open Request with a stepper and its one next action; the Requester's context
 // beside it. Axis: deciding and moving work on, not reading.
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "@/components/link";
 import {
   ArrowLeft,
@@ -14,11 +15,12 @@ import {
   Layers,
   ListFilter,
   PanelRight,
+  PanelRightClose,
+  PanelRightOpen,
   X,
 } from "lucide-react";
 import { Alert } from "@/components/arc/alert/alert";
 import { Avatar } from "@/components/arc/avatar/avatar";
-import { Badge } from "@/components/arc/badge/badge";
 import { Button } from "@/components/arc/button/button";
 import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu";
 import { SearchField } from "@/components/arc/search-field/search-field";
@@ -27,13 +29,11 @@ import { PageStrip } from "@/components/shell/page-strip";
 import { StatusGlyph } from "@/components/requests/status-glyph";
 import { PriorityGlyph } from "@/components/requests/row-presentation";
 import { ProjectMarker } from "@/components/projects/project-marker";
-import { REQUEST_PRIORITY_LABELS, REQUEST_TYPE_LABELS } from "@/lib/request-constants";
+import { REQUEST_PRIORITY_LABELS } from "@/lib/request-constants";
 import {
   STATUS_VIEWS,
-  codeOf,
   goalLine,
   problemOf,
-  rowFocus,
   statusWords,
   useDetail,
   useListKeys,
@@ -44,13 +44,36 @@ import {
   type ProtoProps,
 } from "./shared";
 import styles from "./variant-triage.module.css";
+import { ContextPanel, TriageRow, WideRow, useDesktop, usePanes } from "./variant-triage-parts";
 
 export function TriageVariant(props: ProtoProps) {
   const list = useProtoList(props);
   const stubs = useStubs();
+  const router = useRouter();
   const [reading, setReading] = useState(false);
-  const [panel, setPanel] = useState(true);
+  const panes = usePanes();
+  const desktop = useDesktop();
+  // The preview folds away only where there's room for the list alone; the side panel goes with it.
+  const wide = desktop && !panes.preview;
+  const panel = panes.panel;
   const keys = useListKeys(list, list.items, { onEscape: () => setReading(false) });
+  const togglePreview = (fromList?: boolean) => {
+    panes.set({ preview: !panes.preview });
+    // The rows remount in their other layout, so focus goes back to the selected one.
+    if (fromList && list.selected) keys.focusKey(list.selected.key);
+  };
+  const onListKeyDown = (event: React.KeyboardEvent) => {
+    const typing = (event.target as HTMLElement).closest("input, textarea, [role=menu]");
+    if (event.key === " " && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      if (desktop) togglePreview(true);
+      else setReading(true);
+      return;
+    }
+    keys.onKeyDown(event);
+  };
+  const openRow = (id: string) => (wide ? router.push(`/requests/${id}`) : setReading(true));
+  const previewLabel = wide ? "Show preview" : "Hide preview";
   const index = list.items.findIndex((item) => item.key === list.selected?.key);
   const step = (delta: number) => {
     const next = list.items[index + delta];
@@ -79,7 +102,12 @@ export function TriageVariant(props: ProtoProps) {
           />
         }
       />
-      <div className={styles.page} data-reading={reading || undefined} data-panel={panel || undefined}>
+      <div
+        className={styles.page}
+        data-reading={reading || undefined}
+        data-panel={(panel && !wide) || undefined}
+        data-wide={wide || undefined}
+      >
         <section className={styles.list} aria-label="Requests">
           <div className={styles.toolbar}>
             {list.checked.size > 0 ? (
@@ -99,6 +127,22 @@ export function TriageVariant(props: ProtoProps) {
                 className={styles.search}
               />
             )}
+            <Tooltip content={`${previewLabel} (Space)`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={styles.previewToggle}
+                aria-label={previewLabel}
+                aria-pressed={!wide}
+                onClick={() => togglePreview()}
+              >
+                {wide ? (
+                  <PanelRightOpen strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <PanelRightClose strokeWidth={1.75} aria-hidden="true" />
+                )}
+              </Button>
+            </Tooltip>
           </div>
           <div className={styles.filters}>
             <DropdownMenu
@@ -136,18 +180,21 @@ export function TriageVariant(props: ProtoProps) {
             role="listbox"
             aria-label="Requests"
             data-proto-list
-            onKeyDown={keys.onKeyDown}
+            onKeyDown={onListKeyDown}
           >
-            {list.items.map((item) => (
-              <TriageRow
-                key={item.key}
-                item={item}
-                list={list}
-                onOpen={() => setReading(true)}
-                checked={list.checked.has(item.row.id)}
-                pickedBy={stubs.pickedUp[item.row.id]}
-              />
-            ))}
+            {list.items.map((item) => {
+              const Row = wide ? WideRow : TriageRow;
+              return (
+                <Row
+                  key={item.key}
+                  item={item}
+                  list={list}
+                  onOpen={() => openRow(item.row.id)}
+                  checked={list.checked.has(item.row.id)}
+                  pickedBy={stubs.pickedUp[item.row.id]}
+                />
+              );
+            })}
             {list.items.length === 0 && (
               <div className={styles.empty}>
                 <p className={styles.emptyTitle}>
@@ -161,115 +208,26 @@ export function TriageVariant(props: ProtoProps) {
           </div>
         </section>
 
-        <Reader
-          {...props}
-          item={list.selected}
-          position={`${index + 1} of ${list.items.length}`}
-          onStep={step}
-          canStep={[index > 0, index < list.items.length - 1]}
-          onBack={() => setReading(false)}
-          panel={panel}
-          onPanel={() => setPanel((open) => !open)}
-          stubs={stubs}
-          canMove={canMove}
-          nextId={list.items[index + 1]?.row.id}
-        />
+        {!wide && (
+          <Reader
+            {...props}
+            item={list.selected}
+            position={`${index + 1} of ${list.items.length}`}
+            onStep={step}
+            canStep={[index > 0, index < list.items.length - 1]}
+            onBack={() => setReading(false)}
+            panel={panel}
+            onPanel={() => panes.set({ panel: !panel })}
+            stubs={stubs}
+            canMove={canMove}
+            nextId={list.items[index + 1]?.row.id}
+          />
+        )}
 
-        {panel && list.selected && (
+        {!wide && panel && list.selected && (
           <ContextPanel item={list.selected} list={list} pickedBy={stubs.pickedUp[list.selected.row.id]} />
         )}
       </div>
-    </div>
-  );
-}
-
-function TriageRow({
-  item,
-  list,
-  onOpen,
-  checked,
-  pickedBy,
-}: {
-  item: Item;
-  list: ReturnType<typeof useProtoList>;
-  onOpen: () => void;
-  checked: boolean;
-  pickedBy?: string;
-}) {
-  const { row } = item;
-  const assignee = pickedBy ?? row.assigneeName;
-  return (
-    <div
-      className={styles.row}
-      role="option"
-      data-active={item.key === list.selected?.key || undefined}
-      data-checked={checked || undefined}
-      data-depth={item.depth || undefined}
-      style={{ "--depth": item.depth } as React.CSSProperties}
-      aria-label={`${item.code}, ${row.title}, ${item.journey.label}${checked ? ", selected" : ""}`}
-      aria-expanded={item.followUps ? !item.folded : undefined}
-      {...rowFocus(list, item)}
-      onClick={(event) => {
-        list.setSelectedKey(item.key);
-        if (event.detail > 0) onOpen();
-      }}
-    >
-      <span className={styles.rowFace}>
-        <Avatar name={row.creatorName ?? "Former member"} size="sm" aria-hidden="true" />
-      </span>
-      <span className={styles.rowMain}>
-        <span className={styles.rowTop}>
-          <span className={styles.rowName}>{row.creatorName ?? "Former member"}</span>
-          <span className={styles.rowCode}>{item.code}</span>
-          <span className={styles.rowTime}>{when(row.createdAt)}</span>
-        </span>
-        <span className={styles.rowTitle}>{row.title}</span>
-        <span className={styles.rowMeta}>
-          <span className={styles.metaText}>
-            <StatusGlyph status={item.journey.status} />
-            {item.journey.label}
-          </span>
-          {row.priority && row.priority !== "none" && (
-            <span className={styles.glyph} title={REQUEST_PRIORITY_LABELS[row.priority]}>
-              <PriorityGlyph priority={row.priority} />
-            </span>
-          )}
-          {row.projectId && (
-            <span className={styles.metaText}>
-              <ProjectMarker projectId={row.projectId} />
-              <span className={styles.ellipsis}>{row.projectName}</span>
-            </span>
-          )}
-          {item.followUpOf && <Badge size="sm">Follow-up of {item.followUpOf}</Badge>}
-          {item.followUps > 0 && (
-            <button
-              type="button"
-              tabIndex={-1}
-              className={styles.foldPill}
-              onClick={(event) => (event.stopPropagation(), list.toggleFold(item.key))}
-            >
-              {item.followUps} {item.followUps === 1 ? "follow-up" : "follow-ups"}
-              {item.folded ? (
-                <ChevronDown strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <ChevronUp strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
-          )}
-          {item.blocked && (
-            <Badge size="sm" tone="warning">
-              {item.blocked}
-            </Badge>
-          )}
-          <span className={styles.rowOwner} title={assignee ? `Picked up by ${assignee}` : "Nobody has picked it up"}>
-            {assignee ? (
-              <Avatar name={assignee} size="sm" aria-hidden="true" />
-            ) : (
-              <CircleDashed strokeWidth={1.75} className={styles.nobody} aria-hidden="true" />
-            )}
-          </span>
-        </span>
-      </span>
     </div>
   );
 }
@@ -443,91 +401,5 @@ function Reader({
         )}
       </div>
     </section>
-  );
-}
-
-function ContextPanel({
-  item,
-  list,
-  pickedBy,
-}: {
-  item: Item;
-  list: ReturnType<typeof useProtoList>;
-  pickedBy?: string;
-}) {
-  const { row } = item;
-  const requester = row.creatorName ?? "Former member";
-  const original = row.followUpOf ? list.byId.get(row.followUpOf) : undefined;
-  const followUps = [...list.byId.values()].filter((other) => other.followUpOf === row.id);
-  const theirs = [...list.byId.values()]
-    .filter((other) => other.creatorName === row.creatorName && other.id !== row.id)
-    .slice(0, 5);
-  const jump = (id: string) => {
-    const target =
-      list.items.find((each) => each.row.id === id && each.depth === 0) ??
-      list.items.find((each) => each.row.id === id);
-    if (target) list.setSelectedKey(target.key);
-    else list.applyView(null);
-  };
-  return (
-    <aside className={styles.panel} aria-label="Details">
-      <div className={styles.profile}>
-        <Avatar name={requester} size="lg" aria-hidden="true" />
-        <div className={styles.profileText}>
-          <p className={styles.profileName}>{requester}</p>
-          <p className={styles.muted}>Requester</p>
-        </div>
-      </div>
-      <dl className={styles.facts}>
-        <dt>Status</dt>
-        <dd>{item.journey.label}</dd>
-        <dt>Picked up by</dt>
-        <dd>{pickedBy ?? row.assigneeName ?? "Nobody yet"}</dd>
-        <dt>Priority</dt>
-        <dd>{REQUEST_PRIORITY_LABELS[row.priority ?? "none"]}</dd>
-        <dt>Project</dt>
-        <dd>{row.projectName ?? "No Project"}</dd>
-        <dt>Type</dt>
-        <dd>{row.requestType ? REQUEST_TYPE_LABELS[row.requestType] : "Not set"}</dd>
-        <dt>Filed</dt>
-        <dd>
-          {new Date(row.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-        </dd>
-      </dl>
-      {(original || followUps.length > 0) && (
-        <section className={styles.panelBlock} aria-label="Follow-ups">
-          <h3 className={styles.blockTitle}>{original ? "Follows up" : "Follow-ups"}</h3>
-          <ul className={styles.history}>
-            {(original ? [original] : followUps).map((other) => (
-              <li key={other.id}>
-                <button type="button" className={styles.historyRow} onClick={() => jump(other.id)}>
-                  <span className={styles.historyTitle}>{other.title}</span>
-                  <span className={styles.muted}>{codeOf(other)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <section className={styles.panelBlock} aria-label={`Other Requests from ${requester}`}>
-        <h3 className={styles.blockTitle}>Other Requests from {requester.split(" ")[0]}</h3>
-        {theirs.length ? (
-          <ul className={styles.history}>
-            {theirs.map((other) => (
-              <li key={other.id}>
-                <button type="button" className={styles.historyRow} onClick={() => jump(other.id)}>
-                  <span className={styles.historyTitle}>{other.title}</span>
-                  <span className={styles.muted}>
-                    {codeOf(other)}, {when(other.createdAt)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.muted}>This is their first Request.</p>
-        )}
-      </section>
-    </aside>
   );
 }

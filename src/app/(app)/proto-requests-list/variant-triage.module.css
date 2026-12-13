@@ -386,6 +386,57 @@
   white-space: nowrap;
 }
 
+/* The preview folded away: the list takes the whole width and each Request is one line. */
+.page[data-wide] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.page[data-wide] .list {
+  border-right: 0;
+  container-type: inline-size;
+}
+.page[data-wide] .search {
+  flex: 0 1 360px;
+}
+.previewToggle {
+  margin-left: auto;
+}
+.wide {
+  grid-template-columns: 16px 72px 16px minmax(0, 1fr) auto minmax(0, 180px) minmax(0, 150px) 24px 56px;
+  align-items: center;
+  min-height: 40px;
+  border-radius: var(--radius-md);
+  padding-block: var(--space-2);
+}
+.wide .rowTime {
+  text-align: right;
+}
+.wideTitle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.widePills {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.wide .rowOwner {
+  margin-left: 0;
+}
+@container (max-width: 820px) {
+  .wide {
+    grid-template-columns: 16px 72px 16px minmax(0, 1fr) auto 24px 56px;
+  }
+  .wideProject,
+  .wideRequester {
+    display: none;
+  }
+}
+
 @media (max-width: 1279px) {
   .page[data-panel] {
     grid-template-columns: minmax(312px, 360px) minmax(0, 1fr);
@@ -410,6 +461,9 @@
   }
   .back {
     display: inline-flex;
+  }
+  .previewToggle {
+    display: none;
   }
   .readerScroll {
     padding-inline: var(--space-4);

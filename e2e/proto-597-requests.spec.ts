@@ -407,6 +407,44 @@ test("PROTOTYPE #597: flip through the Requests list directions", async ({ brows
         `v${v}: j focused ${second ? "the next row" : "nothing"}; rows ${before} → ← ${folded} → → ${unfolded}`,
       );
     }
+    // Triage: Space folds the preview (and the side panel with it) away and back; the choice survives a reload.
+    await page.goto("/proto-requests-list?v=1");
+    const triage = page.locator("[data-proto-row]");
+    await triage.first().click();
+    const panes = () =>
+      page.evaluate(() => ({
+        wide: Boolean(document.querySelector("[data-wide]")),
+        preview: Boolean(document.querySelector('section[aria-label^="LAN"]')),
+        panel: Boolean(document.querySelector('aside[aria-label="Details"]')),
+        focused: (document.activeElement as HTMLElement | null)?.dataset.protoRow ?? null,
+      }));
+    const shown = await panes();
+    await page.keyboard.press(" ");
+    const folded = await panes();
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      for (const width of [1440, 1024]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${shots}/v1-wide-${width}-${theme}.png` });
+      }
+    }
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload();
+    await page.waitForTimeout(1500);
+    const reloaded = await panes();
+    await triage.first().focus();
+    await page.keyboard.press(" ");
+    const back = await panes();
+    await page.locator('button[aria-label="Hide details"]').click();
+    await page.locator('button[aria-label="Hide preview"]').click();
+    await page.locator('button[aria-label="Show preview"]').click();
+    const panelKept = await panes();
+    await page.locator('button[aria-label="Show details"]').click();
+    console.log(
+      `Triage panes: ${JSON.stringify({ shown, folded, reloaded, back, panelStaysHidden: !panelKept.panel })}`,
+    );
     await page.keyboard.press("2");
     await page.waitForURL(/v=2/, { timeout: 5000 }).catch(() => undefined);
     console.log(`2 switched to: ${new URL(page.url()).searchParams.get("v")}`);
