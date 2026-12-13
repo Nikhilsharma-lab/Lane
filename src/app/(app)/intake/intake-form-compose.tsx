@@ -166,6 +166,19 @@ export function IntakeFormCompose({
   });
   // #533: the PRD file waits with the attachments but is never one of them.
   const ordinaryAttachments = withoutPrdFile(attachments);
+  const notice = gateNotice && (
+    <div ref={failureRef}>
+      <Alert tone={gateNotice.tone} title={gateNotice.title}>
+        <span>{gateNotice.body}</span>
+        {gateNotice.signIn && (
+          <>
+            {" "}
+            <SignInAgain onLeave={preserveDraftForSignIn} />
+          </>
+        )}
+      </Alert>
+    </div>
+  );
   return (
     <form
       id={formId}
@@ -244,6 +257,7 @@ export function IntakeFormCompose({
             error={errors.description?.message}
             {...register("description")}
           />
+          {gateNotice?.atDescription && notice}
           {guided && (
             <FirstRunHint>
               Describe the problem people have, not the fix. Lane checks the framing when you review.
@@ -369,19 +383,7 @@ export function IntakeFormCompose({
           again if you reload.
         </p>
       )}
-      {gateNotice && (
-        <div ref={failureRef}>
-          <Alert tone={gateNotice.tone} title={gateNotice.title}>
-            <span>{gateNotice.body}</span>
-            {gateNotice.signIn && (
-              <>
-                {" "}
-                <SignInAgain onLeave={preserveDraftForSignIn} />
-              </>
-            )}
-          </Alert>
-        </div>
-      )}
+      {gateNotice && !gateNotice.atDescription && notice}
     </form>
   );
 }
