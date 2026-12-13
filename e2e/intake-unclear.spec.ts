@@ -44,6 +44,8 @@ async function expectRefused(form: Locator, typed: { title: string; description:
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await expect(notice).toContainText(NOTICE_BODY);
   await expect(form.getByRole("textbox", { name: "Description", exact: true })).toBeFocused();
+  // Seen where focus lands, not below the fold at the foot of the form (staging walk on efbfe1c3, 2026-12-12).
+  await expect(notice).toBeInViewport({ ratio: 1 });
   await expect(form.getByRole("textbox", { name: "Request title", exact: true })).toHaveValue(typed.title);
   await expect(form.getByRole("textbox", { name: "Description", exact: true })).toHaveValue(typed.description);
 }

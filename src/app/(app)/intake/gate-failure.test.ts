@@ -174,6 +174,8 @@ describe("AI gate failures in the composer (plan item 2.3)", () => {
       title: "This isn’t human readable",
       body: "Use plain words to describe the Request: who is affected and what happens. Then review again. Your text is still here.",
       signIn: false,
+      // Under the Description, where focus goes: at the form's foot it sat below the fold (staging walk, 2026-12-12).
+      atDescription: true,
     });
   });
 

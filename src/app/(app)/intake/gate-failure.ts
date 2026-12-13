@@ -11,6 +11,8 @@ export type GateNotice = {
   body: string;
   /** Show the "Sign in again" link, which saves the draft before it leaves. */
   signIn: boolean;
+  /** Shown under the Description, where focus goes, rather than at the foot of the form (#588's refusal). */
+  atDescription?: true;
 };
 
 export const REVIEW_UNAVAILABLE_TITLE = "Review unavailable right now";
@@ -46,7 +48,7 @@ export function gateFailureNotice(failure: GateFailure): GateNotice {
     case "rate_limited":
       return { tone: "warning", title: "Review limit reached", body: failure.message, signIn: false };
     case "unclear":
-      return { tone: "warning", title: UNCLEAR_TITLE, body: UNCLEAR_BODY, signIn: false };
+      return { tone: "warning", title: UNCLEAR_TITLE, body: UNCLEAR_BODY, signIn: false, atDescription: true };
     case "billing_blocked":
       // #213: the Free Requests are used; the message says why and that an Admin needs to pay.
       return {
