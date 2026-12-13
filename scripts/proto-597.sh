@@ -1,0 +1,26 @@
+#!/bin/zsh
+# PROTOTYPE (#597), throwaway: resets this checkout's local test database, seeds a workspace of worst-case Requests and
+# opens /proto-requests-list in a Playwright browser, signed in as its Admin. Press 1, 2, 3 (or the picker) to switch
+# directions. Press Resume in the Playwright inspector when done: everything seeded is deleted.
+# Optional: PROTO_597_SHOTS=<folder> takes screenshots of every direction instead of pausing.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+PORT=${PORT:-3597}
+LOCK=/Users/nikhilsharma/Documents/Work/lane-build-notes/e2e.lock
+OUT=/Users/nikhilsharma/Documents/Work/lane-build-notes/597-proto
+
+pnpm exec vitest run --config vitest.architecture.config.ts >/dev/null
+DB=$(pnpm exec vitest run src/lib/env.test.ts 2>&1 | sed -nE 's/^\[test-setup\] (lane_test_[a-z0-9_]+) reset.*/\1/p' | head -1)
+[[ -n "$DB" ]] || { echo "Couldn't reset the local test database."; exit 1; }
+echo "Local database: $DB"
+
+until mkdir "$LOCK" 2>/dev/null; do echo "Waiting for the shared browser lock…"; sleep 20; done
+trap 'rm -rf "$LOCK"' EXIT
+printf 'pid=%s\nticket=597 prototype\nworktree=%s\nport=%s\nstarted=%s\n' $$ "$PWD" "$PORT" "$(date '+%F %T')" > "$LOCK/owner"
+
+HEADED=--headed
+[[ -n "${PROTO_597_SHOTS:-}" ]] && HEADED=
+LANE_E2E_ALLOW_REMOTE=1 LANE_E2E_LOCAL_DATABASE=1 \
+DATABASE_URL="postgresql://nikhilsharma@localhost:5432/$DB" E2E_BASE_URL="http://localhost:$PORT" \
+caffeinate -i pnpm exec playwright test e2e/proto-597-requests.spec.ts --project chromium --workers=1 $HEADED \
+  --output="$OUT/pw-out" --reporter=line

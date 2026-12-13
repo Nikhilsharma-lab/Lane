@@ -116,6 +116,7 @@ describe("a page render's timings", () => {
 // it is timed and listed.
 const SIGNED_IN_PAGES: Record<string, string> = {
   "src/app/(app)/(list)/page.tsx": "Requests list",
+  "src/app/(app)/proto-requests-list/page.tsx": "Requests list",
   "src/app/(app)/requests/[id]/page.tsx": "Request page",
   "src/app/(app)/inbox/page.tsx": "Inbox",
   "src/app/(app)/intake/page.tsx": "Intake",
