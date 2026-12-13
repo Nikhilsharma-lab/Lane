@@ -1,5 +1,42 @@
 # Shared Claude / Codex handoff
 
+## December 13: release #582 passed staging on `b7f20669`; production waits for Nikhil
+
+Release [#582](https://github.com/Nikhilsharma-lab/Lane/issues/582) now ships all of `main` at `b7f20669`. Nikhil
+held it for the coaching notice (#603), which brought #587, #588 and #602 along. Staging passed at 2026-12-13T02:57:42Z;
+the log is [#582's staging comment](https://github.com/Nikhilsharma-lab/Lane/issues/582#issuecomment-7664826784).
+Production is untouched (`877a8c17`, 0060).
+
+- **Built since the December 12 entry:**
+  - **#603:** for a solution or hybrid, the review shows a notice under "Review Request": "This is a solution, not a
+    problem" (warning) or "Next time, start with the problem" (info). Edit Request's re-check ends "then save your
+    changes." §4.2 of `journey-create-to-pickup.md` was updated.
+  - **#605:** the staging walk on `efbfe1c3` found the unclear refusal (#588) rendered at the foot of the composer,
+    below the fold, while focus went to the Description. It now renders under the Description, and
+    `e2e/intake-unclear.spec.ts` checks it is in view.
+- **Claude ran staging, at Nikhil's request.** `2-deploy.sh` and `3-staging-checks.sh` ran with their answers fed in
+  one at a time. Playwright walked the 13 checks against the deployed site as an Admin, a Member, a Guest and a
+  Viewer, with the real AI gate (17 reviews over three walks). Screenshots are in
+  `lane-build-notes/release-main-2026-12-11/run-2026-12-12/`. The wizard gained checks for the coaching notice,
+  unclear text, Settings → Metrics and #602's pickup wording.
+- **Kept on staging:** the follow-up checks need a released Request, which `protect_release_history` won't let
+  anyone delete, so "Walk 582 kept (release history)" stays (org `EkQeOzkyElR7Mu2OpFgeWzuavzICWxx3`, 7 Requests; ids
+  in `walk-efbfe1c3/kept-workspace.md`). Its people were signed in again with `testSessionCookies` after a database
+  check that each id belongs to that org, because `signInTestUser` only signs in people made in the same run (#399).
+- **Production, in this order:**
+  1. Nikhil posts a new go-ahead naming `b7f20669`. His earlier comment named `38dbe971`.
+  2. He runs `1-migrate-0061.sh production` himself. It reads the database URL from his clipboard and the export
+     passphrase from gpg, and ends with a pickup check in his own workspace. The expected deployment is
+     `dpl_4FnuiF9yvJnXfQdd5MDXvM4hHWRE`.
+  3. Claude runs `2-deploy.sh production`, which deploys only `b7f20669`.
+  4. Nikhil walks `4-production-check.sh` in his own workspace. No test people are made on production.
+- **Nikhil may migrate other things to staging first.** That doesn't undo #582's staging pass. Production still gets
+  only `b7f20669`, and anything newer needs its own release. Until production is done, it keeps the bugs #586 fixes
+  (about half of solution-shaped Requests show "Review unavailable"). If the wait runs to days, one option, not
+  chosen, is to deploy `b7f20669` first and apply 0061 later; that would change the wizard's gates.
+- **Staging's rollback** reaches only `dpl_87usRb8nE2yxXB4x53ixvCiBhAH2` (`efbfe1c3`), because Hobby reaches one
+  deployment back.
+
 ## December 12: Pick up's blocked reason is an Alert under the title, in plain words (#591)
 
 A task ticket on the wayfinder map [#590](https://github.com/Nikhilsharma-lab/Lane/issues/590). Branch
