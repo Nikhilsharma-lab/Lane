@@ -14,6 +14,8 @@ export default defineConfig({
       "src/test/theme-parity-contrast.test.ts",
       // #377: Lane's own auth screens, which fake only fetch to /api/auth/*.
       "src/components/auth/better-auth/*.test.ts",
+      // #625: the unsubscribe page's states.
+      "src/components/auth/unsubscribe/*.test.ts",
       "src/lib/auth-return-address.test.ts",
       // #388: the four pages that mount them, opened with a query.
       "src/app/**/signed-out-screens.test.ts",

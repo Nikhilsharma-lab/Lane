@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db, deliveryPreferences, member } from "@/db";
-import type { MemberAuth } from "./auth-guard";
+import type { MemberAuth, WorkspacePerson } from "./auth-guard";
 import {
   allActivityByDefault,
   DEFAULT_DELIVERY_CHOICE,
@@ -68,9 +68,9 @@ const turningOn = (now: Date) =>
 
 /**
  * Allow notifications. Off keeps the channel to return to; on returns to it, dated now if notifications were Off.
- * The caller has already checked who the person is.
+ * The caller has already checked who the person is: the session, or an unsubscribe link's signed token (#625).
  */
-export async function saveNotificationsAllowed(person: MemberAuth, allowed: boolean, now = new Date()) {
+export async function saveNotificationsAllowed(person: WorkspacePerson, allowed: boolean, now = new Date()) {
   const key = { orgId: person.orgId, userId: person.userId };
   const target = [saved.orgId, saved.userId];
   if (!allowed) {

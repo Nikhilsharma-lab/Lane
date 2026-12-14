@@ -69,20 +69,33 @@ describe("a page request without a session cookie", () => {
     "/invite/inv_123",
     "/privacy",
     "/terms",
+    "/unsubscribe?token=abc.def",
   ])("passes to the signed-out page %s", (path) => {
     const response = proxy(request(path));
     expect(response.headers.get("location")).toBeNull();
     expect(passedOn(response)).not.toBeNull();
   });
 
-  it.each(["/loginx", "/login/tasks", "/privacy/more", "/invite", "/invitex/1", "/apiary"])(
-    "doesn't take %s for a signed-out page",
-    (path) => {
-      expect(sentTo(path)).toBe(`/login?redirect_url=${encodeURIComponent(path)}`);
-    },
-  );
+  it.each([
+    "/loginx",
+    "/login/tasks",
+    "/privacy/more",
+    "/invite",
+    "/invitex/1",
+    "/apiary",
+    "/unsubscribex",
+    "/unsubscribe/more",
+  ])("doesn't take %s for a signed-out page", (path) => {
+    expect(sentTo(path)).toBe(`/login?redirect_url=${encodeURIComponent(path)}`);
+  });
 
-  it.each(["/api/auth/get-session", "/api/requests/1?org=o", "/api/inbox/daily", "/api"])("passes %s", (path) => {
+  it.each([
+    "/api/auth/get-session",
+    "/api/requests/1?org=o",
+    "/api/inbox/daily",
+    "/api/unsubscribe?token=abc.def",
+    "/api",
+  ])("passes %s", (path) => {
     expect(passedOn(proxy(request(path)))).not.toBeNull();
   });
 
