@@ -51,8 +51,8 @@ const NAMES = Object.keys(palettes.peach.light);
 function paint(value: string, under: [number, number, number]) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  ctx.fillStyle = `rgb(${under.join(" ")})`;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true, colorSpace: "display-p3" })!;
+  ctx.fillStyle = `color(display-p3 ${under.map((c) => c / 255).join(" ")})`;
   ctx.fillRect(0, 0, 1, 1);
   const probe = document.createElement("span");
   probe.style.color = value;
@@ -60,14 +60,14 @@ function paint(value: string, under: [number, number, number]) {
   ctx.fillStyle = getComputedStyle(probe).color;
   probe.remove();
   ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1, { colorSpace: "display-p3" }).data;
   return [r, g, b] as [number, number, number];
 }
 const lum = (rgb: number[]) =>
   rgb
     .map((c) => c / 255)
     .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-    .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+    .reduce((s, c, i) => s + c * [0.2289746, 0.6917385, 0.0792869][i], 0);
 const contrast = (a: number[], b: number[]) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);

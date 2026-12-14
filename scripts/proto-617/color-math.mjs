@@ -80,4 +80,62 @@ const parseLch = (value) => {
   return { lch: [Number(m[1]), Number(m[2]), Number(m[3])], alpha: m[4] === undefined ? 1 : Number(m[4]) };
 };
 
+// Display P3 (Nikhil, 2026-12-14: Lane's people use recent MacBooks, so colours are fitted to P3, not sRGB).
+const P3_TO_XYZ = [
+  [0.4865709486482162, 0.26566769316909306, 0.1982172852343625],
+  [0.2289745640697488, 0.6917385218365064, 0.079286914093745],
+  [0, 0.04511338185890264, 1.043944368900976],
+];
+const XYZ_TO_P3 = [
+  [2.493496911941425, -0.9313836179191239, -0.40271078445071684],
+  [-0.8294889695615747, 1.7626640603183463, 0.023624685841943577],
+  [0.03584583024378447, -0.07617238926804182, 0.9568845240076872],
+];
+const LMS_TO_XYZ = [
+  [1.2268798758459243, -0.5578149944602171, 0.2813910456659647],
+  [-0.0405757452148008, 1.112286803280317, -0.0717110580655164],
+  [-0.0763729366746601, -0.4214933324022432, 1.5869240198367816],
+];
+const decode = (c) =>
+  Math.sign(c) * (Math.abs(c) <= 0.04045 ? Math.abs(c) / 12.92 : ((Math.abs(c) + 0.055) / 1.055) ** 2.4);
+const encode = (c) =>
+  Math.sign(c) * (Math.abs(c) <= 0.0031308 ? 12.92 * Math.abs(c) : 1.055 * Math.abs(c) ** (1 / 2.4) - 0.055);
+function p3ToOklch(rgb) {
+  const [l, m, s] = mul(XYZ_TO_LMS, mul(P3_TO_XYZ, rgb.map(decode))).map(Math.cbrt);
+  const [L, a, b] = mul(LMS_TO_OKLAB, [l, m, s]);
+  const C = Math.hypot(a, b);
+  return [L, C, C < 0.0004 ? 0 : ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360];
+}
+// Linear P3 channels, unclamped, so a value outside P3 shows as below 0 or above 1.
+function oklchToLinearP3([L, C, H]) {
+  const a = C * Math.cos((H * Math.PI) / 180);
+  const b = C * Math.sin((H * Math.PI) / 180);
+  const lms = [
+    (L + 0.3963377774 * a + 0.2158037573 * b) ** 3,
+    (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+    (L - 0.0894841775 * a - 1.291485548 * b) ** 3,
+  ];
+  return mul(XYZ_TO_P3, mul(LMS_TO_XYZ, lms));
+}
+const inP3 = (ok, tolerance = 0.0005) => oklchToLinearP3(ok).every((c) => c >= -tolerance && c <= 1 + tolerance);
+// CSS Color 4 gamut mapping, simplified: keep lightness and hue, lower chroma until the colour fits P3.
+function fitP3(ok) {
+  if (inP3(ok)) return ok;
+  let [lo, hi] = [0, ok[1]];
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (inP3([ok[0], mid, ok[2]])) lo = mid;
+    else hi = mid;
+  }
+  return [ok[0], lo, ok[2]];
+}
+// Gamma-encoded P3 as the browser draws it (clamped), and WCAG contrast from its true luminance.
+const oklchToP3 = (ok) => oklchToLinearP3(ok).map((c) => encode(Math.min(1, Math.max(0, c))));
+const luminanceP3 = (rgb) => mul(P3_TO_XYZ, rgb.map(decode))[1];
+const ratioP3 = (a, b) => {
+  const [hi, lo] = [luminanceP3(a), luminanceP3(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
 export { lchToOklch, oklchToSrgb, srgbToOklch, hexToRgb, ratio, round, css, parseLch };
+export { p3ToOklch, inP3, fitP3, oklchToP3, ratioP3 };

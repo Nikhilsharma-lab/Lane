@@ -5,7 +5,8 @@
 // argument (the run script uses its notes folder outside the repo; the table is too long to commit).
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { lchToOklch, oklchToSrgb, srgbToOklch, hexToRgb, ratio, round, css, parseLch } from "./color-math.mjs";
+import { lchToOklch, oklchToSrgb, srgbToOklch, hexToRgb, round, css, parseLch } from "./color-math.mjs";
+import { p3ToOklch, inP3, fitP3, oklchToP3, ratioP3 } from "./color-math.mjs";
 
 const dir = process.argv[2];
 if (!dir) throw new Error("Pass the token library folder.");
@@ -35,25 +36,33 @@ const ORCHID = { light: [42.969, 66.2, 338.7], dark: [80, 80, 338.7] };
 function resolve(src, theme) {
   if (src.own) return { value: src.own[theme], from: src.note };
   if (src.orchid) {
-    const ok = lchToOklch(ORCHID[theme]);
+    const ok = fitP3(lchToOklch(ORCHID[theme]));
     return {
       value: css(ok),
-      from: `derived: lch(${ORCHID[theme].join(" ")}), the library's ${theme === "light" ? "Bg" : "Text"} rule at hue 338.7`,
+      from: `derived: lch(${ORCHID[theme].join(" ")}), the library's ${theme === "light" ? "Bg" : "Text"} rule at hue 338.7, fitted to P3`,
     };
   }
+  // The library's own Display P3 value is the source (Nikhil, 2026-12-14); its LCH and RGB are listed for provenance.
   const raw = library[theme][src.surface].LCH[src.token];
   const rgb = library[theme][src.surface].RGB[src.token];
-  const { lch, alpha } = parseLch(raw);
-  let ok = lchToOklch(lch);
+  const p3 = library[theme][src.surface].P3[src.token];
+  const m = p3.match(/^color\(display-p3 ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)$/);
+  if (!m) throw new Error(`Not a plain display-p3 colour: ${p3}`);
+  let ok = p3ToOklch([Number(m[1]), Number(m[2]), Number(m[3])]);
+  const alpha = m[4] === undefined ? 1 : Number(m[4]);
   let note = "";
   if (src.rehue) {
-    ok = [ok[0], ok[1], HUE];
+    ok = fitP3([ok[0], ok[1], HUE]);
     note = ", re-hued to the primary";
+  }
+  if (src.rehue96) {
+    ok = fitP3([ok[0], ok[1], WARN_HUE]);
+    note = `, hue moved to ${WARN_HUE} and fitted to P3`;
   }
   return {
     value: css(ok, alpha),
-    from: `${src.surface}.${src.token.slice(6)} ${raw} ${rgb}${note}`,
-    lib: { surface: src.surface, token: src.token, lch: raw, rgb },
+    from: `${src.surface}.${src.token.slice(6)} ${p3.replace(/(\d\.\d{4})\d+/g, "$1")}; ${raw} ${rgb}${note}`,
+    lib: { surface: src.surface, token: src.token, lch: raw, rgb, p3 },
   };
 }
 
@@ -236,11 +245,6 @@ function build(variant) {
       const src = pair[i];
       const r = resolve(src, spec.themes?.[i] ?? theme);
       if (spec.themes) r.from = `${spec.themes[i]} ${r.from}: ${spec.note}`;
-      if (src.rehue96) {
-        const m = r.value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)(.*)\)$/);
-        r.value = `oklch(${m[1]} ${m[2]} ${WARN_HUE}${m[4]})`;
-        r.from += `, hue moved to ${WARN_HUE}`;
-      }
       out[theme][name] = r.value;
       row[theme] = r;
     }
@@ -250,10 +254,11 @@ function build(variant) {
 }
 
 // --- Contrast checks the ticket names ---------------------------------------------------------------------------
+// Measured as a P3 screen draws it: gamma-encoded P3, composited over what's behind, then true luminance.
 function rgbOf(value, over) {
   const m = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/);
   if (!m) return null;
-  const rgb = oklchToSrgb([Number(m[1]), Number(m[2]), Number(m[3])]);
+  const rgb = oklchToP3([Number(m[1]), Number(m[2]), Number(m[3])]);
   const a = m[4] === undefined ? 1 : Number(m[4]);
   return a === 1 ? rgb : rgb.map((c, i) => c * a + over[i] * (1 - a));
 }
@@ -283,7 +288,7 @@ function checks(palette) {
     result[theme] = pairs.map(([label, fg, bg]) => {
       const back = rgbOf(v[bg], card) ?? card;
       const fore = rgbOf(v[fg], back);
-      return { label, fg, bg, ratio: round(ratio(fore, back), 2) };
+      return { label, fg, bg, ratio: round(ratioP3(fore, back), 2) };
     });
     for (const tone of ["teal", "sky", "orchid", "violet", "rose", "amber", "green"]) {
       const t = rgbOf(v[`--lane-tone-${tone}`]);
@@ -291,7 +296,7 @@ function checks(palette) {
         label: `Tone ${tone} as text on the card`,
         fg: `--lane-tone-${tone}`,
         bg: "--card",
-        ratio: round(ratio(t, card), 2),
+        ratio: round(ratioP3(t, card), 2),
       });
     }
     const hue = (name) => Number(v[name].match(/oklch\([\d.]+ [\d.]+ ([\d.]+)/)[1]);
@@ -317,20 +322,27 @@ for (const theme of ["light", "dark"])
 
 const variants = { peach: build("peach"), ink: build("ink"), mixed: build("mixed"), deep: build("deep") };
 const palettes = Object.fromEntries(Object.entries(variants).map(([k, v]) => [k, { ...v.css, checks: checks(v.css) }]));
+for (const [k, p] of Object.entries(palettes))
+  for (const theme of ["light", "dark"])
+    for (const [name, value] of Object.entries(p[theme])) {
+      const m = value.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)/);
+      if (m && !inP3([Number(m[1]), Number(m[2]), Number(m[3])], 0.004))
+        throw new Error(`${k} ${theme} ${name} ${value} is outside P3`);
+    }
 writeFileSync("src/app/proto-colours/palettes.json", `${JSON.stringify(palettes, null, 2)}\n`);
 
 const md = [
   "# PROTOTYPE (#617): where each colour came from",
   "",
   "Draft of the provenance table, generated by `scripts/proto-617/palette.mjs` from the token library's `themes/light.json`",
-  "and `themes/dark.json` (2x density). Library LCH converted to oklch with CSS Color 4 maths; the converter reproduces",
-  `the library's own RGB within ${worst.toFixed(1)} of a byte (the library truncates its RGB).`,
+  "and `themes/dark.json` (2x density). Each value is the library's own Display P3 value converted to oklch (CSS Color 4 maths);",
+  `derived colours are fitted to P3 by lowering chroma. The LCH converter reproduces the library's RGB within ${worst.toFixed(1)} of a byte.`,
   "",
-  "Variant shown: peach. Mixed and deep differ only in the light primary, its text and hover, and the accent for switches, checkboxes, radios and the info icon.",
+  "Palette shown: ink, the pick (Nikhil, 2026-12-14): peach, with near-black / near-white buttons and controls.",
   "",
   "| Lane name | Light | Light source | Dark | Dark source |",
   "| --- | --- | --- | --- | --- |",
-  ...variants.peach.rows.map(
+  ...variants.ink.rows.map(
     (r) => `| \`${r.name}\` | \`${r.light.value}\` | ${r.light.from} | \`${r.dark.value}\` | ${r.dark.from} |`,
   ),
   "",
