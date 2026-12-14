@@ -143,9 +143,12 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     Resend, the delivery log (migration 0041) stays, and the email pause still holds every digest. While
     `LANE_EMAIL_DELIVERY` is not `1` the messenger records "would send". The switch-on change (#628) comes after the
     Vercel Pro upgrade and sets a cut-off: nothing that was an Inbox item before it is ever emailed.
-  - **Unsubscribing (#616).** Every email's footer links to a page that asks before it turns off notifications from
-    that workspace, signed in or not. Opening the link changes nothing. Confirming it, or the mail app's one-click
-    `List-Unsubscribe` (RFC 8058), sets that workspace to Off and leaves the person's other workspaces alone.
+  - **Unsubscribing (#616; built by #625, on the integration branch, no migration).** Every email's footer links to
+    a page (`/unsubscribe`) that asks before it turns off notifications from that workspace, signed in or not.
+    Opening the link changes nothing. Confirming it, or the mail app's one-click `List-Unsubscribe` (RFC 8058,
+    `POST /api/unsubscribe`), sets that workspace to Off, keeps the channel to return to, and leaves the person's
+    other workspaces alone. The link's token is signed by the server with no expiry and nothing stored; the emails
+    that carry it come with the digest (#626).
   - **Slack DM (#207, #612).** An Admin connects Slack once per workspace in Settings → Slack, through Slack's standard
     install flow, and can disconnect it; nobody else can. The bot token is stored encrypted (migration 0042,
     `slack_connections`). A person who chose Slack DM gets each item that may leave Lane as its own DM right away, at
