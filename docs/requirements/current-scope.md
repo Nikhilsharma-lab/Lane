@@ -68,10 +68,11 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   The bell's popover is replaced by the `/inbox` page: the list on the left and the existing Request preview beside it
   (below 1280px, on phones and on touch screens the Request's page opens instead). One read model (`src/lib/inbox-read-model.ts`) decides what it
   holds. For-your-information items are the stored notifications for picked up, Done, comments, Looks good and invite
-  accepted; they clear when read (opening one reads it), and Mark all read clears everything. An item read during a
-  visit stays in place, read, until the next visit. Guests see only items about their own submissions. The bell stays
-  in the sidebar and leads to the Inbox. Comments, picked up and Done go to the Request's subscribers (#621, under
-  Notifications below). Review asks, Concerns and resets are not For your information.
+  accepted, and the items #622 adds (under Notifications below); they clear when read (opening one reads it), and Mark
+  all read clears everything. An item read during a visit stays in place, read, until the next visit. Guests see only
+  items about their own submissions. The bell stays in the sidebar and leads to the Inbox. Comments, picked up and Done
+  go to the Request's subscribers (#621, under Notifications below). Review asks and resets are not For your
+  information, and neither is a Concern for the Requester, whose Concern is Needs you.
 - **Needs you (#195 item 2, #205, 2026-10-25, on the integration branch):** the Inbox lists what needs the person
   above For your information, and the bell counts only these ("Inbox, 2 need you"). They are worked out from Request
   state at read time and never stored, so each clears itself and none repeats:
@@ -105,7 +106,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     an email address that isn't a member. The comment saves a token with the person's id and shows their current
     name. The server keeps only mentions of people who can see the Request. A mention reaches the person as
     "mentioned you", even if they had unsubscribed, and doesn't subscribe them again.
-  - **Events (#612).** Subscribers get For-your-information items for a comment, picked up, Done, Release recorded
+  - **Events (#612; built by #622, on the integration branch, migration 0063, except mentions, which #623 builds).**
+    Subscribers get For-your-information items for a comment, picked up, Done, Release recorded
     and Closed (or Closed without a result). Looks good goes to the Requester and to whoever asked for the review. A
     Concern stays Needs you for the Requester and is For your information for whoever asked, if that's someone else.
     New items: "X handed this Request to you" for the new Requester, "X took it on" for the Guest submitter, and "A
