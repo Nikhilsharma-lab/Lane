@@ -109,7 +109,11 @@ function Picker({
       const target = event.target as HTMLElement;
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable) return;
       // The page's own radio lists, menus and switches take the arrow keys.
-      if (target.closest("[role=radio], [role=listbox], [role=option], [role=combobox], [aria-pressed], [role=dialog]"))
+      if (
+        target.closest(
+          "[role=radio], [role=listbox], [role=option], [role=combobox], [aria-pressed], [role=switch], [role=dialog]",
+        )
+      )
         return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const num = parseInt(event.key, 10);

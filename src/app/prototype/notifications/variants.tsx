@@ -1,8 +1,10 @@
 "use client";
+import { useRef } from "react";
 // PROTOTYPE (#616), throwaway. Three shapes for Settings → Notifications, all on the same Where and How much.
 // 1 Two questions: two radio lists, every option explained in full.
 // 2 Rows: Linear-style rows with a menu on the right, short hints, and an "Always" group.
 // 3 Examples: two switches, then real-looking Inbox items each saying whether it leaves Lane.
+// 4 Switches: iOS-style. A main switch (off is Off), Send to while Slack is connected, and an All activity switch.
 
 import { Badge } from "@/components/arc/badge/badge";
 import { RadioGroup } from "@/components/arc/radio-group/radio-group";
@@ -22,6 +24,7 @@ import {
   type VariantProps,
   type Where,
 } from "./state";
+import { Switch } from "./switch";
 import s from "./prototype.module.css";
 
 const ALWAYS =
@@ -229,8 +232,91 @@ export function Examples({ choice, scenario }: VariantProps) {
   );
 }
 
+// ── 4 Switches ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export function Switches({ choice, scenario }: VariantProps) {
+  const where = shownWhere(choice.where, scenario);
+  const on = where !== "off";
+  // Turning notifications back on returns to the channel they were last sent by.
+  const last = useRef<Where>(on ? where : "email");
+  const emailText = `By email to ${scenario.email}, a few minutes after something happens.`;
+  const mainHint = [
+    !on && "Lane sends you nothing about Requests, not even when a result is due.",
+    on && !scenario.slack && emailText,
+    scenario.several && `For ${scenario.workspace} only. Each workspace you’re in has its own.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const sendToHint: Record<Where, string> = {
+    email: emailText,
+    slack: "A Slack message from Lane, as soon as something happens.",
+    off: "",
+  };
+  const allHint =
+    choice.howMuch === "all"
+      ? "Also every comment and change on Requests you’re subscribed to."
+      : scenario.viewer
+        ? "Only comments that mention you."
+        : "Only things for you, like reviews, Concerns, results due and mentions.";
+  return (
+    <>
+      <SettingsGroup>
+        <SettingsRow
+          label="Allow notifications"
+          className={s.switchRow}
+          hint={mainHint || undefined}
+          control={
+            <Switch
+              aria-label="Allow notifications"
+              checked={on}
+              onCheckedChange={(next) => {
+                if (!next) last.current = where;
+                choice.setWhere(next ? last.current : "off");
+              }}
+            />
+          }
+        >
+          <SlackGone choice={choice} scenario={scenario} />
+        </SettingsRow>
+        {on && scenario.slack && (
+          <SettingsRow
+            label="Send to"
+            hint={sendToHint[where]}
+            control={
+              <div className={s.rowSelect}>
+                <Select
+                  label="Send to"
+                  value={where}
+                  onValueChange={(value) => choice.setWhere(value as Where)}
+                  options={(["email", "slack"] as const).map((value) => ({ value, label: WHERE_LABELS[value] }))}
+                />
+              </div>
+            }
+          />
+        )}
+        {on && (
+          <SettingsRow
+            label="All activity"
+            className={s.switchRow}
+            hint={allHint}
+            control={
+              <Switch
+                aria-label="All activity"
+                checked={choice.howMuch === "all"}
+                onCheckedChange={(next) => choice.setHowMuch(next ? "all" : "needs")}
+              />
+            }
+          />
+        )}
+      </SettingsGroup>
+      <p className={settings.note}>Your Inbox always shows everything. Sign-in codes and invitations always send.</p>
+    </>
+  );
+}
+
 export const VARIANTS = [
   { name: "Two questions", View: TwoQuestions },
   { name: "Rows", View: Rows },
   { name: "Examples", View: Examples },
+  { name: "Switches", View: Switches },
 ];

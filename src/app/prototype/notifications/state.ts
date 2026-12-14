@@ -35,7 +35,7 @@ export const SLACK_GONE =
 
 export const WHERE_LABELS: Record<Where, string> = { email: "Email", slack: "Slack DM", off: "Off" };
 export const HOW_MUCH_LABELS: Record<HowMuch, string> = {
-  needs: "Needs you and mentions",
+  needs: "Things for me",
   all: "All activity",
 };
 
