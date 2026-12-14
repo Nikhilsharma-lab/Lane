@@ -54,6 +54,35 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   filters): only the owner sees or changes them, names are unique per person ignoring case, and nothing is shared
   or published. Workspace search text, ordering, grouping and columns are not saved. Saving, renaming and deleting
   a view show at once, in the list and in "Your views", and go back with a message if the server refuses (#276).
+- **Request page in the Inbox layout (#598, spec #631, approved 2026-12-14; built in #635):** a sticky bar holds
+  Back to Requests, the stepper ("29 of 32", J/K, previous or next disabled at the ends), the one next action
+  (Pick up, then Mark Done, then Record release, then Close Request; no single-key shortcut) and the side panel
+  toggle (]), with Copy link, Copy code, More actions, and Edit and Delete for the Requester or an Admin while Open.
+  Opened from a link or after a reload, the stepper steps through the list's default order (the Requests the reader
+  may see, grouped by status, newest first). A blocked Pick up is greyed, with the "Can’t pick up yet" Alert under
+  the title (#591). A person who can't take the step sees whose step it is ("Waiting on ‹name› to ‹step›"), a Guest
+  sees what the Request is waiting for, and a Viewer sees a read-only line, with no actions and no comment box. Once
+  the title scrolls away, the bar shows it. One reading column follows: the title, the state line with a
+  "Conversation (n)" jump, the Alert, Problem, Goal, the rest of today's record, the PRD, Journey and Activity,
+  Iterations of this problem, Files, then the Conversation. The side panel holds the Requester's card (avatar, name,
+  profile label; no email; the submitting Guest, badged, until a Member takes it on; "Former member" once they've
+  left), the properties (editable as today, read-only for Viewers), the follow-ups or "Follow-up of", and the
+  Requester's five most recent other Requests the reader may see. It docks at a window of 1080px or more and opens in
+  Lane's popup below that. Its fold is remembered per browser and shared with the list. Esc goes back to the list
+  after closing any open form. Nothing on today's page is dropped, and no route is added.
+- **Requests list in the Triage layout (#597, spec #631, approved 2026-12-14; built in #636):** each row shows the
+  Requester's avatar, a top line with their name, LAN-n and the age, the title, and a quiet line with status,
+  priority, Project, the follow-up pills, the blocked badge and the assignee. Beside the list, the preview shows the
+  focused Request in the Request page's component, with the same side panel beside it: the first Request on arrival
+  (or the one the person came back from), and the next one as J/K or ↓/↑ move. A click previews and Enter opens the
+  page. The preview's bar carries the stepper (each Request counted once, in the current filters and order, over
+  the rows loaded so far), the one next action, Open full page and the panel toggle. Space folds the preview away,
+  giving the list the full width with today's one-line rows and columns (the side panel folds with it, and a click
+  opens the page); ] folds the side panel alone. Both folds are remembered per browser. Esc clears checked rows and no
+  longer closes the preview. With the list's area at 680px or narrower, the list stands alone and opening goes to the
+  page; at 440px rows hide secondary labels and the Project. Saved views, filters, Display, nesting, selection, bulk
+  actions and the other list keys work as today, and the list summary takes the preview's place while open. The Inbox
+  shows the same Request view beside its own list.
 
 ### Membership and notifications
 
@@ -109,3 +138,34 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   again if Slack is reconnected. **Nothing reaches Slack until Nikhil approves the Slack app** (build plan, "The
   Slack app") and sets `LANE_SLACK_DELIVERY`: until then Settings → Slack says Slack isn't available, there is no
   connect button and nobody can choose Slack DM.
+
+### Talking to Lane
+
+- **Bug reports (#595, #599, #606, spec #631, approved 2026-12-14; built in #637 to #640, switched on in #641):** a
+  Bug report is a message to Lane's operator about Lane itself going wrong (`GLOSSARY.md`). It is never a Request,
+  and the reporter's workspace never sees it. Product copy never says "feedback", "ticket" or "issue".
+  - **Who:** every active member, in all four roles, through the "Report a bug" row at the foot of the sidebar or the
+    Announcement bar's action. Both open Lane's one popup.
+  - **What is sent:** "What went wrong?" (required, 1 to 5,000 characters) and up to three optional screenshots (PNG,
+    JPG or WebP, 10 MB each), pasted, dropped or picked. Under "Sent with your report" the popup shows what goes with
+    it: the page path (no query string or hash), the workspace, the reporter's name and email, the browser and Lane's
+    build. The server takes identity, workspace, build and environment from the session and its own environment, and
+    the browser from the request's user-agent; only the page path comes from the browser.
+  - **Where it goes:** an issue in the private `Nikhilsharma-lab/lane-bug-reports` repo, never Lane's public repo or
+    the workspace. Its title is "Bug report: " plus the first line (about 60 characters, `@` and `#` neutralised). Its
+    body lists the report ID and the facts above, with the text in a fenced code block. It is labelled `bug-report`,
+    plus `staging` from Lane Staging. Screenshots stay in the private `request-attachments` bucket under
+    `bug-reports/<report-id>/`, linked from the issue. A report that becomes Lane work is a new `bug` issue in Lane
+    without the reporter's name, email or workspace. Local runs file nothing.
+  - **After sending:** the popup closes and a toast thanks the reporter, with no report ID and no promised reply. A
+    failure keeps the text and screenshots, shows an Alert and turns Send into Try again.
+  - **Limits:** 5 reports per person per hour, on a sliding window. The limit fails open: when Upstash is missing or
+    down, the report sends and the server logs one line.
+  - **The switch:** reports are off until `LANE_BUG_REPORTS` is `1` and `LANE_GITHUB_ISSUES_TOKEN` is set. While off,
+    the row and the bar's action are hidden (the bar keeps its beta note) and the server refuses, so a stale page files
+    nothing. The privacy policy's lines about reports are live in production before the switch goes on there.
+  - **Retention:** a report closes when its Lane fix merges. A script Nikhil runs monthly (no cron job) deletes closed
+    reports older than 90 days with their screenshots, and screenshot folders older than a day with no issue.
+    Deleting an account deletes the person's reports and screenshots.
+  - No table, route, AI call or cron job is added; the two calls are Server Actions. A reporter's list of past reports
+    and a "fixed" email are deferred (`DEFERRED.md`, REPORTER FOLLOW-UP).
