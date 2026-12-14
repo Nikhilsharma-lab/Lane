@@ -2,7 +2,9 @@
 
 import { useMemo, type ReactNode } from "react";
 import { CommentThread } from "@/components/arc/comment-thread/comment-thread";
+import threadStyles from "@/components/arc/comment-thread/comment-thread.module.css";
 import { LinkedText } from "@/components/linked-text";
+import { mentionSegments } from "@/lib/comment-mentions";
 import { LocalTime } from "./local-time";
 import { useDetailRequest } from "./detail-context";
 import type { RequestComment } from "./detail-view";
@@ -22,12 +24,33 @@ export type ConversationComment = RequestComment;
  * revalidated render lists it. A failure removes it and the form restores
  * the text.
  */
-/** #281 (B21): web addresses in a comment open in a new tab. Comments never fold. */
-const linkedText = (text: string) => <LinkedText text={text} />;
+/**
+ * #281 (B21): web addresses in a comment open in a new tab. Comments never fold. #623: each mention reads as the
+ * person's current name, set apart from the text; a token for anyone who can't see the Request stays text.
+ */
+function CommentText({ text, names }: { text: string; names: Readonly<Record<string, string>> }) {
+  return mentionSegments(text, names).map((segment, index) =>
+    segment.kind === "mention" ? (
+      <span key={index} className={threadStyles.mention}>
+        @{segment.name}
+      </span>
+    ) : (
+      <LinkedText key={index} text={segment.text} />
+    ),
+  );
+}
+
+/** Only mention tokens are set apart: an "@" typed before a name, without picking the person, stays text. */
+const NO_NAME_MATCHING: never[] = [];
 
 export function DetailConversation({ comments, children }: { comments: ConversationComment[]; children: ReactNode }) {
   const { request, viewer } = useDetailRequest();
   const shown = usePendingComments(request.id, comments);
+  // Every comment's names come from the same Request, so one map serves the conversation.
+  const renderText = useMemo(() => {
+    const names = Object.assign({}, ...comments.map((comment) => comment.mentions ?? {})) as Record<string, string>;
+    return (text: string) => <CommentText text={text} names={names} />;
+  }, [comments]);
   const threadComments = useMemo(
     () =>
       shown.map((comment) => ({
@@ -54,7 +77,8 @@ export function DetailConversation({ comments, children }: { comments: Conversat
         renderTimestamp={(comment) =>
           comment.createdAt === "Sending…" ? comment.createdAt : <LocalTime iso={comment.createdAt} />
         }
-        renderText={linkedText}
+        renderText={renderText}
+        people={NO_NAME_MATCHING}
         labels={{ thread: "Request comments", empty: "No comments yet." }}
       />
     </section>
