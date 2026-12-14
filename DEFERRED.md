@@ -25,6 +25,7 @@ The entries live in `docs/deferred/`. Each open trigger is listed here by its he
 | PRE-LAUNCH — hard gate (built or deleted before first paying customer)                                         | [before-first-customer.md](docs/deferred/before-first-customer.md) |
 | BILLING SWITCHED ON — when LANE_BILLING_ENFORCED is turned on, or before the first payment                     | [before-first-customer.md](docs/deferred/before-first-customer.md) |
 | NOTIFICATION AT-SCALE — Plane-sourced deferrals (notification recon, 2025-06-20)                               | [notifications.md](docs/deferred/notifications.md)                 |
+| AFTER THE NOTIFICATION MODEL (#620) — when people ask for more than it built                                   | [notifications.md](docs/deferred/notifications.md)                 |
 | AFTER REQUESTS VISUAL REVIEW — property and lifecycle decisions                                                | [product.md](docs/deferred/product.md)                             |
 | GUEST ROLE-CHANGE — when assignment cleanup is needed                                                          | [product.md](docs/deferred/product.md)                             |
 | GUEST INTAKE — invited shipped; public / anonymous deferred                                                    | [product.md](docs/deferred/product.md)                             |

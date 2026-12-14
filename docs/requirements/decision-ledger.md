@@ -57,6 +57,13 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 - Design work is nonlinear and artifact-led; continuous text logging is not required.
 - ~~No individual performance scoring or surveillance.~~ Withdrawn 2026-12-13 by Nikhil (`thesis-and-access.md`).
 - Arc registry/MCP source → local Arc composition → Storybook → implementation → verification is the product frontend workflow.
+- **2026-12-14 (map [#609](https://github.com/Nikhilsharma-lab/Lane/issues/609), spec
+  [#620](https://github.com/Nikhilsharma-lab/Lane/issues/620)):** Lane notifies the way Linear and Figma do. Each
+  Request has subscribers, comments can mention people, and Settings → Notifications replaces Inbox delivery: one
+  Allow notifications switch, Email or Slack DM, and All activity. Email is a digest of unread Inbox items, sent by
+  a 5-minute job once Lane is on Vercel Pro; Slack DM is real time. Off now sends nothing, Result due included, and
+  Guests join the same model with All activity on. Approved — target; `current-scope.md`, "Membership and
+  notifications", holds the rules.
 
 **Confirmed 2026-09-28:**
 

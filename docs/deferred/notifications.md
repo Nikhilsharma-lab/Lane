@@ -23,21 +23,31 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   refusal until 2026-12-13, when Nikhil withdrew the anti-surveillance thesis; it is now an open question for
   the notification model. Plane ref: `IssueSubscriber` model, `notification_task.py` subscriber logic,
   `<mention-component>` HTML parsing. Trigger: the notification-model decision.
+  **SPECIFIED by #620 (2026-12-14):** the trigger fired. Subscribers (#621) and mentions in comments (#623) are its
+  build tickets; this entry moves to `resolved.md` when both ship. What #620 left out is under "AFTER THE
+  NOTIFICATION MODEL" below.
 
 - ~~**Email notifications beyond authentication and workspace invitations.**~~ BUILT for Needs-you items only
   (#195 item 2, #206, 2026-10-25, on the integration branch): one email per item, once, through Resend, switched
-  off until approved (`LANE_EMAIL_DELIVERY`, `CRON_SECRET`; see REQUIREMENTS.md "Inbox delivery"). Still deferred:
-  email for For-your-information activity (comments, pickup, Done), which stays inside Lane by design.
+  off until approved (`LANE_EMAIL_DELIVERY`, `CRON_SECRET`; see `docs/requirements/current-scope.md`,
+  "Notifications"). Still deferred: email for For-your-information activity (comments, pickup, Done), which stays
+  inside Lane by design.
   Trigger for that remainder: real pilot users repeatedly miss activity the Inbox should have made actionable.
+  **SPECIFIED by #620 (2026-12-14):** the remainder is in the email digest (#626), behind each person's All activity
+  switch, and the one email per item it replaces goes with it.
 
 - ~~**Notification preferences.**~~ BUILT as one choice per person per workspace (#206): Email (default),
-  Slack DM (while an Admin has Slack connected, #207) or Off. Per-type toggles stay deferred; trigger: people ask to
-  keep one kind of Needs-you email and stop another.
+  Slack DM (while an Admin has Slack connected, #207) or Off. #620 reshapes it into Settings → Notifications (#624):
+  Allow notifications, Send to, and All activity. A channel grid and account-wide settings are refused (#614, #615).
+  Per-type toggles stay deferred; trigger: people ask to keep one kind of email and stop another.
 
-- **Switching Inbox email on.** What: set `LANE_EMAIL_DELIVERY=1`, `RESEND_API_KEY`, `LANE_EMAIL_FROM` (a domain
-  verified in Resend) and `CRON_SECRET`, and add `"crons": [{ "path": "/api/inbox/daily", "schedule": "0 7 * * *" }]`
-  to `vercel.json` in the same change. Why: built behind the switch so nothing is sent before approval. Trigger:
-  Nikhil approves the email service and migration 0041 is on the target database.
+- **Switching Inbox email on.** What, in order: Nikhil upgrades Lane to Vercel Pro (approved in #613). Then one
+  change (#628) adds the email digest's 5-minute schedule to `vercel.json`, sets the cut-off so that nothing that was
+  an Inbox item before it is ever emailed, and sets `LANE_EMAIL_DELIVERY=1`, `RESEND_API_KEY`, `LANE_EMAIL_FROM` (a
+  domain verified in Resend) and `CRON_SECRET`. It goes to staging first, is walked there, then goes to production.
+  Why: the digest is built behind the switch so nothing is sent before approval, and a 5-minute schedule fails to
+  deploy on Hobby. The daily job and its `vercel.json` entry are already gone by then (#626). Trigger: Nikhil
+  approves the email service, Lane is on Vercel Pro, and the digest's migrations are on the target database.
 
 - **Switching Slack DM on.** What: create the Lane Slack app as the #195 build plan describes ("The Slack app"), then
   set `LANE_SLACK_DELIVERY=1`, `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` and `LANE_SLACK_TOKEN_KEY`. Why: built behind
@@ -67,6 +77,8 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   per tab. Why: without @mentions there's only one category. Plane ref: `NOTIFICATION_TABS` constant,
   `ENotificationTab` enum, `UnreadNotificationEndpoint` (returns `total_unread` + `mention_unread`).
   Trigger: a second notification category exists that warrants its own tab.
+  **2026-12-14: this trigger has fired** (mentions are a second category, #620). The reassessment is Nikhil's
+  decision; nothing here is built by it.
 
 - **Notification filters (created/assigned/subscribed).** What: filter chips on the notification list
   by relationship to the request. Why: low volume makes filtering unnecessary. Plane ref:
@@ -92,3 +104,31 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   Reassess to route-based two-pane when either trigger lands.
   **2026-10-21: the primary trigger has fired** (the Request preview on the list, plan item 2.12). The
   reassessment is Nikhil's decision; nothing here is built by it, and the popover stays as it is.
+
+## AFTER THE NOTIFICATION MODEL (#620) — when people ask for more than it built
+
+Deferred by the notifications spec ([#620](https://github.com/Nikhilsharma-lab/Lane/issues/620), Out of Scope).
+Each entry has its own trigger.
+
+- **Mentions in the Problem to solve, Goal and PRD.** What: @mentions in a Request's own fields, not only in
+  comments. Why: #620 keeps mentions to comments, which can't be edited, so a mention never changes after it's
+  posted. Trigger: someone asks for them.
+
+- **An Inbox item for a Follow-up Request.** What: an item telling a Request's subscribers that a Follow-up Request
+  was filed from it. Why: #612 left Follow-up Requests out of the events. Trigger: someone asks for it.
+
+- **Slack channel posts.** What: Request updates posted to a Slack channel, and Slack events, slash commands and
+  capture. Why: Lane's Slack is personal DMs only (#207, #620), and `AGENTS.md` bans the rest. Trigger: a paying
+  customer asks.
+
+- **A separate sender or quota for notifications.** What: a Resend sender or quota for notifications, apart from
+  sign-in codes. Why: digests send far fewer emails than one per item, and the email pause keeps sign-in codes
+  first. Trigger: the email pause holds digests on more than two days in a month, or notifications reach half of
+  Resend's daily limit.
+
+- **HTML email.** What: an HTML version of the email digest. Why: the digest is plain text, like every email Lane
+  sends today. Trigger: people say plain-text digests are hard to read.
+
+- **Showing a Request's subscriber list.** What: showing who is subscribed to a Request, and adding or removing
+  other people. Why: in #620 subscribing is personal, so each person sees and changes only their own. Trigger:
+  someone asks who is subscribed.
