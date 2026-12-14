@@ -1,0 +1,118 @@
+/* PROTOTYPE (#617), throwaway layout for the specimen. Reads theme names only; never merges. */
+.proto-specimen {
+  display: grid;
+  gap: 28px;
+  padding: 24px 32px 120px;
+  max-width: 1100px;
+  color: var(--foreground);
+}
+.proto-specimen h2 {
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+}
+.proto-specimen section {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.proto-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.proto-stack {
+  display: grid;
+  gap: 10px;
+}
+.proto-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.proto-link {
+  color: var(--link-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.proto-tone {
+  --tint: 10%;
+  --ink: 84%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: color-mix(in oklab, var(--t) var(--tint), var(--surface));
+  color: color-mix(in oklab, var(--t) var(--ink), var(--foreground));
+}
+.dark .proto-tone {
+  --tint: 12%;
+  --ink: 94%;
+}
+.proto-tone svg {
+  color: var(--t);
+}
+.proto-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--lane-tone-amber) 10%, var(--surface));
+}
+.dark .proto-note {
+  background: color-mix(in oklab, var(--lane-tone-amber) 12%, var(--surface));
+}
+.proto-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 6px 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.proto-swatch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.proto-swatch i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 15%, transparent);
+}
+.proto-swatch span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proto-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.proto-table td,
+.proto-table th {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.proto-table td:nth-child(3),
+.proto-table th:nth-child(3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.proto-fail {
+  color: var(--danger);
+  font-weight: var(--weight-medium);
+}
+.proto-sample {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+}

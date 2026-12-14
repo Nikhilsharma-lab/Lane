@@ -19,6 +19,8 @@ import "@/components/arc/empty-state/empty-state.module.css";
 import "@/components/shell/page-strip.module.css";
 import "./app-frame.module.css";
 import tabColours from "./theme-color.json";
+// PROTOTYPE #617: the colour picker. Revert with the branch.
+import { ProtoColoursMount } from "./proto-colours/mount";
 
 // The favicon, icons, manifest, tab colours and Open Graph image beside this file are generated from the Lane
 // mark and the theme file by scripts/brand/brand-assets.mjs (plan §6.4, O4, #96). Open Graph and Twitter need absolute image
@@ -77,6 +79,11 @@ export default function RootLayout({
               {/* Plan item 2.4 (decision 8.22): toasts swap text and icons without a blur. The region is
                   "Messages (Alt+T)", as the ? overlay names it, apart from the sidebar's Inbox. */}
               <ToastStack morph="plain" label="Messages" />
+              {/* PROTOTYPE #617 START: colour picker, local runs only. Revert this block with the branch. */}
+              {process.env.NODE_ENV !== "production" || process.env.LANE_E2E_LOCAL_DATABASE === "1" ? (
+                <ProtoColoursMount />
+              ) : null}
+              {/* PROTOTYPE #617 END */}
             </ToastStackProvider>
           </ThemeProvider>
         </MotionFeatures>
