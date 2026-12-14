@@ -86,6 +86,8 @@ export type RequestDetail = {
   projectName?: string | null;
   labelKeys?: string[] | null;
   requestType?: RequestType | null;
+  /** #621: whether the reader is subscribed, for the Subscribe button. Optional only for older fixtures. */
+  subscribed?: boolean;
 };
 
 export type RequestComment = {

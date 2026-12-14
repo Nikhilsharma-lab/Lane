@@ -28,6 +28,7 @@ import { framingShape, savedFraming } from "@/lib/request-framing";
 import { createTriageToken, verifyTriageToken } from "@/lib/triage-token";
 import type { RequestTx } from "@/lib/request-change-store";
 import { notifyReviewers } from "@/lib/request-reviewers";
+import { subscribeAll } from "@/lib/request-subscriptions";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { checkPredictionMetrics } from "@/lib/metrics-library-predictions";
 import { newRequestBlock } from "@/lib/billing";
@@ -401,6 +402,13 @@ export async function saveRequest(
                   .insert(requestAgreements)
                   .values({ orgId: auth.orgId, requestId: request.id, reviewers: review.reviewers });
                 await notifyReviewers(tx, request, auth.userId, review.asked);
+                // #621: each Reviewer asked is subscribed; filing subscribes the filer (migration 0062's trigger).
+                await subscribeAll(
+                  tx,
+                  "asked_to_review",
+                  review.asked.map((item) => item.userId),
+                  request,
+                );
               }
               return { rows, block: null };
             },

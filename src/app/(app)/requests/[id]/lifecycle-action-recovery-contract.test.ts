@@ -56,7 +56,7 @@ describe("Reliable Request lifecycle action contract", () => {
     expect(MOVE_RULES).toMatch(/from: "in_progress",\s*to: "done"/);
     expect(TRANSITION).toContain("and ${requests.status} = ${transition.from}::request_status");
     // The one notification writer (migration 0032), inside the same statement.
-    expect(TRANSITION).toContain("${notify([sql`u.created_by`]");
+    expect(TRANSITION).toContain("${notify(subscribers(sql`u.org_id`, sql`u.id`)");
     // The moved ids come from the UPDATE, not the INSERT, so a self pick up
     // (no notification) still succeeds.
     expect(TRANSITION).toContain("select u.id as id from u");

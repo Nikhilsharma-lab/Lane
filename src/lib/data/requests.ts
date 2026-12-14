@@ -19,6 +19,7 @@ import { journeyOutline } from "@/components/requests/request-timeline-model-out
 import { dueSoonOrOverdueCondition, journeyStatusCondition } from "@/lib/request-journey-sql";
 import type { FinishedView } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
+import { subscribedColumn } from "@/lib/request-subscriptions";
 import type { FinishedCounts } from "@/lib/request-overview";
 import type { GuestSubmissionState, PickupBlock } from "@/lib/guest-submission";
 import { missingPrd, pickupBlock, type PickupFacts } from "@/lib/request-pickup";
@@ -340,6 +341,8 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         projectName: projects.name,
         requestType: requests.requestType,
         labelKeys: requests.labelKeys,
+        // #621: the reader's own Subscribe or Unsubscribe.
+        subscribed: subscribedColumn(auth),
       })
       .from(requests)
       .leftJoin(creator, eq(requests.createdBy, creator.id))

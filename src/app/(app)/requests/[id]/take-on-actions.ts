@@ -4,6 +4,7 @@ import type { RequestChangeContext } from "@/lib/request-reviewer-rules";
 import { personName } from "@/lib/request-journey-access";
 import { deliverGuestEmailAfterResponse } from "@/lib/inbox-delivery";
 import { newRequestBlock } from "@/lib/billing";
+import { subscribeAll } from "@/lib/request-subscriptions";
 
 /**
  * #212: a Member (or Admin) takes on a Guest submission and becomes its Requester, who then writes the prediction.
@@ -36,6 +37,8 @@ export async function takeOnGuestSubmission(context: RequestChangeContext) {
       // #213: taking it on counts as a new Request, so it waits while an Admin needs to pay.
       const block = await newRequestBlock(auth, tx);
       if (block) refuse(block);
+      // #621: becoming the Requester subscribes them, in the take-on's own transaction.
+      await subscribeAll(tx, "became_requester", [auth.userId], request);
       return { set: { takenOnBy: auth.userId, takenOnAt: new Date() } };
     },
   });

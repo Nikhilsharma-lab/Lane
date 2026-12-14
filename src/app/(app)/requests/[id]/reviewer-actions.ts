@@ -22,6 +22,7 @@ import {
   type StoredRequest,
 } from "@/lib/request-change-store";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
+import { subscribeAll } from "@/lib/request-subscriptions";
 
 type ReviewersRow = typeof requestAgreements.$inferSelect;
 
@@ -138,6 +139,12 @@ export async function addReviewers(context: RequestChangeContext, input: unknown
       });
       await saveReviewers(tx, request, reviewersRow, reviewers);
       await notifyReviewers(tx, request, auth.userId, asked);
+      await subscribeAll(
+        tx,
+        "asked_to_review",
+        asked.map((item) => item.userId),
+        request,
+      );
     }),
   );
 }

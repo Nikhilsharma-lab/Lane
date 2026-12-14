@@ -14,6 +14,7 @@ import {
 import { requesterOf } from "@/lib/request-journey";
 import { agreedAudience } from "@/lib/measurement-audience";
 import { allow, journeyActionsFor, personName, rosterMember } from "@/lib/request-journey-access";
+import { subscribeAll } from "@/lib/request-subscriptions";
 /** Each release change and the journey action that allows it. */
 const JOURNEY_ACTION = {
   release: "release",
@@ -63,6 +64,8 @@ export async function changeRequestRelease(context: RequestChangeContext, input:
       if (change.kind === "transfer") {
         insist(rosterMember(roster, change.recipientId), "Choose an active non-guest workspace member.");
         nextRequester = change.recipientId;
+        // #621: the new Requester is subscribed, in the handover's own transaction.
+        await subscribeAll(tx, "became_requester", [nextRequester], request);
       } else {
         if (change.kind === "void") {
           nextRelease = null;
