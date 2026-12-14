@@ -465,6 +465,470 @@
       ]
     }
   },
+  "ink": {
+    "light": {
+      "--background": "oklch(0.952 0.001 282.7)",
+      "--foreground": "oklch(0.307 0.003 282.3)",
+      "--card": "oklch(0.982 0.001 282.7)",
+      "--card-foreground": "oklch(0.307 0.003 282.3)",
+      "--popover": "oklch(1 0 0)",
+      "--popover-foreground": "oklch(0.311 0.003 282.4)",
+      "--secondary": "oklch(0.935 0.001 282.7)",
+      "--secondary-foreground": "oklch(0.307 0.003 282.3)",
+      "--muted": "oklch(0.935 0.001 282.7)",
+      "--muted-foreground": "oklch(0.476 0.003 282.5)",
+      "--destructive": "oklch(0.526 0.2 22.1)",
+      "--destructive-foreground": "oklch(1.008 0.103 25.3)",
+      "--input": "oklch(0.901 0 0)",
+      "--chart-2": "oklch(0.769 0.207 250.8)",
+      "--chart-3": "oklch(0.637 0.175 146.8)",
+      "--chart-4": "oklch(0.5 0.159 272.6)",
+      "--chart-5": "oklch(0.755 0.172 91.4)",
+      "--sidebar": "oklch(0.952 0.001 282.7)",
+      "--sidebar-foreground": "oklch(0.301 0.003 282.3)",
+      "--sidebar-accent": "oklch(0.928 0.001 282.7)",
+      "--sidebar-accent-foreground": "oklch(0.219 0 0)",
+      "--sidebar-border": "oklch(0.871 0 0)",
+      "--lane-text-muted": "oklch(0.476 0.003 282.5)",
+      "--lane-surface-muted": "oklch(0.935 0.001 282.7)",
+      "--lane-hairline": "oklch(0.901 0 0)",
+      "--lane-border-strong": "oklch(0.866 0 0)",
+      "--lane-border-overlay": "oklch(0.919 0 0)",
+      "--lane-input-border-hover": "oklch(0.773 0 0)",
+      "--lane-pressed-wash": "oklch(0.94 0.001 282.7)",
+      "--lane-nav-hover": "oklch(0.928 0.001 282.7)",
+      "--lane-input-background": "oklch(0.982 0.001 282.7)",
+      "--lane-button-secondary-background": "oklch(1 0.001 282.7)",
+      "--lane-button-secondary-hover": "oklch(0.965 0 282.8)",
+      "--lane-dialog-surface": "oklch(1 0 0)",
+      "--lane-accent-subtle": "oklch(0.934 0.016 66.2)",
+      "--lane-success": "oklch(0.491 0.171 147.6)",
+      "--lane-success-border": "oklch(0.706 0.176 146.5)",
+      "--lane-warning": "oklch(0.506 0.145 97)",
+      "--lane-warning-border": "oklch(0.824 0.179 97)",
+      "--lane-warning-ink": "oklch(0.506 0.145 97)",
+      "--lane-info": "oklch(0.519 0.226 241)",
+      "--lane-destructive-hover": "oklch(0.587 0.2 22.7)",
+      "--lane-input-error-background": "oklch(0.934 0.022 13.7)",
+      "--lane-input-error-border": "oklch(0.656 0.201 23.3)",
+      "--lane-project-blue": "oklch(0.769 0.207 250.8)",
+      "--lane-project-green": "oklch(0.637 0.175 146.8)",
+      "--lane-project-violet": "oklch(0.5 0.159 272.6)",
+      "--lane-project-amber": "oklch(0.755 0.172 91.4)",
+      "--lane-project-coral": "oklch(0.651 0.187 40.4)",
+      "--lane-project-slate": "oklch(0.695 0.003 282.6)",
+      "--lane-avatar-tone-blue": "oklch(0.957 0.04 265.3)",
+      "--lane-avatar-tone-green": "oklch(0.939 0.017 151)",
+      "--lane-avatar-tone-violet": "oklch(0.926 0.018 282.9)",
+      "--lane-avatar-tone-amber": "oklch(0.955 0.019 79.1)",
+      "--lane-avatar-tone-coral": "oklch(0.941 0.023 26)",
+      "--lane-avatar-tone-slate": "oklch(0.935 0.001 282.7)",
+      "--lane-label-purple": "oklch(0.592 0.214 269.4)",
+      "--lane-neutral-0": "oklch(0.952 0.001 282.7)",
+      "--lane-neutral-1": "oklch(0.982 0.001 282.7)",
+      "--lane-neutral-2": "oklch(0.935 0.001 282.7)",
+      "--lane-neutral-3": "oklch(0.959 0 0)",
+      "--lane-neutral-4": "oklch(0.901 0 0)",
+      "--lane-neutral-5": "oklch(0.866 0 0)",
+      "--lane-neutral-6": "oklch(0.773 0 0)",
+      "--lane-neutral-7": "oklch(0.695 0.003 282.6)",
+      "--lane-neutral-8": "oklch(0.587 0 0)",
+      "--lane-neutral-9": "oklch(0.476 0.003 282.5)",
+      "--lane-neutral-10": "oklch(0.51 0.003 282.5)",
+      "--lane-neutral-11": "oklch(0.307 0.003 282.3)",
+      "--lane-tone-teal": "oklch(0.499 0.139 206.4)",
+      "--lane-tone-sky": "oklch(0.519 0.226 241)",
+      "--lane-tone-orchid": "oklch(0.534 0.202 340.7)",
+      "--lane-tone-violet": "oklch(0.525 0.159 273.7)",
+      "--lane-tone-rose": "oklch(0.526 0.2 22.1)",
+      "--lane-tone-amber": "oklch(0.522 0.18 37.2)",
+      "--lane-tone-green": "oklch(0.491 0.171 147.6)",
+      "--primary": "oklch(0.222 0 0)",
+      "--primary-foreground": "oklch(0.982 0.001 282.7)",
+      "--sidebar-primary": "oklch(0.222 0 0)",
+      "--sidebar-primary-foreground": "oklch(0.982 0.001 282.7)",
+      "--lane-primary-hover": "oklch(0.307 0.003 282.3)",
+      "--ring": "oklch(0.5 0.12 66.2)",
+      "--sidebar-ring": "oklch(0.5 0.12 66.2)",
+      "--chart-1": "oklch(0.5 0.12 66.2)",
+      "--lane-accent-ink": "oklch(0.925 0.052 66.2)",
+      "--lane-accent-ink-foreground": "oklch(0.222 0 0)",
+      "--lane-accent-strong": "oklch(0.5 0.12 66.2)",
+      "--lane-link-ink": "oklch(0.5 0.12 66.2)",
+      "--lane-gradient-from": "oklch(0.975 0.018 66.2)",
+      "--lane-gradient-to": "oklch(0.925 0.052 66.2)"
+    },
+    "dark": {
+      "--background": "oklch(0.142 0.002 270.9)",
+      "--foreground": "oklch(0.918 0.003 271.4)",
+      "--card": "oklch(0.183 0.001 271.3)",
+      "--card-foreground": "oklch(0.918 0.003 271.4)",
+      "--popover": "oklch(0.248 0.002 271.1)",
+      "--popover-foreground": "oklch(0.924 0.004 271.4)",
+      "--secondary": "oklch(0.201 0.002 271.1)",
+      "--secondary-foreground": "oklch(0.918 0.003 271.4)",
+      "--muted": "oklch(0.201 0.002 271.1)",
+      "--muted-foreground": "oklch(0.671 0.003 271.4)",
+      "--destructive": "oklch(0.587 0.2 22.7)",
+      "--destructive-foreground": "oklch(1.008 0.103 25.3)",
+      "--input": "oklch(0.26 0.004 270.8)",
+      "--chart-2": "oklch(0.899 0.203 253.5)",
+      "--chart-3": "oklch(0.699 0.176 146.5)",
+      "--chart-4": "oklch(0.63 0.159 277)",
+      "--chart-5": "oklch(0.886 0.185 91.2)",
+      "--sidebar": "oklch(0.142 0.002 270.9)",
+      "--sidebar-foreground": "oklch(0.915 0.003 271.4)",
+      "--sidebar-accent": "oklch(0.211 0.003 270.8)",
+      "--sidebar-accent-foreground": "oklch(1 0 0)",
+      "--sidebar-border": "oklch(0.235 0.004 270.8)",
+      "--lane-text-muted": "oklch(0.671 0.003 271.4)",
+      "--lane-surface-muted": "oklch(0.201 0.002 271.1)",
+      "--lane-hairline": "oklch(0.26 0.004 270.8)",
+      "--lane-border-strong": "oklch(0.279 0.004 270.9)",
+      "--lane-border-overlay": "oklch(0.322 0.005 270.8)",
+      "--lane-input-border-hover": "oklch(0.316 0.004 271)",
+      "--lane-pressed-wash": "oklch(0.283 0.003 271)",
+      "--lane-nav-hover": "oklch(0.211 0.003 270.8)",
+      "--lane-input-background": "oklch(0.183 0.001 271.3)",
+      "--lane-button-secondary-background": "oklch(0.226 0.002 271.2)",
+      "--lane-button-secondary-hover": "oklch(0.265 0.003 271.1)",
+      "--lane-dialog-surface": "oklch(0.218 0.002 271.1)",
+      "--lane-accent-subtle": "oklch(0.247 0.048 66.2)",
+      "--lane-success": "oklch(0.805 0.218 146.7)",
+      "--lane-success-border": "oklch(0.637 0.175 146.8)",
+      "--lane-warning": "oklch(0.824 0.167 97)",
+      "--lane-warning-border": "oklch(0.824 0.179 97)",
+      "--lane-warning-ink": "oklch(0.824 0.167 97)",
+      "--lane-info": "oklch(0.839 0.239 249.9)",
+      "--lane-destructive-hover": "oklch(0.718 0.202 23.6)",
+      "--lane-input-error-background": "oklch(0.244 0.046 18.8)",
+      "--lane-input-error-border": "oklch(0.656 0.201 23.3)",
+      "--lane-project-blue": "oklch(0.899 0.203 253.5)",
+      "--lane-project-green": "oklch(0.699 0.176 146.5)",
+      "--lane-project-violet": "oklch(0.63 0.159 277)",
+      "--lane-project-amber": "oklch(0.886 0.185 91.2)",
+      "--lane-project-coral": "oklch(0.781 0.192 42.1)",
+      "--lane-project-slate": "oklch(0.457 0.003 271.3)",
+      "--lane-avatar-tone-blue": "oklch(0.287 0.055 255.7)",
+      "--lane-avatar-tone-green": "oklch(0.239 0.035 149)",
+      "--lane-avatar-tone-violet": "oklch(0.225 0.036 278.9)",
+      "--lane-avatar-tone-amber": "oklch(0.283 0.04 87.4)",
+      "--lane-avatar-tone-coral": "oklch(0.258 0.044 34.5)",
+      "--lane-avatar-tone-slate": "oklch(0.201 0.002 271.1)",
+      "--lane-label-purple": "oklch(0.849 0.214 277)",
+      "--lane-neutral-0": "oklch(0.142 0.002 270.9)",
+      "--lane-neutral-1": "oklch(0.183 0.001 271.3)",
+      "--lane-neutral-2": "oklch(0.201 0.002 271.1)",
+      "--lane-neutral-3": "oklch(0.223 0.004 270.7)",
+      "--lane-neutral-4": "oklch(0.26 0.004 270.8)",
+      "--lane-neutral-5": "oklch(0.279 0.004 270.9)",
+      "--lane-neutral-6": "oklch(0.316 0.004 271)",
+      "--lane-neutral-7": "oklch(0.457 0.003 271.3)",
+      "--lane-neutral-8": "oklch(0.558 0.004 271.3)",
+      "--lane-neutral-9": "oklch(0.671 0.003 271.4)",
+      "--lane-neutral-10": "oklch(0.808 0.003 271.4)",
+      "--lane-neutral-11": "oklch(0.918 0.003 271.4)",
+      "--lane-tone-teal": "oklch(0.811 0.249 206.2)",
+      "--lane-tone-sky": "oklch(0.839 0.239 249.9)",
+      "--lane-tone-orchid": "oklch(0.857 0.242 340.6)",
+      "--lane-tone-violet": "oklch(0.849 0.214 277)",
+      "--lane-tone-rose": "oklch(0.847 0.221 23.8)",
+      "--lane-tone-amber": "oklch(0.84 0.194 42.5)",
+      "--lane-tone-green": "oklch(0.805 0.218 146.7)",
+      "--primary": "oklch(0.918 0.003 271.4)",
+      "--primary-foreground": "oklch(0.222 0 0)",
+      "--sidebar-primary": "oklch(0.918 0.003 271.4)",
+      "--sidebar-primary-foreground": "oklch(0.222 0 0)",
+      "--lane-primary-hover": "oklch(0.878 0 0)",
+      "--ring": "oklch(0.925 0.052 66.2)",
+      "--sidebar-ring": "oklch(0.925 0.052 66.2)",
+      "--chart-1": "oklch(0.925 0.052 66.2)",
+      "--lane-accent-ink": "oklch(0.925 0.052 66.2)",
+      "--lane-accent-ink-foreground": "oklch(0.222 0 0)",
+      "--lane-accent-strong": "oklch(0.925 0.052 66.2)",
+      "--lane-link-ink": "oklch(0.925 0.052 66.2)",
+      "--lane-gradient-from": "oklch(0.26 0.03 66.2)",
+      "--lane-gradient-to": "oklch(0.38 0.07 66.2)"
+    },
+    "checks": {
+      "light": [
+        {
+          "label": "Text on its fill (primary button)",
+          "fg": "--primary-foreground",
+          "bg": "--primary",
+          "ratio": 16.36
+        },
+        {
+          "label": "Link and focus on the card",
+          "fg": "--lane-link-ink",
+          "bg": "--card",
+          "ratio": 5.86
+        },
+        {
+          "label": "Link and focus on the page",
+          "fg": "--lane-link-ink",
+          "bg": "--background",
+          "ratio": 5.37
+        },
+        {
+          "label": "Fill against the page (edge needed under 3:1)",
+          "fg": "--primary",
+          "bg": "--background",
+          "ratio": 14.98
+        },
+        {
+          "label": "Fill against the card",
+          "fg": "--primary",
+          "bg": "--card",
+          "ratio": 16.36
+        },
+        {
+          "label": "Body text on the card",
+          "fg": "--foreground",
+          "bg": "--card",
+          "ratio": 12.63
+        },
+        {
+          "label": "Muted text on the card",
+          "fg": "--lane-text-muted",
+          "bg": "--card",
+          "ratio": 6.32
+        },
+        {
+          "label": "Muted text on the muted surface",
+          "fg": "--lane-text-muted",
+          "bg": "--lane-surface-muted",
+          "ratio": 5.5
+        },
+        {
+          "label": "Warning as text on the card",
+          "fg": "--lane-warning",
+          "bg": "--card",
+          "ratio": 5.49
+        },
+        {
+          "label": "Warning as text on the page",
+          "fg": "--lane-warning",
+          "bg": "--background",
+          "ratio": 5.02
+        },
+        {
+          "label": "Warning words (ink) on the card",
+          "fg": "--lane-warning-ink",
+          "bg": "--card",
+          "ratio": 5.49
+        },
+        {
+          "label": "Success as text on the card",
+          "fg": "--lane-success",
+          "bg": "--card",
+          "ratio": 5.36
+        },
+        {
+          "label": "Destructive as text on the card",
+          "fg": "--destructive",
+          "bg": "--card",
+          "ratio": 5.67
+        },
+        {
+          "label": "Text on the destructive fill",
+          "fg": "--destructive-foreground",
+          "bg": "--destructive",
+          "ratio": 5.05
+        },
+        {
+          "label": "Info as text on the card",
+          "fg": "--lane-info",
+          "bg": "--card",
+          "ratio": 4.77
+        },
+        {
+          "label": "Tone teal as text on the card",
+          "fg": "--lane-tone-teal",
+          "bg": "--card",
+          "ratio": 5
+        },
+        {
+          "label": "Tone sky as text on the card",
+          "fg": "--lane-tone-sky",
+          "bg": "--card",
+          "ratio": 4.77
+        },
+        {
+          "label": "Tone orchid as text on the card",
+          "fg": "--lane-tone-orchid",
+          "bg": "--card",
+          "ratio": 5.53
+        },
+        {
+          "label": "Tone violet as text on the card",
+          "fg": "--lane-tone-violet",
+          "bg": "--card",
+          "ratio": 5.34
+        },
+        {
+          "label": "Tone rose as text on the card",
+          "fg": "--lane-tone-rose",
+          "bg": "--card",
+          "ratio": 5.67
+        },
+        {
+          "label": "Tone amber as text on the card",
+          "fg": "--lane-tone-amber",
+          "bg": "--card",
+          "ratio": 5.64
+        },
+        {
+          "label": "Tone green as text on the card",
+          "fg": "--lane-tone-green",
+          "bg": "--card",
+          "ratio": 5.36
+        },
+        {
+          "label": "Warning hue minus primary hue (degrees, at least 30)",
+          "value": 30.8
+        }
+      ],
+      "dark": [
+        {
+          "label": "Text on its fill (primary button)",
+          "fg": "--primary-foreground",
+          "bg": "--primary",
+          "ratio": 13.51
+        },
+        {
+          "label": "Link and focus on the card",
+          "fg": "--lane-link-ink",
+          "bg": "--card",
+          "ratio": 14.88
+        },
+        {
+          "label": "Link and focus on the page",
+          "fg": "--lane-link-ink",
+          "bg": "--background",
+          "ratio": 15.8
+        },
+        {
+          "label": "Fill against the page (edge needed under 3:1)",
+          "fg": "--primary",
+          "bg": "--background",
+          "ratio": 15.58
+        },
+        {
+          "label": "Fill against the card",
+          "fg": "--primary",
+          "bg": "--card",
+          "ratio": 14.67
+        },
+        {
+          "label": "Body text on the card",
+          "fg": "--foreground",
+          "bg": "--card",
+          "ratio": 14.67
+        },
+        {
+          "label": "Muted text on the card",
+          "fg": "--lane-text-muted",
+          "bg": "--card",
+          "ratio": 6.27
+        },
+        {
+          "label": "Muted text on the muted surface",
+          "fg": "--lane-text-muted",
+          "bg": "--lane-surface-muted",
+          "ratio": 6.06
+        },
+        {
+          "label": "Warning as text on the card",
+          "fg": "--lane-warning",
+          "bg": "--card",
+          "ratio": 10.9
+        },
+        {
+          "label": "Warning as text on the page",
+          "fg": "--lane-warning",
+          "bg": "--background",
+          "ratio": 11.58
+        },
+        {
+          "label": "Warning words (ink) on the card",
+          "fg": "--lane-warning-ink",
+          "bg": "--card",
+          "ratio": 10.9
+        },
+        {
+          "label": "Success as text on the card",
+          "fg": "--lane-success",
+          "bg": "--card",
+          "ratio": 10.99
+        },
+        {
+          "label": "Destructive as text on the card",
+          "fg": "--destructive",
+          "bg": "--card",
+          "ratio": 4.06
+        },
+        {
+          "label": "Text on the destructive fill",
+          "fg": "--destructive-foreground",
+          "bg": "--destructive",
+          "ratio": 3.9
+        },
+        {
+          "label": "Info as text on the card",
+          "fg": "--lane-info",
+          "bg": "--card",
+          "ratio": 10.06
+        },
+        {
+          "label": "Tone teal as text on the card",
+          "fg": "--lane-tone-teal",
+          "bg": "--card",
+          "ratio": 12.48
+        },
+        {
+          "label": "Tone sky as text on the card",
+          "fg": "--lane-tone-sky",
+          "bg": "--card",
+          "ratio": 10.06
+        },
+        {
+          "label": "Tone orchid as text on the card",
+          "fg": "--lane-tone-orchid",
+          "bg": "--card",
+          "ratio": 8.91
+        },
+        {
+          "label": "Tone violet as text on the card",
+          "fg": "--lane-tone-violet",
+          "bg": "--card",
+          "ratio": 10.07
+        },
+        {
+          "label": "Tone rose as text on the card",
+          "fg": "--lane-tone-rose",
+          "bg": "--card",
+          "ratio": 8.03
+        },
+        {
+          "label": "Tone amber as text on the card",
+          "fg": "--lane-tone-amber",
+          "bg": "--card",
+          "ratio": 8.88
+        },
+        {
+          "label": "Tone green as text on the card",
+          "fg": "--lane-tone-green",
+          "bg": "--card",
+          "ratio": 10.99
+        },
+        {
+          "label": "Warning hue minus primary hue (degrees, at least 30)",
+          "value": 30.8
+        }
+      ]
+    }
+  },
   "mixed": {
     "light": {
       "--background": "oklch(0.952 0.001 282.7)",

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # PROTOTYPE (#617), throwaway: regenerates the candidate palettes from the local token library, resets this checkout's
 # local test database, seeds a workspace of worst-case Requests and opens the Requests list in a Playwright browser,
-# signed in as its Admin, with the colour picker at the bottom. Use it (or Alt+1 to Alt+4, Alt+L, Alt+D) to switch palette and theme, and its
+# signed in as its Admin, with the colour picker at the bottom. Use it (or Alt+1 to Alt+5, Alt+L, Alt+D) to switch palette and theme, and its
 # screen buttons to jump between Requests, a Request, New Request, Profile and the specimen. Click around the app
 # freely; the colours follow. Press Resume in the Playwright inspector when done: everything seeded is deleted.
 # Optional: PROTO_617_SHOTS=<folder> takes screenshots of every palette, theme and screen instead of pausing.

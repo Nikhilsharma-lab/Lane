@@ -2,7 +2,7 @@
 // PROTOTYPE (#617), throwaway: a picker that floats over the real app and writes one style element that sets every
 // colour name theme.css defines, light and dark. Lane's pages refuse to be framed, so this mounts in place from the
 // root layout (one fenced block, local runs only). The choice is kept in this browser, so it follows you as you click
-// around the app. Keys (outside fields): Alt+1 to Alt+4 pick a palette, Alt+L and Alt+D pick light or dark.
+// around the app. Keys (outside fields): Alt+1 to Alt+5 pick a palette, Alt+L and Alt+D pick light or dark.
 import "./picker.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -12,6 +12,7 @@ import palettes from "./palettes.json";
 const PALETTES = [
   { key: "current", name: "Current" },
   { key: "peach", name: "Peach fill" },
+  { key: "ink", name: "Peach, ink buttons" },
   { key: "mixed", name: "Peach + deep controls" },
   { key: "deep", name: "Deep fill" },
 ] as const;

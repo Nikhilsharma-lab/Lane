@@ -387,7 +387,7 @@ test("PROTOTYPE #617: flip through the colour palettes", async ({ browser }) => 
     await page.goto("/proto-colours-specimen"); // storage needs a Lane page open first
     for (const [s, path] of Object.entries(screens))
       for (const t of ["light", "dark"])
-        for (const p of ["current", "peach", "mixed", "deep"]) {
+        for (const p of ["current", "peach", "ink", "mixed", "deep"]) {
           // The list's server redirect drops query parameters, so the choice goes in through storage instead.
           await page.evaluate(
             ([palette, theme]) => {
