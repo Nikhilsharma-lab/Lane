@@ -200,12 +200,12 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       expect(listBox!.x + listBox!.width).toBeLessThanOrEqual(paneBox!.x);
       await preview.getByRole("tab", { name: /^Conversation/ }).click();
       await preview
-        .getByRole("textbox", { name: "Comment", exact: true })
+        .getByRole("combobox", { name: "Comment", exact: true })
         .fill("Keep this unsent draft while toggling the pane.");
       await preview.getByRole("tab", { name: "Activity", exact: true }).click();
       await expect(preview.getByRole("tabpanel", { name: "Activity", exact: true })).toBeVisible();
       await preview.getByRole("tab", { name: /^Conversation/ }).click();
-      await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue(
+      await expect(preview.getByRole("combobox", { name: "Comment", exact: true })).toHaveValue(
         "Keep this unsent draft while toggling the pane.",
       );
       await title.click();
@@ -213,7 +213,7 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       await expect(row).toBeFocused();
       await row.click({ position: { x: 2, y: 22 } });
       await preview.getByRole("tab", { name: /^Conversation/ }).click();
-      await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue(
+      await expect(preview.getByRole("combobox", { name: "Comment", exact: true })).toHaveValue(
         "Keep this unsent draft while toggling the pane.",
       );
       await row.getByRole("checkbox").click();
@@ -240,7 +240,7 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
         const conversation = preview.getByRole("tab", { name: /^Conversation/ });
         await conversation.click();
         await expect(conversation).toHaveAttribute("aria-selected", "true");
-        const input = preview.getByRole("textbox", { name: "Comment", exact: true });
+        const input = preview.getByRole("combobox", { name: "Comment", exact: true });
         await input.fill("Unsent keyboard check");
         await input.press("Tab");
         await expect(preview.getByRole("button", { name: "Post comment", exact: true })).toBeFocused();

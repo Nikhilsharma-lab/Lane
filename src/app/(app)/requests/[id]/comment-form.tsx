@@ -2,7 +2,7 @@
 
 import { callAction } from "@/lib/action-call";
 import { thrownMessage } from "@/lib/failure-messages";
-import { useEffect, useId, useRef, useState, type TextareaHTMLAttributes } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { Button } from "@/components/arc/button/button";
 import { Alert } from "@/components/arc/alert/alert";
 import { KeyCap } from "@/components/keyboard/key-caps";
@@ -71,16 +71,22 @@ export function CommentForm({
     else commentDrafts.delete(requestId);
   }
 
+  // Where the caret goes once a picked name is in the box: set as the box renders, before the next key lands.
+  const caretAfterPick = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const caret = caretAfterPick.current;
+    if (caret === null) return;
+    caretAfterPick.current = null;
+    fieldRef.current?.focus();
+    fieldRef.current?.setSelectionRange(caret, caret);
+  }, [body]);
+
   function chooseMention(person: MentionPerson) {
-    const node = fieldRef.current;
-    const next = mentions.choose(body, node?.selectionStart ?? body.length, person);
+    const next = mentions.choose(body, fieldRef.current?.selectionStart ?? body.length, person);
     if (!next) return;
+    caretAfterPick.current = next.caret;
     setBody(next.text);
     keepDraft(next.text);
-    requestAnimationFrame(() => {
-      node?.focus();
-      node?.setSelectionRange(next.caret, next.caret);
-    });
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
