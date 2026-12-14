@@ -103,8 +103,9 @@ describe("0057–0061 on a database at 0056 whose export was rehearsed", () => {
   it("state reports 0057–0061 missing; rehearse brings the copy to 0061 and logs each file's SHA256", async () => {
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0056$/m);
-    expect(missingOf(state.stdout)).toBe("0057, 0058, 0059, 0060, 0061");
-    expect(missingAfter("0056")).toBe("0057, 0058, 0059, 0060, 0061");
+    expect(missingOf(state.stdout)).toBe(missingAfter("0056"));
+    // SIGNS also knows the migrations after 0061, which the kit lists after these five.
+    expect(missingAfter("0056")).toMatch(/^0057, 0058, 0059, 0060, 0061\b/);
 
     expect((await kit(scratch).export()).code).toBe(0);
     const run = await kit(scratch).rehearse();
@@ -240,7 +241,7 @@ describe("0057–0061 on a database at 0056 whose export was rehearsed", () => {
     });
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0061$/m);
-    expect(missingOf(state.stdout)).toBe("none");
+    expect(missingOf(state.stdout)).toBe(missingAfter("0061"));
 
     const after = { schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) };
     const rerun = await kit(scratch).apply();
