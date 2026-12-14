@@ -5,6 +5,7 @@ import { personName } from "@/lib/request-journey-access";
 import { deliverGuestEmailAfterResponse } from "@/lib/inbox-delivery";
 import { newRequestBlock } from "@/lib/billing";
 import { subscribeAll } from "@/lib/request-subscriptions";
+import { notifyIn } from "@/lib/notify";
 
 /**
  * #212: a Member (or Admin) takes on a Guest submission and becomes its Requester, who then writes the prediction.
@@ -39,6 +40,8 @@ export async function takeOnGuestSubmission(context: RequestChangeContext) {
       if (block) refuse(block);
       // #621: becoming the Requester subscribes them, in the take-on's own transaction.
       await subscribeAll(tx, "became_requester", [auth.userId], request);
+      // #622: the Guest who submitted it is told who took it on.
+      await notifyIn(tx, [request.createdBy], request, "taken_on", auth.userId);
       return { set: { takenOnBy: auth.userId, takenOnAt: new Date() } };
     },
   });

@@ -8,6 +8,7 @@
  */
 
 import { formatRequestCode } from "@/lib/request-code";
+import { REQUEST_CLOSED_DETAIL } from "@/lib/inbox-read-model";
 
 export type NotificationCopyInput = {
   type: string;
@@ -44,8 +45,8 @@ function requestCode(requestNumber: number | null) {
   }
 }
 
-/** The event line for a Request row; null for an invite, which has no second line. */
-export function notificationEvent(type: string, actor: string): string | null {
+/** The event line for a Request row; null for an invite, which has no second line. `detail` says how a Request closed. */
+export function notificationEvent(type: string, actor: string, detail?: string | null): string | null {
   switch (type) {
     case "comment_added":
       return `${actor} commented`;
@@ -64,6 +65,18 @@ export function notificationEvent(type: string, actor: string): string | null {
     // Design reviews retired on 2026-10-18; existing rows keep a neutral past tense.
     case "review_responded":
       return `${actor} responded to your review`;
+    case "release_recorded":
+      return `${actor} recorded the release`;
+    case "request_closed":
+      return detail === REQUEST_CLOSED_DETAIL.exception ? `${actor} closed it without a result` : `${actor} closed it`;
+    case "handed_over":
+      return `${actor} handed this Request to you`;
+    case "taken_on":
+      return `${actor} took it on`;
+    case "guest_submitted":
+      return "A Guest submitted a Request";
+    case "mentioned":
+      return `${actor} mentioned you`;
     case "invite_accepted":
       return null;
     default:
@@ -77,8 +90,9 @@ export function notificationRow(item: NotificationCopyInput, time?: string): Not
   const subject = item.requestTitle?.trim() || item.reframedProblem?.trim() || null;
   const primary =
     item.type === "invite_accepted" ? `${actor} accepted your invite` : subject ? `${code} · ${subject}` : code;
-  const secondary = notificationEvent(item.type, actor);
-  const detail = item.detail?.trim() || null;
+  const secondary = notificationEvent(item.type, actor, item.detail);
+  // A Closed item's detail is how it closed, which the event line already says.
+  const detail = item.type === "request_closed" ? null : item.detail?.trim() || null;
   const name = [primary, secondary, detail, time, item.readAt ? null : "unread"].filter(Boolean).join(", ");
   const target =
     item.type === "invite_accepted" ? `${actor}’s invite` : (requestCode(item.requestNumber) ?? "this item");

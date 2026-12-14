@@ -69,6 +69,11 @@ export const SIGNS: Readonly<Record<string, string>> = {
   // four-argument one (0058) exists, so a database from before 0058, which has neither, doesn't count.
   "0061":
     "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='request_measurement_ready' and p.pronargs=4 and not exists (select 1 from pg_proc q where q.pronamespace=s.oid and q.proname='request_measurement_ready' and q.pronargs=2)",
+  "0062":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='request_subscriptions'",
+  // 0063 adds six notification kinds; its sign is the last of them.
+  "0063":
+    "select count(*) from pg_enum e join pg_type t on t.oid=e.enumtypid join pg_namespace s on s.oid=t.typnamespace where s.nspname='public' and t.typname='notification_type' and e.enumlabel='guest_submitted'",
 };
 
 /** The migrations whose signs are present, in order. */

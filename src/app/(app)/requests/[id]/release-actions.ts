@@ -14,7 +14,8 @@ import {
 import { requesterOf } from "@/lib/request-journey";
 import { agreedAudience } from "@/lib/measurement-audience";
 import { allow, journeyActionsFor, personName, rosterMember } from "@/lib/request-journey-access";
-import { subscribeAll } from "@/lib/request-subscriptions";
+import { subscribeAll, subscribers } from "@/lib/request-subscriptions";
+import { notifyIn } from "@/lib/notify";
 /** Each release change and the journey action that allows it. */
 const JOURNEY_ACTION = {
   release: "release",
@@ -64,8 +65,9 @@ export async function changeRequestRelease(context: RequestChangeContext, input:
       if (change.kind === "transfer") {
         insist(rosterMember(roster, change.recipientId), "Choose an active non-guest workspace member.");
         nextRequester = change.recipientId;
-        // #621: the new Requester is subscribed, in the handover's own transaction.
+        // #621: the new Requester is subscribed, in the handover's own transaction. #622: and only they are told.
         await subscribeAll(tx, "became_requester", [nextRequester], request);
+        await notifyIn(tx, [nextRequester], request, "handed_over", auth.userId);
       } else {
         if (change.kind === "void") {
           nextRelease = null;
@@ -99,6 +101,9 @@ export async function changeRequestRelease(context: RequestChangeContext, input:
             audience: agreedAudience(request),
             ...releaseWindow(impact, change.exposureDate),
           };
+          // #622: recording the release tells the subscribers; correcting it tells nobody.
+          if (change.kind === "release")
+            await notifyIn(tx, subscribers(request.orgId, request.id), request, "release_recorded", auth.userId);
         }
       }
       const next: ReleaseState = {

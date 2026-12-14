@@ -25,3 +25,22 @@ export function notify(
   const list = Array.isArray(recipients) ? sql`array[${sql.join(recipients.map(value), sql`, `)}]` : recipients;
   return sql<number>`public.notify(${list}::text[], ${value(orgId)}, ${kind}::notification_type, ${value(requestId)}, ${actorId}, ${detail ?? null})`;
 }
+
+/** Writes one event's items about `request` inside the action's transaction (#622). */
+export async function notifyIn(
+  tx: { execute: (query: SQL) => Promise<unknown> },
+  recipients: string[] | SQL<string[]>,
+  request: { id: string; orgId: string },
+  kind: NotificationType,
+  actorId: string,
+  detail?: string | null,
+) {
+  await tx.execute(sql`select ${notify(recipients, request.orgId, kind, request.id, actorId, detail)}`);
+}
+
+/** The workspace's Admins now, as a text[] for public.notify: who hears that a Guest submission is waiting (#622). */
+export function workspaceAdmins(orgId: string): SQL<string[]> {
+  return sql<
+    string[]
+  >`array(select m.user_id from public.member m where m.organization_id = ${orgId} and m.role = 'admin')`;
+}

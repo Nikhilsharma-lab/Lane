@@ -31,7 +31,7 @@ export function inboxAllClear(needsYou: boolean) {
     <EmptyState
       icon={<InboxIcon />}
       title="You’re all caught up"
-      description="Pickups, Done, comments, Looks good and accepted invites about your work show here until you read them."
+      description="Comments and changes on the Requests you’re subscribed to show here until you read them."
     />
   );
 }

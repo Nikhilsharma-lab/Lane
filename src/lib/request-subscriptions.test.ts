@@ -300,7 +300,11 @@ describe("after a handover", () => {
     await choose(REQUESTER, id, false);
     await comment(PICKER, id, "Second");
     expect(await inbox(REQUESTER, id)).toEqual([`request_picked_up by ${PICKER}`, `comment_added by ${PICKER}`]);
-    expect(await inbox(TEAMMATE, id)).toEqual([`comment_added by ${PICKER}`, `comment_added by ${PICKER}`]);
+    expect(await inbox(TEAMMATE, id)).toEqual([
+      `handed_over by ${ADMIN}`,
+      `comment_added by ${PICKER}`,
+      `comment_added by ${PICKER}`,
+    ]);
   });
 });
 

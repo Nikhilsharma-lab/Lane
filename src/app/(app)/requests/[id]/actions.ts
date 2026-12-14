@@ -57,8 +57,8 @@ const commentSchema = z.object({
  * lifecycle move. It only applies for REOPEN_WINDOW_MS after the saved Done
  * time (requests.done_at, kept by the 0034 stamp_done_at trigger and cleared
  * when this moves the Request back; #278: no longer updated_at, so an
- * unrelated edit can't restart the window), the status row and its Done
- * notification change together in one statement, and Closed outcomes are a
+ * unrelated edit can't restart the window), the status row and its unread Done
+ * items change together in one statement (#622: a read one stays), and Closed outcomes are a
  * later lifecycle state that never reopens this way. */
 export async function undoMarkDone(requestId: string, context: { orgId: string }) {
   if (!isUuid(requestId)) return { error: "Not found" };
@@ -85,6 +85,7 @@ export async function undoMarkDone(requestId: string, context: { orgId: string }
       where ${notifications.requestId} = ${requestId}
         and ${notifications.orgId} = ${auth.orgId}
         and ${notifications.type} = ${"request_done"}::notification_type
+        and ${notifications.readAt} is null
         and exists (select 1 from u)
       returning ${notifications.id}
     )

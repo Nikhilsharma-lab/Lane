@@ -43,6 +43,25 @@ describe("notificationRow", () => {
     expect(notificationEvent("something_else", "Aditi Rao")).toBe("Aditi Rao updated it");
   });
 
+  // #622 (spec #620): the new For-your-information kinds, in the same actor-first past tense.
+  it("says what happened for Release recorded, a handover, taken on, a Guest submission and a mention", () => {
+    expect(notificationEvent("release_recorded", "Aditi Rao")).toBe("Aditi Rao recorded the release");
+    expect(notificationEvent("handed_over", "Aditi Rao")).toBe("Aditi Rao handed this Request to you");
+    expect(notificationEvent("taken_on", "Aditi Rao")).toBe("Aditi Rao took it on");
+    expect(notificationEvent("guest_submitted", "Aditi Rao")).toBe("A Guest submitted a Request");
+    expect(notificationEvent("mentioned", "Aditi Rao")).toBe("Aditi Rao mentioned you");
+  });
+
+  it("says how a Request closed, and doesn't quote the stored marker as text", () => {
+    const closed = notificationRow({ ...base, type: "request_closed", detail: "measured" }, "Jan 1, 8:00 AM");
+    expect(closed.secondary).toBe("Aditi Rao closed it");
+    expect(closed.detail).toBeNull();
+    expect(closed.name).toBe("LAN-12 · Delivery date on checkout, Aditi Rao closed it, Jan 1, 8:00 AM, unread");
+    const withoutResult = notificationRow({ ...base, type: "request_closed", detail: "without_result" });
+    expect(withoutResult.secondary).toBe("Aditi Rao closed it without a result");
+    expect(withoutResult.detail).toBeNull();
+  });
+
   it("carries the review question or concern reason as its own line and in the accessible name", () => {
     const asked = notificationRow(
       { ...base, type: "review_requested", detail: "Can we build this with the current API?" },

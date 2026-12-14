@@ -29,6 +29,7 @@ import { createTriageToken, verifyTriageToken } from "@/lib/triage-token";
 import type { RequestTx } from "@/lib/request-change-store";
 import { notifyReviewers } from "@/lib/request-reviewers";
 import { subscribeAll } from "@/lib/request-subscriptions";
+import { notifyIn, workspaceAdmins } from "@/lib/notify";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { checkPredictionMetrics } from "@/lib/metrics-library-predictions";
 import { newRequestBlock } from "@/lib/billing";
@@ -372,10 +373,11 @@ export async function saveRequest(
     // Reviewers and their notifications are written with the Request or not at all.
     // A retried save finds the Request already there and adds nobody twice.
     // While billing is enforced the Free Requests check shares the transaction; otherwise nothing is checked and a
-    // Request with no Reviewers is one insert.
+    // Member's Request with no Reviewers is one insert. A Guest submission tells every Admin it is waiting (#622),
+    // in the same transaction.
     const checked = !guest && billingEnforced();
     const outcome =
-      !checked && !review.reviewers.length
+      !checked && !review.reviewers.length && !guest
         ? { rows: await insertRequest(db), block: null }
         : await db.transaction(
             async (tx): Promise<{ rows: Awaited<ReturnType<typeof insertRequest>>; block: string | null }> => {
@@ -396,6 +398,14 @@ export async function saveRequest(
                 return { rows: [], block: already ? null : block };
               }
               const rows = await insertRequest(tx);
+              if (rows[0] && guest)
+                await notifyIn(
+                  tx,
+                  workspaceAdmins(auth.orgId),
+                  { id: rows[0].id, orgId: auth.orgId },
+                  "guest_submitted",
+                  auth.userId,
+                );
               if (rows[0] && review.reviewers.length) {
                 const request = { id: rows[0].id, orgId: auth.orgId };
                 await tx

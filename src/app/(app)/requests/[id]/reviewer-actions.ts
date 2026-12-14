@@ -23,6 +23,7 @@ import {
 } from "@/lib/request-change-store";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { subscribeAll } from "@/lib/request-subscriptions";
+import { requesterOf } from "@/lib/request-journey";
 
 type ReviewersRow = typeof requestAgreements.$inferSelect;
 
@@ -217,20 +218,26 @@ export async function answerReview(context: RequestChangeContext, input: unknown
     const reviewer = reviewers.find((r) => r.id === parsed.data.reviewerId);
     insist(reviewer, "This review was removed. Reload to see the latest.");
     insist(reviewer.nominee.userId === auth.userId, "Only the named reviewer can answer.");
-    reviewer.decision = {
-      kind: parsed.data.kind,
-      actorId: auth.userId,
-      at: new Date().toISOString(),
-      reason: parsed.data.kind === "concern" ? parsed.data.reason : "",
-    };
+    const reason = parsed.data.kind === "concern" ? parsed.data.reason : "";
+    reviewer.decision = { kind: parsed.data.kind, actorId: auth.userId, at: new Date().toISOString(), reason };
     await saveReviewers(tx, request, reviewersRow, reviewers);
-    await notifyReviewers(tx, request, auth.userId, [
-      {
-        userId: reviewer.addedBy,
+    // #622: Looks good tells the Requester and whoever asked. A Concern already needs the Requester (worked out from
+    // the answer), so it is For your information only to whoever asked, when that's someone else.
+    const requester = requesterOf(request);
+    const told =
+      parsed.data.kind === "concern"
+        ? [reviewer.addedBy].filter((person) => person !== requester)
+        : [requester, reviewer.addedBy];
+    await notifyReviewers(
+      tx,
+      request,
+      auth.userId,
+      told.map((userId) => ({
+        userId,
         type: parsed.data.kind === "concern" ? "review_concern" : "review_looks_good",
-        detail: reviewer.decision.reason,
-      },
-    ]);
+        detail: reason,
+      })),
+    );
   });
   // A Concern needs the Requester; Looks good is For your information and stays inside Lane.
   return parsed.data.kind === "concern" ? delivering(context, answered) : answered;

@@ -6,7 +6,10 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requests, requestAgreements, requestAgreementEvents } from "@/db";
 import type { RequestChangeContext } from "@/lib/request-reviewer-rules";
-import { changeRequest, insist, refuse } from "@/lib/request-change-store";
+import { changeRequest, insist, refuse, type RequestTx } from "@/lib/request-change-store";
+import { notifyIn } from "@/lib/notify";
+import { subscribers } from "@/lib/request-subscriptions";
+import { REQUEST_CLOSED_DETAIL } from "@/lib/inbox-read-model";
 import { notifyReviewers } from "@/lib/request-reviewers";
 import { requesterOf } from "@/lib/request-journey";
 import { allow, journeyActionsFor, personName } from "@/lib/request-journey-access";
@@ -22,6 +25,9 @@ import { utcDay } from "@/lib/utc-day";
 import { plannedDay } from "@/lib/dates";
 import { deliverAfterResponse, deliverGuestEmailAfterResponse } from "@/lib/inbox-delivery";
 import { newRequestBlock } from "@/lib/billing";
+/** #622: Closed and Closed without a result tell the subscribers, in the closing transaction. Corrections tell nobody. */
+const closed = (tx: RequestTx, request: { id: string; orgId: string }, actorId: string, detail: string) =>
+  notifyIn(tx, subscribers(request.orgId, request.id), request, "request_closed", actorId, detail);
 /** Each closure change and the journey action that allows it. */
 const JOURNEY_ACTION = { measured: "close", exception: "closeWithoutResult", correction: "correctClosure" } as const;
 /** The Request's content carried into a follow-up; the follow-up is then reviewed afresh. */
@@ -149,6 +155,7 @@ export async function changeRequestOutcome(context: RequestChangeContext, input:
           ...(change.learned ? { learned: change.learned } : {}),
           revision,
         };
+        await closed(tx, request, auth.userId, REQUEST_CLOSED_DETAIL.measured);
         return { set: { outcomeClosure: closure } };
       }
       insist(change.reasonCode !== "other" || change.reason, "Say why this is closing without a result.");
@@ -166,6 +173,7 @@ export async function changeRequestOutcome(context: RequestChangeContext, input:
         ...(change.learned ? { learned: change.learned } : {}),
         revision,
       };
+      await closed(tx, request, auth.userId, REQUEST_CLOSED_DETAIL.exception);
       return { set: { exceptionClosure: closure } };
     },
   });
