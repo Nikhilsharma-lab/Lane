@@ -101,12 +101,15 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     (commenting, picking it up, being asked to review, becoming its Requester) subscribes you again. Losing sight of
     the Request ends the subscription. Nobody can subscribe to a whole workspace. Existing Requests are backfilled
     once with their Requester, Guest submitter, the person who picked them up, member Reviewers and past commenters,
-    each only while they can still see the Request and never a Viewer. Mentions subscribe people once #623 ships.
-  - **Mentions (#611).** In comments only, typing @ opens a picker of the people who can see the Request, and never
-    an email address that isn't a member. The comment saves a token with the person's id and shows their current
-    name. The server keeps only mentions of people who can see the Request. A mention reaches the person as
-    "mentioned you", even if they had unsubscribed, and doesn't subscribe them again.
-  - **Events (#612; built by #622, on the integration branch, migration 0063, except mentions, which #623 builds).**
+    each only while they can still see the Request and never a Viewer. A mention subscribes someone with no row yet
+    (#623).
+  - **Mentions (#611; built by #623, on the integration branch, no migration).** In comments only, typing @ opens a
+    picker of the people who can see the Request, and never an email address that isn't a member. The comment saves
+    a token with the person's id and shows their current name. The server keeps only mentions of people who can see
+    the Request; a token for anyone else shows as text and notifies no one. A mention reaches the person as
+    "mentioned you" instead of the plain comment item, even if they had unsubscribed, and doesn't subscribe them
+    again. Mentioning yourself makes no item.
+  - **Events (#612; built by #622 and, for mentions, #623, on the integration branch, migration 0063).**
     Subscribers get For-your-information items for a comment, picked up, Done, Release recorded
     and Closed (or Closed without a result). Looks good goes to the Requester and to whoever asked for the review. A
     Concern stays Needs you for the Requester and is For your information for whoever asked, if that's someone else.
