@@ -70,8 +70,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   holds. For-your-information items are the stored notifications for picked up, Done, comments, Looks good and invite
   accepted; they clear when read (opening one reads it), and Mark all read clears everything. An item read during a
   visit stays in place, read, until the next visit. Guests see only items about their own submissions. The bell stays
-  in the sidebar and leads to the Inbox. Until #621 ships, a comment notifies whoever created the Request, took it on or
-  is assigned to it; Notifications below replace that. Review asks, Concerns and resets are not For your information.
+  in the sidebar and leads to the Inbox. Comments, picked up and Done go to the Request's subscribers (#621, under
+  Notifications below). Review asks, Concerns and resets are not For your information.
 - **Needs you (#195 item 2, #205, 2026-10-25, on the integration branch):** the Inbox lists what needs the person
   above For your information, and the bell counts only these ("Inbox, 2 need you"). They are worked out from Request
   state at read time and never stored, so each clears itself and none repeats:
@@ -90,14 +90,17 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 - **Notifications (Approved — target (#620); decided on #611 to #616, 2026-12-13 to 2026-12-14; built by #621 to
   #628).** A Notification is an email or Slack message that brings Inbox items to you outside Lane. The Inbox always
   gets everything, and nothing here turns it off. Until those tickets ship, the current behaviour stays as #195 built it.
-  - **Subscribers (#611).** Each Request has a subscriber list (a new table, approved in #611). The Requester (and
+  - **Subscribers (#611; built by #621, on the integration branch, migration 0062).** Each Request has a subscriber
+    list (a new table, approved in #611). Comments, picked up and Done go to its subscribers instead of whoever
+    created the Request, took it on or is assigned to it; nothing else about those items changes. The Requester (and
     the new one after a handover or take-on), the Guest who submitted it, whoever picks it up, each Reviewer when
     asked, everyone who comments and everyone mentioned are subscribed automatically. Viewers are subscribed only
     when they choose to. Anyone who can see a Request can Subscribe or Unsubscribe on its page and in the list's
     preview pane. Unsubscribing holds against other people's activity and against being mentioned; your own action
     (commenting, picking it up, being asked to review, becoming its Requester) subscribes you again. Losing sight of
     the Request ends the subscription. Nobody can subscribe to a whole workspace. Existing Requests are backfilled
-    once with their Requester, Guest submitter, the person who picked them up, member Reviewers and past commenters.
+    once with their Requester, Guest submitter, the person who picked them up, member Reviewers and past commenters,
+    each only while they can still see the Request and never a Viewer. Mentions subscribe people once #623 ships.
   - **Mentions (#611).** In comments only, typing @ opens a picker of the people who can see the Request, and never
     an email address that isn't a member. The comment saves a token with the person's id and shows their current
     name. The server keeps only mentions of people who can see the Request. A mention reaches the person as
