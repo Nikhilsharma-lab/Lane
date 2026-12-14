@@ -183,6 +183,8 @@ describe("AI gate failures in the composer (plan item 2.3)", () => {
       title: "Lane couldn’t tell what this is about",
       body: "Say who has the problem and what goes wrong for them. Then review again. Your text is still here.",
       signIn: false,
+      // Under the Description, where focus goes: at the form's foot it sat below the fold (staging walk, 2026-12-12).
+      atDescription: true,
     });
   });
 

@@ -1,8 +1,8 @@
-# Learning without surveillance (§9)
+# Learning from results (§9)
 
 Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: only **Approved — current** is build authority.
 
-## 9. Learning without surveillance
+## 9. Learning from results
 
 **Confirmed target — 2026-10-06:** Lane shows the goal versus the actual result for each Request and cumulative
 quarterly/yearly product outcomes. This is a foundation, not an optional generic analytics idea. Learning
@@ -72,24 +72,15 @@ Other candidate signals, still requiring separate approval:
 
 - Distribution of measured, inconclusive, unavailable, and not-launched outcomes.
 - Recurring problem themes.
-- Time spent by a Request in broad lifecycle states only when it cannot be used to rank people.
+- Time spent by a Request in broad lifecycle states.
 
-Permanently prohibited:
-
-- Accuracy, speed, throughput, or effectiveness scores per person.
-- PM, designer, or developer comparisons.
-- Individual cycle-time rankings.
-- Activity, presence, keystroke, or “last active” monitoring.
-- Manager-facing views that expose an individual's behavioural history as performance evidence.
+> **2026-12-13, decided by Nikhil:** the belief "surveillance produces performance; support produces truth" and the
+> permanent prohibitions that stood here (per-person scores, comparisons and rankings, activity or presence
+> monitoring) are withdrawn. Measuring, ranking, timing or profiling an individual is no longer refused; like any
+> feature, each needs its own approval before it is built.
 
 > **2026-10-23 amendment (GitHub #151, approved by Nikhil):** teammate lists and manager views of an individual's
 > Requests and results are approved ("I need teammate lists and manager views."). They show no per-person totals,
-> scores or rankings, and they remain guest-excluded. The prohibition above keeps what it protects: no per-person
-> scores, rankings, hit rates, averages or totals.
-
-The phrase “designer effectiveness” or “PM effectiveness” must be interpreted as the effectiveness of the
-supported process and resulting product decisions, never an employee score.
-The confirmed amendment/follow-up record supports accountability for decisions; counts alone must never be
-presented as evidence of an individual's performance or used to rank PMs, Designers or Developers.
+> scores or rankings, and they remain guest-excluded.
 
 ---

@@ -80,6 +80,15 @@ For a solution or hybrid, Lane proposes a problem-framed version and explains wh
 reframe and must confirm it before saving. The gate must preserve the submitter's meaning, expose uncertainty,
 and fail recoverably. It must not fabricate user evidence.
 
+**Start with the problem — 2026-12-12 (Nikhil):** for a solution or hybrid, the review tells the requester to start
+with the problem, so the habit forms, in a notice under the "Review Request" heading that the heading's focus reads. A
+solution gets a warning, "This is a solution, not a problem": "Describe the problem first: who is affected and what goes
+wrong. Lane rewrote yours as a problem below. Check it, then create the Request." A hybrid gets an info notice, "Next
+time, start with the problem": "Lane put the problem first and kept your suggested change. Check both, then create the
+Request." A problem gets none. It replaces the line that said Lane's AI suggested the problem. Edit Request's
+re-check shows the same notices, ending "then save your changes." instead, as an edit creates nothing. Copy only: no
+migration, route or new AI call.
+
 **Unclear — 2026-12-12 (Nikhil's approval):** the gate has a fourth answer, Unclear, for a title and description no
 reasonable reader could understand: random characters, keyboard mashing, placeholder text ("test", "asdf") or words
 with no product meaning. Short or vague Requests that still name something ("Checkout is confusing") are classified
