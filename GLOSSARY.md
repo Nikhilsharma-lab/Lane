@@ -236,6 +236,13 @@ A yes-or-no goal, such as "keyboard users can finish checkout". It is not a Metr
 definition and never adds up. Its result is Passed or Didn't pass, in those words everywhere.
 _Avoid_: Metric, test
 
+## Talking to Lane
+
+**Bug report**:
+A message any signed-in person sends to Lane's operator about Lane itself going wrong. It is never a Request,
+and their workspace never sees it.
+_Avoid_: Feedback, ticket, issue (in product copy)
+
 ## Reserved words
 
 Words held for ideas Lane has not built. If one of these ideas returns, it uses this word.

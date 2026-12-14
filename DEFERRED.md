@@ -35,6 +35,7 @@ The entries live in `docs/deferred/`. Each open trigger is listed here by its he
 | SCORE UNIT — when a pilot team asks for NPS or SUS                                                             | [product.md](docs/deferred/product.md)                             |
 | NEEDS A PRD VIEW — when people ask to find the Requests that need a PRD                                        | [product.md](docs/deferred/product.md)                             |
 | SLUG ROUTING — when workspace slugs enter URLs                                                                 | [product.md](docs/deferred/product.md)                             |
+| REPORTER FOLLOW-UP — when a reporter asks what happened to a Bug report, or reports pass about 20 a month      | [product.md](docs/deferred/product.md)                             |
 | AUTH SURFACE TOUCH — next time auth routes are modified                                                        | [platform.md](docs/deferred/platform.md)                           |
 | E2E BRING-UP — Playwright uses Lane Staging                                                                    | [platform.md](docs/deferred/platform.md)                           |
 | CACHE COMPONENTS — when a later re-measure misses after the follow-up fixes, or Vercel Pro is bought           | [platform.md](docs/deferred/platform.md)                           |
