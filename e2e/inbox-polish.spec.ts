@@ -231,12 +231,12 @@ test("the Inbox: its own placeholder, the open item kept in the address, one lef
       await expect.poll(() => new URL(page.url()).search).toBe("");
     });
 
-    await test.step("C28: the strip's Choose what reaches you opens Settings at Inbox delivery", async () => {
+    await test.step("C28: the strip's Choose what reaches you opens Settings at Notifications", async () => {
       await page.locator('[data-slot="page-strip"]').getByRole("link", { name: "Choose what reaches you" }).click();
-      await page.waitForURL("**/settings/profile?section=inbox-delivery");
-      await expect(page.locator("#settings-inbox-delivery")).toBeVisible({ timeout: 30_000 });
+      await page.waitForURL("**/settings/profile?section=notifications");
+      await expect(page.locator("#settings-notifications")).toBeVisible({ timeout: 30_000 });
       await expect(
-        page.locator("#settings-inbox-delivery").getByRole("heading", { name: "Inbox delivery" }),
+        page.locator("#settings-notifications").getByRole("heading", { name: "Notifications" }),
       ).toBeVisible();
     });
 

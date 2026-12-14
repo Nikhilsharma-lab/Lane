@@ -74,6 +74,9 @@ export const SIGNS: Readonly<Record<string, string>> = {
   // 0063 adds six notification kinds; its sign is the last of them.
   "0063":
     "select count(*) from pg_enum e join pg_type t on t.oid=e.enumtypid join pg_namespace s on s.oid=t.typnamespace where s.nspname='public' and t.typname='notification_type' and e.enumlabel='guest_submitted'",
+  // 0064 adds four columns to delivery_preferences; its sign is the last of them.
+  "0064":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='delivery_preferences' and column_name='all_activity_on_since'",
 };
 
 /** The migrations whose signs are present, in order. */

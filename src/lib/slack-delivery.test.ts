@@ -180,7 +180,7 @@ describe("Slack DM while Slack is connected", () => {
     expect(s.email.messages.filter((m) => m.to === `${REQUESTER}@example.test`)).toEqual([]);
   });
 
-  it("leaves people who chose Email on email, and Off still gets Result due by email", async () => {
+  it("leaves people who chose Email on email, and sends Off nothing, Result due included (#624)", async () => {
     await connectSlack();
     await prefer(REVIEWER, "slack");
     const id = await request({ title: "Two Reviewers", reviewers: [review(REVIEWER), review(EMAILER)] });
@@ -199,9 +199,7 @@ describe("Slack DM while Slack is connected", () => {
     const daily = standIns();
     await (await delivery()).runDailyDelivery(daily.run());
     expect(daily.slack.messages).toEqual([]);
-    expect(daily.email.messages.filter((m) => m.text.includes(due)).map((m) => [m.to, links(m.text)])).toEqual([
-      [`${REQUESTER}@example.test`, [`${APP}/requests/${due}`]],
-    ]);
+    expect(daily.email.messages.filter((m) => m.text.includes(due))).toEqual([]);
   });
 });
 

@@ -97,9 +97,8 @@ const send = async (requestId: string, kind: "taken_on" | "closed", messenger = 
 };
 
 describe("the taken-on email", () => {
-  it("goes to the Guest once, with one link to their Request, even when their delivery choice is Off", async () => {
+  it("goes to the Guest once, with one link to their Request", async () => {
     const id = await submission({ takenOn: true });
-    await connection`insert into delivery_preferences(org_id,user_id,channel) values (${ORG},${GUEST},'off')`;
     const first = await send(id, "taken_on");
     expect(first.report).toEqual({ sent: 1, skipped: 0, failed: 0 });
     expect(first.messages).toHaveLength(1);
@@ -110,6 +109,14 @@ describe("the taken-on email", () => {
     expect(message.text.match(/https?:\/\/\S+/g)).toEqual([`${APP}/requests/${id}`]);
     expect(await send(id, "taken_on")).toMatchObject({ report: { sent: 0, skipped: 1, failed: 0 }, messages: [] });
     expect(await logged(id)).toEqual([{ user_id: GUEST, item_key: `guest_taken_on:${id}`, outcome: "would_send" }]);
+  });
+
+  // #624 (spec #620): a Guest has Settings → Notifications too, and Off sends nothing about Requests.
+  it("sends nothing to a Guest who switched notifications off", async () => {
+    const id = await submission({ takenOn: true });
+    await connection`insert into delivery_preferences(org_id,user_id,channel) values (${ORG},${GUEST},'off')`;
+    expect(await send(id, "taken_on")).toMatchObject({ report: { sent: 0, skipped: 1, failed: 0 }, messages: [] });
+    expect(await logged(id)).toEqual([]);
   });
 
   it("sends nothing while the submission waits, or for a Request a Guest didn't submit", async () => {

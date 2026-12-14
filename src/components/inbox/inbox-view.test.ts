@@ -97,10 +97,10 @@ describe("Inbox page", () => {
     expect(html).not.toMatch(/2[56] Oct/);
   });
 
-  // #284 (C28): Admins and Members, who have the Inbox delivery section, are led to it from the strip.
-  it("links the strip to Choose what reaches you, for people who have the Inbox delivery section", () => {
+  // #284 (C28): Admins and Members are led from the strip to Settings → Notifications (#624).
+  it("links the strip to Choose what reaches you, Settings → Notifications, for Admins and Members", () => {
     const link =
-      /<a[^>]*href="\/settings\/profile\?section=inbox-delivery"[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)?Choose what reaches you<\/a>/;
+      /<a[^>]*href="\/settings\/profile\?section=notifications"[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)?Choose what reaches you<\/a>/;
     expect(render()).toMatch(link);
     expect(render({ showNeedsYou: false })).not.toContain("Choose what reaches you");
   });

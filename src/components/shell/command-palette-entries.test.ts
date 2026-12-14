@@ -33,7 +33,7 @@ describe("paletteEntries", () => {
       "project:none",
       "settings:profile",
       "settings:preferences",
-      "settings:inbox-delivery",
+      "settings:notifications",
       "settings:account-security",
       "settings:workspace",
       "settings:members",
@@ -69,7 +69,7 @@ describe("paletteEntries", () => {
   });
 
   // #210: a Viewer reads everything and changes nothing, so the palette offers no filing and no Members.
-  it("gives a Viewer every place to read, no New Request, and no Members or Inbox delivery", () => {
+  it("gives a Viewer every place to read, Notifications, no New Request, and no Members", () => {
     expect(ids({ ...base, role: "viewer" })).toEqual([
       "search",
       "view:all",
@@ -85,6 +85,7 @@ describe("paletteEntries", () => {
       "project:none",
       "settings:profile",
       "settings:preferences",
+      "settings:notifications",
       "settings:account-security",
       "settings:workspace",
       "settings:metrics",
@@ -113,6 +114,7 @@ describe("paletteEntries", () => {
     expect(entries.filter((entry) => entry.detail === "Settings").map((entry) => entry.label)).toEqual([
       "Profile",
       "Preferences",
+      "Notifications",
       "Security & access",
       "Workspace details",
       "Coming soon",

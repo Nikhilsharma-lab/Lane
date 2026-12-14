@@ -45,9 +45,9 @@ import { workspaceMember, workspaceRoster } from "./workspace-roster";
  * - Items caused by time (Record the release, Result due) go from the one daily job: `runDailyDelivery`.
  *
  * The person’s choice for the workspace decides the channel: Email (the default, no row), Slack DM (#207; it
- * goes by Email while Slack is not connected, or when Slack can’t reach the person) or Off. Off holds everything
- * except Result due. Only Admins and Members on the live roster get anything; Guests, Viewers and people
- * who left get nothing here.
+ * goes by Email while Slack is not connected, or when Slack can’t reach the person) or Off. Off sends nothing about
+ * Requests, Result due included (#624). Only Admins and Members on the live roster get Needs-you items; Guests,
+ * Viewers and people who left get nothing here.
  *
  * Auth email first (#358): while Inbox email really sends and Resend has refused a send that day, Email items
  * (Needs-you, Guest and the Slack DM fallback) hold unclaimed until the pause ends. Slack DMs carry on.
@@ -235,7 +235,7 @@ async function sendItems(
   report: DeliveryReport,
 ) {
   for (const item of items) {
-    if ((channel === "off" && item.kind !== "result_due") || !recipient.email) {
+    if (channel === "off" || !recipient.email) {
       report.skipped++;
       continue;
     }
@@ -357,9 +357,9 @@ export async function runDailyDelivery(run?: Partial<DeliveryRun>): Promise<Deli
 
 /**
  * #212: the only two emails a Guest gets, about their own submission: when a Member takes it on, and when it is
- * Closed. They go by Email whatever the Guest's delivery choice, once each (the delivery log's key per Request),
- * and only while the Guest still belongs to the workspace as anything but a Viewer. Nothing else here ever
- * reaches a Guest: Needs-you items go to Admins and Members only.
+ * Closed. They go by Email once each (the delivery log's key per Request), unless the Guest switched notifications
+ * off (#624), and only while the Guest still belongs to the workspace as anything but a Viewer. Nothing else here
+ * ever reaches a Guest: Needs-you items go to Admins and Members only.
  */
 export async function deliverGuestEmail(
   target: { orgId: string; requestId: string; kind: GuestEmailKind },
@@ -388,6 +388,10 @@ export async function deliverGuestEmail(
   const guest = await workspaceMember(target.orgId, row.createdBy);
   // A Guest made a Viewer since (or given a role Lane doesn't know) gets no Guest email.
   if (!guest || !canContribute(guest.role) || !guest.email) return report;
+  if ((await channelsOf(target.orgId, [row.createdBy])).get(row.createdBy) === "off") {
+    report.skipped++;
+    return report;
+  }
   const workspaceName = await workspaceNameOf(target.orgId);
   const copy = () =>
     guestMessage(

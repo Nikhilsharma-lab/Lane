@@ -15,11 +15,10 @@ describe("Settings search availability", () => {
     for (const query of ["invite", "billing", "api", "workspace security"])
       expect(searchSettings(settingsEntries("guest"), query)).toEqual([]);
   });
-  it("gives a Viewer the Metrics library and workspace details, but no Members or Inbox delivery (#210)", () => {
+  it("gives a Viewer the Metrics library, Notifications and workspace details, but no Members (#210, #624)", () => {
     const nav = settingsNavigation("viewer").map((entry) => entry.id);
-    expect(nav).toEqual(expect.arrayContaining(["profile", "workspace", "metrics"]));
+    expect(nav).toEqual(expect.arrayContaining(["profile", "notifications", "workspace", "metrics"]));
     expect(nav).not.toContain("members");
-    expect(nav).not.toContain("inbox-delivery");
     expect(searchSettings(settingsEntries("viewer"), "invite")).toEqual([]);
   });
   it("resolves synonyms to the working theme control", () => {
@@ -33,6 +32,26 @@ describe("Settings search availability", () => {
     expect(searchSettings(settingsEntries("member"), "project labels").map((r) => r.def.id)).toEqual([
       "project-labels",
     ]);
+  });
+});
+
+describe("Settings → Notifications (#624)", () => {
+  it("is a Personal section for every role, after Preferences, with the page's heading line", () => {
+    for (const role of WORKSPACE_ROLES) {
+      const personal = settingsNavigation(role).filter((entry) => entry.group === "Personal");
+      expect(personal.map((entry) => entry.id).slice(0, 3)).toEqual(["profile", "preferences", "notifications"]);
+      expect(personal.find((entry) => entry.id === "notifications")).toMatchObject({
+        label: "Notifications",
+        description: "Email or Slack messages Lane sends you about Requests in this workspace.",
+      });
+      expect(sectionNotForRole("notifications", role)).toBeNull();
+    }
+    expect(settingsHref("notifications")).toBe("/settings/profile?section=notifications");
+  });
+  it("is found by what people call it, and the old name is gone", () => {
+    for (const query of ["notifications", "unsubscribe"])
+      expect(searchSettings(settingsEntries("guest"), query)[0]?.def.id).toBe("notifications");
+    expect(JSON.stringify(settingsCatalog)).not.toMatch(/inbox delivery|needs you and mentions/i);
   });
 });
 
@@ -240,9 +259,6 @@ describe("A section someone's role can't open (#288, D30)", () => {
     expect(sectionNotForRole("billing", "member")).toBe("Billing is for Admins of this workspace.");
     expect(sectionNotForRole("slack", "viewer")).toBe("Slack is for Admins of this workspace.");
     expect(sectionNotForRole("members", "viewer")).toBe("Members is for Admins and Members of this workspace.");
-    expect(sectionNotForRole("inbox-delivery", "guest")).toBe(
-      "Inbox delivery is for Admins and Members of this workspace.",
-    );
     expect(sectionNotForRole("metrics", "guest")).toBe("Metrics is for Admins, Members and Viewers of this workspace.");
   });
   it("says nothing when the section opens, doesn't exist, or is only planned", () => {

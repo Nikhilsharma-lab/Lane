@@ -33,7 +33,7 @@ export type InboxViewProps = {
   selectedId: string | null;
   /** #284: nothing in the Inbox (inbox-empty.tsx), drawn on the server: one message in place of both sections. */
   allClear?: ReactNode;
-  /** #284 (C28): the strip's link to Inbox delivery, for people who have that section; left out while the empty message carries it. */
+  /** #284 (C28): the strip's link to Settings → Notifications, for Admins and Members; left out while the empty message carries it. */
   delivery?: ReactNode;
   /** The Request preview's mount (it animates in and out inside it). */
   preview: ReactNode;

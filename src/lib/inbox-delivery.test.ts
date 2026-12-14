@@ -262,7 +262,8 @@ describe("time-caused items: the daily job", () => {
     expect(messenger.messages.filter((m) => m.to === `${REVIEWER}@example.test`)).toEqual([]);
   });
 
-  it("respects Off for Record the release but still sends Result due", async () => {
+  // #624 (spec #620): Off sends nothing about Requests, Result due included (#195's "Off keeps Result due" is reversed).
+  it("sends nothing to someone who chose Off, Record the release and Result due included", async () => {
     await prefer(SECOND_REQUESTER, "off");
     await request({
       title: "Off and Done",
@@ -279,9 +280,8 @@ describe("time-caused items: the daily job", () => {
     });
     const messenger = recordingMessenger();
     await daily(messenger);
-    const theirs = messenger.messages.filter((m) => m.to === `${SECOND_REQUESTER}@example.test`);
-    expect(theirs.map((m) => links(m.text))).toEqual([[`${APP}/requests/${due}`]]);
-    expect(theirs[0].subject).toContain("Result due");
+    expect(messenger.messages.filter((m) => m.to === `${SECOND_REQUESTER}@example.test`)).toEqual([]);
+    expect(await connection`select 1 from delivery_log where request_id = ${due}`).toEqual([]);
   });
 
   // #210: a Viewer is never asked to act, even about Requests they filed or were asked to review as a Member.

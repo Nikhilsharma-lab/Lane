@@ -5,10 +5,10 @@ import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import buttonStyles from "@/components/arc/button/button.module.css";
 import Link from "@/components/link";
 
-/** C28: Settings → Profile's Inbox delivery section, for Admins and Members, who have it. */
+/** C28: Settings → Notifications (#624), linked for Admins and Members, who have Needs you. */
 export const inboxDeliveryLink = () => (
   <Link
-    href="/settings/profile?section=inbox-delivery"
+    href="/settings/profile?section=notifications"
     className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.sm}`}
   >
     Choose what reaches you

@@ -34,14 +34,11 @@ function ask(item: NeedsYouItem): string {
   }
 }
 
-function footer(item: NeedsYouItem, workspaceName: string, channel: "email" | "slack"): string {
-  // Only people who chose Slack DM get one, so Off doesn't apply to it.
+function footer(workspaceName: string, channel: "email" | "slack"): string {
+  // #624: Settings → Notifications names the page; Slack's line is spec #620's DM footer.
   if (channel === "slack")
-    return `You get one Slack message for each item that needs you in ${workspaceName}. To change that, choose Email or Off in Lane under Settings, Inbox delivery.`;
-  // Result due ignores Off, so it never offers Off as a way to stop it.
-  if (item.kind === "result_due")
-    return `Lane sends Result due by email even when Inbox delivery is Off, so a result is never missed. Workspace: ${workspaceName}.`;
-  return `You get one email for each item that needs you in ${workspaceName}. To stop them, choose Off in Lane under Settings, Inbox delivery.`;
+    return `To change what Lane sends you about ${workspaceName}, open Settings, Notifications in Lane.`;
+  return `You get one email for each item that needs you in ${workspaceName}. To stop them, switch off Allow notifications in Lane under Settings, Notifications.`;
 }
 
 /** Slack reads `&`, `<` and `>` as markup (links, mentions); people's words must stay words. */
@@ -69,7 +66,7 @@ export function deliveryMessage(
     "",
     `Open the Request: ${link}`,
     "",
-    safe(footer(item, workspaceName, channel)),
+    safe(footer(workspaceName, channel)),
   ];
   return { subject, text: lines.join("\n"), link };
 }
