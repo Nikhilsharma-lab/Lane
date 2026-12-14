@@ -116,16 +116,19 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     information, a mention beats a plain comment), one per Request in a bulk change, and never one about their own
     action. Reopen takes back unread Done items. Edits, Reviewer changes, Same problem links, Corrections and
     Follow-up Requests make no item.
-  - **Settings → Notifications (#614, #615, #616).** This page replaces the Inbox delivery section, under Personal,
+  - **Settings → Notifications (#614, #615, #616; built by #624, on the integration branch, migration 0064).** This
+    page replaces the Inbox delivery section, under Personal,
     for all four roles. Settings are per person per workspace, and a newly joined workspace starts on the defaults.
     Allow notifications is a switch, on by default; off means Off. Send to (Email or Slack DM) shows only while
     notifications are on and Slack is connected. All activity is a switch, off by default and on for Guests, so
     Guests keep hearing about their own submissions. Each change saves as it is made. Turning notifications back
-    on returns to the last channel, and turning either switch on sends only what happens from then on. Saved Email,
-    Slack DM and Off choices carry over as they are.
-  - **What can leave Lane (#615).** While notifications are on, things for you always go: the Needs-you items (to
-    Admins and Members) and mentions (to everyone). All activity adds the other For-your-information items. Invite
-    accepted never leaves Lane. Off sends nothing about Requests, Result due included. Who can see the Request is
+    on returns to the last channel, and turning either switch on sends only what happens from then on (#624 records
+    when each went on; the digest, #626, reads it). Saved Email, Slack DM and Off choices carry over as they are.
+  - **What can leave Lane (#615; Off built by #624, on the integration branch).** While notifications are on, things
+    for you always go: the Needs-you items (to Admins and Members) and mentions (to everyone). All activity adds the
+    other For-your-information items. Invite accepted never leaves Lane. Off sends nothing about Requests, Result due
+    included: today's per-item sender already sends nothing to someone who chose Off, Guests' two emails included;
+    the tiers come with the digest (#626). Who can see the Request is
     checked again when each item is sent. Sign-in codes, invitations and account emails aren't notifications and
     ignore these settings.
   - **Email digest (#613).** One plain-text email lists a person's unread items that haven't been sent yet: Needs
