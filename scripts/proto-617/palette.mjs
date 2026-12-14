@@ -193,8 +193,9 @@ function primaryNames(variant) {
 }
 
 // "ink" (Nikhil, 2026-12-14): the peach palette, but the primary button is near black on light pages and near white
-// on dark ones, from the library's text ramp. Controls, links, focus and the gradient stay as in "peach". The button
-// needs no edge, so Lane's own raised shadow stays.
+// on dark ones, from the library's text ramp. Chosen switches, checkboxes, radios and the info alert's icon match the
+// buttons (Nikhil, 2026-12-14). Links, focus and the gradient stay as in "peach". The button needs no edge, so Lane's
+// own raised shadow stays.
 function inkNames() {
   const { "--lane-button-raised-shadow": _edge, ...peachNames } = primaryNames("peach");
   const lib = (light, dark, note) => ({ pair: [B(light[0]), B(dark[0])], themes: [light[1], dark[1]], note });
@@ -217,6 +218,8 @@ function inkNames() {
       ["labelTitleHover", "dark"],
       "one step lighter on light, one step toward the page on dark",
     ),
+    "--lane-accent-ink": lib(["labelTitle", "light"], ["labelBase", "dark"], "controls match the button fill"),
+    "--lane-accent-ink-foreground": lib(["bgBase", "light"], ["labelTitle", "light"], "their marks"),
   };
 }
 
