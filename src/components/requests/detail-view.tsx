@@ -95,6 +95,8 @@ export type RequestComment = {
   body: string;
   createdAt: Date;
   authorName: string | null;
+  /** #623: the current name of each person the body mentions who can see the Request, by id. Other tokens show as text. */
+  mentions?: Record<string, string>;
 };
 
 export type RequestAttachment = {

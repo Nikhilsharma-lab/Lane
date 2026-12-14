@@ -2,7 +2,8 @@
 
 import { canChange, changeable, seeable, seeableSql } from "@/lib/request-access";
 import { notify } from "@/lib/notify";
-import { subscribe, subscribers } from "@/lib/request-subscriptions";
+import { mentionedIds } from "@/lib/comment-mentions";
+import { subscribe, subscribers, whoCanSee } from "@/lib/request-subscriptions";
 import { CANNOT_CHANGE_REQUESTS, transitionRequests } from "@/lib/request-transition";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
@@ -136,8 +137,14 @@ export async function addComment(requestId: string, formData: FormData, context:
     return { error: parsed.error.issues[0].message };
   }
 
+  // #623: the people the body mentions, kept only while they can see the Request. The tokens are the only list: the
+  // client's names are never read. Your own mention is dropped, so it makes no item and leaves your row to "commented".
+  const mentioned = mentionedIds(parsed.data.body).filter((id) => id !== auth.userId);
+
   // Anyone who can see the Request comments; anything else reads as missing,
   // the same answer as another workspace's or a malformed id.
+  // Each person gets one item: the people mentioned get "mentioned you" (even after Unsubscribe), the other
+  // subscribers the plain comment item.
   const rows = await db.execute<{ id: string; created_at: Date | string }>(sql`
     with r as (
       select ${requests.id}, ${requests.orgId}
@@ -148,15 +155,23 @@ export async function addComment(requestId: string, formData: FormData, context:
       insert into ${comments} ("request_id", "author_id", "body")
       select r.id, ${auth.userId}, ${parsed.data.body} from r
       returning ${comments.id}, ${comments.createdAt}
+    ), m as (
+      select ${whoCanSee(sql`r.org_id`, sql`r.id`, mentioned)} as people from r
     ), n as (
-      select ${notify(subscribers(sql`r.org_id`, sql`r.id`), sql`r.org_id`, "comment_added", sql`r.id`, auth.userId)} as sent
-      from r cross join c
+      select ${notify(sql<string[]>`array(select unnest(${subscribers(sql`r.org_id`, sql`r.id`)}) except select unnest(m.people))`, sql`r.org_id`, "comment_added", sql`r.id`, auth.userId)} as sent
+      from r cross join c cross join m
+    ), mn as (
+      select ${notify(sql<string[]>`m.people`, sql`r.org_id`, "mentioned", sql`r.id`, auth.userId)} as sent
+      from r cross join c cross join m
     ), s as (
       select ${subscribe("commented", auth.userId, sql`r.org_id`, sql`r.id`)} as subscribed
       from r cross join c
+    ), ms as (
+      select count(${subscribe("mentioned", sql`person`, sql`r.org_id`, sql`r.id`)}) as subscribed
+      from r cross join c cross join m cross join unnest(m.people) as person
     )
-    -- Joining n and s runs them: a plain CTE is evaluated only when read.
-    select c.id as id, c.created_at as created_at from c cross join n cross join s
+    -- Joining n, mn, s and ms runs them: a plain CTE is evaluated only when read.
+    select c.id as id, c.created_at as created_at from c cross join n cross join mn cross join s cross join ms
   `);
   const created = rows[0];
 

@@ -1,7 +1,8 @@
 import "server-only";
-import { and, eq, sql, type SQL } from "drizzle-orm";
+import { and, eq, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db, requests, requestSubscriptions } from "@/db";
 import type { MemberAuth } from "./auth-guard";
+import { MENTION_TOKEN_PATTERN, type MentionPerson } from "./comment-mentions";
 import { seeable } from "./request-access";
 
 /**
@@ -52,6 +53,58 @@ export async function subscribeAll(
 /** The Request's subscribers who can see it now, as a text[] for public.notify. */
 export function subscribers(orgId: SQL | string, requestId: SQL | string): SQL<string[]> {
   return sql<string[]>`public.request_subscribers(${value(orgId)}, ${value(requestId)}::uuid)`;
+}
+
+/** Whether member row `m` can see Request `r`: Admins, Members and Viewers, and a Guest only on their own submission. */
+const seesRequest = sql`(m.role in ('admin', 'member', 'viewer') or (m.role = 'guest' and r.created_by = m.user_id))`;
+
+/**
+ * Which of `people` can see the Request now, as a text[]. The rule request_subscribers applies, for people who aren't
+ * subscribers, such as the ones a comment mentions (#623). Anyone else, a made-up id included, drops out.
+ */
+export function whoCanSee(orgId: SQL | string, requestId: SQL | string, people: string[]): SQL<string[]> {
+  return sql<string[]>`array(
+    select m.user_id from public.member m
+    join public.requests r on r.org_id = m.organization_id and r.id = ${value(requestId)}::uuid
+    where m.organization_id = ${value(orgId)}
+      and m.user_id in (select jsonb_array_elements_text(${JSON.stringify(people)}::jsonb))
+      and ${seesRequest}
+  )`;
+}
+
+/**
+ * The current names of the people a comment's body mentions, by id, as a jsonb column for a read of the comment
+ * (#623). Only people who can see the comment's Request are named, so any other token shows as text.
+ */
+export function mentionNames(body: AnyColumn, request: typeof requests = requests): SQL<Record<string, string>> {
+  return sql<Record<string, string>>`(
+    select coalesce(jsonb_object_agg(m.user_id, coalesce(nullif(trim(p.full_name), ''), p.email)), '{}'::jsonb)
+    from public.member m
+    join public.profiles p on p.id = m.user_id
+    join public.requests r on r.org_id = m.organization_id and r.id = ${request.id}
+    where m.organization_id = ${request.orgId}
+      and m.user_id in (select (regexp_matches(${body}, ${MENTION_TOKEN_PATTERN}, 'g'))[1])
+      and ${seesRequest}
+  )`;
+}
+
+/**
+ * Everyone who can see the Request, by name, for the @ picker (#623): only the workspace's members, so the picker never
+ * offers anyone else's address. Null when `auth` can't see it themselves.
+ */
+export async function peopleWhoCanSee(auth: MemberAuth, requestId: string): Promise<MentionPerson[] | null> {
+  const rows = await db.execute<{ id: string | null; name: string | null }>(sql`
+    with r as (
+      select ${requests.orgId} as org_id, ${requests.createdBy} as created_by from ${requests}
+      where ${and(eq(requests.id, requestId), seeable(auth))}
+    )
+    select m.user_id as id, coalesce(nullif(trim(p.full_name), ''), p.email) as name
+    from r
+    left join public.member m on m.organization_id = r.org_id and ${seesRequest}
+    left join public.profiles p on p.id = m.user_id
+    order by lower(coalesce(nullif(trim(p.full_name), ''), p.email)), m.user_id`);
+  if (!rows.length) return null;
+  return rows.flatMap((row) => (row.id && row.name ? [{ id: row.id, name: row.name }] : []));
 }
 
 /** Whether `auth` is subscribed to the Request, as a boolean column for a read of it. */

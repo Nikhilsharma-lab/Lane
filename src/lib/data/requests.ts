@@ -19,7 +19,7 @@ import { journeyOutline } from "@/components/requests/request-timeline-model-out
 import { dueSoonOrOverdueCondition, journeyStatusCondition } from "@/lib/request-journey-sql";
 import type { FinishedView } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
-import { subscribedColumn } from "@/lib/request-subscriptions";
+import { mentionNames, subscribedColumn } from "@/lib/request-subscriptions";
 import type { FinishedCounts } from "@/lib/request-overview";
 import type { GuestSubmissionState, PickupBlock } from "@/lib/guest-submission";
 import { missingPrd, pickupBlock, type PickupFacts } from "@/lib/request-pickup";
@@ -356,6 +356,8 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         body: comments.body,
         createdAt: comments.createdAt,
         authorName: profiles.fullName,
+        // #623: the people it mentions, by their current names.
+        mentions: mentionNames(comments.body),
       })
       .from(comments)
       .innerJoin(requests, eq(comments.requestId, requests.id))
