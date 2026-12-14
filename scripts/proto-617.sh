@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 PORT=${PORT:-3617}
 LOCK=/Users/nikhilsharma/Documents/Work/lane-build-notes/e2e.lock
 OUT=/Users/nikhilsharma/Documents/Work/lane-build-notes/617-proto
-LIBRARY=$(ls -d /Users/nikhilsharma/Documents/Work/Lane/*-1.32.9-tokens | head -1)
+LIBRARY=$(ls -d /Users/nikhilsharma/Documents/Work/*-1.32.9-tokens | head -1)
 
 mkdir -p "$OUT"
 node scripts/proto-617/palette.mjs "$LIBRARY" "$OUT" | head -1
