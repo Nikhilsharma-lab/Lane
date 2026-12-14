@@ -80,7 +80,7 @@ export default async function MetricsPage({
             <SettingsGroup
               label="Custom metrics"
               labelId="custom-metrics"
-              description="Your workspace’s metrics."
+              description="Metrics your workspace has added. Pick them on any Request."
               action={isAdmin && <AddMetricDialog orgId={workspace.orgId} />}
             >
               <SettingsBlock className={styles.library}>

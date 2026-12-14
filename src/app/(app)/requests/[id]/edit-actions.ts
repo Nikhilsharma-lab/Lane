@@ -83,8 +83,8 @@ export async function saveRequestEdits(
         return {
           error:
             storedImpact.kind === "operational"
-              ? "Keep the reason for no measurable impact, or choose a measured result."
-              : "Keep a complete measurement plan for this Request.",
+              ? "Keep the reason for No measurable impact, or finish the new goal."
+              : "Finish the goal before saving. The goal saved on this Request is unchanged.",
         };
       const partial =
         changes.expectedImpact === null || choice.success

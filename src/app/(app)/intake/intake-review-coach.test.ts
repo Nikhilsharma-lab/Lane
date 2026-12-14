@@ -111,10 +111,11 @@ describe("the review coaches the requester to start with the problem (2026-12-12
     },
   );
 
-  it("on the first run, the hint names the framing check without repeating the notice's instruction", () => {
+  it("on the first run, the hint says what Lane's AI read without repeating the notice's instruction", () => {
     const html = render("solution", { guided: true });
-    expect(text(html)).toContain("This is Lane’s framing check.");
-    expect(text(html)).not.toContain("confirm the problem, or change it");
+    expect(text(html)).toContain("Lane’s AI read this as a fix.");
+    expect(text(html)).not.toContain("framing check");
+    expect(text(html)).not.toContain("If the problem is wrong, change it");
   });
 
   it("when editing, ends by asking to save the changes, as an edit creates nothing", () => {

@@ -80,7 +80,10 @@ describe("AI gate failures on the server (plan item 2.3)", () => {
       const result = await runTriage(input, { orgId: "org_a" });
       expect(result).toEqual({
         success: false,
-        error: { code: kind, message: "Review unavailable right now. Your text is still here." },
+        error: {
+          code: kind,
+          message: "Lane’s AI can’t check this right now. Try again in a minute. Your text is still here.",
+        },
       });
     },
   );
@@ -92,7 +95,10 @@ describe("AI gate failures on the server (plan item 2.3)", () => {
     const result = await runTriage(input, { orgId: "org_a" });
     expect(result).toEqual({
       success: false,
-      error: { code: "provider", message: "Review unavailable right now. Your text is still here." },
+      error: {
+        code: "provider",
+        message: "Lane’s AI can’t check this right now. Try again in a minute. Your text is still here.",
+      },
     });
     expect(console.error).toHaveBeenCalledWith(
       "[intake] triage failed:",
@@ -111,7 +117,7 @@ describe("AI gate failures on the server (plan item 2.3)", () => {
         code: "unclear",
         field: "description",
         message:
-          "This isn’t human readable. Use plain words to describe the Request: who is affected and what happens. Then review again. Your text is still here.",
+          "Lane couldn’t tell what this is about. Say who has the problem and what goes wrong for them. Then review again. Your text is still here.",
       },
     });
     expect(result).not.toHaveProperty("token");
@@ -137,17 +143,20 @@ describe("AI gate failures on the server (plan item 2.3)", () => {
 describe("AI gate failures in the composer (plan item 2.3)", () => {
   const unavailable = {
     tone: "warning",
-    title: "Review unavailable right now",
-    body: "Your text is still here.",
+    title: "Lane’s AI can’t check this right now",
+    body: "Try again in a minute. Your text is still here.",
     signIn: false,
   };
 
   it.each(["timeout", "network", "provider", "malformed"] as const)(
     "shows a %s failure as the review being unavailable",
     (code) => {
-      expect(gateFailureNotice({ code, message: "Review unavailable right now. Your text is still here." })).toEqual(
-        unavailable,
-      );
+      expect(
+        gateFailureNotice({
+          code,
+          message: "Lane’s AI can’t check this right now. Try again in a minute. Your text is still here.",
+        }),
+      ).toEqual(unavailable);
     },
   );
 
@@ -156,23 +165,23 @@ describe("AI gate failures in the composer (plan item 2.3)", () => {
     expect(gateFailureNotice(thrownGateFailure(false))).toEqual({
       tone: "warning",
       title: "You’re offline",
-      body: "You’re offline, this will work when you’re back. Your text is still here.",
+      body: "You’re offline. Try again once you’re back online. Your text is still here.",
       signIn: false,
     });
   });
 
-  it("says text nobody could read isn't human readable, and how to describe the Request instead", () => {
+  it("says Lane couldn't tell what unreadable text is about, and how to describe the Request instead", () => {
     expect(
       gateFailureNotice({
         code: "unclear",
         field: "description",
         message:
-          "This isn’t human readable. Use plain words to describe the Request: who is affected and what happens. Then review again. Your text is still here.",
+          "Lane couldn’t tell what this is about. Say who has the problem and what goes wrong for them. Then review again. Your text is still here.",
       }),
     ).toEqual({
       tone: "warning",
-      title: "This isn’t human readable",
-      body: "Use plain words to describe the Request: who is affected and what happens. Then review again. Your text is still here.",
+      title: "Lane couldn’t tell what this is about",
+      body: "Say who has the problem and what goes wrong for them. Then review again. Your text is still here.",
       signIn: false,
       // Under the Description, where focus goes: at the form's foot it sat below the fold (staging walk, 2026-12-12).
       atDescription: true,
@@ -198,7 +207,7 @@ describe("AI gate failures in the composer (plan item 2.3)", () => {
     expect(
       gateFailureNotice({
         code: "session_expired",
-        message: "Your session ended. Sign in again to continue this Request.",
+        message: "Your session ended. Your text is still here.",
       }),
     ).toEqual({
       tone: "danger",

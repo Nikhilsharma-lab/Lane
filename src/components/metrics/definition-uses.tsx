@@ -82,7 +82,7 @@ function GuardrailUse({ use }: { use: DefinitionGuardrailUse }) {
     <li className={styles.use}>
       <RequestHead use={use} />
       <dl className={styles.facts}>
-        {use.mainMetric && <Fact label="Guarding">{use.mainMetric}</Fact>}
+        {use.mainMetric && <Fact label="Main metric">{use.mainMetric}</Fact>}
         <Fact label="Limit">{`${phrase[0].toUpperCase()}${phrase.slice(1)} ${resultValueText(limit.limit, limit.unit)}`}</Fact>
         <Fact label="Measured">{measured}</Fact>
       </dl>

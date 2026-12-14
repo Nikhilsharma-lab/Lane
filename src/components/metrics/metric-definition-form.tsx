@@ -22,7 +22,7 @@ export type MetricFormResult =
 const UNIT_OPTIONS = METRIC_UNITS.map((unit) => ({ value: unit, label: metricUnitName(unit) }));
 const FIELD_ORDER: MetricDefinitionField[] = ["name", "unit", "link", "howCounted"];
 export const UNIT_LOCKED_NOTE =
-  "A Request uses this metric, so its unit can’t change. A metric in another unit needs a new definition.";
+  "A Request uses this metric, so its unit can’t change. To count in another unit, add a new metric.";
 
 /** Edits keep saved calculation notes and historical source links intact. */
 export function MetricDefinitionForm({
@@ -99,7 +99,7 @@ export function MetricDefinitionForm({
       if (confirmSaved) setSaved(true);
       onSaved?.();
     } catch {
-      setError("We couldn’t save this metric. Check your connection and try again.");
+      setError("Couldn’t save this metric. Check your connection and try again.");
     } finally {
       setPending(false);
       onPendingChange?.(false);
@@ -156,7 +156,7 @@ export function MetricDefinitionForm({
       )}
       {values.howCounted && (
         <div className={styles.savedDefinition}>
-          <span className={styles.lockedLabel}>Saved definition</span>
+          <span className={styles.lockedLabel}>How it’s counted</span>
           <p>{values.howCounted}</p>
         </div>
       )}

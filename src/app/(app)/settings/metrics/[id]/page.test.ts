@@ -111,7 +111,7 @@ describe("A Metric definition's page", () => {
     expect(html).toMatch(/<h3[^>]*>Trials started<\/h3>/);
     expect(html).toMatch(/<input[^>]*value="Trials started"/);
     expect(html).not.toMatch(/<input[^>]*type="url"/);
-    expect(text(html)).toContain("Saved definition Trials started per week.");
+    expect(text(html)).toContain("How it’s counted Trials started per week.");
     expect(html).not.toContain("<textarea");
     expect(text(html)).toContain("Unit");
     expect(text(html)).toContain("Count");
@@ -136,14 +136,14 @@ describe("A Metric definition's page", () => {
 
   it("explains that a change in what's counted needs a new definition", async () => {
     expect(text(await open(trials))).toContain(
-      "Keep the same definition for current and actual values. To measure something different, create a new metric.",
+      "You can rename it. To count something different, add a new metric so old and new results don’t mix.",
     );
   });
 
   it("shows every change in history, newest first, with who made it and the before and after", async () => {
     const history = text(historyOf(await open(trials)));
     expect(history).toMatch(
-      /^Edited by Sam Ortiz .*Name changed from Trial starts to Trials started .*Dashboard link added: https:\/\/analytics.example.test\/trials .*Added by Pat Lee .*Name: Trial starts .*Unit: Count .*How it’s counted: Trials started per week\.$/,
+      /^Edited by Sam Ortiz .*Name changed from Trial starts to Trials started .*Source link added: https:\/\/analytics.example.test\/trials .*Added by Pat Lee .*Name: Trial starts .*Unit: Count .*How it’s counted: Trials started per week\.$/,
     );
     expect(history).not.toContain("How it’s counted changed");
     expect(historyOf(await open(trials))).toMatch(/<time dateTime="[^"]+"/);
@@ -165,7 +165,7 @@ describe("A Metric definition's page", () => {
       expect(html).toContain("Restore metric");
       expect(html).not.toContain("Archive metric");
       expect(html).toContain(
-        "Archived. It isn’t offered for new goals, and stays on the Requests that already use it.",
+        "Archived. It can’t be picked for new goals, and stays on the Requests that already use it.",
       );
       expect(text(historyOf(await open(trials)))).toMatch(/^Archived by Pat Lee/);
     } finally {

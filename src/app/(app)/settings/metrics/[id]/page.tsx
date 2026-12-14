@@ -100,7 +100,7 @@ export default async function MetricDefinitionPage({
           merged
             ? undefined
             : archived
-              ? "Archived. It isn’t offered for new goals, and stays on the Requests that already use it."
+              ? "Archived. It can’t be picked for new goals, and stays on the Requests that already use it."
               : undefined
         }
       >
@@ -158,8 +158,8 @@ export default async function MetricDefinitionPage({
             label={archived ? "Restore" : "Archive"}
             hint={
               archived
-                ? "Restoring offers it for new goals again."
-                : "Archiving stops it being offered for new goals. Requests that already use it keep it, and their results still add up."
+                ? "Restore it so people can pick it for new goals again."
+                : "Once archived, it can’t be picked for new goals. Requests that already use it keep it, and their results still add up."
             }
             control={
               <ArchiveMetricControl
@@ -198,7 +198,7 @@ export default async function MetricDefinitionPage({
         <SettingsGroup
           label="Requests that used it"
           labelId="metric-uses"
-          description="Grouped by Project, with each goal beside what happened. Uses as the main metric and as a guardrail are listed apart."
+          description="Grouped by Project, with each goal beside its result. Main metric first, then guardrails."
         >
           <SettingsBlock className={styles.library}>
             <DefinitionUsesList uses={uses} />

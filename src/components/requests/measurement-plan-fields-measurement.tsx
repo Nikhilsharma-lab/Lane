@@ -68,7 +68,7 @@ export function MeasurementPlanFieldsMeasurement({
       : (windows.find((option) => option.value === String(measurement.windowDays))?.label ?? "Measurement dates");
   return (
     <section className={styles.section} aria-label="Measurement">
-      <SectionHeader title="Define measurement" />
+      <SectionHeader title="Who, where and when to measure" />
       <div className={styles.measurementPills}>
         <CompactSelect
           id={`${prefix}-audience`}
