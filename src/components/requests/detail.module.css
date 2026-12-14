@@ -102,6 +102,14 @@
   align-items: baseline;
   gap: var(--space-2);
 }
+/* #621: the conversation's heading, with Subscribe at its end. */
+.conversationHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
 .sectionHeading {
   margin: 0;
   color: var(--foreground);

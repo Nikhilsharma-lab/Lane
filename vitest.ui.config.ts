@@ -94,6 +94,8 @@ export default defineConfig({
       "src/components/requests/request-moves-controller-bulk-moves.test.ts",
       "src/components/requests/request-moves-controller-reopen-and-access.test.ts",
       "src/components/requests/viewer-request-detail.test.ts",
+      "src/components/requests/subscription-toggle.test.ts",
+      "src/components/requests/subscribe-button.test.ts",
       "src/components/requests/request-page-first-render.test.ts",
       "src/components/requests/request-prd-section.test.ts",
       "src/components/requests/request-prd-reuse.test.ts",
