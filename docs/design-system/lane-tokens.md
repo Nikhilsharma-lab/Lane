@@ -1,7 +1,12 @@
 # Lane tokens
 
+> **Replaced on 2026-12-14.** Lane's colours now come from Nikhil's token library (#617, spec #631, built in #633).
+> Every colour and its record is in [token-provenance.md](token-provenance.md); read that doc, not this one, before
+> changing a colour. The 2026-11-02 palette below is history: its frozen capture under `references/polar` stays as
+> evidence, and nothing in the theme reads it. The namespace, layer and bridge rules below still apply.
+
 Nikhil approved wiring the reviewed Polar preview into the actual app on 2 November 2026.
-Use this reference when changing the product palette or comparing it with the capture.
+This record describes that palette and the capture it came from.
 Lane-owned globals use the `--lane-*` namespace. Arc and tweakcn keep compatibility
 slots through the value-free bridge. Product CSS reads semantic names from `src/styles/theme.css` through
 `src/styles/theme-bridge.css`. Never import the captured palette into product CSS.
@@ -116,14 +121,15 @@ For the remaining ramps, use the full CSV instead of inventing intermediate step
   `--surface` and `--radius-control` point to Lane-owned globals. No literals.
 - Components: use a semantic Lane token or an existing compatibility hook.
   Never introduce a second palette or write `--polar-*` in runtime code.
-- `scripts/design-system/lane-theme.test.mjs`: checks all approved colour mappings,
-  the Lane namespace, undefined references and the frozen source hashes.
+- `scripts/design-system/lane-theme.test.mjs`: checks every colour against
+  [token-provenance.md](token-provenance.md), the Lane namespace, undefined references and the frozen source hashes.
 
 The November 2 audit also replaced the old green secondary accent/gradient/link
 states with the captured blue ramp. Opacity, stacking levels, icon stroke and
 text-relative sizing now live in Lane additions. The filter back-button animation
 reads the shared size/spacing tokens. The export in [references/lane](references/lane/theme-export.css)
-is the current Lane export; the original approved export remains frozen as evidence.
+is the current Lane export (since 2026-12-14, the token library's colours); the original approved export remains
+frozen as evidence.
 
 ## Verify a change
 
