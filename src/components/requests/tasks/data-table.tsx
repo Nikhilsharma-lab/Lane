@@ -1,17 +1,7 @@
 "use client";
 
 import { listViewModel, viewResets, withFollowUpsFolded } from "../list-view-model";
-import {
-  memo,
-  useCallback,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-} from "react";
+import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
 import {
   listViewHref,
@@ -38,14 +28,14 @@ import { useRequestSelection } from "../use-request-selection";
 import { RequestSelectionBar } from "../request-selection-bar";
 import { useListAnnouncer } from "../list-announcer";
 import { useRequestGrid } from "../use-request-grid";
-import { gridKeysFor, groupOfKey, requestIdOf, type GridKey } from "../request-grid-keys";
-import { RequestPeek, RequestPeekOpener, preloadRequestPeek, usePeekAvailable, type PeekViewer } from "../request-peek";
-import { isSameTabRequestLink } from "../request-navigation";
+import { gridKeysFor, groupOfKey, requestIdOf } from "../request-grid-keys";
+import { RequestPeek, RequestPeekOpener, type PeekViewer } from "../request-peek";
+import { useListPanes } from "./use-list-panes";
+import { usePreviewStepper } from "./use-preview-stepper";
 import { RequestPeekLoadAhead, useListLoadAhead } from "../request-peek-load-ahead";
-import { captureSequence } from "../request-sequence";
 import { useListFeel } from "../list-feel";
 import type { RequestColumn } from "./columns";
-import { useDataTablePeek } from "./use-data-table-peek";
+import { useDataTablePeek, usePreviewTarget } from "./use-data-table-peek";
 import { useDataTableView } from "./use-data-table-view";
 import { DataTableRecords } from "./data-table-records";
 import layoutStyles from "./data-table-toolbar.module.css";
@@ -146,35 +136,13 @@ export function DataTable({
   const selectionScope = viewResets.selection(view, { orgId: context?.orgId, isGuest, readOnly });
   const selection = useRequestSelection(selectionScope, visibleRows, context, isGuest, readOnly);
   const announce = useListAnnouncer();
-  // Plan item 2.12: the Request preview beside the list. Space or the row menu opens it; it follows
-  // the list's active row (J and K). Below 1280px, phones and touch screens open the full page (#240 decision 2).
-  const peekAvailable = usePeekAvailable() && Boolean(presentation && context && viewer);
-  const [peekId, setPeekId] = useState<string | null>(null);
-  const shownPeek = peekAvailable ? peekId : null;
-  const peekIdRef = useRef(peekId);
-  useLayoutEffect(() => {
-    peekIdRef.current = peekId;
+  const paneState = useListPanes({
+    layoutRef,
+    offered: Boolean(presentation && context && viewer),
+    announce,
+    setSummaryOpen,
   });
-  // #564: the copy the preview was opened from, or last followed to with J and K; closing returns focus there.
-  const peekKeyRef = useRef<GridKey | null>(null);
-  const openPeek = useCallback(
-    (id: string, key: GridKey) => {
-      // Said once on opening; following J and K reads the row's own name instead.
-      if (!peekIdRef.current) announce("Preview open. Esc closes it.", { key: "preview" });
-      // The preview belongs to the Request: moving between its copies keeps it, and the copy it was opened from.
-      if (peekIdRef.current !== id) peekKeyRef.current = key;
-      setPeekId(id);
-      // One panel at the list's edge: the preview and the summary replace each other.
-      setSummaryOpen(false);
-      preloadRequestPeek();
-    },
-    [announce],
-  );
-  // #258: resting on a row reads it ahead of the preview (not by focus while the preview is open).
-  const loadAhead = useListLoadAhead(context?.orgId, viewer?.id, {
-    offered: peekAvailable,
-    previewOpen: peekId !== null,
-  });
+  const { panes, beside, previewOffered, rowLayout, previewFolded, foldPreview } = paneState;
   // Plan item 2.4 (decision 8.24): the list is a treegrid when grouped and a
   // grid when not, with the row as its one tab stop (use-request-grid.ts).
   const grouped = grouping !== "none";
@@ -210,16 +178,8 @@ export function DataTable({
           : previous.collapsedGroups.filter((key) => key !== group),
       })),
     toggleSelected: (id) => selection.toggle(id, !selection.selected.some((row) => row.id === id)),
-    onNavigate: (id, key) => {
-      if (peekAvailable && peekIdRef.current) openPeek(id, key);
-    },
-    onPeek: (id, key) => {
-      if (!peekAvailable) return false;
-      // Space on the previewed row closes the preview; focus is already on the row.
-      if (shownPeek === id) setPeekId(null);
-      else openPeek(id, key);
-      return true;
-    },
+    onFoldPreview: paneState.onFoldPreview,
+    onPanel: paneState.onPanel,
     followUpsOf: (key) => {
       const entry = rows.get(key)?.entry;
       return entry?.followUps ? { folded: entry.folded } : null;
@@ -231,10 +191,31 @@ export function DataTable({
   const activeRequestId = grid.activeKey ? requestIdOf(grid.activeKey) : null;
   // #103: the shell's current Request when nothing is open; the ticked rows never count.
   usePublishHighlightedRequest(activeRequestId);
-  // A filter or view change that leaves the previewed Request out of the shown rows closes the
-  // preview. A change made in the preview that moves its Request out of the view does not: that
-  // is no view change.
+  // A filter or view change that leaves the previewed Request out of the shown rows moves the preview to the new
+  // first Request (usePreviewTarget).
   const viewSignature = viewResets.preview(view);
+  // The preview shows once the browser has measured the list (the server's paint holds its place, CSS), beside the
+  // list, unfolded, while the summary doesn't have its place and the list has a Request to show.
+  const shownPeek = usePreviewTarget({
+    activeKey: grid.activeKey,
+    gridKeys,
+    viewSignature,
+    shows: previewOffered && panes.measured && !summaryOpen,
+  });
+  // #258: resting on a row reads it ahead of the preview (not by focus while the preview is open).
+  const loadAhead = useListLoadAhead(context?.orgId, viewer?.id, {
+    offered: beside,
+    previewOpen: shownPeek !== null,
+  });
+  const stepper = usePreviewStepper({
+    model,
+    shownPeek,
+    gridKeys,
+    gridRef,
+    setActive: setGridActive,
+    announce,
+    loadAhead,
+  });
   // #275: rows slide into place, Back finds the list where it was (A232), a hidden tab's return reads fresh rows.
   // A212: and a group reads the older Requests it should show (a reload, or a Show more whose read added none of its own).
   useListFeel({
@@ -250,18 +231,14 @@ export function DataTable({
     shownCounts: view.shownCounts,
     older,
   });
-  const { peekFromMenu, closePeek, peekRow, navigation, captureOpen } = useDataTablePeek({
-    peekId,
-    setPeekId,
-    peekIdRef,
-    peekKeyRef,
-    peekAvailable,
+  const showPreviewPlace = useCallback(() => setSummaryOpen(false), []);
+  const { peekRow, captureOpen, peekFromMenu, openPeekFullPage } = useDataTablePeek({
     shownPeek,
-    openPeek,
-    announce,
-    gridKeys,
+    previewOffered,
+    beside,
+    unfoldPreview: paneState.unfoldPreview,
     focusGridKey,
-    viewSignature,
+    showPreview: showPreviewPlace,
     serverRows,
     matching,
   });
@@ -309,24 +286,12 @@ export function DataTable({
     setSummaryOpen(false);
     summaryTrigger.current?.focus();
   }, []);
-  const changeSummary = useCallback((open: boolean) => {
-    setSummaryOpen(open);
-    if (open) setPeekId(null);
-  }, []);
-  // Open full page from the preview records the list's order, as Enter on the row does (captureOpen).
-  const openPeekFullPage = useCallback(
-    (event: ReactMouseEvent<HTMLAnchorElement>) => {
-      // A new tab or window leaves this tab's detail session alone, as on the row (captureOpen).
-      if (!peekId || !isSameTabRequestLink(event)) return;
-      navigation.prepareDetail(peekId, {
-        sequence: captureSequence(
-          matching.map((row) => row.id),
-          peekId,
-        ),
-      });
-    },
-    [matching, peekId, navigation],
-  );
+  // A231: the summary takes the preview's place while it's open; closing it gives the place back.
+  const changeSummary = useCallback((open: boolean) => setSummaryOpen(open), []);
+  // Before the browser measures the list, the server's open layout keeps the preview's place (the stylesheet shows it
+  // only where the page is wide enough), so its arrival moves nothing.
+  const previewPending =
+    previewOffered && !panes.measured && !summaryOpen && gridKeys.some((key) => requestIdOf(key) !== null);
   const { restoreRequest, showOriginal, pendingRead, showGroupMore } = useDataTableView({
     view,
     setView,
@@ -361,6 +326,8 @@ export function DataTable({
             className={layoutStyles.listAndSummary}
             data-summary-open={summaryOpen || undefined}
             data-preview-open={shownPeek ? "" : undefined}
+            data-preview-pending={previewPending || undefined}
+            data-panel={shownPeek ? panes.panel : undefined}
           >
             <div className={layoutStyles.listPane} data-empty-workspace={workspaceEmpty || undefined}>
               <DataTableToolbar
@@ -379,6 +346,8 @@ export function DataTable({
                 summaryOpen={presentation ? summaryOpen : undefined}
                 onSummaryChange={changeSummary}
                 summaryTrigger={summaryTrigger}
+                previewFolded={beside ? previewFolded : undefined}
+                onPreviewFoldChange={foldPreview}
                 onFilterChange={setFilter}
                 onStatusChange={setStatus}
                 onVisibilityChange={setVisibility}
@@ -411,7 +380,8 @@ export function DataTable({
                   clearFilters={clearFilters}
                   gridRef={gridRef}
                   captureOpen={captureOpen}
-                  peekAvailable={peekAvailable}
+                  peekAvailable={beside}
+                  rowLayout={rowLayout}
                   groupId={groupId}
                   onShowOriginal={jumpToOriginal}
                   onFoldFollowUps={foldFollowUps}
@@ -432,21 +402,26 @@ export function DataTable({
                 onClose={closeSummary}
               />
             )}
-            <AnimatePresence initial={false}>
-              {/* One panel for the preview's life: J and K swap its content, not the panel. */}
-              {shownPeek && context && viewer && (
-                <RequestPeek
-                  key="request-peek"
-                  requestId={shownPeek}
-                  serverRow={peekRow}
-                  orgId={context.orgId}
-                  isGuest={isGuest}
-                  viewer={viewer}
-                  onClose={closePeek}
-                  onOpenFullPage={openPeekFullPage}
-                />
-              )}
-            </AnimatePresence>
+            {previewPending && <div className={layoutStyles.previewPending} aria-hidden="true" />}
+            {/* Mounted once measured, so the first preview stands still; Space then slides it out and back. */}
+            {panes.measured && (
+              <AnimatePresence initial={false}>
+                {/* One panel for the preview's life: J and K swap its content, not the panel. */}
+                {shownPeek && context && viewer && (
+                  <RequestPeek
+                    key="request-peek"
+                    requestId={shownPeek}
+                    serverRow={peekRow}
+                    orgId={context.orgId}
+                    isGuest={isGuest}
+                    viewer={viewer}
+                    stepper={stepper}
+                    dockPanel
+                    onOpenFullPage={openPeekFullPage}
+                  />
+                )}
+              </AnimatePresence>
+            )}
           </div>
           <RequestSelectionBar
             busy={selection.busy}
