@@ -1,5 +1,33 @@
 # Shared Claude / Codex handoff
 
+## December 15: #633, Lane's colours from the token library (spec #631)
+
+Built on `ticket/633-colours`, off `feat/631-requests-redesign-bug-reports` (with #632 and #637 merged in), as
+decided in #617. No PR: the integration PR is written after the spec's tickets merge.
+
+- **Theme.** Every colour in `src/styles/theme.css`, light and dark, is #617's table word for word: the library's
+  Display P3 value written in `oklch`. The theme holds no hex, `rgb()` or LCH (shadows' black is now `oklch`). The
+  tweakcn half came through `pnpm theme:paste` from `references/lane/theme-export.css`; tweakcn's `--accent`,
+  `--accent-foreground` and `--border`, which never paint, take the neutral ramp's nearest record. Brand assets were
+  regenerated.
+- **Provenance doc.** `docs/design-system/token-provenance.md` is an index (the library's place, the rules, contrast)
+  with #617's table in four parts under `token-provenance/` (the token budget split it). It is the only place the
+  library is named. `lane-tokens.md` points to it and marks 2026-11-02 replaced; `DESIGN.md`'s visual system and
+  `theme-file.md` follow. #634 adds sizes and spacing to the same index.
+- **Checks.** `lane-theme.test.mjs` compares the theme with the doc's tables, reads every library value back from its
+  Display P3 record, and rejects hex, `rgb()` and LCH; the November 2 frozen-role tests are retired. Contrast is now
+  measured unclipped (as a P3 screen shows it) and covers links, status words and tones on the card. `design:check`
+  warns on dark-mode destructive only: 4.06:1 on the card, 4.01:1 on its fill (#617 measured 4.08 and 4.00 from the
+  unrounded values).
+- **Snapshots re-recorded** (production build, local database): `selection-controls`' eight radio-group baselines,
+  `frame-sidebar-menus`' `new-project-keyboard-focus`, and `theme-parity/baseline.json`. `row-identity-system` passes
+  unchanged.
+- **Checked in the browser** (signed in, local database, production build; screenshots in `lane-build-notes/633/walk`):
+  Requests, a Request, New Request, Settings → Profile and Members, the phone sidebar and sign-in, light and dark, at
+  1440, 1024, 768 and 390, with no sideways scroll.
+- **For Nikhil.** Next's CSS compiler still adds its own sRGB fallbacks to the built CSS; the theme file has none. The
+  Report a bug row was off (`LANE_BUG_REPORTS`) during the walk.
+
 ## December 15: Report a bug, text only (#637 of spec #631)
 
 Branch `ticket/637-report-a-bug`, from `feat/631-requests-redesign-bug-reports`. No PR: one integration PR follows the
