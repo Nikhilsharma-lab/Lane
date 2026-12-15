@@ -276,7 +276,7 @@ describe("falling back to the email digest", () => {
     await quietly(() => digests(s, minutes(30)));
     await quietly(() => digests(s, minutes(60)));
     const emailed = to(s.email, ADMIN);
-    expect(emailed.map((m) => m.subject)).toEqual(["1 new thing to read in Lane"]);
+    expect(emailed.map((m) => m.subject)).toEqual(["New comment on a Request in Lane"]);
     expect(emailed[0].text).toContain(`Sam Lee commented\nLAN-${await code(id)} · Not in Slack`);
     expect(await connection`select channel from delivery_log where request_id = ${id}`).toEqual([{ channel: "email" }]);
     const back = standIns();
@@ -295,7 +295,7 @@ describe("falling back to the email digest", () => {
     await digests(s, minutes(10));
     expect(s.slack()).toEqual([]);
     const emailed = to(s.email, MEMBER);
-    expect(emailed.map((m) => m.subject)).toEqual(["1 new thing to read in Lane"]);
+    expect(emailed.map((m) => m.subject)).toEqual(["You were mentioned in Lane"]);
     expect(emailed[0].text).toContain(`Sam Lee mentioned you\nLAN-${await code(id)} · Disconnected`);
   });
 });

@@ -108,7 +108,7 @@ describe("what may leave Lane", () => {
     expect(to((await run(minutes(4))).messages, MEMBER)).toEqual([]);
     const [digest, ...more] = to((await run(minutes(5))).messages, MEMBER);
     expect(more).toEqual([]);
-    expect(digest.subject).toBe("1 thing needs you in Lane");
+    expect(digest.subject).toBe("A release is waiting to be recorded in Lane");
     expect(digest.text).toContain(
       `Still Done. Record the release once it is live\nLAN-${await code(id)} · Shipped work`,
     );
@@ -129,7 +129,7 @@ describe("what may leave Lane", () => {
     await commented(VIEWER, "mentioned", id, T0, "Viewer, have a look");
     const [digest, ...more] = to((await run(minutes(5))).messages, VIEWER);
     expect(more).toEqual([]);
-    expect(digest.subject).toBe("1 new thing to read in Lane");
+    expect(digest.subject).toBe("You were mentioned in Lane");
     expect(digest.text).toContain(`Sam Lee mentioned you\nLAN-${await code(id)} · Search filters keep resetting`);
   });
 

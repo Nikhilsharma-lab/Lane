@@ -7,7 +7,7 @@ import type { MemberAuth, WorkspacePermission } from "./auth-guard";
 import { loadNeedsYou } from "./data/inbox";
 import { forYourInformationRows, notificationVisibility } from "./data/notifications";
 import { savedSettingsColumns, settingsOf, type NotificationSettings } from "./delivery-preferences";
-import { needsYouDigestItem, storedDigestItem, type DigestItem } from "./email-digest";
+import { needsYouDigestItem, storedDigestItem, type DigestItem, type StoredDigestItem } from "./email-digest";
 import { FOR_YOUR_INFORMATION_KINDS } from "./inbox-read-model";
 import { mentionNames } from "./request-subscriptions";
 import { laneRole } from "./role-rules";
@@ -61,6 +61,10 @@ export async function deliveryPeople(orgId: string, only?: readonly string[]): P
 
 /** The For-your-information kinds All activity adds. Mentions always go; invite accepted never does. */
 const ACTIVITY_KINDS = FOR_YOUR_INFORMATION_KINDS.filter((kind) => kind !== "mentioned" && kind !== "invite_accepted");
+
+/** The stored kinds that can leave Lane: mentions, and what All activity adds. */
+const LEAVING_KINDS: ReadonlySet<string> = new Set(["mentioned", ...ACTIVITY_KINDS]);
+const leaves = (type: string): type is StoredDigestItem["type"] => LEAVING_KINDS.has(type);
 
 const later = (a: Date, b: Date) => (a > b ? a : b);
 
@@ -122,11 +126,17 @@ async function storedDueItems(orgId: string, person: DeliveryPerson, only?: { re
         only && eq(requests.id, only.requestId),
       ),
     );
-  return rows.map((row) =>
-    storedDigestItem({
-      ...row,
-      comment: row.commentBody === null ? null : { body: row.commentBody, names: row.mentionNames ?? {} },
-    }),
+  // The query reads only the kinds that leave Lane; the check says so to the types.
+  return rows.flatMap((row) =>
+    leaves(row.type)
+      ? [
+          storedDigestItem({
+            ...row,
+            type: row.type,
+            comment: row.commentBody === null ? null : { body: row.commentBody, names: row.mentionNames ?? {} },
+          }),
+        ]
+      : [],
   );
 }
 

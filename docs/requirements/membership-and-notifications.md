@@ -84,11 +84,16 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   - **Email digest (#613; built by #626, on the integration branch, no migration).** One plain-text email lists a
     person's unread items that haven't been sent yet: Needs you first, then the rest, each newest first, at most 20,
     then "And N more in your Inbox". It is due 5 minutes after the oldest Needs-you or mention item, or 30 minutes
-    after the oldest other item, whichever is sooner. Its subject is a fixed string that counts only (Nikhil,
-    2026-12-15, replacing #620 story 75's workspace in the subject; `CODING_STANDARDS.md`, "Subjects and From names
-    are fixed strings"): "1 thing needs you in Lane" or "2 things need you in Lane", with ", and 3 to read" when other
-    items come too, or "3 new things to read in Lane" when nothing needs you. No actor name, Request title or
-    workspace name is in it, and it never says "update"; those go in the body, which opens with the workspace's name.
+    after the oldest other item, whichever is sooner. Its subject is a fixed string of Lane's own words for the
+    kinds of item and their counts (Nikhil, 2026-12-15, replacing #620 story 75's workspace in the subject;
+    `CODING_STANDARDS.md`, "Subjects and From names are fixed strings"). One item says what it is ("You were
+    mentioned in Lane", "A review is waiting for you in Lane"). Several name up to two kinds and count the rest ("2
+    reviews need you, and 3 comments in Lane", "1 mention and 4 comments in Lane", "1 result due, 2 mentions and 4
+    more in Lane"). Kinds are named in one order: what needs you (a Concern, a review, Result due, Record the
+    release), then what came to you directly (a mention, a handover, a Guest submission, your submission taken on),
+    then answers to a review you asked for (a Concern, Looks good), then activity (a comment, Closed, Release
+    recorded, Done, picked up). No actor name, Request title or workspace name is in it, and it never says "update";
+    those go in the body, which opens with the workspace's name. Every subject is in `email-digest-subject.ts`.
     A comment's or mention's text comes with it, up to 280 characters, read through the item's link to its comment.
     Each item goes in at most one email; items the cap leaves out are never sent later. The footer says
     which workspace and address it's for and links to Settings → Notifications and the unsubscribe page, and the

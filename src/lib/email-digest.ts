@@ -7,8 +7,8 @@
  *   plus 5 minutes. No timer is stored: each run works it out from the items.
  * - **Order and cap.** Needs you first, then the rest, each newest first, at most 20. The rest are left out, and the
  *   email says how many more are in the Inbox.
- * - **Words.** The subject is a fixed string, counts only (CODING_STANDARDS.md, "Subjects and From names are fixed
- *   strings"): who acted, the Request and the workspace are in the body. What happened is the Inbox row's words; a
+ * - **Words.** The subject is a fixed string of Lane's words for the kinds and their counts (`email-digest-subject.ts`):
+ *   who acted, the Request and the workspace are in the body. What happened is the Inbox row's words; a
  *   comment's or a mention's text comes with it, up to 280 characters. Plain text, one link per item, then the
  *   footer's Settings and turn-off links.
  */
@@ -16,6 +16,7 @@ import { needsYouRow } from "./needs-you-copy";
 import { notificationRow } from "./notification-copy";
 import { mentionText } from "./comment-mentions";
 import { reviewDetailLine } from "./delivery-message";
+import { digestSubject, type DigestKind } from "./email-digest-subject";
 import type { NeedsYouItem } from "./inbox-read-model";
 
 /** At most this many items are listed; the rest are only counted. */
@@ -31,6 +32,8 @@ export const DIGEST_WAIT = { soon: 5 * MINUTE, later: 30 * MINUTE } as const;
 export type DigestItem = {
   /** The delivery log's key: `fyi:{notification id}`, or the Needs-you item's own key. */
   key: string;
+  /** What kind of item it is, as the subject counts it. */
+  kind: DigestKind;
   requestId: string;
   /** When it became an item: a stored item's time, or when a Needs-you item began needing the person. */
   at: Date;
@@ -50,7 +53,7 @@ export type DigestItem = {
 /** A stored For-your-information item as delivery reads it, with the comment it came from, if any. */
 export type StoredDigestItem = {
   id: string;
-  type: string;
+  type: DigestKind;
   requestId: string;
   createdAt: Date;
   actorName: string | null;
@@ -73,6 +76,7 @@ export function needsYouDigestItem(item: NeedsYouItem): DigestItem {
   const detail = row.detail && reviewDetailLine(item.kind === "concern", row.detail);
   return {
     key: item.key,
+    kind: item.kind,
     requestId: item.requestId,
     at: item.since,
     needsYou: true,
@@ -93,6 +97,7 @@ export function storedDigestItem(item: StoredDigestItem): DigestItem {
   ];
   return {
     key: `fyi:${item.id}`,
+    kind: item.type,
     requestId: item.requestId,
     at: item.createdAt,
     needsYou: false,
@@ -121,17 +126,6 @@ export function digestOf(items: readonly DigestItem[]): { listed: DigestItem[]; 
 }
 
 export type DigestLinks = { appUrl: string; settings: string; unsubscribe: string };
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-
-/** "1 thing needs you in Lane, and 3 to read": counts only, so the subject is a fixed string. */
-function subjectOf(items: readonly DigestItem[]): string {
-  const needYou = items.filter((item) => item.needsYou).length;
-  const toRead = items.length - needYou;
-  if (!needYou) return `${plural(toRead, "new thing", "new things")} to read in Lane`;
-  const need = `${plural(needYou, "thing needs", "things need")} you in Lane`;
-  return toRead ? `${need}, and ${toRead} to read` : need;
-}
 
 /** One item's lines: what happened, the Request, any text, and the Request's link. */
 const itemLines = (item: DigestItem, appUrl: string) => [
@@ -169,5 +163,5 @@ export function digestMessage(
     `Choose what you get: ${links.settings}`,
     `Turn off notifications from ${workspace}: ${links.unsubscribe}`,
   ];
-  return { subject: subjectOf([...listed, ...left]), text: lines.join("\n") };
+  return { subject: digestSubject([...listed, ...left]), text: lines.join("\n") };
 }
