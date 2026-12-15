@@ -3,7 +3,9 @@ import type { OverviewRequest } from "@/lib/request-overview";
 import type { ListViewState } from "./list-view-state";
 import {
   listViewModel,
+  previewStep,
   rowKeyOf,
+  showMore,
   viewResets,
   withFollowUpsFolded,
   withRowShown,
@@ -296,5 +298,27 @@ describe("bringing an original into view (#564)", () => {
     const next = withRowShown(folded, listViewModel(folded, deep).groups, "r:r15/r26");
     expect(next.foldedFollowUps).toEqual(["r8"]);
     expect(withRowShown(next, listViewModel(next, deep).groups, "r:r15/r26")).toBe(next);
+  });
+});
+
+describe("the preview's stepper (#636)", () => {
+  const rows = [
+    request(8, "measuring"),
+    request(15, "open", { followUpOf: "r8" }),
+    request(26, "measuring", { followUpOf: "r15" }),
+  ];
+  it("counts each Request once, nested copies and all, in the order the list draws them", () => {
+    const model = listViewModel(view, rows);
+    // Five rows show (LAN-15 and LAN-26 twice each), but three Requests.
+    expect(previewStep(model, "r15")).toEqual({ index: 0, total: 3, previousId: null, nextId: "r26" });
+    expect(previewStep(model, "r8")).toEqual({ index: 2, total: 3, previousId: "r26", nextId: null });
+    expect(previewStep(model, "missing")).toBeNull();
+  });
+  it("counts the rows shown so far, so Show more raises the total", () => {
+    const open = Array.from({ length: 30 }, (_, index) => request(100 + index, "open"));
+    const model = listViewModel(view, open);
+    expect(previewStep(model, "r129")?.total).toBe(25);
+    const more = listViewModel(showMore(view, model.groups[0]).view, open);
+    expect(previewStep(more, "r100")).toMatchObject({ index: 29, total: 30 });
   });
 });
