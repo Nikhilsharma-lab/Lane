@@ -12,7 +12,16 @@ export type GridKey = string;
 
 /** ↓ and ↑ ("next", "previous") stop on every row; J and K ("next-request", "previous-request") only on Requests (#240 decision 5). */
 export type GridMove = "next" | "previous" | "next-request" | "previous-request" | "first" | "last";
-export type GridCommand = GridMove | "expand" | "collapse" | "activate" | "select" | "filter" | "peek";
+/** #636: "fold-preview" (Space) folds and unfolds the preview beside the list; "panel" (]) folds the side panel alone. */
+export type GridCommand =
+  | GridMove
+  | "expand"
+  | "collapse"
+  | "activate"
+  | "select"
+  | "filter"
+  | "fold-preview"
+  | "panel";
 /** Keys that work while focus is elsewhere on the list page. */
 export type ListCommand = "focus-next" | "focus-previous" | "filter";
 
@@ -69,10 +78,12 @@ export function gridCommand(event: KeyLike, typing = false): GridCommand | null 
                         ? "select"
                         : key === "f"
                           ? "filter"
-                          : // Plan item 2.12: Space previews the Request beside the list.
+                          : // #636: Space folds the preview beside the list away and back.
                             key === " "
-                            ? "peek"
-                            : null;
+                            ? "fold-preview"
+                            : key === "]"
+                              ? "panel"
+                              : null;
   if (command && event.repeat && !REPEATS.has(command)) return null;
   return command;
 }

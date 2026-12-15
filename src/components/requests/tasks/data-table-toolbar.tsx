@@ -7,7 +7,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popove
 import { ChipGroup } from "@/components/arc/chip-group/chip-group";
 import { Select } from "@/components/arc/select/select";
 import { Button } from "@/components/arc/button/button";
-import { Funnel, ListFilter, PanelRight, SlidersHorizontal } from "lucide-react";
+import { Columns2, Funnel, ListFilter, PanelRight, SlidersHorizontal } from "lucide-react";
+import { Tooltip } from "@/components/arc/tooltip/tooltip";
+import { KeyCap } from "@/components/keyboard/key-caps";
 import { useSharedWorkspaceProjects } from "@/components/projects/workspace-projects-provider";
 import { ProjectMarker } from "@/components/projects/project-marker";
 import { useWorkspaceLabels } from "../workspace-labels";
@@ -55,9 +57,14 @@ export function DataTableToolbar({
   summaryOpen,
   onSummaryChange,
   summaryTrigger,
+  previewFolded,
+  onPreviewFoldChange,
 }: {
   /** False in an empty workspace (plan item 2.1): the row keeps its height with nothing to filter, so the first Request's controls fill it without moving the list. */
   controls?: boolean;
+  /** #636: the preview's fold, where the list is wide enough for one; undefined offers no button. */
+  previewFolded?: boolean;
+  onPreviewFoldChange?: () => void;
   summaryOpen?: boolean;
   onSummaryChange?: (open: boolean) => void;
   summaryTrigger?: RefObject<HTMLButtonElement | null>;
@@ -258,6 +265,32 @@ export function DataTableToolbar({
               </div>
             </PopoverContent>
           </Popover>
+          {/* #636: the preview's own button, beside Space. Offered only while the list is wide enough for it. */}
+          {previewFolded !== undefined && (
+            <Tooltip
+              morph="plain"
+              side="bottom"
+              content={
+                <>
+                  {previewFolded ? "Show preview" : "Hide preview"}
+                  <KeyCap className={styles.kbd}>Space</KeyCap>
+                </>
+              }
+            >
+              <Button
+                variant="secondary"
+                size="sm"
+                className={styles.iconButton}
+                data-active={!previewFolded || undefined}
+                aria-label={previewFolded ? "Show preview" : "Hide preview"}
+                aria-pressed={!previewFolded}
+                data-preview-toggle=""
+                onClick={onPreviewFoldChange}
+              >
+                <Columns2 aria-hidden="true" />
+              </Button>
+            </Tooltip>
+          )}
           {summaryOpen !== undefined && (
             <Button
               ref={summaryTrigger}
