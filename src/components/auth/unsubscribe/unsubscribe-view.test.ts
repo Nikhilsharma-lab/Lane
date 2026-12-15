@@ -126,7 +126,7 @@ describe("Turn off notifications", () => {
 
   it.each([
     ["a call that never answers", new Error("Failed to fetch"), "Couldn’t save your choice. Try again."],
-    ["an offline browser", new OfflineError(), "You’re offline, this will work when you’re back."],
+    ["an offline browser", new OfflineError(), "You’re offline. Try again once you’re back online."],
   ])("keeps the question and says why, after %s", async (_, thrown, line) => {
     const send = vi.fn(async () => {
       throw thrown;

@@ -216,7 +216,7 @@ describe("saving a change", () => {
     await control().allow(false);
     const html = render();
     expect(switches(html)).toContainEqual({ name: "Allow notifications", on: true });
-    expect(words(html)).toContain("You’re offline, this will work when you’re back.");
+    expect(words(html)).toContain("You’re offline. Try again once you’re back online.");
   });
 
   it("lets a later change own the screen when an earlier one fails after it", async () => {
