@@ -20,10 +20,10 @@ export function notify(
   kind: NotificationType,
   requestId: SQL | string,
   actorId: string,
-  detail?: string | null,
+  detail?: SQL | string | null,
 ): SQL<number> {
   const list = Array.isArray(recipients) ? sql`array[${sql.join(recipients.map(value), sql`, `)}]` : recipients;
-  return sql<number>`public.notify(${list}::text[], ${value(orgId)}, ${kind}::notification_type, ${value(requestId)}, ${actorId}, ${detail ?? null})`;
+  return sql<number>`public.notify(${list}::text[], ${value(orgId)}, ${kind}::notification_type, ${value(requestId)}, ${actorId}, ${detail ? value(detail) : null})`;
 }
 
 /** Writes one event's items about `request` inside the action's transaction (#622). */

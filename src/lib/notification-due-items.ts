@@ -114,14 +114,13 @@ async function storedDueItems(orgId: string, person: DeliveryPerson, only?: { re
     .from(notifications)
     .innerJoin(requests, eq(requests.id, notifications.requestId))
     .leftJoin(profiles, eq(profiles.id, notifications.actorId))
-    // A comment and the items it made are written in one statement (addComment), so they share its moment.
+    // A comment's or a mention's item holds the comment's id as its detail (addComment).
     .leftJoin(
       comments,
       and(
         inArray(notifications.type, ["comment_added", "mentioned"]),
         eq(comments.requestId, notifications.requestId),
-        eq(comments.authorId, notifications.actorId),
-        eq(comments.createdAt, notifications.createdAt),
+        eq(sql`${comments.id}::text`, notifications.detail),
       ),
     )
     .where(
@@ -153,18 +152,12 @@ async function storedDueItems(orgId: string, person: DeliveryPerson, only?: { re
         only && eq(requests.id, only.requestId),
       ),
     );
-  // One row per item: should two comments ever share an author and a moment, the item keeps the first.
-  const items = new Map<string, DigestItem>();
-  for (const row of rows)
-    if (!items.has(row.id))
-      items.set(
-        row.id,
-        storedDigestItem({
-          ...row,
-          comment: row.commentBody === null ? null : { body: row.commentBody, names: row.mentionNames ?? {} },
-        }),
-      );
-  return [...items.values()];
+  return rows.map((row) =>
+    storedDigestItem({
+      ...row,
+      comment: row.commentBody === null ? null : { body: row.commentBody, names: row.mentionNames ?? {} },
+    }),
+  );
 }
 
 /**

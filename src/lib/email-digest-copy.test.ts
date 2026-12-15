@@ -102,6 +102,16 @@ describe("the email itself", () => {
     ]);
   });
 
+  // The item links to its comment (its detail), so the text never comes from a lookalike comment.
+  it("gives each comment item its own comment's text, even two posted by one person in one moment", async () => {
+    const id = await request("Search filters keep resetting");
+    await commented(MEMBER, "mentioned", id, T0, "First, at the same moment");
+    await commented(MEMBER, "mentioned", id, T0, "Second, at the same moment");
+    const [digest] = to((await run(minutes(5))).messages, MEMBER);
+    expect(digest.text.match(/First, at the same moment/g)).toHaveLength(1);
+    expect(digest.text.match(/Second, at the same moment/g)).toHaveLength(1);
+  });
+
   it("for an overflow: the subject counts every item, and the body ends its list with what's left", async () => {
     await prefer(MEMBER, { allActivity: true, activitySince: JOINED });
     await askedToReview(MEMBER, T0, "First review");

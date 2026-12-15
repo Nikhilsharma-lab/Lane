@@ -145,7 +145,7 @@ export async function addComment(requestId: string, formData: FormData, context:
   // Anyone who can see the Request comments; anything else reads as missing,
   // the same answer as another workspace's or a malformed id.
   // Each person gets one item: the people mentioned get "mentioned you" (even after Unsubscribe), the other
-  // subscribers the plain comment item.
+  // subscribers the plain comment item. Each item's detail is the comment's id, so delivery reads its text (#626).
   const rows = await db.execute<{ id: string; created_at: Date | string }>(sql`
     with r as (
       select ${requests.id}, ${requests.orgId}
@@ -159,10 +159,10 @@ export async function addComment(requestId: string, formData: FormData, context:
     ), m as (
       select ${whoCanSee(sql`r.org_id`, sql`r.id`, mentioned)} as people from r
     ), n as (
-      select ${notify(sql<string[]>`array(select unnest(${subscribers(sql`r.org_id`, sql`r.id`)}) except select unnest(m.people))`, sql`r.org_id`, "comment_added", sql`r.id`, auth.userId)} as sent
+      select ${notify(sql<string[]>`array(select unnest(${subscribers(sql`r.org_id`, sql`r.id`)}) except select unnest(m.people))`, sql`r.org_id`, "comment_added", sql`r.id`, auth.userId, sql`c.id::text`)} as sent
       from r cross join c cross join m
     ), mn as (
-      select ${notify(sql<string[]>`m.people`, sql`r.org_id`, "mentioned", sql`r.id`, auth.userId)} as sent
+      select ${notify(sql<string[]>`m.people`, sql`r.org_id`, "mentioned", sql`r.id`, auth.userId, sql`c.id::text`)} as sent
       from r cross join c cross join m
     ), s as (
       select ${subscribe("commented", auth.userId, sql`r.org_id`, sql`r.id`)} as subscribed

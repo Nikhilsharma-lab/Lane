@@ -17,7 +17,7 @@ export type NotificationCopyInput = {
   requestNumber: number | null;
   reframedProblem: string | null;
   readAt: string | null;
-  /** A reviewer's question, or the reason for a concern. */
+  /** A reviewer's question, or the reason for a concern. A Closed item's says how it closed; a comment's is its id. */
   detail?: string | null;
 };
 
@@ -35,6 +35,9 @@ export type NotificationRowCopy = {
 };
 
 const ACTOR_FALLBACK = "Someone";
+
+/** The kinds whose stored detail is Lane's own value, not words someone wrote. */
+const DETAIL_NOT_WORDS = new Set(["request_closed", "comment_added", "mentioned"]);
 
 /** The saved code, or null where formatRequestCode would throw (an unnumbered Request, column default 0). */
 function requestCode(requestNumber: number | null) {
@@ -91,8 +94,9 @@ export function notificationRow(item: NotificationCopyInput, time?: string): Not
   const primary =
     item.type === "invite_accepted" ? `${actor} accepted your invite` : subject ? `${code} · ${subject}` : code;
   const secondary = notificationEvent(item.type, actor, item.detail);
-  // A Closed item's detail is how it closed, which the event line already says.
-  const detail = item.type === "request_closed" ? null : item.detail?.trim() || null;
+  // A Closed item's detail is how it closed, which the event line already says; a comment's or a mention's is the
+  // comment's id (#626), which delivery reads the comment by. Neither is words to show.
+  const detail = DETAIL_NOT_WORDS.has(item.type) ? null : item.detail?.trim() || null;
   const name = [primary, secondary, detail, time, item.readAt ? null : "unread"].filter(Boolean).join(", ");
   const target =
     item.type === "invite_accepted" ? `${actor}’s invite` : (requestCode(item.requestNumber) ?? "this item");

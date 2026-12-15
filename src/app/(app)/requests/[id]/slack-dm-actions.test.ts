@@ -159,6 +159,22 @@ it("a mention, and a comment for people with All activity on, each go as one DM 
   );
 });
 
+// The comment's items link to it (#626), so each DM carries its own comment's words.
+it("carries each comment's own text in its DM", async () => {
+  const request = await filed("Dark mode");
+  await comment(request.id, DEV, "First thought");
+  await comment(request.id, DEV, `Second thought, ${mentionToken(MIRA)}`);
+  await respond();
+  const texts = posted.splice(0).map((dm) => [dm.to.split("@")[0], dm.text.split("\n")[2]]);
+  expect(texts.sort()).toEqual(
+    [
+      [OWNER, "First thought"],
+      [OWNER, "Second thought, @Mira Member"],
+      [MIRA, "Second thought, @Mira Member"],
+    ].sort(),
+  );
+});
+
 it("a review ask goes to the Reviewer, and their Looks good to the Requester with All activity on, one DM each", async () => {
   const { addReviewers, answerReview } = await import("./reviewer-actions");
   const request = await filed("Checkout drop-off");

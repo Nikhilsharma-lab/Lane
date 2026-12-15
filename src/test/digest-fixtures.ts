@@ -77,7 +77,10 @@ export function digestWorkspace(name: string) {
       await connection`insert into notifications(user_id,org_id,type,request_id,actor_id,detail,created_at) values (${userId},${ORG},${type},${requestId},${actor},${detail},${at}) returning id`;
     return id as string;
   }
-  /** A comment by Sam and the item it made for each of `people`, in one moment, as addComment writes them. */
+  /**
+   * A comment by Sam and the item it made for each of `people`, in one moment, as addComment writes them: each item's
+   * detail is the comment's id.
+   */
   async function commented(
     people: string | string[],
     type: "comment_added" | "mentioned",
@@ -85,9 +88,10 @@ export function digestWorkspace(name: string) {
     at: Date,
     body: string,
   ) {
-    await connection`insert into comments(request_id,author_id,body,created_at) values (${requestId},${SAM},${body},${at})`;
+    const [comment] =
+      await connection`insert into comments(request_id,author_id,body,created_at) values (${requestId},${SAM},${body},${at}) returning id`;
     const ids = [];
-    for (const userId of [people].flat()) ids.push(await item(userId, type, requestId, at));
+    for (const userId of [people].flat()) ids.push(await item(userId, type, requestId, at, SAM, comment.id));
     return ids[0];
   }
   const review = (userId: string, askedBy = MEMBER, note = "") => ({

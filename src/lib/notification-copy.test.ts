@@ -62,6 +62,15 @@ describe("notificationRow", () => {
     expect(withoutResult.detail).toBeNull();
   });
 
+  it("never shows the comment id a comment's or a mention's item keeps (#626)", () => {
+    const id = "0b9d6f2e-2f4a-4a43-9a52-5f7a1c3f9e10";
+    for (const type of ["comment_added", "mentioned"]) {
+      const row = notificationRow({ ...base, type, detail: id });
+      expect(row.detail).toBeNull();
+      expect(row.name).not.toContain(id);
+    }
+  });
+
   it("carries the review question or concern reason as its own line and in the accessible name", () => {
     const asked = notificationRow(
       { ...base, type: "review_requested", detail: "Can we build this with the current API?" },
