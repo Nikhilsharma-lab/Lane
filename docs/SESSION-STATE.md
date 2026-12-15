@@ -30,6 +30,37 @@ tickets. Bug reports stay **off** (`LANE_BUG_REPORTS` unset) until #641.
   deletion and auto-close (#640). The rail tooltip is in the block's code, but Lane's managed sidebar has no rail, so
   only the column and the phone peek panel show the row.
 
+## December 15: #632, Arc's foundation refreshed, the nine names and the one device rule (spec #631)
+
+Built on `ticket/632-foundation`, off `feat/631-requests-redesign-bug-reports`, as decided in #600. No PR: the
+integration PR is written after the spec's tickets merge.
+
+- **Foundation.** `src/components/arc/foundation.css` is upstream's file of today (upstream SHA-256 `2adb68a9…`, in
+  `arc-source-hashes.json`) with Lane's two painting blocks appended: the geometry roles with `--icon-size-*`, and the
+  `svg.lucide` / `data-icon-size` sizing rules. The light `--text-muted` at `--neutral-8`, the 12px `--radius-control`
+  and the `none` shadows are retired. The foundation sits in its lower layer, so none of upstream's new values paint.
+- **The nine names.** `--lane-tone-teal`, `-sky`, `-orchid`, `-violet`, `-rose`, `-amber` and `-green` carry #617's
+  light and dark values; `--lane-text-field` is 14px and `--lane-text-field-floor` 0. The bridge renames all nine to
+  Arc's names, and `design:check`'s Arc coverage now reaches them because the refreshed foundation declares them.
+- **The one device rule.** `theme.css` has exactly one `@media`, `(max-width: 640px), (pointer: coarse)`, in Lane
+  additions. It sets both field names to 16px. `design:check` fails on any other `@media` in the theme file, on a
+  duplicate, and on the rule placed in the tweakcn half (`token-contract-theme.test.mjs`). `theme-file.md` says so.
+  #634 adds its touch sizes to the same rule.
+- **Every field.** Arc's Input, Textarea, PasswordField, SearchField, the comment composer and Settings Command read
+  `--text-field`; the 16px rules in `auth.module.css`, `profile-account.module.css` and `workspace-rows.module.css`
+  are deleted. Logged in `arc-sources/log-build-8-and-better-auth.md`.
+- **Checked in the browser** (local database, a throwaway walk, results in `lane-build-notes/632/`): sign-in, sign-up
+  and forgot password, Profile's name, the workspace name, the list's title filter, workspace search, New Request,
+  the comment box, Settings → Metrics' Add metric and Settings Command. At 390 and at 1024 with touch every field is
+  16px or more; at 1440 with a mouse every one is the size it was before the change (base and head walked side by
+  side). The screenshot specs (`frame-sidebar-menus`, `row-identity-system`, `selection-controls`) and `theme-parity`
+  pass unchanged; no snapshot was re-recorded.
+- **For Nikhil.** Three fields were already larger than 14px at 1440 and are left as they were: New Request's title
+  (18px) and Description (16px), and Settings → Metrics' Add metric fields (16px, from #318's
+  `metric-definition-form.module.css`). The other page-level phone rules (`intake-form`, `metric-definition-form`,
+  `request-picker-layout`) still restate 16px and are now redundant; they were outside this ticket. A real iPhone and
+  a touch iPad remain the not-automated check.
+
 ## December 13: release #582 passed staging on `b7f20669`; production waits for Nikhil
 
 Release [#582](https://github.com/Nikhilsharma-lab/Lane/issues/582) now ships all of `main` at `b7f20669`. Nikhil

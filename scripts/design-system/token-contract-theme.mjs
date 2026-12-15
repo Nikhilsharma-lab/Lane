@@ -24,6 +24,32 @@ function splitTheme(css, file) {
   return { tree, tweakcn: tree.nodes.slice(0, marker), additions: tree.nodes.slice(marker + 1) };
 }
 
+// The one device rule (#600): values that change with the device (16px fields, touch sizes) sit
+// in a single media rule in Lane additions. Any other @media in the theme file would be a second
+// place a device's look is decided, so it fails.
+export const deviceRule = "(max-width: 640px), (pointer: coarse)";
+const normaliseMedia = (params) =>
+  params
+    .replace(/\s+/g, " ")
+    .replace(/\s*,\s*/g, ", ")
+    .trim();
+
+function auditDeviceRule(theme, file) {
+  const errors = [];
+  const inAdditions = new Set(theme.additions);
+  let seen = false;
+  theme.tree.walkAtRules("media", (rule) => {
+    const line = `${file}:${rule.source.start.line} @media ${rule.params}`;
+    if (normaliseMedia(rule.params) !== deviceRule)
+      errors.push(`${line} is not the one device rule (@media ${deviceRule}): the theme file allows only that one`);
+    else if (!inAdditions.has(rule))
+      errors.push(`${line} must sit at the top level of Lane additions, below the tweakcn paste`);
+    else if (seen) errors.push(`${line} repeats the one device rule: put its values in the first one`);
+    else seen = true;
+  });
+  return errors;
+}
+
 export const darkScope = /\.dark\b|\[data-theme=["']?dark/;
 const colourLiteral = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(|(?<![\w-])(?:black|white)\b(?!-)/i;
 // A colour function whose colour channels are only var() references (hsl(var(--edge) / .1))
@@ -53,6 +79,7 @@ export function auditThemeFile(css, file = themeFiles.theme) {
           `${file}:${d.source.start.line} ${d.prop} is a name tweakcn exports: give the Lane addition its own name and point consumers at it in the bridge`,
         );
     });
+  errors.push(...auditDeviceRule(theme, file));
   const light = new Map();
   const dark = new Map();
   for (const node of theme.additions)

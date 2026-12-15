@@ -5,7 +5,7 @@
 .paletteContent { max-width: none; }
 .paletteField { display: flex; height: calc(var(--spacing) * 11.5); align-items: center; gap: calc(var(--spacing) * 2.5); border-bottom: var(--border-width) solid var(--border-subtle); padding: 0 calc(var(--spacing) * 3) 0 calc(var(--spacing) * 3.25); color: var(--text-muted); }
 .paletteField > svg { flex: none; }
-.paletteField input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-sm); }
+.paletteField input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-field); }
 .paletteField input::placeholder { color: var(--text-muted); }
 .paletteBody { padding: calc(var(--spacing) * 1.5); }
 .paletteHint { margin: calc(var(--spacing) * 1) calc(var(--spacing) * 2) calc(var(--spacing) * 1.5); color: var(--text-muted); font-size: var(--text-xs); }
