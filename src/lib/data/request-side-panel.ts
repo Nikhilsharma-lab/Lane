@@ -1,0 +1,122 @@
+import "server-only";
+
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { db, member, profiles, requests } from "@/db";
+import type { MemberAuth } from "@/lib/auth-guard";
+import { seeable } from "@/lib/request-access";
+import { FORMER_MEMBER, journeyStatus, requesterOf, type JourneyStatus } from "@/lib/request-journey";
+import { requesterColumn } from "@/lib/request-journey-sql";
+import { PROFILE_ROLE_LABELS } from "@/lib/request-reviewer-rules";
+import { isUuid } from "@/lib/uuid";
+
+/** A Request named in the side panel: its code, title and journey status. */
+export type RequestRef = { id: string; requestNumber: number; title: string; status: JourneyStatus };
+
+/** Who asked. No email: who may see an email differs by role. */
+export type RequesterCard = {
+  name: string;
+  /** Their profile label (PM, Designer, Developer); null once they've left. */
+  label: (typeof PROFILE_ROLE_LABELS)[keyof typeof PROFILE_ROLE_LABELS] | null;
+  /** A Guest submission no Member has taken on yet: the card is its Guest's. */
+  guest: boolean;
+  /** No longer in the workspace: the card reads "Former member". */
+  former: boolean;
+};
+
+export type RequestSidePanelData = {
+  requester: RequesterCard;
+  /** The Request this one follows up, when the reader may see it. */
+  followUpOf: RequestRef | null;
+  followUps: RequestRef[];
+  /** The Requester's five most recent other Requests the reader may see. */
+  others: RequestRef[];
+  /** The assignee has left the workspace, so the bar waits on "someone" (Nikhil, PR #642). */
+  assigneeLeft: boolean;
+};
+
+export const OTHER_REQUESTS = 5;
+
+const refColumns = {
+  id: requests.id,
+  requestNumber: requests.requestNumber,
+  title: requests.title,
+  status: requests.status,
+  releaseState: requests.releaseState,
+  outcomeClosure: requests.outcomeClosure,
+  exceptionClosure: requests.exceptionClosure,
+};
+type RefRow = { id: string; requestNumber: number; title: string } & Parameters<typeof journeyStatus>[0];
+const toRef = ({ id, requestNumber, title, ...facts }: RefRow): RequestRef => ({
+  id,
+  requestNumber,
+  title,
+  status: journeyStatus(facts).status,
+});
+
+/**
+ * #635: the Request side panel, read under the reader's `seeable` rule. Null for a Request the reader may not see.
+ * The Requester of a Guest submission no Member has taken on yet is its Guest; otherwise requesterOf's.
+ */
+export async function loadRequestSidePanel(auth: MemberAuth, requestId: string): Promise<RequestSidePanelData | null> {
+  if (!isUuid(requestId)) return null;
+  const [request] = await db
+    .select({
+      id: requests.id,
+      createdBy: requests.createdBy,
+      takenOnBy: requests.takenOnBy,
+      releaseState: requests.releaseState,
+      assignedTo: requests.assignedTo,
+      guestSubmission: requests.guestSubmission,
+      followUpOf: requests.followUpOf,
+    })
+    .from(requests)
+    .where(and(eq(requests.id, requestId), seeable(auth)));
+  if (!request) return null;
+  const requesterId = requesterOf(request);
+  const waitingGuest = request.guestSubmission && !request.takenOnBy;
+  const people = [requesterId, ...(request.assignedTo ? [request.assignedTo] : [])];
+  const visible = seeable(auth);
+  const [person, members, followUps, parent, others] = await Promise.all([
+    db
+      .select({ name: profiles.fullName, role: profiles.role })
+      .from(profiles)
+      .where(eq(profiles.id, requesterId))
+      .then((rows) => rows[0]),
+    db
+      .select({ userId: member.userId })
+      .from(member)
+      .where(and(eq(member.organizationId, auth.orgId), inArray(member.userId, people))),
+    db
+      .select(refColumns)
+      .from(requests)
+      .where(and(eq(requests.followUpOf, request.id), visible))
+      .orderBy(asc(requests.createdAt), asc(requests.id)),
+    request.followUpOf
+      ? db
+          .select(refColumns)
+          .from(requests)
+          .where(and(eq(requests.id, request.followUpOf), visible))
+          .then((rows) => rows[0])
+      : undefined,
+    db
+      .select(refColumns)
+      .from(requests)
+      .where(and(eq(requesterColumn, requesterId), ne(requests.id, request.id), visible))
+      .orderBy(desc(requests.createdAt), desc(requests.id))
+      .limit(OTHER_REQUESTS),
+  ]);
+  const active = new Set(members.map((row) => row.userId));
+  const former = !active.has(requesterId) || !person;
+  return {
+    requester: {
+      name: former ? FORMER_MEMBER : person.name,
+      label: former ? null : PROFILE_ROLE_LABELS[person.role],
+      guest: !former && Boolean(waitingGuest),
+      former,
+    },
+    followUpOf: parent ? toRef(parent) : null,
+    followUps: followUps.map(toRef),
+    others: others.map(toRef),
+    assigneeLeft: Boolean(request.assignedTo && !active.has(request.assignedTo)),
+  };
+}
