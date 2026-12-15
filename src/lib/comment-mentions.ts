@@ -22,24 +22,39 @@ export function mentionedIds(body: string): string[] {
 
 export type MentionSegment = { kind: "text"; text: string } | { kind: "mention"; id: string; name: string };
 
-/** A body as text and mentions. A token without a name in `names` (someone who can't see the Request) stays text. */
+/** What a mention of someone who can't be named reads as: they left, or can't see the Request. */
+export const UNNAMED_MENTION = "@someone";
+
+/**
+ * A body as text and mentions. A token without a name in `names` (someone who left or can't see the Request) reads as
+ * the text "@someone", so a raw token never shows.
+ */
 export function mentionSegments(body: string, names: Readonly<Record<string, string>> = {}): MentionSegment[] {
   const segments: MentionSegment[] = [];
   let text = "";
   let from = 0;
   for (const match of body.matchAll(TOKEN)) {
     const name = Object.hasOwn(names, match[1]) ? names[match[1]] : undefined;
-    if (!name) continue;
     text += body.slice(from, match.index);
+    from = match.index + match[0].length;
+    if (!name) {
+      text += UNNAMED_MENTION;
+      continue;
+    }
     if (text) segments.push({ kind: "text", text });
     segments.push({ kind: "mention", id: match[1], name });
     text = "";
-    from = match.index + match[0].length;
   }
   text += body.slice(from);
   if (text) segments.push({ kind: "text", text });
   return segments;
 }
+
+/** A body as plain text, each mention as "@Name" (or "@someone"), for a message outside Lane. */
+export const mentionText = (body: string, names: Readonly<Record<string, string>>) =>
+  mentionSegments(body, names)
+    .map((segment) => (segment.kind === "mention" ? `@${segment.name}` : segment.text))
+    .join("");
 
 /** The @ the caret is typing after, and what follows it so far. */
 export type MentionQuery = { start: number; term: string };

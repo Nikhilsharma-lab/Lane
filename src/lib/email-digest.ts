@@ -14,7 +14,7 @@
  */
 import { needsYouRow } from "@/components/inbox/needs-you-copy";
 import { notificationRow } from "@/components/shell/notification-copy";
-import { mentionedIds, mentionToken } from "./comment-mentions";
+import { mentionText } from "./comment-mentions";
 import { reviewDetailLine } from "./delivery-message";
 import type { NeedsYouItem } from "./inbox-read-model";
 
@@ -64,9 +64,7 @@ export type StoredDigestItem = {
 
 /** A comment as one line of email: mentions by name, whitespace folded, cut to 280 characters. */
 export function commentLine(body: string, names: Readonly<Record<string, string>>): string {
-  let text = body;
-  for (const id of mentionedIds(body)) text = text.replaceAll(mentionToken(id), `@${names[id] ?? "someone"}`);
-  text = text.replace(/\s+/g, " ").trim();
+  const text = mentionText(body, names).replace(/\s+/g, " ").trim();
   return text.length <= DIGEST_TEXT_LIMIT ? text : `${text.slice(0, DIGEST_TEXT_LIMIT - 1).trimEnd()}…`;
 }
 

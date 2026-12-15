@@ -145,9 +145,12 @@ describe("a posted mention", () => {
     expect(html).not.toContain("u_mina");
   });
 
-  it("shows a token for someone who can't see the Request as the text it is", () => {
+  // As the email says it (email-digest.ts): never a raw token, and no name for someone who can't see the Request.
+  it("shows a mention of someone who can't be named, who left or can't see the Request, as @someone", () => {
     const html = render([posted(`${mentionToken("u_outsider")} hello`, {})]);
-    expect(html).toContain("&lt;@u_outsider&gt; hello");
+    expect(html).toContain("@someone hello");
+    expect(html).not.toContain("u_outsider");
+    expect(html).not.toContain("&lt;@");
     expect(html).not.toMatch(/class="[^"]*mention/);
   });
 
