@@ -48,6 +48,7 @@ export function DataTableRecords({
   gridRef,
   captureOpen,
   peekAvailable,
+  rowLayout = "line",
   groupId,
   onShowOriginal,
   onFoldFollowUps,
@@ -78,6 +79,8 @@ export function DataTableRecords({
   gridRef: RefObject<HTMLDivElement | null>;
   captureOpen: (event: ReactMouseEvent<HTMLDivElement>) => void;
   peekAvailable: boolean;
+  /** #636: Inbox triage’s rows, or today’s one-line rows (the preview folded on a wide list). */
+  rowLayout?: "triage" | "line";
   groupId: string;
   /** #564: "Follow-up of LAN-n" jumps to the Original Request's row. */
   onShowOriginal: (id: string) => void;
@@ -143,6 +146,7 @@ export function DataTableRecords({
       original={entry.original}
       followUps={entry.followUps}
       folded={entry.folded}
+      layout={rowLayout}
       onShowOriginal={onShowOriginal}
       onFoldFollowUps={onFoldFollowUps}
       request={entry.request}
