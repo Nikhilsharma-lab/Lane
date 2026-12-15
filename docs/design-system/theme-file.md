@@ -2,15 +2,16 @@
 
 Decided 2026-10-22 (spec [#87](https://github.com/Nikhilsharma-lab/Lane/issues/87), built in #91). Every colour, font, corner, shadow, size and motion value Lane paints is written in one file: `src/styles/theme.css`. Nothing else holds a visual value. This replaces the 2026-10-13 Supabase token setup (`supabase-tokens.css` and `lane-arc-theme.css`), which is deleted.
 
-## Lane palette and namespace (2026-11-02)
+## Lane's colours (2026-12-14)
 
-Nikhil approved wiring the reviewed preview into the actual app. The complete
-Polar-mapped export was pasted through the existing theme CLI, and the corresponding
-Lane additions were updated in place. This is a source-grounded export in tweakcn
-format, not an export from a saved tweakcn account. See [provenance and exact mapping](lane-tokens.md).
-The blue accent, neutral surfaces and semantic colour roles now match that preview;
-fonts, spacing, radii and motion retain the reviewed values. This supersedes the
-older palette decisions, while the one-file editing contract still applies.
+Every colour in both halves of the theme comes from Nikhil's token library (#617, spec #631, built in #633): each is
+the library's own Display P3 value written in `oklch`, with no hex, `rgb()` or LCH and no RGB fallbacks. Primary
+buttons and chosen controls are near black on light pages and near white on dark; peach is the brand ink (links and
+focus take its deep step on light pages). [token-provenance.md](token-provenance.md) lists every colour with its
+library record, and `lane-theme.test.mjs` checks that the theme paints exactly that table. The tweakcn half came in
+the documented way: the new export is [references/lane/theme-export.css](references/lane/theme-export.css), pasted
+with `pnpm theme:paste`. This replaces the 2026-11-02 palette ([lane-tokens.md](lane-tokens.md)); fonts, corners,
+shadows and motion are unchanged, and the one-file contract still applies.
 
 ## The files
 
@@ -27,13 +28,12 @@ older palette decisions, while the one-file editing contract still applies.
 
 **Bottom half: Lane additions (`--lane-*`).** Everything below that comment is Lane's own: what tweakcn has no slot for. Each group has a one-line comment saying why it is there:
 
-- Extra text, surface and line levels, including the see-through hairlines and washes (tweakcn drops transparency).
-- Blue brand ink for links and interaction states, separate from semantic success (tweakcn's `--accent` is a grey hover).
+- Extra text, surface and line levels, and the see-through washes derived from them (tweakcn drops transparency).
+- The ink chosen controls share with the primary button, and the peach brand ink for links, focus and the selected-row wash (tweakcn's `--accent` is a grey hover).
 - Focus ring geometry (2px outline, 2px away).
 - Success, warning and info colours, so changing the brand colour never moves them.
 - Project, avatar and label colours: fixed hues.
 - Arc's neutral ramp and brand gradient.
-- The three Clerk sign-in colours Lane never set, kept at Clerk's own values.
 - Raised and floating (menu) shadows and the button edge, which tweakcn's shadow model can't make.
 - Exact corner steps, written as ratios of tweakcn's `--radius`, so tweakcn's corner slider still moves every corner in proportion.
 - Type sizes and weights, spacing steps, component sizes (buttons, rows, header, icons, badges) and motion.
@@ -41,7 +41,7 @@ older palette decisions, while the one-file editing contract still applies.
 
 **The one device rule (#600, 2026-12-15).** Lane additions hold exactly one media rule, `@media (max-width: 640px), (pointer: coarse)`, for values that change with the device. Phones and touch screens alike match it: touch tablets zoom into small fields too, so Lane keeps the wider test rather than upstream Arc's 640px alone. It sets `--lane-text-field` and `--lane-text-field-floor` to 16px, so every Arc field (Input, Textarea, PasswordField, SearchField, the comment composer and Settings Command) types at 16px there and iOS never zooms the page on focus; on a desktop with a mouse they stay at 14px. When a value must change with the device, add it to this rule. No other `@media` may appear anywhere in `theme.css`, in either half; `pnpm design:check` fails on a second one, on a different query and on this one placed in the tweakcn half. Page stylesheets don't restate the 16px field size: they read the field names.
 
-**Two tweakcn names Lane does not paint with.** The bridge points `--accent` at the `--accent-ink` addition (Arc's `--accent` is brand ink; tweakcn's is a grey hover read only by its preview) and `--border` at the see-through `--hairline` addition (tweakcn exports drop transparency, so its `--border` is opaque). Both tweakcn values stay in the paste untouched.
+**Three tweakcn names Lane does not paint with.** The bridge points `--accent` and `--accent-foreground` at the `--accent-ink` additions (Arc's `--accent` is the control ink; tweakcn's is a grey hover read only by its preview) and `--border` at the `--hairline` addition. Their tweakcn values stay in the paste, recorded in the provenance doc's own table.
 
 Additions never reuse a name tweakcn exports (its `@theme inline` keys included), so a re-paste can't clash with them; `pnpm design:check` fails if one does. Anything that differs between light and dark has a value in both `:root` and `.dark`.
 
@@ -70,7 +70,7 @@ The browser updates on its own within a second, in light and dark (switch in Pro
 - **Keep one:** ask an engineer (or Claude) to commit it. Visible changes still go through the parity check: re-record with `LANE_E2E_ALLOW_REMOTE=1 pnpm theme-parity:record` and review the listed differences.
 - **After any token or bridge change:** re-run the screenshot specs (`git grep -l toHaveScreenshot e2e`) whose controls use the changed names, and re-record the baselines the change meant to move. CI runs no browser tests and the baselines are Mac-only, so nothing else catches a stale one (#574: #544's accent radios).
 
-What tweakcn controls: page, sidebar, card and pop-up colours, text colours, the brand green, borders' opaque fallback, fonts, the corner slider and the resting shadow. What it doesn't control (kept in Lane additions): success/warning/Project/avatar colours, see-through hover and line colours, menu shadows, sizes and motion. Those change only by editing the bottom half.
+What tweakcn controls: page, sidebar, card and pop-up colours, text colours, the button plate and focus ring, borders' fallback, fonts, the corner slider and the resting shadow. What it doesn't control (kept in Lane additions): success/warning/Project/avatar colours, see-through hover and line colours, menu shadows, sizes and motion. Those change only by editing the bottom half.
 
 If you change the font in tweakcn, an engineer also needs to load the new font in `src/lib/fonts.ts`; otherwise the browser falls back to a plain font.
 
@@ -91,20 +91,15 @@ If you change the font in tweakcn, an engineer also needs to load the new font i
 - Non-binary opacity, stacking layers, text-relative dimensions and icon strokes read Lane tokens. Required variable references must resolve; component slots with explicit fallbacks and Radix-provided measurements are allowed.
 - Every Arc foundation name must be defined by the theme or the bridge, so no Arc default can paint.
 - Icons read `--icon-size` (roles xs to 2xl via `data-icon-size`); numeric icon sizes are rejected. Search inputs use Arc `SearchField`. Page CSS must not override shared control padding, corners or materials.
-- `e2e/theme-parity.spec.ts` checks that pages paint the same resolved values as before the switch, in light and dark; the November 2 palette has its own frozen-role tests in `lane-theme.test.mjs`.
+- `e2e/theme-parity.spec.ts` checks that pages paint the same resolved values as its recorded baseline, in light and dark; `lane-theme.test.mjs` checks the theme against [token-provenance.md](token-provenance.md), word for word, and reads each value back from its Display P3 record.
+- The theme writes no colour in hex, `rgb()` or LCH. Shadows and the button edge are materials, not palette colours, and keep their `hsl()` and `oklch()` black and white.
 
 ## Current verification boundaries
 
-The November 2 source capture covered the signed-in dashboard in dark mode.
-All 79 approved semantic colour mappings are checked against that capture; light
-mode uses the frozen source definitions. The source inventory has 150 variables,
-including unused library and Orbit values; those are reference material, not 150
-colours that every Lane screen should paint. Typography, radii and motion retain
-Lane's reviewed settings; the spacing base matches the source's Tailwind base.
-
-The current palette retains three documented contrast warnings: destructive-button
-text in light/dark (3.82:1), and muted text on the muted dark surface (4.36:1).
-The token audit does not claim those pairs pass WCAG AA. Keyboard focus remains.
+Contrast is measured as a Display P3 screen shows it (`token-contract-contrast.mjs`): tweakcn's text pairs, the avatar
+initials, and the links, status words and Arc's tones as text on the card. Every light-mode pair passes WCAG AA.
+Dark-mode destructive is the one known pair below AA, about 4.1:1 as text on the card and 4.0:1 for the text on its
+fill; `pnpm design:check` prints both as warnings, never failures. Keyboard focus remains.
 
 ## Brand assets
 

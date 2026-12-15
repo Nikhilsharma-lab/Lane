@@ -3,18 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import postcss from "postcss";
-import { toHex, parseColour } from "./colour.mjs";
 import { auditTokenReferences } from "./token-contract-css.mjs";
 import { laneAdditionsMarker } from "./token-contract-theme.mjs";
+import { contrastReport } from "./token-contract-contrast.mjs";
 
 const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
-const mapping = JSON.parse(read("docs/design-system/references/polar/preview-mapping.json"));
-const source = Object.fromEntries(
-  JSON.parse(read("docs/design-system/references/polar/polar-token-comparison.json")).rows.map((row) => [
-    row.name,
-    row.definition,
-  ]),
-);
 const css = read("src/styles/theme.css");
 const bridge = read("src/styles/theme-bridge.css");
 
@@ -51,25 +44,6 @@ test("captured source evidence remains unchanged", () => {
   }
 });
 
-test("secondary accent and gradient states use the source blue family in both modes", () => {
-  for (const dark of [false, true]) {
-    const values = {};
-    postcss.parse(css + "\n" + bridge).walkRules((rule) => {
-      if (rule.selector === ":root" || (dark && rule.selector === ".dark"))
-        rule.walkDecls((d) => {
-          values[d.prop] = d.value;
-        });
-    });
-    for (const [role, lightSource, darkSource] of [
-      ["--lane-accent-strong", "--color-blue-700", "--color-blue-400"],
-      ["--lane-link-ink", "--color-blue-700", "--color-blue-400"],
-      ["--lane-gradient-from", "--color-blue-50", "--color-blue-950"],
-      ["--lane-gradient-to", "--color-blue-200", "--color-blue-900"],
-    ])
-      assert.equal(toHex(resolve(values[role], values)), toHex(source[dark ? darkSource : lightSource]), role);
-  }
-});
-
 function resolve(value, values, trail = []) {
   return value.replace(/var\((--[\w-]+)\)/g, (_, name) => {
     assert.ok(!trail.includes(name), `Circular token: ${name}`);
@@ -77,35 +51,6 @@ function resolve(value, values, trail = []) {
     return resolve(values[name], values, [...trail, name]);
   });
 }
-
-for (const dark of [false, true])
-  test(`Lane ${dark ? "dark" : "light"} theme matches every approved source colour role`, () => {
-    const expected = {},
-      actual = {};
-    for (const block of mapping) if (dark || !block.selector.includes(".dark")) Object.assign(expected, block.tokens);
-    // Browser-serialized Lab values are compared using the captured upstream definition.
-    for (const [key, value] of Object.entries(expected))
-      if (key.startsWith("--polar-") && value.startsWith("lab("))
-        expected[key] = resolve(source[key.replace("--polar-", "--")], source);
-    postcss.parse(css + "\n" + bridge).walkRules((rule) => {
-      if (rule.selector !== ":root" && !(dark && rule.selector === ".dark")) return;
-      rule.walkDecls((d) => {
-        actual[d.prop] = d.value;
-      });
-    });
-    for (const [key, value] of Object.entries(expected)) {
-      if (key.startsWith("--polar-")) continue;
-      assert.ok(actual[key], `Missing product role: ${key}`);
-      const want = resolve(value, expected),
-        got = resolve(actual[key], actual);
-      if (parseColour(want) && parseColour(got)) assert.equal(toHex(got), toHex(want), key);
-      else assert.equal(got, want, key);
-    }
-    assert.equal(actual["--spacing"], "0.25rem");
-    assert.equal(actual["--font-sans"], "Geist, sans-serif");
-    assert.equal(actual["--radius"], "0.5rem");
-    assert.ok(!css.includes("data-preview-palette"), "Product theme must not depend on fixture attributes");
-  });
 
 // The nine names Arc's Pro screens read (#600). Tone values are #617's resolution table, word for word.
 const proScreenNames = {
@@ -163,4 +108,133 @@ test("Arc's foundation declares every name the Pro screens read, so the coverage
   const declared = new Set();
   postcss.parse(read("src/components/arc/foundation.css")).walkDecls((d) => declared.add(d.prop));
   for (const name of Object.keys(proScreenNames)) assert.ok(declared.has(name), name);
+});
+
+// Lane's colours (#617, #633): the provenance doc's tables are the record, and the theme paints them word for word.
+// The doc is an index with its tables in parts.
+const provenance = read("docs/design-system/token-provenance.md");
+const provenanceParts = [...provenance.matchAll(/\]\((token-provenance\/[\w-]+\.md)\)/g)].map(([, part]) =>
+  read(`docs/design-system/${part}`),
+);
+const provenanceRows = [
+  ...provenanceParts.join("\n").matchAll(/^\| *`(--[\w-]+)` *\| *`([^`]+)` *\|([^|]*)\| *`([^`]+)` *\|([^|]*)\|$/gm),
+].map(([, name, light, lightSource, dark, darkSource]) => ({
+  name,
+  light,
+  lightSource: lightSource.trim(),
+  dark,
+  darkSource: darkSource.trim(),
+}));
+
+// What the theme file itself sets each name to in one mode, outside Tailwind's @theme keys and the device rule.
+function themeValues(dark) {
+  const values = {};
+  postcss.parse(css).each((node) => {
+    if (node.type === "rule" && (node.selector === ":root" || (dark && node.selector === ".dark")))
+      node.walkDecls((d) => {
+        values[d.prop] = d.value;
+      });
+  });
+  return values;
+}
+
+const declarations = [];
+postcss.parse(css).walkDecls((d) => declarations.push(d));
+// Shadows and the button edge are materials, not palette colours: their black and white stay Lane's own.
+const material = /shadow|sheen|edge-colour/;
+const colourLiteral = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\(|(?<![\w-])(?:black|white)\b/i;
+
+test("the theme paints every colour in the provenance doc, light and dark, word for word", () => {
+  assert.equal(provenanceRows.length, 93, "#617's 90 names and the three tweakcn slots Lane doesn't paint");
+  for (const dark of [false, true]) {
+    const values = themeValues(dark);
+    for (const row of provenanceRows) {
+      assert.ok(values[row.name], `${row.name} is not in the theme`);
+      assert.equal(
+        resolve(values[row.name], values),
+        dark ? row.dark : row.light,
+        `${dark ? "dark" : "light"} ${row.name}`,
+      );
+    }
+  }
+});
+
+test("every colour the theme writes is a name in the provenance doc", () => {
+  const recorded = new Set(provenanceRows.map((row) => row.name));
+  for (const d of declarations)
+    if (d.prop.startsWith("--") && !material.test(d.prop) && colourLiteral.test(d.value))
+      assert.ok(recorded.has(d.prop), `${d.prop}: ${d.value} has no record in token-provenance.md`);
+});
+
+test("the theme writes no colour in hex, rgb() or LCH", () => {
+  for (const d of declarations) {
+    assert.doesNotMatch(d.value, /#[\da-f]{3,8}\b/i, `${d.prop}: ${d.value}`);
+    assert.doesNotMatch(d.value, /\brgba?\(/i, `${d.prop}: ${d.value}`);
+    assert.doesNotMatch(d.value, /(?<!ok)\blch\(|\bcolor\(/i, `${d.prop}: ${d.value}`);
+  }
+});
+
+// Display P3 → OKLCH (CSS Color 4's matrices), to read a record's own value back.
+const multiply = (matrix, vector) => matrix.map((row) => row[0] * vector[0] + row[1] * vector[1] + row[2] * vector[2]);
+const p3ToXyz = [
+  [0.4865709486482162, 0.26566769316909306, 0.1982172852343625],
+  [0.2289745640697488, 0.6917385218365064, 0.079286914093745],
+  [0, 0.04511338185890264, 1.043944368900976],
+];
+const xyzToLms = [
+  [0.819022437996703, 0.3619062600528904, -0.1288737815209879],
+  [0.0329836539323885, 0.9292868615863434, 0.0361446663506424],
+  [0.0481771893596242, 0.2642395317527308, 0.6335478284694309],
+];
+const lmsToOklab = [
+  [0.210454268309314, 0.7936177747023054, -0.0040720430116193],
+  [1.9779985324311684, -2.42859224204858, 0.450593709617411],
+  [0.0259040424655478, 0.7827717124575296, -0.8086757660377481],
+];
+function displayP3ToOklch(channels) {
+  const linear = channels.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const [L, a, b] = multiply(lmsToOklab, multiply(xyzToLms, multiply(p3ToXyz, linear)).map(Math.cbrt));
+  return { L, C: Math.hypot(a, b), h: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
+}
+
+test("each colour taken straight from the library is its Display P3 record, written in oklch", () => {
+  let checked = 0;
+  for (const row of provenanceRows)
+    for (const [value, source] of [
+      [row.light, row.lightSource],
+      [row.dark, row.darkSource],
+    ]) {
+      const record = source.match(/color\(display-p3 ([\d.]+) ([\d.]+) ([\d.]+)/);
+      if (!record || /re-hued|hue moved|derived/.test(source)) continue;
+      const want = displayP3ToOklch(record.slice(1).map(Number));
+      const [L, C, h] = value
+        .match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/)
+        .slice(1)
+        .map(Number);
+      const hueGap = Math.abs(((want.h - h + 540) % 360) - 180);
+      assert.ok(Math.abs(want.L - L) < 0.0015 && Math.abs(want.C - C) < 0.0015, `${row.name} ${value}: ${source}`);
+      if (C > 0.02) assert.ok(hueGap < 0.2, `${row.name} ${value} hue: ${source}`);
+      checked++;
+    }
+  assert.ok(checked >= 150, `only ${checked} values were read back from their records`);
+});
+
+// #617 measured these two in P3 at 4.08:1 and 4.00:1, from the library's unrounded values; every other pair,
+// light and dark, passes AA. The theme's oklch is rounded to three places, so its ratios may differ by 0.05.
+test("only dark-mode destructive reads below AA, measured as a P3 screen shows it", () => {
+  const warnings = contrastReport(css)
+    .map((warning) => warning.match(/^src\/styles\/theme\.css (.+) is ([\d.]+):1, below 4\.5:1$/))
+    .map(([, pair, ratio]) => [pair, Number(ratio)])
+    .sort();
+  assert.deepEqual(
+    warnings.map(([pair]) => pair),
+    ["dark: --destructive on --card", "dark: --destructive-foreground on --destructive"],
+  );
+  for (const [[pair, ratio], measured] of warnings.map((warning, i) => [warning, [4.08, 4.0][i]]))
+    assert.ok(Math.abs(ratio - measured) <= 0.05, `${pair} is ${ratio}:1, #617 measured ${measured}:1`);
+});
+
+test("the theme names no source: the library is named only in the provenance doc", () => {
+  for (const file of [css, bridge]) assert.doesNotMatch(file, /linear(?!-gradient)/i);
+  assert.match(provenance, /`\/Users\/nikhilsharma\/Documents\/Work\/Linear-1\.32\.9-tokens`/);
 });
