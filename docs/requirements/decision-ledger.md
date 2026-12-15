@@ -57,6 +57,12 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 - Design work is nonlinear and artifact-led; continuous text logging is not required.
 - ~~No individual performance scoring or surveillance.~~ Withdrawn 2026-12-13 by Nikhil (`thesis-and-access.md`).
 - Arc registry/MCP source → local Arc composition → Storybook → implementation → verification is the product frontend workflow.
+- **2026-12-15 (review of spec [#620](https://github.com/Nikhilsharma-lab/Lane/issues/620)'s integration
+  branch):** the email digest's subject is a fixed string that counts only, per `CODING_STANDARDS.md` ("Subjects and
+  From names are fixed strings"): no actor name, Request title or workspace name, and no "update". The workspace, who
+  acted and the Request go in the body. This overrides story 75's "in which workspace". And email and Slack DM share
+  one cut-off, `LANE_NOTIFICATIONS_CUTOFF`: nothing that became an item before it leaves Lane by either channel, and
+  without a valid one nothing is sent. Approved — target; `membership-and-notifications.md` holds the rules.
 - **2026-12-14 (map [#609](https://github.com/Nikhilsharma-lab/Lane/issues/609), spec
   [#620](https://github.com/Nikhilsharma-lab/Lane/issues/620)):** Lane notifies the way Linear and Figma do. Each
   Request has subscribers, comments can mention people, and Settings → Notifications replaces Inbox delivery: one

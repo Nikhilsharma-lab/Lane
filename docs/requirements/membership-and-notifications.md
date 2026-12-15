@@ -53,7 +53,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   - **Mentions (#611; built by #623, on the integration branch, no migration).** In comments only, typing @ opens a
     picker of the people who can see the Request, and never an email address that isn't a member. The comment saves
     a token with the person's id and shows their current name. The server keeps only mentions of people who can see
-    the Request; a token for anyone else shows as text and notifies no one. A mention reaches the person as
+    the Request; a token for anyone else reads as "@someone", on the Request page as in the email, and notifies no
+    one. A mention reaches the person as
     "mentioned you" instead of the plain comment item, even if they had unsubscribed, and doesn't subscribe them
     again. Mentioning yourself makes no item.
   - **Events (#612; built by #622 and, for mentions, #623, on the integration branch, migration 0063).**
@@ -83,16 +84,25 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   - **Email digest (#613; built by #626, on the integration branch, no migration).** One plain-text email lists a
     person's unread items that haven't been sent yet: Needs you first, then the rest, each newest first, at most 20,
     then "And N more in your Inbox". It is due 5 minutes after the oldest Needs-you or mention item, or 30 minutes
-    after the oldest other item, whichever is sooner. A comment's or mention's text comes with it, up to 280
-    characters. Each item goes in at most one email; items the cap leaves out are never sent later. The footer says
+    after the oldest other item, whichever is sooner. Its subject is a fixed string that counts only (Nikhil,
+    2026-12-15, replacing #620 story 75's workspace in the subject; `CODING_STANDARDS.md`, "Subjects and From names
+    are fixed strings"): "1 thing needs you in Lane" or "2 things need you in Lane", with ", and 3 to read" when other
+    items come too, or "3 new things to read in Lane" when nothing needs you. No actor name, Request title or
+    workspace name is in it, and it never says "update"; those go in the body, which opens with the workspace's name.
+    A comment's or mention's text comes with it, up to 280 characters, read through the item's link to its comment.
+    Each item goes in at most one email; items the cap leaves out are never sent later. The footer says
     which workspace and address it's for and links to Settings → Notifications and the unsubscribe page, and the
     email carries the one-click `List-Unsubscribe` headers. The job, `GET /api/inbox/digest`, is protected by
     `CRON_SECRET` (approved in #613) and replaces both the email sent right after an action and the daily job:
     `GET /api/inbox/daily` and its `vercel.json` entry are gone. Nothing schedules the digest job yet; the switch-on
     change (#628) adds its 5-minute schedule after the Vercel Pro upgrade. The email service stays Resend, the
     delivery log (migration 0041) stays, and the email pause still holds every digest. While `LANE_EMAIL_DELIVERY` is
-    not `1` the messenger records "would send". The cut-off is `LANE_EMAIL_CUTOFF`, which #628 sets: nothing that was
-    an Inbox item before it is ever emailed.
+    not `1` the messenger records "would send".
+  - **The cut-off (Nikhil, 2026-12-15).** One cut-off for both channels, `LANE_NOTIFICATIONS_CUTOFF` (an ISO time
+    with its zone), which #628 sets: nothing that became an Inbox item before it leaves Lane by email or Slack DM.
+    While it is unset or not such a time, nothing is sent by email or Slack DM at all (only the recording stand-in
+    records "would send"); the run logs it and counts it as failed, and the boot check warns while either channel is
+    switched on. It never means "no cut-off".
   - **Unsubscribing (#616; built by #625, on the integration branch, no migration).** Every email's footer links to
     a page (`/unsubscribe`) that asks before it turns off notifications from that workspace, signed in or not.
     Opening the link changes nothing. Confirming it, or the mail app's one-click `List-Unsubscribe` (RFC 8058,
