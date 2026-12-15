@@ -61,6 +61,7 @@ export default defineConfig({
       "src/lib/request-reviewer-rules.test.ts",
       "src/lib/keyboard-shortcuts.test.ts",
       "src/components/requests/request-grid-keys.test.ts",
+      "src/components/requests/list-panes.test.ts",
       "src/components/requests/request-row-label.test.ts",
       "src/components/requests/due-tag.test.ts",
       "src/components/requests/detail-journey.test.ts",
