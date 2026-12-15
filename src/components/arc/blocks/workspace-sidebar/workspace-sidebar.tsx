@@ -82,6 +82,8 @@ export interface WorkspaceSidebarProps {
   onSearch?: () => void;
   searchActive?: boolean;
   workspaces?: UserMenuWorkspaces;
+  /** Lane #637: one action in the sidebar's foot, under the scrolling list (Report a bug). The rail shows its icon with a tooltip. */
+  footAction?: { label: string; icon: ReactNode; badge?: ReactNode; onSelect: () => void };
 }
 
 const { spring, duration, ease, blur } = motionTokens;
@@ -411,7 +413,7 @@ function usePageLock(locked: boolean) {
   }, [locked]);
 }
 
-export function WorkspaceSidebar({ className, layoutManaged = false, forceDesktopLayout = false, projectTree = false, workspace, user, settingsHref, membersHref, membersLabel = "Invite and manage members", onShowShortcuts, onAccountMenuOpen, help, accountAccessory, canCompose = true, onSignOut, projects, groups, activeId, currentPage, loading, error, onRetry, onCreateProject, onDeleteProject, onNavigate, defaultCollapsed = false, onCollapsedChange, onMobileOpenChange, renderLink, notifications, onSearch, searchActive = false, workspaces }: WorkspaceSidebarProps) {
+export function WorkspaceSidebar({ className, layoutManaged = false, forceDesktopLayout = false, projectTree = false, workspace, user, settingsHref, membersHref, membersLabel = "Invite and manage members", onShowShortcuts, onAccountMenuOpen, help, accountAccessory, canCompose = true, onSignOut, projects, groups, activeId, currentPage, loading, error, onRetry, onCreateProject, onDeleteProject, onNavigate, defaultCollapsed = false, onCollapsedChange, onMobileOpenChange, renderLink, notifications, onSearch, searchActive = false, workspaces, footAction }: WorkspaceSidebarProps) {
   const reduce = useReducedMotionSafe();
   // Lane #259: the account menu's Lane destinations open inside the app, so Settings loaded ahead shows at once.
   const { push } = useRouter();
@@ -623,6 +625,15 @@ export function WorkspaceSidebar({ className, layoutManaged = false, forceDeskto
           </AnimatePresence>
         </div>
       </m.div>
+
+      {/* Lane #637: the foot stays put under the list, in the column, the rail and the phone drawer alike. */}
+      {footAction && <div className={styles.foot}>
+        <RailTip enabled={rail} label={footAction.label}><button type="button" className={styles.row} data-sidebar-foot="" onClick={footAction.onSelect}>
+          <span className={styles.lead} aria-hidden="true">{footAction.icon}</span>
+          <span className={styles.name}>{footAction.label}</span>
+          {footAction.badge && <span className={styles.trail}>{footAction.badge}</span>}
+        </button></RailTip>
+      </div>}
 
       <p className={styles.srOnly} role="status" aria-live="polite">{announcement}</p>
     </m.nav>;

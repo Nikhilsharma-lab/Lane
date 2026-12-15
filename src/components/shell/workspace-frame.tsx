@@ -17,6 +17,7 @@ import { WorkspaceProjectsProvider } from "@/components/projects/workspace-proje
 import { OfflineGuard } from "@/components/shell/offline-guard";
 import { PopupNotices } from "@/components/popup/lazy-popup";
 import { AppMotionFeatures } from "@/components/motion/app-motion-features";
+import { ReportBugProvider } from "@/components/bug-report/report-bug";
 import type { PaletteRole } from "./command-palette-entries";
 import type { OwnWorkspace } from "@/lib/data/workspaces";
 import type { SavedView } from "@/lib/saved-view-nav";
@@ -42,6 +43,8 @@ export type WorkspaceFrameProps = {
   canCreate: boolean;
   canAddReviewers: boolean;
   withoutPrediction: boolean;
+  /** #637: while Bug reports are on (`bugReports()`), Lane's build for "Sent with your report"; null (or absent) while off. */
+  bugReport?: { build: string } | null;
   /** #271: "Page not found" draws the frame for an address no page answers (see Sidebar's `pageAddress`). */
   pageAddress?: string;
   children: ReactNode;
@@ -73,6 +76,7 @@ export function WorkspaceFrame({
   canCreate,
   canAddReviewers,
   withoutPrediction,
+  bugReport,
   pageAddress,
   children,
 }: WorkspaceFrameProps) {
@@ -93,6 +97,14 @@ export function WorkspaceFrame({
     >
       {children}
     </Sidebar>
+  );
+  // #637: the Report a bug row and its popup exist only while Bug reports are on.
+  const reporting = bugReport ? (
+    <ReportBugProvider frame={{ orgId, workspaceName, fullName, email, build: bugReport.build }}>
+      {shell}
+    </ReportBugProvider>
+  ) : (
+    shell
   );
 
   return (
@@ -128,10 +140,10 @@ export function WorkspaceFrame({
                               canAddReviewers={canAddReviewers}
                               withoutPrediction={withoutPrediction}
                             >
-                              {shell}
+                              {reporting}
                             </NewRequestProvider>
                           ) : (
-                            shell
+                            reporting
                           )}
                         </SavedViewsProvider>
                       </WorkspaceLabelsProvider>

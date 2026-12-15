@@ -1,5 +1,35 @@
 # Shared Claude / Codex handoff
 
+## December 15: Report a bug, text only (#637 of spec #631)
+
+Branch `ticket/637-report-a-bug`, from `feat/631-requests-redesign-bug-reports`. No PR: one integration PR follows the
+tickets. Bug reports stay **off** (`LANE_BUG_REPORTS` unset) until #641.
+
+- **Built:** `bugReports()` (on only with `LANE_BUG_REPORTS=1` and `LANE_GITHUB_ISSUES_TOKEN`), and `env.ts` warns
+  when the switch is on without the token. The `workspace-sidebar` block has a foot (`footAction`, a logged adaptation
+  with new hashes) holding "Report a bug" with an Arc Badge "Beta" for every role, only while the switch is on. The
+  popup (`src/components/bug-report/`) is the adaptive dialog with `guardTypedText`, loaded through `popupCode`, using
+  the strings approved on PR #642 (counter from 4,000; the note is required). Two Server Actions
+  (`src/app/(app)/bug-report-actions.ts`): Prepare checks the switch, the note and the flood limit and makes the
+  10-character report ID; File checks again, counts the report and files the issue (`src/lib/github-issues.ts`,
+  labels `bug-report`, plus `staging` when `VERCEL_PROJECT_NAME` is `lane-staging`).
+- **The flood limit** is checked in Prepare (`getRemaining`, so nothing uploads past it) and counted in File
+  (`limit`), so a File call that skips Prepare still counts. It fails open with one log line per report.
+- **Local stand-in:** `localE2eApp()` (split out of `aiReviewStandIn`) picks the GitHub stand-in on the app Playwright
+  starts on a local database. A note containing "make the stand-in fail" fails it.
+- **Done for Nikhil (his approval, 2026-12-14):** the private repo `Nikhilsharma-lab/lane-bug-reports` and its labels
+  `bug-report` and `staging` exist. Nothing was filed into it.
+- **Left for Nikhil:** run `scripts/bug-reports/add-github-token.sh` (prints the pre-filled token link, adds the token
+  to Lane and Lane Staging), then write the rotation dates in `docs/operations/bug-reports.md`. The privacy policy's
+  new effective date is 15 December 2026; if it reaches production later, move the date to that day (the legal pages'
+  test names it).
+- **Checks:** `bug-report-actions.test.ts` (29 cases), `env.test.ts`, the legal pages' test; `e2e/report-a-bug.spec.ts`
+  passed both halves locally (on: four roles, send, fail, discard guard, Cancel, empty note, phone; off: no row), and
+  the off half joins the CI set. Screenshots in `lane-build-notes/637/shots/`.
+- **Not in this ticket:** screenshots and the `bug-reports/` storage prefix (#638), the Announcement bar (#639),
+  deletion and auto-close (#640). The rail tooltip is in the block's code, but Lane's managed sidebar has no rail, so
+  only the column and the phone peek panel show the row.
+
 ## December 15: #632, Arc's foundation refreshed, the nine names and the one device rule (spec #631)
 
 Built on `ticket/632-foundation`, off `feat/631-requests-redesign-bug-reports`, as decided in #600. No PR: the

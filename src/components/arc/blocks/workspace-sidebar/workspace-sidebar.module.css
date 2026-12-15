@@ -36,6 +36,8 @@
 .swapText { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .scroll { position: relative; min-height: 0; flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 0 calc(var(--space-1) * 3) calc(var(--space-1) * 3); scrollbar-width: thin; }
+/* Lane #637: the foot under the scrolling list holds one row (Report a bug), on the list's own row grid. */
+.foot { display: grid; flex: none; grid-template-columns: minmax(0, 1fr); border-top: var(--border-width) solid var(--border); padding: calc(var(--space-1) * 2) calc(var(--space-1) * 3); }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); }
 .panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; grid-area: 1 / 1; align-content: start; }
 .section { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }

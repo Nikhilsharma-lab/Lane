@@ -16,9 +16,18 @@ const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
  * sign-in address are hosted. With KV set, the real limiter and the real AI review run, as before.
  */
 export function aiReviewStandIn(env: Env = process.env): boolean {
+  if (env.KV_REST_API_URL?.trim() || env.KV_REST_API_TOKEN?.trim()) return false;
+  return localE2eApp(env);
+}
+
+/**
+ * The app Playwright starts on a local `lane_test_*` database, with a local `http://` sign-in address and no Vercel
+ * names: false on production, Lane Staging and every preview. #637's Bug reports file through their local stand-in
+ * here (src/lib/github-issues.ts), whatever KV says.
+ */
+export function localE2eApp(env: Env = process.env): boolean {
   if (env.LANE_E2E_LOCAL_DATABASE !== "1") return false;
   if (env.VERCEL || env.VERCEL_ENV) return false;
-  if (env.KV_REST_API_URL?.trim() || env.KV_REST_API_TOKEN?.trim()) return false;
   const database = parse(env.DATABASE_URL);
   if (
     !database ||
