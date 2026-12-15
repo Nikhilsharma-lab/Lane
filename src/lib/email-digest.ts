@@ -7,13 +7,15 @@
  *   plus 5 minutes. No timer is stored: each run works it out from the items.
  * - **Order and cap.** Needs you first, then the rest, each newest first, at most 20. The rest are left out, and the
  *   email says how many more are in the Inbox.
- * - **Words.** What happened is the Inbox row's words; a comment's or a mention's text comes with it, up to 280
- *   characters. Plain text, one link per item, then the footer's Settings and turn-off links.
+ * - **Words.** The subject is a fixed string, counts only (CODING_STANDARDS.md, "Subjects and From names are fixed
+ *   strings"): who acted, the Request and the workspace are in the body. What happened is the Inbox row's words; a
+ *   comment's or a mention's text comes with it, up to 280 characters. Plain text, one link per item, then the
+ *   footer's Settings and turn-off links.
  */
 import { needsYouRow } from "@/components/inbox/needs-you-copy";
 import { notificationRow } from "@/components/shell/notification-copy";
 import { mentionedIds, mentionToken } from "./comment-mentions";
-import { needsYouEvent } from "./delivery-message";
+import { reviewDetailLine } from "./delivery-message";
 import type { NeedsYouItem } from "./inbox-read-model";
 
 /** At most this many items are listed; the rest are only counted. */
@@ -37,8 +39,6 @@ export type DigestItem = {
   soon: boolean;
   /** What happened, as the Inbox row says it. */
   event: string;
-  /** The words a digest of this item alone opens its subject with. */
-  subjectEvent: string;
   /** "LAN-12 · Search filters keep resetting". */
   requestLine: string;
   /** The comment's or mention's text, the review question, or the Concern's reason. */
@@ -72,7 +72,7 @@ export function commentLine(body: string, names: Readonly<Record<string, string>
 
 export function needsYouDigestItem(item: NeedsYouItem): DigestItem {
   const row = needsYouRow({ ...item, since: item.since.toISOString() });
-  const detail = row.detail && (item.kind === "concern" ? `Concern: ${row.detail}` : `Question: ${row.detail}`);
+  const detail = row.detail && reviewDetailLine(item.kind === "concern", row.detail);
   return {
     key: item.key,
     requestId: item.requestId,
@@ -80,7 +80,6 @@ export function needsYouDigestItem(item: NeedsYouItem): DigestItem {
     needsYou: true,
     soon: true,
     event: row.secondary,
-    subjectEvent: needsYouEvent(item),
     requestLine: row.primary,
     details: detail ? [detail] : [],
     needsYouItem: item,
@@ -92,7 +91,7 @@ export function storedDigestItem(item: StoredDigestItem): DigestItem {
   const event = row.secondary ?? row.primary;
   const details = [
     ...(item.comment ? [commentLine(item.comment.body, item.comment.names)] : []),
-    ...(row.detail ? [item.type === "review_concern" ? `Concern: ${row.detail}` : row.detail] : []),
+    ...(row.detail ? [item.type === "review_concern" ? reviewDetailLine(true, row.detail) : row.detail] : []),
   ];
   return {
     key: `fyi:${item.id}`,
@@ -101,7 +100,6 @@ export function storedDigestItem(item: StoredDigestItem): DigestItem {
     needsYou: false,
     soon: item.type === "mentioned",
     event,
-    subjectEvent: event,
     requestLine: row.primary,
     details,
   };
@@ -128,15 +126,13 @@ export type DigestLinks = { appUrl: string; settings: string; unsubscribe: strin
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-function subjectOf(items: readonly DigestItem[], workspace: string): string {
-  if (items.length === 1) return `${items[0].subjectEvent}: ${items[0].requestLine}`;
+/** "1 thing needs you in Lane, and 3 to read": counts only, so the subject is a fixed string. */
+function subjectOf(items: readonly DigestItem[]): string {
   const needYou = items.filter((item) => item.needsYou).length;
-  const others = items.length - needYou;
-  if (!needYou) return `${items.length} updates in ${workspace}`;
-  const need = plural(needYou, "needs you", "need you");
-  return others
-    ? `${need}, ${plural(others, "more update", "more updates")} in ${workspace}`
-    : `${need} in ${workspace}`;
+  const toRead = items.length - needYou;
+  if (!needYou) return `${plural(toRead, "new thing", "new things")} to read in Lane`;
+  const need = `${plural(needYou, "thing needs", "things need")} you in Lane`;
+  return toRead ? `${need}, and ${toRead} to read` : need;
 }
 
 /** One item's lines: what happened, the Request, any text, and the Request's link. */
@@ -175,5 +171,5 @@ export function digestMessage(
     `Choose what you get: ${links.settings}`,
     `Turn off notifications from ${workspace}: ${links.unsubscribe}`,
   ];
-  return { subject: subjectOf([...listed, ...left], workspace), text: lines.join("\n") };
+  return { subject: subjectOf([...listed, ...left]), text: lines.join("\n") };
 }

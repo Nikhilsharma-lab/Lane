@@ -106,9 +106,12 @@ describe("what may leave Lane", () => {
       await connection`insert into requests(org_id,title,description,created_by,status,done_at,created_at)
       values (${ORG},'Shipped work','Fixture',${MEMBER},'done',${new Date(T0.getTime() - 3 * 86_400_000)},${JOINED}) returning id`;
     expect(to((await run(minutes(4))).messages, MEMBER)).toEqual([]);
-    expect(to((await run(minutes(5))).messages, MEMBER).map((m) => m.subject)).toEqual([
-      `Record the release: LAN-${await code(id)} · Shipped work`,
-    ]);
+    const [digest, ...more] = to((await run(minutes(5))).messages, MEMBER);
+    expect(more).toEqual([]);
+    expect(digest.subject).toBe("1 thing needs you in Lane");
+    expect(digest.text).toContain(
+      `Still Done. Record the release once it is live\nLAN-${await code(id)} · Shipped work`,
+    );
     expect(to((await run(minutes(60))).messages, MEMBER)).toEqual([]);
   });
 
@@ -124,9 +127,10 @@ describe("what may leave Lane", () => {
   it("gives a Viewer a mention", async () => {
     const id = await request("Search filters keep resetting");
     await commented(VIEWER, "mentioned", id, T0, "Viewer, have a look");
-    expect(to((await run(minutes(5))).messages, VIEWER).map((m) => m.subject)).toEqual([
-      "Sam Lee mentioned you: LAN-" + (await code(id)) + " · Search filters keep resetting",
-    ]);
+    const [digest, ...more] = to((await run(minutes(5))).messages, VIEWER);
+    expect(more).toEqual([]);
+    expect(digest.subject).toBe("1 new thing to read in Lane");
+    expect(digest.text).toContain(`Sam Lee mentioned you\nLAN-${await code(id)} · Search filters keep resetting`);
   });
 
   it("gives a Guest on the default taken on and Closed for their own submission, and nothing about anyone else's", async () => {

@@ -2,8 +2,7 @@
  * #206/#207/#627: what one item says in a Slack DM. Plain text, one item per DM, and exactly one link: the Request. A
  * Needs-you item's words match its Inbox row (`src/components/inbox/needs-you-copy.ts`) and say what to do; any other
  * item says what happened as its Inbox row does, with the comment's or mention's text or the Concern's reason. Email
- * is a digest of items instead (#626, `email-digest.ts`), which opens a one-item digest's subject with
- * `needsYouEvent`. Pure.
+ * is a digest of items instead (#626, `email-digest.ts`). Pure.
  */
 import type { DigestItem } from "./email-digest";
 import type { NeedsYouItem } from "./inbox-read-model";
@@ -12,8 +11,11 @@ import { requestCodeOrNull } from "./request-code";
 
 export type DeliveryMessageCopy = { subject: string; text: string; link: string };
 
+/** A Concern's reason or a review's question, as a message gives it under what happened. */
+export const reviewDetailLine = (concern: boolean, detail: string) => `${concern ? "Concern" : "Question"}: ${detail}`;
+
 /** What happened, in a message's first words. */
-export function needsYouEvent(item: NeedsYouItem): string {
+function needsYouEvent(item: NeedsYouItem): string {
   switch (item.kind) {
     case "review":
       return "Waiting for your review";
@@ -64,7 +66,7 @@ export function deliveryMessage(
     slackSafe(subject),
     "",
     ask(item),
-    ...(detail ? ["", slackSafe(item.kind === "concern" ? `Concern: ${detail}` : `Question: ${detail}`)] : []),
+    ...(detail ? ["", slackSafe(reviewDetailLine(item.kind === "concern", detail))] : []),
     "",
     `Open the Request: ${link}`,
     "",
@@ -84,7 +86,7 @@ export function slackMessage(
 ): DeliveryMessageCopy {
   if (item.needsYouItem) return deliveryMessage(item.needsYouItem, options);
   const link = `${options.appUrl}/requests/${item.requestId}`;
-  const subject = `${item.subjectEvent}: ${item.requestLine}`;
+  const subject = `${item.event}: ${item.requestLine}`;
   const lines = [
     slackSafe(subject),
     ...item.details.flatMap((detail) => ["", slackSafe(detail)]),

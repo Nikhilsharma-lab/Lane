@@ -24,13 +24,15 @@ describe("the email itself", () => {
     };
   };
 
-  it("for one item: its own subject, the comment's text with names, the footer and both headers", async () => {
+  // Subjects are fixed strings, counts only (CODING_STANDARDS.md; Nikhil, 2026-12-15): who acted, the Request and the
+  // workspace are in the body, never the subject.
+  it("for one item: the count as its subject, the comment's text with names, the footer and both headers", async () => {
     const id = await request("Search filters keep resetting");
     await commented(MEMBER, "mentioned", id, T0, `<@${MEMBER}>, can you check\nthe empty state?`);
     const [digest] = to((await run(minutes(5))).messages, MEMBER);
     const n = await code(id);
     const { links, text } = await footer(MEMBER);
-    expect(digest.subject).toBe(`Sam Lee mentioned you: LAN-${n} · Search filters keep resetting`);
+    expect(digest.subject).toBe("1 new thing to read in Lane");
     expect(digest.text).toBe(
       [
         "Acme Design",
@@ -59,7 +61,7 @@ describe("the email itself", () => {
     await commented(MEMBER, "comment_added", id, minutes(1), "x".repeat(300));
     const [digest] = to((await run(minutes(7))).messages, MEMBER);
     const [one, two] = [await code(asked), await code(id)];
-    expect(digest.subject).toBe("1 needs you, 2 more updates in Acme Design");
+    expect(digest.subject).toBe("1 thing needs you in Lane, and 2 to read");
     expect(digest.text).toBe(
       [
         "Acme Design",
@@ -90,12 +92,14 @@ describe("the email itself", () => {
   it("names the counts when everything needs you, and when nothing does", async () => {
     await askedToReview(MEMBER, T0, "First review");
     await askedToReview(MEMBER, minutes(1), "Second review");
-    expect(to((await run(minutes(6))).messages, MEMBER).map((m) => m.subject)).toEqual(["2 need you in Acme Design"]);
+    expect(to((await run(minutes(6))).messages, MEMBER).map((m) => m.subject)).toEqual(["2 things need you in Lane"]);
 
     const id = await request("Search filters keep resetting");
     await commented(MEMBER, "mentioned", id, minutes(10), "First");
     await commented(MEMBER, "mentioned", id, minutes(11), "Second");
-    expect(to((await run(minutes(20))).messages, MEMBER).map((m) => m.subject)).toEqual(["2 updates in Acme Design"]);
+    expect(to((await run(minutes(20))).messages, MEMBER).map((m) => m.subject)).toEqual([
+      "2 new things to read in Lane",
+    ]);
   });
 
   it("for an overflow: the subject counts every item, and the body ends its list with what's left", async () => {
@@ -105,7 +109,7 @@ describe("the email itself", () => {
     const id = await request("Busy thread");
     for (let n = 0; n < 21; n++) await item(MEMBER, "request_picked_up", id, minutes(n / 10));
     const [digest] = to((await run(minutes(6))).messages, MEMBER);
-    expect(digest.subject).toBe("2 need you, 21 more updates in Acme Design");
+    expect(digest.subject).toBe("2 things need you in Lane, and 21 to read");
     expect(digest.text.match(/Waiting for your review/g)).toHaveLength(2);
     expect(digest.text.match(/Sam Lee picked it up/g)).toHaveLength(18);
     expect(digest.text).toContain(
