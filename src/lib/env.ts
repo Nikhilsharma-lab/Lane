@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { aiReviewStandIn } from "./ai-review-stand-in";
-import { BETTER_AUTH_NAMES, STRIPE_NAMES } from "./feature-switches";
+import { BETTER_AUTH_NAMES, STRIPE_NAMES, notificationsCutoff } from "./feature-switches";
 import { TURNSTILE_SITE_KEY_NAME } from "./turnstile-site-key";
 
 /**
@@ -112,6 +112,12 @@ export function checkServerEnv(options: EnvCheckOptions = {}): EnvCheck {
         `LANE_SLACK_DELIVERY is on but ${unset.join(", ")} ${unset.length === 1 ? "is" : "are"} not set. Without them Slack stays unavailable: no connect button, no Slack DM choice, nothing sent to Slack.`,
       );
   }
+
+  // #626, #627: either channel switched on sends nothing until the one cut-off is a time (src/lib/feature-switches.ts).
+  if ((env.LANE_EMAIL_DELIVERY === "1" || env.LANE_SLACK_DELIVERY === "1") && !notificationsCutoff(env))
+    warnings.push(
+      "LANE_NOTIFICATIONS_CUTOFF is not set to a time, such as 2027-01-04T09:00:00Z. Until it is, Lane sends no notification email and no Slack DM.",
+    );
 
   // #214: billing enforced with no payment provider leaves a workspace whose Free Requests are used no way to pay.
   if (env.LANE_BILLING_ENFORCED === "1") {

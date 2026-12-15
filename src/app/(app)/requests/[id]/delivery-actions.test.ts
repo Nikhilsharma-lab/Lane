@@ -63,7 +63,7 @@ const respond = async () => {
     messenger: recordingMessenger(),
     emailPause: createInMemoryEmailPause(),
     appUrl: "https://lane.example.test",
-    cutoff: null,
+    cutoff: new Date(0),
   });
 };
 /** Only the work after the response, with no digest run. */

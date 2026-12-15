@@ -106,7 +106,7 @@ afterAll(() => connection.end());
 
 const delivery = () => import("./inbox-delivery");
 const digests = async (run: Partial<DeliveryRun>) =>
-  (await delivery()).deliverDigests(ORG, { now: NOW, appUrl: APP, cutoff: null, ...run });
+  (await delivery()).deliverDigests(ORG, { now: NOW, appUrl: APP, cutoff: new Date(0), ...run });
 async function pausedAt(now: Date): Promise<EmailPause> {
   const pause = createInMemoryEmailPause();
   await pause.pause(now);
@@ -247,12 +247,14 @@ describe("the pause check", () => {
     },
   );
 
-  it("logs exactly once per paused run that Inbox email is paused for today", async () => {
+  it("logs exactly once per paused run that notification email is paused for today", async () => {
     await asked(REVIEWER, SECOND_REVIEWER);
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
       await digests({ messenger: sender(), emailPause: await pausedAt(NOW) });
-      expect(info.mock.calls.filter(([line]) => /Inbox email is paused for today/.test(String(line)))).toHaveLength(1);
+      expect(
+        info.mock.calls.filter(([line]) => /Notification email is paused for today/.test(String(line))),
+      ).toHaveLength(1);
     } finally {
       info.mockRestore();
     }

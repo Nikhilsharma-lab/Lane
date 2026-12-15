@@ -9,8 +9,9 @@ import { settingsHref } from "@/components/settings/settings-catalog";
 import { slackMessage } from "./delivery-message";
 import { digestDueAt, digestMessage, digestOf, type DigestItem } from "./email-digest";
 import { emailPause, type EmailPause } from "./email-pause";
-import { appOrigin, emailCutoff, emailDelivery, slackDelivery, type SlackDelivery } from "./feature-switches";
-import { emailGateOf, type EmailGate } from "./inbox-email-gate";
+import { appOrigin, emailDelivery, notificationsCutoff, slackDelivery, type SlackDelivery } from "./feature-switches";
+import type { NotificationChannel } from "./delivery-preference-rules";
+import { emailGateOf, type EmailGate } from "./email-gate";
 import type { NeedsYouKind } from "./inbox-read-model";
 import {
   idempotencyKeyOf,
@@ -33,10 +34,13 @@ import { unsubscribeLinks } from "./unsubscribe";
  *
  * **Email is a digest** (`deliverDigests`, run for every workspace by the digest job, `runDigestDelivery`): one email
  * listing a person's due items, sent once it is due (`email-digest.ts`). Every listed item, and every item the
- * 20-item cap leaves out, is claimed in the log before the send, and a failed send releases them all. Nothing that
- * became an item before the cut-off (`LANE_EMAIL_CUTOFF`) is ever emailed. Auth email first (#358): while Inbox
- * email really sends and Resend has refused a send that day, digests hold, unclaimed, until the pause ends
- * (`inbox-email-gate.ts`).
+ * 20-item cap leaves out, is claimed in the log before the send, and a failed send releases them all. Auth email
+ * first (#358): while notification email really sends and Resend has refused a send that day, digests hold,
+ * unclaimed, until the pause ends (`email-gate.ts`).
+ *
+ * **One cut-off for both channels** (`LANE_NOTIFICATIONS_CUTOFF`): nothing that became an item before it leaves Lane.
+ * While it is missing or not a time, a messenger that really sends sends nothing, and the run says so; only the
+ * recording stand-in runs without one.
  *
  * **Slack DM is real time** (#207, #627): someone who chose Slack DM in a workspace whose Slack is connected gets each
  * due item as its own DM, by the same rules as email: what an action caused right after its response
@@ -59,7 +63,10 @@ export type DeliveryRun = {
   slackMessenger: (token: string) => Messenger;
   /** Auth email first (#358): read only while `messenger` really sends. Defaults to the KV-backed pause. */
   emailPause: EmailPause;
-  /** Nothing that became an item before this is ever emailed (#626). Defaults to `LANE_EMAIL_CUTOFF`. */
+  /**
+   * Nothing that became an item before this leaves Lane, by email or Slack DM (#626, #627). Defaults to
+   * `LANE_NOTIFICATIONS_CUTOFF`; null when that is missing or not a time, and then nothing really sends.
+   */
   cutoff: Date | null;
 };
 
@@ -72,8 +79,22 @@ export function switchedMessenger(): Messenger {
   return email.on ? resendMessenger({ apiKey: email.apiKey, from: email.from }) : recordingMessenger();
 }
 
-/** One run's settled options, with its Email gate. */
-type Settled = DeliveryRun & { email: EmailGate };
+/**
+ * One run's settled options, with its Email gate and `sends`, which says whether a message from this messenger may go:
+ * one that really sends needs the cut-off. The run's first refusal is logged.
+ */
+type Settled = DeliveryRun & { email: EmailGate; sends: (messenger: Messenger) => boolean };
+
+function cutoffGateOf(cutoff: Date | null) {
+  let logged = false;
+  return (messenger: Messenger) => {
+    if (cutoff || messenger.outcome !== "sent") return true;
+    if (!logged)
+      console.error("[notifications] LANE_NOTIFICATIONS_CUTOFF is not a time, so nothing is sent by email or Slack DM");
+    logged = true;
+    return false;
+  };
+}
 
 const runOf = (run: Partial<DeliveryRun> = {}): Settled => {
   const defaulted: DeliveryRun = {
@@ -83,9 +104,9 @@ const runOf = (run: Partial<DeliveryRun> = {}): Settled => {
     slack: run.slack ?? slackDelivery(),
     slackMessenger: run.slackMessenger ?? ((token) => slackMessenger({ token })),
     emailPause: run.emailPause ?? emailPause,
-    cutoff: run.cutoff === undefined ? emailCutoff() : run.cutoff,
+    cutoff: run.cutoff === undefined ? notificationsCutoff() : run.cutoff,
   };
-  return { ...defaulted, email: emailGateOf(defaulted) };
+  return { ...defaulted, email: emailGateOf(defaulted), sends: cutoffGateOf(defaulted.cutoff) };
 };
 
 const emptyReport = (): DeliveryReport => ({ sent: 0, skipped: 0, failed: 0 });
@@ -101,7 +122,7 @@ function tally(report: DeliveryReport, result: SendResult | "already" | "held", 
   else if (result.ok) report.sent++;
   else {
     report.failed++;
-    console.error(`[inbox-delivery] ${failure}: ${result.reason}`);
+    console.error(`[notifications] ${failure}: ${result.reason}`);
   }
 }
 
@@ -110,8 +131,7 @@ async function claim(
   orgId: string,
   person: DeliveryPerson,
   items: readonly DigestItem[],
-  channel: "email" | "slack",
-  run: Settled,
+  message: { channel: NotificationChannel; outcome: Messenger["outcome"]; at: Date },
 ) {
   const claimed = await db
     .insert(deliveryLog)
@@ -121,9 +141,9 @@ async function claim(
         userId: person.userId,
         requestId: item.requestId,
         itemKey: item.key,
-        channel,
-        outcome: run.messenger.outcome,
-        sentAt: run.now,
+        channel: message.channel,
+        outcome: message.outcome,
+        sentAt: message.at,
       })),
     )
     .onConflictDoNothing()
@@ -139,8 +159,8 @@ async function release(ids: string[]) {
 }
 
 /**
- * One person's email digest, once it is due: their items from before the cut-off left out, Needs you first, at most
- * 20 listed, every item claimed before the send and released if it fails.
+ * One person's email digest, once it is due: Needs you first, at most 20 listed, every item claimed before the send
+ * and released if it fails.
  */
 async function sendDigest(
   orgId: string,
@@ -150,14 +170,17 @@ async function sendDigest(
   run: Settled,
   report: DeliveryReport,
 ) {
-  const due = run.cutoff ? items.filter((item) => item.at >= run.cutoff!) : items;
-  const dueAt = digestDueAt(due);
+  const dueAt = digestDueAt(items);
   if (!dueAt || run.now < dueAt) return;
+  if (!run.sends(run.messenger)) {
+    report.failed++;
+    return;
+  }
   if (await run.email.held()) {
     report.skipped++;
     return;
   }
-  const digest = digestOf(due);
+  const digest = digestOf(items);
   const unsubscribe = unsubscribeLinks({ orgId, userId: person.userId }, { appUrl: run.appUrl });
   const message = digestMessage(digest, {
     workspace,
@@ -168,12 +191,12 @@ async function sendDigest(
       unsubscribe: unsubscribe.page,
     },
   });
-  const ids = await claim(orgId, person, due, "email", run);
+  const ids = await claim(orgId, person, items, { channel: "email", outcome: run.messenger.outcome, at: run.now });
   if (!ids) {
     report.skipped++;
     return;
   }
-  const keys = due.map((item) => item.key).sort();
+  const keys = items.map((item) => item.key).sort();
   const result = await run.messenger.send({
     channel: "email",
     to: person.email,
@@ -194,7 +217,7 @@ async function sendDigest(
 /**
  * Sends each due item as its own Slack DM (#207, #627). Returns the items that must go by email instead: the ones
  * Slack can't reach the person with, which keep their own time, so their digest's wait counts from it. A passing Slack
- * failure releases its item for a later run on Slack.
+ * failure releases its item for a later run on Slack. Refused for want of a cut-off, nothing goes by either channel.
  */
 async function sendBySlack(
   orgId: string,
@@ -205,10 +228,15 @@ async function sendBySlack(
   run: Settled,
   report: DeliveryReport,
 ): Promise<DigestItem[]> {
+  if (!items.length) return [];
+  if (!run.sends(slackDm)) {
+    report.failed++;
+    return [];
+  }
   const byEmail: DigestItem[] = [];
   for (const item of items) {
     const copy = slackMessage(item, { appUrl: run.appUrl, workspaceName });
-    const ids = await claim(orgId, person, [item], "slack", { ...run, messenger: slackDm });
+    const ids = await claim(orgId, person, [item], { channel: "slack", outcome: slackDm.outcome, at: run.now });
     if (!ids) {
       report.skipped++;
       continue;
@@ -222,7 +250,7 @@ async function sendBySlack(
     });
     if (!result.ok) await release(ids);
     if (!result.ok && result.useEmail) {
-      console.error(`[inbox-delivery] Slack DM not possible, sending by email: ${result.reason}`);
+      console.error(`[notifications] Slack DM not possible, sending by email: ${result.reason}`);
       byEmail.push(item);
       continue;
     }
@@ -280,9 +308,7 @@ export async function runDigestDelivery(run?: Partial<DeliveryRun>): Promise<Del
       await digestsIn(orgId, settled, report);
     } catch (error) {
       report.failed++;
-      console.error(
-        `[inbox-delivery] digest run skipped a workspace: ${error instanceof Error ? error.name : "error"}`,
-      );
+      console.error(`[notifications] digest run skipped a workspace: ${error instanceof Error ? error.name : "error"}`);
     }
   }
   return report;
@@ -354,5 +380,5 @@ export async function deliverRequestDms(
  * never waits. Outside a request (a script, a test) there is no response to wait for, and nothing is sent.
  */
 export function deliverAfterResponse(target: { orgId: string; requestIds: readonly string[] }) {
-  afterResponse("inbox-delivery", () => deliverRequestDms(target));
+  afterResponse("notifications", () => deliverRequestDms(target));
 }

@@ -66,6 +66,8 @@ beforeEach(async () => {
   vi.stubEnv("SLACK_CLIENT_ID", "1.2");
   vi.stubEnv("SLACK_CLIENT_SECRET", "made-up");
   vi.stubEnv("LANE_SLACK_TOKEN_KEY", TOKEN_KEY);
+  // Switched on as #628 does: with the cut-off, here long before these tests' items.
+  vi.stubEnv("LANE_NOTIFICATIONS_CUTOFF", "2026-01-01T00:00:00Z");
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://lane.example.test");
   vi.stubGlobal("fetch", vi.fn(slackApi));
   scheduled.length = 0;

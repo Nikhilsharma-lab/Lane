@@ -200,7 +200,7 @@ describe("a workspace whose plan lapsed", () => {
       now: new Date(Date.now() + 10 * 60_000),
       messenger,
       appUrl: "https://lane.test",
-      cutoff: null,
+      cutoff: new Date(0),
     });
     const toRequester = messenger.messages.filter((message) => message.to === `${MEMBER}@lapsed.example`);
     expect(toRequester).toEqual([

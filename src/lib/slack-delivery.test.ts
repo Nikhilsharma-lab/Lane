@@ -128,7 +128,7 @@ function standIns(slackDm: Messenger & { messages?: unknown[] } = recordingMesse
     run: (slack: SlackDelivery = SLACK_ON) => ({
       now: NOW,
       appUrl: APP,
-      cutoff: null,
+      cutoff: new Date(0),
       messenger: email,
       slack,
       slackMessenger: (token: string) => {

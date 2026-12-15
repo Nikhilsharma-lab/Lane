@@ -55,7 +55,7 @@ function standIns(slackDm: Messenger = recordingMessenger()) {
     run: (now: Date, switched: SlackDelivery = SLACK_ON) => ({
       now,
       appUrl: APP,
-      cutoff: null,
+      cutoff: JOINED,
       emailPause: createInMemoryEmailPause(),
       messenger: email,
       slack: switched,
@@ -204,6 +204,61 @@ describe("Record the release and Result due", () => {
       `Record the release: LAN-${await code(id)} · Shipped work`,
     ]);
     expect(to(s.email, MEMBER)).toEqual([]);
+  });
+});
+
+// One cut-off for both channels (Nikhil, 2026-12-15): nothing that became an item before it leaves Lane by Slack DM.
+describe("the cut-off", () => {
+  /** A Slack DM messenger that really sends, as the connected workspace's own does. */
+  const slackSender = () => {
+    const messages: OutgoingMessage[] = [];
+    const sender: Messenger & { messages: OutgoingMessage[] } = {
+      outcome: "sent",
+      messages,
+      async send(message) {
+        messages.push(message);
+        return { ok: true };
+      },
+    };
+    return sender;
+  };
+
+  it("never DMs an item from before it, right after an action or from the digest run", async () => {
+    await connectSlack();
+    await onSlack(ADMIN, true);
+    const id = await request("Search filters keep resetting");
+    await commented(ADMIN, "mentioned", id, T0, "Before the cut-off");
+    await commented(ADMIN, "comment_added", id, minutes(2), "After the cut-off");
+    const s = standIns();
+    const at = (now: Date) => ({ ...s.run(now), cutoff: minutes(1) });
+    await (await delivery()).deliverRequestDms({ orgId: ORG, requestIds: [id] }, at(minutes(3)));
+    await (await delivery()).deliverDigests(ORG, at(minutes(60)));
+    expect(slackTo(s, ADMIN).map((dm) => dm.text.split("\n")[2])).toEqual(["After the cut-off"]);
+    expect(s.email).toEqual([]);
+  });
+
+  it("sends no DM, and nothing by email instead, while it is missing or not a time", async () => {
+    await connectSlack();
+    await onSlack(ADMIN, true);
+    const id = await request("Search filters keep resetting");
+    await commented(ADMIN, "mentioned", id, T0, "Can you look?");
+    const slackDm = slackSender();
+    const s = standIns(slackDm);
+    vi.stubEnv("LANE_NOTIFICATIONS_CUTOFF", "next Monday");
+    const unset = { ...s.run(minutes(10)), cutoff: undefined };
+    const reports = await quietly(async () => [
+      await (await delivery()).deliverRequestDms({ orgId: ORG, requestIds: [id] }, unset),
+      await (await delivery()).deliverDigests(ORG, unset),
+    ]);
+    expect(reports).toEqual([
+      { sent: 0, skipped: 0, failed: 1 },
+      { sent: 0, skipped: 0, failed: 1 },
+    ]);
+    expect(slackDm.messages).toEqual([]);
+    expect(s.email).toEqual([]);
+    vi.stubEnv("LANE_NOTIFICATIONS_CUTOFF", JOINED.toISOString());
+    await (await delivery()).deliverRequestDms({ orgId: ORG, requestIds: [id] }, { ...unset, now: minutes(11) });
+    expect(to(slackDm.messages, ADMIN)).toHaveLength(1);
   });
 });
 

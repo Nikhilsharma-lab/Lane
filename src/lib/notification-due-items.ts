@@ -169,13 +169,14 @@ async function storedDueItems(orgId: string, person: DeliveryPerson, only?: { re
 
 /**
  * A person's due items in a workspace at `run.now`: unread, not yet logged as sent, allowed to leave Lane by their
- * settings, and about a Request they can see now. Optionally narrowed to one Request (an action that just changed
- * it). Shared by the email digest and Slack DM (#627), so both send by the same rules.
+ * settings, about a Request they can see now, and from no earlier than the cut-off (`run.cutoff`; none only for the
+ * recording stand-in, inbox-delivery.ts). Optionally narrowed to one Request (an action that just changed it). Shared
+ * by the email digest and Slack DM (#627), so both send by the same rules.
  */
 export async function dueItems(
   orgId: string,
   person: DeliveryPerson,
-  run: { now: Date },
+  run: { now: Date; cutoff: Date | null },
   only?: { requestId: string },
 ): Promise<DigestItem[]> {
   if (person.where === "off") return [];
@@ -187,7 +188,7 @@ export async function dueItems(
   const items = [
     ...needsYou.filter((item) => item.since >= person.notificationsOnSince).map(needsYouDigestItem),
     ...stored,
-  ];
+  ].filter((item) => !run.cutoff || item.at >= run.cutoff);
   const needsYouKeys = items.filter((item) => item.needsYou).map((item) => item.key);
   if (!needsYouKeys.length) return items;
   const logged = await db

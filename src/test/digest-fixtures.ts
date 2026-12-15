@@ -144,7 +144,7 @@ export function digestWorkspace(name: string) {
       now,
       appUrl: APP,
       emailPause: createInMemoryEmailPause(),
-      cutoff: null,
+      cutoff: JOINED,
       ...options,
       messenger,
     });

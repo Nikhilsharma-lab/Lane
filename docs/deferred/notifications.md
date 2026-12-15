@@ -44,7 +44,8 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
 
 - **Switching Inbox email on.** What, in order: Nikhil upgrades Lane to Vercel Pro (approved in #613). Then one
   change (#628) adds the email digest's 5-minute schedule (`/api/inbox/digest`) to `vercel.json`, sets the cut-off
-  (`LANE_EMAIL_CUTOFF`, an ISO time) so that nothing that was an Inbox item before it is ever emailed, and sets `LANE_EMAIL_DELIVERY=1`, `RESEND_API_KEY`, `LANE_EMAIL_FROM` (a
+  (`LANE_NOTIFICATIONS_CUTOFF`, an ISO time) so that nothing that was an Inbox item before it ever leaves Lane, by email
+  or Slack DM, and sets `LANE_EMAIL_DELIVERY=1`, `RESEND_API_KEY`, `LANE_EMAIL_FROM` (a
   domain verified in Resend) and `CRON_SECRET`. It goes to staging first, is walked there, then goes to production.
   Why: the digest is built behind the switch so nothing is sent before approval, and a 5-minute schedule fails to
   deploy on Hobby. The daily job and its `vercel.json` entry are already gone (#626). Trigger: Nikhil
@@ -55,9 +56,8 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   the switch (#207) so nothing reaches Slack before approval; until then Settings → Slack says Slack isn't available
   and nobody can choose Slack DM. **BUILT by #627 (2026-12-15, on the integration branch):** every due item goes as
   its own DM in real time, and the digest job's run sends the time-caused ones, so Slack DM also needs the digest
-  job scheduled (#628). Open before switch-on: Slack has no cut-off like `LANE_EMAIL_CUTOFF`, so someone who first
-  chooses Slack DM is sent, one DM each, every unread item that may leave Lane and was never emailed (any from
-  before the email cut-off included). Trigger: Nikhil approves the Slack app and migration 0042 is on the target
+  job scheduled (#628). Slack DM shares email's cut-off, `LANE_NOTIFICATIONS_CUTOFF` (Nikhil, 2026-12-15): nothing
+  from before it is ever DMed, and without it nothing is sent at all. Trigger: Nikhil approves the Slack app and migration 0042 is on the target
   database.
 
 - **Switching billing enforcement on.** What: set `LANE_BILLING_ENFORCED=1`. Why: Free Requests are counted and

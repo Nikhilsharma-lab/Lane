@@ -4,7 +4,7 @@
  * against the real test database with member rows in all four roles; nothing touches the network.
  */
 import { describe, expect, it, vi } from "vitest";
-import { T0, address, digestWorkspace, minutes, sender } from "@/test/digest-fixtures";
+import { JOINED, T0, address, digestWorkspace, minutes, sender } from "@/test/digest-fixtures";
 import { createInMemoryEmailPause } from "./email-pause";
 
 vi.mock("./session", () => ({ readSession: vi.fn(async () => null) }));
@@ -43,6 +43,29 @@ describe("holding and cutting off", () => {
     expect(digest.text).toContain("After the cut-off");
     expect(digest.text).not.toContain("Before the cut-off");
     expect(digest.text).not.toContain("Waiting for your review");
+  });
+
+  // The cut-off is the switch-on's (#628). Missing or not a time, it never means "no cut-off": nothing is sent.
+  it("sends no email while the cut-off is missing or not a time, says so, and sends once it is set", async () => {
+    const id = await request("Search filters keep resetting");
+    await commented(MEMBER, "mentioned", id, T0, "Can you check?");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      for (const cutoff of ["", "next Monday"]) {
+        vi.stubEnv("LANE_NOTIFICATIONS_CUTOFF", cutoff);
+        const refused = await run(minutes(10), { messenger: sender(), cutoff: undefined });
+        expect(refused.messages).toEqual([]);
+        expect(refused.report).toEqual({ sent: 0, skipped: 0, failed: 1 });
+      }
+      expect(error).toHaveBeenCalledWith(
+        "[notifications] LANE_NOTIFICATIONS_CUTOFF is not a time, so nothing is sent by email or Slack DM",
+      );
+    } finally {
+      error.mockRestore();
+    }
+    vi.stubEnv("LANE_NOTIFICATIONS_CUTOFF", JOINED.toISOString());
+    const sent = await run(minutes(11), { messenger: sender(), cutoff: undefined });
+    expect(to(sent.messages, MEMBER)).toHaveLength(1);
   });
 
   it("reports totals only", async () => {

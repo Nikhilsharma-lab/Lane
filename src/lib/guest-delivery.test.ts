@@ -58,7 +58,7 @@ async function digestAfter(minutes: number) {
     messenger,
     appUrl: APP,
     emailPause: createInMemoryEmailPause(),
-    cutoff: null,
+    cutoff: new Date(0),
   });
   return messenger.messages.filter((message) => message.to === `${GUEST}@example.test`);
 }
