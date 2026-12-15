@@ -30,10 +30,3 @@
 .status:empty {
   display: none;
 }
-/* Inputs read at 16px where a phone would otherwise zoom in on them. */
-@media (max-width: 640px), (pointer: coarse) {
-  .inlineForm input,
-  .passwordForm input {
-    font-size: var(--text-base);
-  }
-}

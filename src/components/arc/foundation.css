@@ -18,7 +18,7 @@
   --surface-muted: var(--neutral-2);
   --foreground: var(--neutral-11);
   --text-secondary: var(--neutral-8);
-  --text-muted: var(--neutral-8);
+  --text-muted: var(--neutral-7);
   --border: oklch(93.5% 0 0);
   --border-subtle: oklch(96.5% 0 0);
   --border-strong: oklch(82% 0 0);
@@ -41,13 +41,23 @@
   /* Pointer focus draws no ring (product decision). --focus-ring is the halo a few fields drew for any input method, so it stays transparent.
      Keyboard focus uses the outline at the end of this file; tune it with --focus-outline, --focus-outline-width and --focus-outline-offset. */
   --focus-ring: transparent;
-  --success: oklch(49% .19 150);
-  --warning: oklch(58% .18 75);
-  --danger: oklch(54% .21 25);
-  /* Lane uses borders and surface contrast instead of elevation shadows. */
-  --shadow-resting: none;
-  --shadow-raised: none;
-  --shadow-floating: none;
+  /* Categorical palette: one cool pastel family for tags, method labels, chart series and status. Light values are deepened so text
+     reads at AA on a soft tint of itself; dark values are the bright pastels. Tint them with color-mix(in oklab, …), never oklch. */
+  --tone-teal: oklch(50% .095 182);
+  --tone-sky: oklch(51% .11 240);
+  --tone-orchid: oklch(52% .17 322);
+  --tone-violet: oklch(51% .16 290);
+  --tone-rose: oklch(53% .18 10);
+  --tone-amber: oklch(55% .12 68);
+  --tone-green: oklch(50% .12 162);
+  /* Status roles sit in the same family: success leans teal green, danger rose, warning a soft amber, info sky. */
+  --success: var(--tone-green);
+  --warning: var(--tone-amber);
+  --danger: var(--tone-rose);
+  --info: var(--tone-sky);
+  --shadow-resting: 0 1px 2px oklch(0% 0 0 / .035);
+  --shadow-raised: 0 6px 18px oklch(0% 0 0 / .065), 0 1px 3px oklch(0% 0 0 / .035);
+  --shadow-floating: 0 20px 48px oklch(0% 0 0 / .105), 0 3px 10px oklch(0% 0 0 / .045);
   /* Brand gradient: soft lavender to warm peach. Light enough for dark text (--arc-gradient-foreground, >12:1). */
   --arc-gradient-from: oklch(90% .045 300);
   --arc-gradient-to: oklch(92% .045 65);
@@ -60,24 +70,44 @@
   /* Text-safe stops for gradient text and small marks (>4.5:1 on the surface). */
   --arc-gradient-ink: linear-gradient(100deg, oklch(47% .1 300), oklch(50% .09 55));
   --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem;
-  --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
-  --space-12: 3rem; --space-16: 4rem; --space-20: 5rem; --space-24: 6rem;
-  --radius-control: 0.75rem; --radius-panel: 1rem; --radius-surface: 1.75rem; --radius-pill: 9999px;
-  --control-height-sm: 2.25rem; --control-height-md: 2.75rem; --control-height-lg: 3.125rem;
+  --space-5: 1.125rem; --space-6: 1.25rem; --space-8: 1.5rem; --space-10: 2rem;
+  --space-12: 2.5rem; --space-16: 3rem; --space-20: 3.5rem; --space-24: 4rem;
+  --radius-control: .875rem; --radius-panel: 1.25rem; --radius-surface: 1.5rem; --radius-pill: 9999px;
+  --control-height-sm: 2rem; --control-height-md: 2.5rem; --control-height-lg: 2.75rem;
   --font-display: var(--font-geist, "Geist Variable"), sans-serif;
   --font-body: var(--font-inter, "Inter Variable"), sans-serif;
-  --text-xs: .75rem; --text-sm: .875rem; --text-base: 1rem; --text-lg: 1.125rem;
-  --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.25rem;
-  --text-4xl: 3.25rem; --text-5xl: 4.5rem;
+  --text-xs: .75rem; --text-sm: .8125rem; --text-base: .9375rem; --text-lg: 1.0625rem;
+  --text-xl: 1.25rem; --text-2xl: 1.375rem; --text-3xl: 1.75rem;
+  --text-4xl: 2.125rem; --text-5xl: 2.5rem;
+  /* Text you type into (inputs, textareas, composers): 14px, and 16px on phones so iOS Safari never zooms the page on focus. */
+  --text-field: .875rem;
+  /* The smallest a field may be: nothing on desktop, 16px on phones. A field with its own size keeps it on desktop: font-size: max(var(--text-sm), var(--text-field-floor, 0px)). */
+  --text-field-floor: 0px;
   --tracking-display: -.03em; --tracking-body: -.01em;
   --leading-display: 1.1; --leading-body: 1.4;
   --ease-enter: cubic-bezier(.16,1,.3,1);
   --ease-standard: cubic-bezier(.22,1,.36,1);
   --ease-exit: cubic-bezier(.7,0,.84,0);
   --ease-in-out: cubic-bezier(.65,0,.35,1);
-  /* Spring with a gentle settle (bounce .15). Pair with --duration-spring for transform transitions. */
-  --ease-spring: linear(0, 0.0258, 0.09, 0.1763, 0.2732, 0.3724, 0.4683, 0.5573, 0.6376, 0.7082, 0.7689, 0.8202, 0.8628, 0.8976, 0.9256, 0.9476, 0.9648, 0.9778, 0.9875, 0.9945, 0.9994, 1.0026, 1.0047, 1.0058, 1.0062, 1.0062, 1.0059, 1.0055, 1.0049, 1.0043, 1.0036, 1.0031, 1.0025, 1.002, 1.0016, 1.0013, 1);
-  --duration-instant: 120ms; --duration-fast: 160ms; --duration-standard: 240ms; --duration-considered: 480ms; --duration-spring: 580ms;
+  /* Critically damped spring: fast start, smooth settle, never overshoots (no jitter). Pair with --duration-spring for transform transitions. */
+  --ease-spring: linear(0, 0.0213, 0.0739, 0.1443, 0.2235, 0.305, 0.3849, 0.4606, 0.5305, 0.594, 0.6508, 0.7011, 0.7452, 0.7836, 0.8168, 0.8454, 0.8699, 0.8907, 0.9084, 0.9234, 0.9361, 0.9467, 0.9557, 0.9632, 0.9694, 0.9747, 0.979, 0.9826, 0.9857, 0.9882, 0.9902, 0.992, 0.9934, 0.9946, 0.9955, 0.9963, 1);
+  --duration-instant: 100ms; --duration-fast: 150ms; --duration-standard: 200ms; --duration-considered: 360ms; --duration-spring: 440ms;
+}
+
+/* The scale above is compact, modelled on the iOS and Material ramps: 12 caption, 13 secondary, 15 body, 17 emphasis, then 20, 22, 28, 34 and 40
+   for headings; controls 32, 40 and 44px; radii 14, 20 and 24px. On phones typed text goes to 16px so focusing a field never zooms the page.
+   data-arc-density="comfortable" on <html> (or any element) restores the earlier, larger scale. */
+@media (max-width: 640px) {
+  :root { --text-field: 1rem; --text-field-floor: 1rem; }
+}
+[data-arc-density="comfortable"] {
+  --text-xs: .75rem; --text-sm: .875rem; --text-base: 1rem; --text-lg: 1.125rem;
+  --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.25rem;
+  --text-4xl: 3.25rem; --text-5xl: 4.5rem; --text-field: .875rem;
+  --control-height-sm: 2.25rem; --control-height-md: 2.75rem; --control-height-lg: 3.125rem;
+  --radius-control: 1.125rem; --radius-panel: 1.625rem; --radius-surface: 2.125rem;
+  --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
+  --space-12: 3rem; --space-16: 4rem; --space-20: 5rem; --space-24: 6rem;
 }
 
 :root[data-theme="dark"] {
@@ -94,9 +124,9 @@
   --border-subtle: oklch(25% 0 0);
   --border-strong: oklch(40% 0 0);
   --focus-ring: transparent;
-  --accent: oklch(80.57% 0.1427 163.64);
-  --accent-strong: oklch(88.58% 0.0989 170.47);
-  --accent-subtle: oklch(69.12% 0.1551 159.72 / .2);
+  --accent: oklch(80% 0 0);
+  --accent-strong: oklch(91% 0 0);
+  --accent-subtle: oklch(80% 0 0 / .13);
   /* Neutral dark inverts: a near-white track carries a dark thumb, so on and off never read alike. */
   --control-on: oklch(93% 0 0);
   --control-glyph: oklch(19% 0 0);
@@ -106,12 +136,20 @@
   --control-thumb-on: oklch(19% 0 0);
   --control-fill: oklch(62% 0 0);
   --control-thumb-shadow: 0 0 0 .5px oklch(0% 0 0 / .3), 0 1px 2px oklch(0% 0 0 / .35), 0 2px 6px oklch(0% 0 0 / .2);
-  --success: oklch(78% .18 150);
-  --warning: oklch(83% .17 80);
-  --danger: oklch(76% .2 25);
-  --shadow-resting: none;
-  --shadow-raised: none;
-  --shadow-floating: none;
+  --tone-teal: oklch(79% .13 182);
+  --tone-sky: oklch(79% .095 236);
+  --tone-orchid: oklch(76% .15 322);
+  --tone-violet: oklch(74% .125 290);
+  --tone-rose: oklch(71% .155 8);
+  --tone-amber: oklch(83% .12 78);
+  --tone-green: oklch(79% .14 162);
+  --success: var(--tone-green);
+  --warning: var(--tone-amber);
+  --danger: var(--tone-rose);
+  --info: var(--tone-sky);
+  --shadow-resting: 0 1px 2px oklch(0% 0 0 / .18);
+  --shadow-raised: 0 8px 22px oklch(0% 0 0 / .22);
+  --shadow-floating: 0 22px 55px oklch(0% 0 0 / .34);
   --arc-gradient-from: oklch(38% .05 300);
   --arc-gradient-to: oklch(40% .045 60);
   --arc-gradient-foreground: oklch(96% .005 300);
@@ -193,7 +231,7 @@
 }
 
 /* Shared geometry roles used by Lane's authorised component-token adaptation.
- * These keep the unthemed Arc reference usable; production maps every role to Supabase. */
+ * These keep the unthemed Arc reference usable; production maps every role to the theme file. */
 :root {
   --border-width: 1px;
   --weight-normal: 400;

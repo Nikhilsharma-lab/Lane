@@ -130,6 +130,28 @@ test("Lane additions colours need both a light and a dark value", () => {
   );
 });
 
+test("the theme file holds exactly one @media rule: the device rule, in Lane additions", () => {
+  // #600: values that change with the device live in one rule, so they stay in one place.
+  const deviceRule = "@media (max-width: 640px), (pointer: coarse) { :root { --text-field: 16px; } }";
+  const withDeviceRule = `${cleanTheme}${deviceRule}\n`;
+  assert.deepEqual(auditFixture({ "src/styles/theme.css": withDeviceRule }).errors, []);
+  for (const second of [
+    "@media (max-width: 768px) { :root { --space-2: 6px; } }",
+    "@media (pointer: coarse) { :root { --text-field: 16px; } }",
+    "@media (prefers-color-scheme: dark) { :root { --hairline: oklch(1 0 0 / .075); } }",
+    deviceRule,
+  ]) {
+    const { errors } = auditFixture({ "src/styles/theme.css": `${withDeviceRule}${second}\n` });
+    assert.equal(errors.length, 1, `${second}\n${errors.join("\n")}`);
+    assert.match(errors[0], /^src\/styles\/theme\.css:11 @media .*one device rule/);
+  }
+  // The rule belongs to Lane's half: a re-paste replaces the tweakcn half wholesale.
+  const inTweakcn = cleanTheme.replace("/* Lane additions */", `${deviceRule}\n/* Lane additions */`);
+  const { errors } = auditFixture({ "src/styles/theme.css": inTweakcn });
+  assert.equal(errors.length, 1, errors.join("\n"));
+  assert.match(errors[0], /^src\/styles\/theme\.css:7 @media .*Lane additions/);
+});
+
 test("hard-to-read text pairs warn in light and dark but never fail", () => {
   // tweakcn's stock Supabase preset: dark label on pale mint, and a dim dark-mode body text.
   const theme = cleanTheme

@@ -243,6 +243,15 @@
   --lane-avatar-tone-coral: oklch(95.4% 0.038 75.164);
   --lane-avatar-tone-slate: oklch(0.967 0.003 264.542);
   --lane-label-purple: oklch(62.7% 0.265 303.9);
+  /* Arc's seven tones, read by its Pro screens (#600). #617's values: the token library's deeper Bg step
+     in light so each reads at AA as text on the card; orchid is derived at hue 338.7. */
+  --lane-tone-teal: oklch(0.508 0.117 209.4);
+  --lane-tone-sky: oklch(0.536 0.201 251);
+  --lane-tone-orchid: oklch(0.534 0.202 340.7);
+  --lane-tone-violet: oklch(0.525 0.159 273.7);
+  --lane-tone-rose: oklch(0.526 0.2 22.1);
+  --lane-tone-amber: oklch(0.522 0.18 37.2);
+  --lane-tone-green: oklch(0.491 0.171 147.6);
 
   /* Arc's neutral ramp and brand gradient: Arc reads them, tweakcn has no slot. */
   --lane-neutral-0: oklch(0.985 0.002 247.839);
@@ -356,6 +365,10 @@
   --lane-text-5xl: 2.875rem;
   --lane-text-5xl--line-height: 1;
   --lane-tracking-display: -0.025em;
+  /* Text typed into a field: 14px on a desktop, 16px in the device rule below so iOS never zooms the page
+     on focus. The floor is the least a field with its own size may be: nothing here, 16px there (#600). */
+  --lane-text-field: 14px;
+  --lane-text-field-floor: 0px;
   /* Small badges (row chips, tags): the polish bar's 11px floor, Arc's own small badge size (#274). */
   --lane-badge-sm-font: 11px;
 
@@ -497,6 +510,14 @@
   --lane-avatar-tone-coral: oklch(26.6% 0.079 36.259);
   --lane-avatar-tone-slate: oklch(0.13 0.028 261.692);
   --lane-label-purple: oklch(62.7% 0.265 303.9);
+  /* The tones' dark values: the library's Text step (#617). */
+  --lane-tone-teal: oklch(0.829 0.19 206.2);
+  --lane-tone-sky: oklch(0.793 0.152 225.4);
+  --lane-tone-orchid: oklch(0.857 0.138 340.6);
+  --lane-tone-violet: oklch(0.808 0.106 275.7);
+  --lane-tone-rose: oklch(0.784 0.161 23.7);
+  --lane-tone-amber: oklch(0.801 0.158 48.5);
+  --lane-tone-green: oklch(0.805 0.218 146.7);
 
   --lane-neutral-0: #090909;
   --lane-neutral-1: #111;
@@ -530,6 +551,15 @@
   --lane-button-solid-sheen: linear-gradient(to bottom, hsl(0 0% 100% / 0.015), hsl(0 0% 0% / 0.01));
   --lane-button-secondary-sheen: var(--lane-button-solid-sheen);
   --lane-user-menu-thumb-shadow: none;
+}
+
+/* The one device rule (#600): values that change with the device, for phones and touch screens alike
+   (touch tablets zoom too). It is the theme file's only @media rule; design:check rejects any other. */
+@media (max-width: 640px), (pointer: coarse) {
+  :root {
+    --lane-text-field: 16px;
+    --lane-text-field-floor: 16px;
+  }
 }
 
 /* Lane global material and stacking scales. Components select roles; values live here. */

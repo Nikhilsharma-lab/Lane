@@ -60,3 +60,18 @@ Settings → Metrics' "Standard metrics" group (#510, variant A) has one switch 
 - `SettingsGroup` takes an optional `action`, one button for the whole group at the end of its label's line (Arc
   Pro's `settings-page` Group has no header action; this follows its `plan` row's text-left, action-right layout).
   Custom metrics' Admin-only "Add metric" sits there, so the card starts with the first metric (Nikhil, #587 review).
+
+### Every field at 16px on phones (#632, 2026-12-15)
+
+- `src/components/arc/input/input.module.css`, `src/components/arc/textarea/textarea.module.css`,
+  `src/components/arc/password-field/password-field.module.css` and `src/components/arc/search-field/search-field.module.css`:
+  the typed text reads `--text-field`, as upstream does today, in place of `--text-sm`. The theme file holds it at 14px,
+  and at 16px in its one device rule (`@media (max-width: 640px), (pointer: coarse)`), so iOS never zooms the page on
+  focus. The rest of each file keeps its earlier adaptations, so the upstream hashes stay those of their install.
+- `src/components/arc/comment-thread/comment-thread.module.css`: the composer `.field` reads `--text-field` too (upstream
+  inherits the thread's 14px), and its own `(pointer: coarse)` 16px line is gone, so a phone with a fine pointer gets
+  16px as well.
+- `src/components/arc/blocks/settings-command/settings-command.module.css`: the Settings Command input reads
+  `--text-field` in place of `--text-sm`.
+- The page-level 16px rules in `auth.module.css`, `profile-account.module.css` and `workspace-rows.module.css` are
+  deleted: the fields now get it from the theme.
