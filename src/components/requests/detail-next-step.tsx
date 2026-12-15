@@ -80,6 +80,13 @@ function jumpTo(action: JumpAction) {
   heading?.focus({ preventScroll: true });
 }
 
+/** On phones the bar has no room for the line, so it sits under the title instead (the stylesheet picks one). */
+export function DetailWaitingLine({ people }: { people: People }) {
+  const { request, viewer, isGuest } = useDetailRequest();
+  const step = nextStep(request, { id: viewer.id, isGuest, readOnly: Boolean(viewer.readOnly) }, people);
+  return step?.kind === "waiting" ? <p className={styles.waitingLine}>{step.line}</p> : null;
+}
+
 /** The bar's action slot: today's lifecycle buttons, a jump into the Journey, or one quiet line. */
 export function DetailNextStep({ slot, people }: { slot?: ReactNode; people: People }) {
   const { request, viewer, isGuest } = useDetailRequest();

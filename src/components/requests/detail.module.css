@@ -527,12 +527,25 @@
     padding-inline: var(--space-4);
   }
 }
+/* Below the dock width the bar holds the trail, Edit, Delete and the line together: the line gives way first. */
+@media (max-width: 1079.98px) {
+  .waiting {
+    max-width: calc(var(--space-1) * 40);
+  }
+}
+.waitingLine {
+  display: none;
+}
 @media (max-width: 640px) {
-  .barTitle {
+  .barTitle,
+  .waiting {
     display: none;
   }
-  .waiting {
-    max-width: calc(var(--space-1) * 30);
+  .waitingLine {
+    display: block;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
   }
   .phoneOnly {
     display: contents;

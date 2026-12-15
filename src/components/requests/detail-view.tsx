@@ -11,7 +11,7 @@ import { LocalTime } from "./local-time";
 import { DetailRequestProvider, type DetailViewer } from "./detail-context";
 import { DetailStateLine } from "./detail-properties";
 import { DetailStrip } from "./detail-strip";
-import { DetailNextStep } from "./detail-next-step";
+import { DetailNextStep, DetailWaitingLine } from "./detail-next-step";
 import { DetailDefaultOrder } from "./detail-sequence";
 import { DetailSidePanelDock, SidePanelToggle } from "./detail-side-panel";
 import { RequestTitle, ShownTitle } from "./request-title";
@@ -211,6 +211,7 @@ export function RequestDetailView({
                     <ShownTitle saved={request.title} />
                   </RequestTitle>
                   <DetailStateLine comments={comments} />
+                  <DetailWaitingLine people={panelData} />
                 </header>
                 {!isGuest && !viewer.readOnly && pickupBlocked}
                 <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
