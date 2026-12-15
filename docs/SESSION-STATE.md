@@ -20,8 +20,26 @@ PR follows the tickets. No new route, table, AI call or cron job.
   preview or clears checked rows. The preview's bar leads with the stepper (`previewStep`, each Request once).
 - **Also:** the preview's column takes the page's section gaps and rules (the tabbed preview's no-gap overrides went).
   The panel toggle answers ] only for its own view, since the router keeps a page hidden after Back.
-- **Checks.** `list-panes.test.ts`, `request-grid-keys` (Space, ], Esc), `list-view-model-follow-ups` (the stepper);
-  `e2e/request-preview-beside-list.spec.ts` and `e2e/request-list-follow-ups.spec.ts` rewritten.
+- **Found on the way:** a click on a row's checkbox or pill leaves the preview where it is; the list keeps its last width while
+  hidden (search, a kept page); a stored preview copy's fresh read waits out the rest, so a held J reads only where it
+  stops; a preview of 560px or less moves the waiting line under the title; the list's loading placeholder takes the
+  Triage shape.
+- **Checks.** `list-panes.test.ts`, `request-grid-keys` (Space, ], Esc), `list-view-model-follow-ups` (the stepper),
+  `request-peek-memory`, `app-frame`. `request-preview-beside-list` and `request-list-follow-ups` rewritten;
+  `request-preview-load-ahead`, `request-rows-and-empty-lines-*`, `request-move-coordination` and six list specs outside
+  `request-*` follow the preview. Every `request-*` spec passes on a production build except
+  `request-metric-popup-phone`, which fails on the base too. Walked as all four roles at 1440 / 1024 / 768 / 390, light
+  and dark (`lane-build-notes/636/walk`): no sideways scroll; three panes at 1440, list and preview with the popup panel
+  at 1024 and 768 (the sidebar folds at 880), the list alone at 390.
+- **Snapshots re-recorded** (production build): `row-identity-system`'s `request-row-{light,dark}-{desktop,mobile}`, and
+  `theme-parity/baseline.json` (the list page gains the preview's samples; none changed).
+- **For Nikhil.** (1) Arc's rule counts a docked panel out of the list's area, so a window of about 1080–1255px
+  (with the 256px sidebar) shows the list alone until ] folds the panel; 1024 shows list and preview. (2) Beside the
+  preview the list is 312–360px, so the status views sit in "N more". (3) Rows name `creatorName`: a Guest submission a
+  Member took on still names the Guest. (4) Draft strings: "Hide/Show preview", "Preview hidden/shown." (5)
+  `offline-stays-in-lane` (outside `request-*`) now fails: offline, Pick up from the row menu of the previewed Request
+  tries to load a popup's code and shows no offline toast. `list-remembers-place`'s placeholder test, `first-run`,
+  `requests-first-load-code` and two `sign-in` tests fail on the base too.
 
 ## December 15: #635, the Request page in the Inbox layout (spec #631)
 
