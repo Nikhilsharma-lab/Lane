@@ -12,8 +12,8 @@ import {
 
 describe("the pilot's words (#287)", () => {
   it("refuses a checkout asked for in the pilot in the pilot line's words", () => {
-    expect(NOTHING_TO_PAY).toBe("Lane is free during the pilot, so there’s nothing to pay.");
-    expect(BILLING_PILOT_LINE.startsWith("Lane is free during the pilot.")).toBe(true);
+    expect(NOTHING_TO_PAY).toBe("Lane is free during the beta, so there’s nothing to pay.");
+    expect(BILLING_PILOT_LINE.startsWith("Lane is free during the beta.")).toBe(true);
   });
 });
 
