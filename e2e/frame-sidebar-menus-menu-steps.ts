@@ -1,6 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 
-import { accountButton, expectNothingOpened, sidebar, type FrameWalk } from "./frame-sidebar-menus-fixtures";
+import {
+  accountButton,
+  expectNothingOpened,
+  previewedId,
+  sidebar,
+  type FrameWalk,
+} from "./frame-sidebar-menus-fixtures";
 
 type MenuFrame = { opacity: number; transform: string };
 type MenuFrames = { shown: MenuFrame[]; afterClose: number };
@@ -80,22 +86,24 @@ export async function adminKeepsInviteAndShortcuts({ page }: FrameWalk) {
 }
 
 export async function accountMenuOnlyCloses({ page, title }: FrameWalk) {
+  const previewed = await previewedId(page);
   await accountButton(page).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await title.click();
-  await expectNothingOpened(page, "/");
+  await expectNothingOpened(page, "/", previewed);
 }
 
 export async function projectMenuOnlyCloses({ page, title }: FrameWalk) {
+  const previewed = await previewedId(page);
   await sidebar(page).getByRole("link", { name: "Checkout", exact: true }).click({ button: "right" });
   await expect(page.getByRole("menu", { name: "Checkout actions" })).toBeVisible();
   await title.click();
-  await expectNothingOpened(page, "/");
+  await expectNothingOpened(page, "/", previewed);
   // A right-click outside opens nothing else either.
   await sidebar(page).getByRole("link", { name: "Checkout", exact: true }).click({ button: "right" });
   await expect(page.getByRole("menu", { name: "Checkout actions" })).toBeVisible();
   await title.click({ button: "right" });
-  await expectNothingOpened(page, "/");
+  await expectNothingOpened(page, "/", previewed);
 }
 
 export async function projectMenuAtOnce({ page, title }: FrameWalk) {

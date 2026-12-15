@@ -7,6 +7,7 @@ import {
   WORKSPACE,
   accountButton,
   expectNothingOpened,
+  previewedId,
   expectWholeName,
   hydrated,
   row,
@@ -115,6 +116,7 @@ export async function tapBesideNavigation({ browser, admin, orgId, other, testIn
   try {
     const target = row(touchPage, other.id);
     await expect(target).toBeVisible({ timeout: 60_000 });
+    const previewed = await previewedId(touchPage);
     for (const spot of [
       () => target.getByText("Another frame Request"),
       () => target.getByRole("button", { name: /Assignee/ }),
@@ -129,7 +131,7 @@ export async function tapBesideNavigation({ browser, admin, orgId, other, testIn
       const x = Math.max(box.x + box.width / 2, Math.min(edge + 12, box.x + box.width - 2));
       await touchPage.touchscreen.tap(x, box.y + box.height / 2);
       await expect(touchPage.locator("#lane-sidebar")).not.toHaveAttribute("data-peeking", /.*/);
-      await expectNothingOpened(touchPage, "/");
+      await expectNothingOpened(touchPage, "/", previewed);
     }
     await touchPage.screenshot({ path: testInfo.outputPath(`A15-after-tap-${device.viewport.width}.png`) });
 
