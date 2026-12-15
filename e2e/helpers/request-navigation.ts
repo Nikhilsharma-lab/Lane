@@ -171,7 +171,8 @@ export async function verifyDetailHistoryAndSearch(page: Page, fixture: Navigati
   await expect(page).toHaveURL((url) => url.pathname === `/requests/${target.id}`);
   await expect(page.locator("#request-title")).toContainText(target.title);
   await expect(page.locator("#request-title")).toBeFocused();
-  await expect(page.getByRole("group", { name: /Request \d+ of \d+ in the list/ })).toHaveCount(0);
+  // #635: with no list sequence, the stepper steps through the list's default order (folded into More actions on phones).
+  await expect(page.locator("[data-detail-sequence-group]")).toHaveCount(1);
   await capture("search-arrival");
   await page.goBack();
   await expect(page).toHaveURL(listUrl);

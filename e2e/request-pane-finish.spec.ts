@@ -145,7 +145,7 @@ test.describe("#281 the Request pane", () => {
 
       // Checked here, built by Build 5 (#274): label chips are at least 11px.
       const chip = page
-        .getByRole("complementary", { name: "Properties", exact: true })
+        .getByRole("complementary", { name: "Details", exact: true })
         .getByText("No labels", { exact: true });
       expect(await chip.evaluate((node) => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(11);
 
@@ -202,7 +202,7 @@ test.describe("#281 the Request pane", () => {
     await withWorkspace(page, "menus", async (user) => {
       const id = await seedRequest(user.id, "Checkout keeps the saved card", { priority: "medium" });
       await openRequest(page, id);
-      const properties = page.getByRole("complementary", { name: "Properties", exact: true });
+      const properties = page.getByRole("complementary", { name: "Details", exact: true });
 
       // Open: Priority is a menu, and so is Status.
       await properties.getByRole("combobox", { name: "Priority: Medium" }).click();
@@ -295,6 +295,7 @@ test.describe("#281 the Request pane", () => {
           strip.getByRole("button", { name: "Edit Request", exact: true }),
           strip.getByRole("button", { name: "Delete Request", exact: true }),
           strip.getByRole("button", { name: "More actions", exact: true }),
+          strip.getByRole("button", { name: "Show details", exact: true }),
           lifecycle.getByRole("button", { name: "Pick up", exact: true }),
           page.getByRole("button", { name: "Link a Request", exact: true }),
           page.getByRole("button", { name: "Post comment", exact: true }),
@@ -309,15 +310,15 @@ test.describe("#281 the Request pane", () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await page.screenshot({ path: test.info().outputPath("281-phone-strip-390-dark.png") });
 
-        // B30: Mark Done's message sits at the bottom; once the Properties bottom panel opens, it moves to the top
+        // B30: Mark Done's message sits at the bottom; once the side panel's bottom sheet opens (#635), it moves to the top
         // and covers none of the panel.
         await lifecycle.getByRole("button", { name: "Pick up", exact: true }).click();
         await lifecycle.getByRole("button", { name: "Mark Done", exact: true }).click();
         const message = toastRegion(page).locator("li").filter({ hasText: "is now Done." });
         await expect(message).toBeVisible({ timeout: 20_000 });
         expect((await message.boundingBox())!.y).toBeGreaterThan(844 / 2);
-        await page.locator("[data-detail-state-line]").click();
-        const panel = page.getByRole("dialog", { name: "Properties", exact: true });
+        await strip.getByRole("button", { name: "Show details", exact: true }).click();
+        const panel = page.getByRole("dialog", { name: "Details", exact: true });
         await expect(panel).toBeVisible();
         await expect.poll(async () => (await message.boundingBox())?.y ?? 844).toBeLessThan(844 / 4);
         const [toastBox, panelBox] = await Promise.all([message.boundingBox(), panel.boundingBox()]);

@@ -139,12 +139,11 @@ test("the preview and the summary sit beside the list (#273)", async ({ page, br
       await expect(preview.getByRole("heading", { level: 2 })).toHaveCount(1);
       await expect(preview.getByRole("heading", { level: 2 })).toHaveText(TITLES[0]);
       await expect(preview.getByRole("heading", { level: 3, name: "Problem to solve", exact: true })).toBeAttached();
-      await preview.getByRole("tab", { name: /^Conversation/ }).click();
-      await expect(preview.getByRole("heading", { level: 3, name: "Conversation", exact: true })).toBeVisible();
-      await preview.getByRole("tab", { name: "Journey", exact: true }).click();
-      await expect(preview.getByRole("heading", { level: 3, name: "Journey", exact: true })).toBeVisible();
+      // #635: one reading column, no tabs: every section is in it.
+      await expect(preview.getByRole("tab")).toHaveCount(0);
+      await expect(preview.getByRole("heading", { level: 3, name: "Conversation", exact: true })).toBeAttached();
+      await expect(preview.getByRole("heading", { level: 3, name: "Journey", exact: true })).toBeAttached();
       await expect(preview.getByRole("heading", { level: 2 })).toHaveCount(1);
-      await preview.getByRole("tab", { name: "Overview", exact: true }).click();
     });
 
     await test.step("the focused row's ring is drawn inside the row", async () => {
@@ -183,7 +182,7 @@ test("the preview and the summary sit beside the list (#273)", async ({ page, br
     });
 
     await test.step("at 1279 the preview closes, focus returns to its row, Space opens nothing and the menu has no Preview", async () => {
-      await preview.getByRole("tab", { name: "Overview", exact: true }).focus();
+      await preview.getByRole("link", { name: /^Conversation \(\d+\)$/ }).focus();
       await page.setViewportSize({ width: 1279, height: 900 });
       await expect(page.locator("[data-request-peek]")).toHaveCount(0);
       await expect(row).toBeFocused();

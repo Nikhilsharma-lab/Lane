@@ -53,9 +53,9 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       await expect(panel).toHaveCount(0);
       await expect(del).toBeFocused();
 
-      // The phone Properties panel is the same bottom panel.
-      await page.locator("[data-detail-state-line]").click();
-      const properties = page.getByRole("dialog", { name: "Properties", exact: true });
+      // The phone side panel (#635, once the Properties panel) is the same bottom panel.
+      await page.getByRole("button", { name: "Show details", exact: true }).click();
+      const properties = page.getByRole("dialog", { name: "Details", exact: true });
       await expect(properties).toBeVisible();
       await expect
         .poll(async () => {

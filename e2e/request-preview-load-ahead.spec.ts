@@ -198,13 +198,11 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       expect(listBox).not.toBeNull();
       expect(paneBox).not.toBeNull();
       expect(listBox!.x + listBox!.width).toBeLessThanOrEqual(paneBox!.x);
-      await preview.getByRole("tab", { name: /^Conversation/ }).click();
+      // #635: one reading column; the Activity sits in it beside the comment box.
       await preview
         .getByRole("textbox", { name: "Comment", exact: true })
         .fill("Keep this unsent draft while toggling the pane.");
-      await preview.getByRole("tab", { name: "Activity", exact: true }).click();
-      await expect(preview.getByRole("tabpanel", { name: "Activity", exact: true })).toBeVisible();
-      await preview.getByRole("tab", { name: /^Conversation/ }).click();
+      await expect(preview.getByRole("region", { name: "Activity", exact: true })).toBeAttached();
       await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue(
         "Keep this unsent draft while toggling the pane.",
       );
@@ -212,7 +210,6 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       await expect(preview).toHaveCount(0);
       await expect(row).toBeFocused();
       await row.click({ position: { x: 2, y: 22 } });
-      await preview.getByRole("tab", { name: /^Conversation/ }).click();
       await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue(
         "Keep this unsent draft while toggling the pane.",
       );
@@ -236,12 +233,10 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
         await page.locator(ROW).first().locator("a[data-request-title]").click();
         const header = preview.locator("[data-detail-title]");
         await expect(header).toBeVisible();
-        const before = await header.boundingBox();
-        const conversation = preview.getByRole("tab", { name: /^Conversation/ });
-        await conversation.click();
-        await expect(conversation).toHaveAttribute("aria-selected", "true");
+        // #635: the comment box is further down the one reading column; once it has focus, Tab moves nothing.
         const input = preview.getByRole("textbox", { name: "Comment", exact: true });
         await input.fill("Unsent keyboard check");
+        const before = await header.boundingBox();
         await input.press("Tab");
         await expect(preview.getByRole("button", { name: "Post comment", exact: true })).toBeFocused();
         const after = await header.boundingBox();
