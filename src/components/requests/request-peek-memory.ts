@@ -1,8 +1,15 @@
+import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import type { RequestAttachment, RequestComment, RequestDetail } from "./detail-view";
 import { PREFETCH_INTENT_MS } from "./use-intent-prefetch";
 import { CHECK_CONNECTION, SESSION_CHANGED, SESSION_ENDED } from "@/lib/failure-messages";
 
-type Detail = { request: RequestDetail; comments: RequestComment[]; attachments: RequestAttachment[] };
+type Detail = {
+  request: RequestDetail;
+  comments: RequestComment[];
+  attachments: RequestAttachment[];
+  /** #635: the side panel's read, in the same payload. */
+  sidePanel: RequestSidePanelData | null;
+};
 /** `session`: a 401 or 403. The copy shown can no longer be trusted, so it is replaced, not kept. */
 type Entry =
   | { status: "ready"; detail: Detail }
@@ -61,6 +68,7 @@ type Wire = {
   request: Omit<RequestDetail, "createdAt"> & { createdAt: string };
   comments: (Omit<RequestComment, "createdAt"> & { createdAt: string })[];
   attachments: (Omit<RequestAttachment, "uploadedAt"> & { uploadedAt: string | null })[];
+  sidePanel?: RequestSidePanelData | null;
 };
 
 /** Reads one Request through the GET route (plan items 1.16 and 2.12), never a server action. */
@@ -88,6 +96,7 @@ async function fetchDetail(orgId: string, id: string, signal?: AbortSignal): Pro
         ...attachment,
         uploadedAt: attachment.uploadedAt ? new Date(attachment.uploadedAt) : null,
       })),
+      sidePanel: body.sidePanel ?? null,
     },
   };
 }

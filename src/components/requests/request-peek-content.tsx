@@ -24,15 +24,17 @@ import styles from "./request-peek.module.css";
 import { PreviewClose, PreviewFrame, RequestPeekSkeleton } from "./request-peek-skeleton";
 import { PreviewHeadings } from "./section-heading";
 
-/** The preview's strip: its code, copy, Open full page, Edit Request and the one lifecycle action. */
+/** The preview's bar (#635): its code, copy, Open full page, Edit Request, the one next step and the panel toggle. */
 function PeekStrip({
   action,
   editAction,
+  panelToggle,
   onClose,
   onOpenFullPage,
 }: {
   action?: ReactNode;
   editAction?: ReactNode;
+  panelToggle?: ReactNode;
   onClose: () => void;
   onOpenFullPage: RequestPeekProps["onOpenFullPage"];
 }) {
@@ -113,6 +115,7 @@ function PeekStrip({
         </>
       }
       action={formsOpen > 0 ? undefined : action}
+      overflow={panelToggle}
     />
   );
 }
@@ -243,6 +246,7 @@ export function RequestPeekContent({
           viewerName={viewer.name}
           isAdmin={viewer.isAdmin}
           readOnly={viewer.readOnly}
+          sidePanel={detail.sidePanel ?? null}
           peekStrip={(slots) => <PeekStrip {...slots} onClose={onClose} onOpenFullPage={onOpenFullPage} />}
         />
       </PreviewHeadings>

@@ -8,7 +8,6 @@ import { Placeholder } from "@/components/loading/placeholder";
 import { KeyCap } from "@/components/keyboard/key-caps";
 import { PageStrip, PageStripProvider } from "@/components/shell/page-strip";
 import detailStyles from "./detail.module.css";
-import headerStyles from "./request-pane-header.module.css";
 import styles from "./request-peek.module.css";
 
 /** The shell's trail and sidebar control belong to the page's strip, not the preview's. */
@@ -61,19 +60,12 @@ export function RequestPeekSkeleton({ onClose }: { onClose: () => void }) {
       </PreviewFrame>
       <Placeholder>
         <div className={`${detailStyles.body} ${detailStyles.peekBody}`}>
-          <header className={headerStyles.header}>
-            <div className={headerStyles.introInner}>
-              <div className={styles.skeletonTitle}>
-                <Skeleton label="Loading Request preview" lines={1} />
-              </div>
-              <div aria-hidden="true" className={styles.skeletonStatus}>
-                <Skeleton lines={1} />
-              </div>
-              <div aria-hidden="true" className={styles.skeletonMeta}>
-                <Skeleton lines={1} avatar />
-              </div>
+          {/* #635: the preview's one reading column: its title and state line, then the record. */}
+          <header className={detailStyles.titleBlock}>
+            <div className={styles.skeletonTitle}>
+              <Skeleton label="Loading Request preview" lines={1} />
             </div>
-            <div className={styles.skeletonTabs} aria-hidden="true">
+            <div aria-hidden="true" className={styles.skeletonStatus}>
               <Skeleton lines={1} />
             </div>
           </header>
