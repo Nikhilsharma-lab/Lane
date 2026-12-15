@@ -117,7 +117,7 @@ export type InboxScreenProps = {
    * as a preview's skeleton does: a slow connection may not have read the Request's own loading frame ahead yet.
    */
   requestLoading: ReactNode;
-  /** #284: the empty Inbox and the strip's delivery link, drawn on the server (inbox-empty.tsx). */
+  /** #284: the empty Inbox and the strip's link to Settings → Notifications, drawn on the server (inbox-empty.tsx). */
   allClear: ReactNode;
   delivery?: ReactNode;
 };

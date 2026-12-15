@@ -33,7 +33,22 @@ export function authEmail(env: Env = process.env): AuthEmailConfig {
   return apiKey && from ? { configured: true, apiKey, from } : { configured: false };
 }
 
-/** #206 `CRON_SECRET`: while unset, the daily Inbox job refuses every call. */
+/** An ISO time with its zone, such as 2027-01-04T09:00:00Z. */
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * #626, #627 `LANE_NOTIFICATIONS_CUTOFF`: an ISO time with its zone. Nothing that became an Inbox item before it ever
+ * leaves Lane, by email or Slack DM, so nobody's first notification is a backlog. The switch-on change (#628) sets it.
+ * Null when it is unset or not such a time, and then nothing is sent at all: it never means "no cut-off".
+ */
+export function notificationsCutoff(env: Env = process.env): Date | null {
+  const value = env.LANE_NOTIFICATIONS_CUTOFF?.trim();
+  if (!value || !ISO_TIME.test(value)) return null;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+
+/** #206 `CRON_SECRET`: while unset, the email digest job (#626) refuses every call. */
 export function cronSecret(env: Env = process.env): string | null {
   return env.CRON_SECRET?.trim() || null;
 }

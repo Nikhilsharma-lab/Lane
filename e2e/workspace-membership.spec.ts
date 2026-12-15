@@ -20,7 +20,7 @@ const sidebar = (page: Page) => page.getByRole("complementary", { name: "Workspa
 const inWorkspace = (page: Page, name: string) => sidebar(page).getByRole("heading", { name, exact: true });
 const requestLink = (page: Page, title: string) => page.getByRole("link", { name: title, exact: true });
 const people = (page: Page) => page.getByRole("list", { name: "People in this workspace" });
-const commentBox = (page: Page) => page.getByRole("textbox", { name: "Comment", exact: true });
+const commentBox = (page: Page) => page.getByRole("combobox", { name: "Comment", exact: true });
 const details = (page: Page) => page.getByRole("region", { name: "Workspace details", exact: true });
 const leaveButton = (page: Page) => details(page).getByRole("button", { name: "Leave workspace", exact: true });
 const confirmation = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });

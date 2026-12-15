@@ -8,7 +8,7 @@ export const main = (page: Page) => page.getByRole("main");
 export const requestLink = (page: Page, title: string) => main(page).getByRole("link", { name: title, exact: true });
 const requestTitle = (page: Page, title: string) => page.getByRole("heading", { name: title, level: 1, exact: true });
 export const button = (page: Page, name: string) => main(page).getByRole("button", { name, exact: true });
-export const commentBox = (page: Page) => page.getByRole("textbox", { name: "Comment", exact: true });
+export const commentBox = (page: Page) => page.getByRole("combobox", { name: "Comment", exact: true });
 export const commentBy = (page: Page, name: string) => page.getByRole("article", { name: `Comment by ${name}` });
 export const priorityPicker = (page: Page) => main(page).getByRole("combobox", { name: /^Priority: / });
 export const people = (page: Page) => page.getByRole("list", { name: "People in this workspace" });

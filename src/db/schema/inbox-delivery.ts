@@ -1,12 +1,26 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { requests } from "./requests";
 import { organizations, profiles } from "./users";
 
-/** How a person's Needs-you items reach them outside Lane, per workspace (#206). No row means Email. */
+/** Where a person's notifications go, per workspace (#206; Settings → Notifications, #624). No row means Email. */
 export type DeliveryChannel = "email" | "slack" | "off";
 
-/** Migration 0041. One choice per person per workspace. */
+/**
+ * Migrations 0041 and 0064. One row per person per workspace: Where, the channel Allow notifications returns to, All
+ * activity (empty is the role's default) and when each last went on (empty is since the person joined).
+ */
 export const deliveryPreferences = pgTable(
   "delivery_preferences",
   {
@@ -18,11 +32,16 @@ export const deliveryPreferences = pgTable(
       .references(() => profiles.id, { onDelete: "cascade" }),
     channel: text("channel").$type<DeliveryChannel>().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    returnChannel: text("return_channel").$type<Exclude<DeliveryChannel, "off">>().notNull().default("email"),
+    allActivity: boolean("all_activity"),
+    notificationsOnSince: timestamp("notifications_on_since", { withTimezone: true }),
+    allActivityOnSince: timestamp("all_activity_on_since", { withTimezone: true }),
   },
   (t) => [
     primaryKey({ columns: [t.orgId, t.userId] }),
     index("delivery_preferences_user_idx").on(t.userId),
     check("delivery_preferences_channel_check", sql`${t.channel} in ('email', 'slack', 'off')`),
+    check("delivery_preferences_return_channel_check", sql`${t.returnChannel} in ('email', 'slack')`),
   ],
 );
 

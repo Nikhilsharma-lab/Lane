@@ -23,6 +23,9 @@ export const FIXTURES_BEFORE: Record<string, string[]> = {
   "0044_retire_invitation_reviewers.sql": ["invitation-reviewers-fixtures.sql"],
   "0046_free_requests.sql": ["free-requests-fixtures.sql"],
   "0060_archive_unused_starter_metrics.sql": ["starter-archive-fixtures.sql"],
+  "0062_request_subscriptions.sql": ["request-subscriptions-fixtures.sql"],
+  "0063_new_inbox_kinds.sql": ["notification-kinds-fixtures.sql"],
+  "0064_notification_settings.sql": ["notification-settings-fixtures.sql"],
 };
 
 const MIGRATION_FILE = /^\d{4}_[a-z0-9_]+\.sql$/;

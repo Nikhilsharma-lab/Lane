@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { needsYouRow } from "./needs-you-copy";
-import type { NeedsYouInboxItem } from "./inbox-item";
+import type { NeedsYouInboxItem } from "@/components/inbox/inbox-item";
 
 // Dates read "24 Oct" in the current year and "24 Oct 2025" in others (#261): pin the year these fixtures are in.
 beforeAll(() => {

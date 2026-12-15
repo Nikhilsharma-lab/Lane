@@ -85,8 +85,8 @@ export type SharedPanels = {
   account: ReactNode;
   devices: ReactNode;
   security: ReactNode;
-  /** #206 Inbox delivery: the person's choice for this workspace (Members and Admins). */
-  delivery: ReactNode;
+  /** #624 Notifications: the person's settings for this workspace (every role). */
+  notifications: ReactNode;
   /** #207 Slack: the workspace's Slack connection (Admins only; pages render nothing for anyone else). */
   slack: ReactNode;
   /** #213 Billing: the workspace's Free Requests left (Admins only; pages render nothing for anyone else). */
@@ -128,7 +128,7 @@ export function SettingsCommandAdapter({
   workspaceNameRow,
   leaveWorkspace,
   metrics,
-  delivery,
+  notifications,
   slack,
   billing,
 }: SettingsCommandAdapterProps) {
@@ -150,7 +150,7 @@ export function SettingsCommandAdapter({
     workspace: Building2,
     members: Users,
     metrics: ChartLine,
-    "inbox-delivery": Mail,
+    notifications: Mail,
     slack: MessageSquare,
     billing: CreditCard,
     "coming-soon": Clock,
@@ -311,7 +311,7 @@ export function SettingsCommandAdapter({
     ),
     members: membersShown ? members : null,
     metrics,
-    "inbox-delivery": delivery,
+    notifications,
     slack,
     billing,
     "coming-soon": <FutureSettings entries={entries.filter((entry) => entry.soon)} />,

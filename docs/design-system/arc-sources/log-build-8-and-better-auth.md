@@ -60,3 +60,23 @@ Settings → Metrics' "Standard metrics" group (#510, variant A) has one switch 
 - `SettingsGroup` takes an optional `action`, one button for the whole group at the end of its label's line (Arc
   Pro's `settings-page` Group has no header action; this follows its `plan` row's text-left, action-right layout).
   Custom metrics' Admin-only "Add metric" sits there, so the card starts with the first metric (Nikhil, #587 review).
+
+### Settings → Notifications (#624, 2026-12-14)
+
+- Arc `switch` is used again, unchanged, with its adaptations above: Allow notifications and All activity are each a
+  `SettingsRow`'s control, named (`aria-label`) after the row, saving on change. No Arc source file changes.
+- `SettingsRow` takes `variant="switch"`: at 480px and narrower, where other rows stack their control under the label,
+  a switch row keeps two columns, so the switch stays at the row's right, as in a phone's own settings (#616). The rule
+  is in `settings.module.css` on Lane tokens only.
+- Send to is Arc `select` with a secondary small Arc `button` trigger, as Profile's Role row is.
+
+### The @ picker in comments (#623, 2026-12-14)
+
+- Gap: Arc `comment-thread` has its own @ combobox, but it inserts names, not ids, and Lane's comment box is its own
+  `CommentForm` (`comment-form-contract.test.ts`). So the picker is hand-made in `comment-form.tsx` and
+  `use-mention-picker.ts`: the textarea is the combobox (`role="combobox"`, `aria-autocomplete="list"`,
+  `aria-expanded`, `aria-activedescendant`), with a `listbox` named "People" of `option`s under it. Arrow keys move
+  and wrap, Enter or Tab picks, Escape closes only the list. A pointer press keeps focus in the box.
+- It borrows Arc's own look and adds no CSS: `comment-thread.module.css`'s `suggestions` and `suggestion` classes
+  (the selected option's fill included) and `CommentThreadAvatar`. A posted mention uses that file's `mention` class.
+  No Arc source file changes.

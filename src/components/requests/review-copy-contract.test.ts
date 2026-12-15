@@ -17,7 +17,7 @@ describe("Review copy", () => {
       "src/components/requests/request-row.tsx",
       "src/components/requests/row-presentation.tsx",
       "src/components/inbox/inbox-view.tsx",
-      "src/components/shell/notification-copy.ts",
+      "src/lib/notification-copy.ts",
       "src/components/requests/pending-mutations-provider.tsx",
       "src/components/requests/pending-mutations-provider-store.ts",
       "src/components/requests/detail-view.tsx",

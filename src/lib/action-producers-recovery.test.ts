@@ -26,6 +26,7 @@ import {
   undoMarkDone,
 } from "@/app/(app)/requests/[id]/actions";
 import { saveRequestEdits } from "@/app/(app)/requests/[id]/edit-actions";
+import { loadMentionPeople } from "@/app/(app)/requests/[id]/mention-actions";
 import { saveOnboardingRole } from "@/app/(auth)/onboarding/actions";
 import type { Session } from "@/lib/session";
 
@@ -59,6 +60,7 @@ const actions: [string, () => Promise<unknown>][] = [
   ["Reviews read", () => readReviews(id, context)],
   ["Reviewer people", () => loadReviewerPeople(context)],
   ["comment", () => addComment(id, new FormData(), context)],
+  ["Mention people", () => loadMentionPeople(id, context)],
   ["download", () => getAttachmentDownloadUrl(id, context)],
   ["delete", () => deleteRequest(id, context)],
   ["priority", () => setRequestPriority(id, "high", context)],

@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db, requests } from "@/db";
 import { notify } from "@/lib/notify";
+import { deliverAfterResponse } from "@/lib/inbox-delivery";
+import { subscribe, subscribers } from "@/lib/request-subscriptions";
 import { guardCanChange } from "@/lib/auth-guard";
 import { MOVES, moveRefusal, type LifecycleMove } from "@/lib/request-lifecycle";
 import { guestSubmissionOf } from "@/lib/guest-submission";
@@ -40,7 +42,9 @@ export type TransitionOutcome = {
  * 1.4 and 1.6). The CTE's UPDATE keeps the status and readiness guards and
  * public.notify reads its RETURNING rows, so a Request and its notification
  * commit or fail together (decision 8.17), a race can only win once, and a
- * self-move writes no notification (notify never tells the actor).
+ * self-move writes no notification (notify never tells the actor). The
+ * notifications go to each Request's subscribers, and a pick up subscribes
+ * whoever picked it up (#621).
  */
 export async function transitionRequests(
   move: LifecycleMove,
@@ -126,13 +130,16 @@ export async function transitionRequests(
           and ${requests.orgId} = ${auth.orgId}
           and ${requests.status} = ${transition.from}::request_status
           and ${readiness}
-        returning ${requests.id}, ${requests.orgId}, ${requests.createdBy}
+        returning ${requests.id}, ${requests.orgId}
       ), n as (
-        select ${notify([sql`u.created_by`], sql`u.org_id`, move === "pick-up" ? "request_picked_up" : "request_done", sql`u.id`, auth.userId)} as sent
+        select ${notify(subscribers(sql`u.org_id`, sql`u.id`), sql`u.org_id`, move === "pick-up" ? "request_picked_up" : "request_done", sql`u.id`, auth.userId)} as sent
+        from u
+      ), s as (
+        select ${move === "pick-up" ? subscribe("picked_up", auth.userId, sql`u.org_id`, sql`u.id`) : sql`0`} as subscribed
         from u
       )
-      -- Reading n runs it: a plain CTE is evaluated only when read.
-      select u.id as id from u where (select count(*) from n) >= 0
+      -- Reading n and s runs them: a plain CTE is evaluated only when read.
+      select u.id as id from u where (select count(*) from n) >= 0 and (select count(*) from s) >= 0
     `);
     const moved = updated.map((row) => row.id);
     // The rows are locked and were checked above, so a miss here means the
@@ -148,6 +155,8 @@ export async function transitionRequests(
   if (outcome.moved.length) {
     revalidatePath("/");
     for (const id of outcome.moved) revalidatePath(`/requests/${id}`);
+    // #627: picked up and Done go by Slack DM after the response.
+    deliverAfterResponse({ orgId: auth.orgId, requestIds: outcome.moved });
   }
   return outcome;
 }

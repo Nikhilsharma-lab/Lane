@@ -2,6 +2,9 @@
 
 import { canChange, changeable, seeable, seeableSql } from "@/lib/request-access";
 import { notify } from "@/lib/notify";
+import { deliverAfterResponse } from "@/lib/inbox-delivery";
+import { mentionedIds } from "@/lib/comment-mentions";
+import { subscribe, subscribers, whoCanSee } from "@/lib/request-subscriptions";
 import { CANNOT_CHANGE_REQUESTS, transitionRequests } from "@/lib/request-transition";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
@@ -56,8 +59,8 @@ const commentSchema = z.object({
  * lifecycle move. It only applies for REOPEN_WINDOW_MS after the saved Done
  * time (requests.done_at, kept by the 0034 stamp_done_at trigger and cleared
  * when this moves the Request back; #278: no longer updated_at, so an
- * unrelated edit can't restart the window), the status row and its Done
- * notification change together in one statement, and Closed outcomes are a
+ * unrelated edit can't restart the window), the status row and its unread Done
+ * items change together in one statement (#622: a read one stays), and Closed outcomes are a
  * later lifecycle state that never reopens this way. */
 export async function undoMarkDone(requestId: string, context: { orgId: string }) {
   if (!isUuid(requestId)) return { error: "Not found" };
@@ -84,6 +87,7 @@ export async function undoMarkDone(requestId: string, context: { orgId: string }
       where ${notifications.requestId} = ${requestId}
         and ${notifications.orgId} = ${auth.orgId}
         and ${notifications.type} = ${"request_done"}::notification_type
+        and ${notifications.readAt} is null
         and exists (select 1 from u)
       returning ${notifications.id}
     )
@@ -116,10 +120,9 @@ export async function undoMarkDone(requestId: string, context: { orgId: string }
 
 /** Adds a comment and its notifications in ONE statement (plan item 2.5).
  * A data-modifying CTE reads the Request under the workspace guard (and, for
- * a guest, the creator guard), inserts the comment from that row, and inserts
- * a comment_added notification for the creator and the assignee, minus the
- * author and minus nobody, from the same row. `distinct` writes one when the
- * creator is also the assignee.
+ * a guest, the creator guard), inserts the comment from that row, writes a
+ * comment_added notification for each of the Request's subscribers who can
+ * see it (#621), never the author, and subscribes the author.
  *
  * Decision D2 (plan item 2.5, as decision 8.17 for lifecycle moves): the
  * comment and its notifications commit or fail together, so a failed
@@ -135,11 +138,17 @@ export async function addComment(requestId: string, formData: FormData, context:
     return { error: parsed.error.issues[0].message };
   }
 
+  // #623: the people the body mentions, kept only while they can see the Request. The tokens are the only list: the
+  // client's names are never read. Your own mention is dropped, so it makes no item and leaves your row to "commented".
+  const mentioned = mentionedIds(parsed.data.body).filter((id) => id !== auth.userId);
+
   // Anyone who can see the Request comments; anything else reads as missing,
   // the same answer as another workspace's or a malformed id.
+  // Each person gets one item: the people mentioned get "mentioned you" (even after Unsubscribe), the other
+  // subscribers the plain comment item. Each item's detail is the comment's id, so delivery reads its text (#626).
   const rows = await db.execute<{ id: string; created_at: Date | string }>(sql`
     with r as (
-      select ${requests.id}, ${requests.orgId}, ${requests.createdBy}, ${requests.assignedTo}, ${requests.takenOnBy}
+      select ${requests.id}, ${requests.orgId}
       from ${requests}
       where ${requests.id} = ${requestId}
         ${seeableSql(auth)}
@@ -147,12 +156,23 @@ export async function addComment(requestId: string, formData: FormData, context:
       insert into ${comments} ("request_id", "author_id", "body")
       select r.id, ${auth.userId}, ${parsed.data.body} from r
       returning ${comments.id}, ${comments.createdAt}
+    ), m as (
+      select ${whoCanSee(sql`r.org_id`, sql`r.id`, mentioned)} as people from r
     ), n as (
-      select ${notify([sql`r.created_by`, sql`r.taken_on_by`, sql`r.assigned_to`], sql`r.org_id`, "comment_added", sql`r.id`, auth.userId)} as sent
+      select ${notify(sql<string[]>`array(select unnest(${subscribers(sql`r.org_id`, sql`r.id`)}) except select unnest(m.people))`, sql`r.org_id`, "comment_added", sql`r.id`, auth.userId, sql`c.id::text`)} as sent
+      from r cross join c cross join m
+    ), mn as (
+      select ${notify(sql<string[]>`m.people`, sql`r.org_id`, "mentioned", sql`r.id`, auth.userId, sql`c.id::text`)} as sent
+      from r cross join c cross join m
+    ), s as (
+      select ${subscribe("commented", auth.userId, sql`r.org_id`, sql`r.id`)} as subscribed
       from r cross join c
+    ), ms as (
+      select count(${subscribe("mentioned", sql`person`, sql`r.org_id`, sql`r.id`)}) as subscribed
+      from r cross join c cross join m cross join unnest(m.people) as person
     )
-    -- Joining n runs it: a plain CTE is evaluated only when read.
-    select c.id as id, c.created_at as created_at from c cross join n
+    -- Joining n, mn, s and ms runs them: a plain CTE is evaluated only when read.
+    select c.id as id, c.created_at as created_at from c cross join n cross join mn cross join s cross join ms
   `);
   const created = rows[0];
 
@@ -161,6 +181,8 @@ export async function addComment(requestId: string, formData: FormData, context:
   }
 
   revalidatePath(`/requests/${requestId}`);
+  // #627: the mentions and comment items go by Slack DM after the response.
+  deliverAfterResponse({ orgId: auth.orgId, requestIds: [requestId] });
   return {
     success: true as const,
     comment: { id: created.id, createdAt: new Date(created.created_at) },

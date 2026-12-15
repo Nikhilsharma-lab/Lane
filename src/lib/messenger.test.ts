@@ -76,6 +76,24 @@ describe("the messengers", () => {
     });
   });
 
+  it("the Email adapter sends a message's headers with it (#626: the digest's one-click unsubscribe)", async () => {
+    const bodies: unknown[] = [];
+    const email = resendMessenger({
+      apiKey: "re_test",
+      from: "Lane <inbox@uselane.app>",
+      fetch: (async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)));
+        return new Response("{}", { status: 200 });
+      }) as typeof fetch,
+    });
+    const headers = {
+      "List-Unsubscribe": "<https://app.uselane.app/api/unsubscribe?token=t>",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    };
+    await email.send({ ...message, headers });
+    expect(bodies).toEqual([expect.objectContaining({ headers })]);
+  });
+
   it("the Email adapter reports a refusal or an outage without throwing or naming the recipient", async () => {
     const refused = resendMessenger({
       apiKey: "k",

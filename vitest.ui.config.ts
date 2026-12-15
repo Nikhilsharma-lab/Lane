@@ -14,6 +14,8 @@ export default defineConfig({
       "src/test/theme-parity-contrast.test.ts",
       // #377: Lane's own auth screens, which fake only fetch to /api/auth/*.
       "src/components/auth/better-auth/*.test.ts",
+      // #625: the unsubscribe page's states.
+      "src/components/auth/unsubscribe/*.test.ts",
       "src/lib/auth-return-address.test.ts",
       // #388: the four pages that mount them, opened with a query.
       "src/app/**/signed-out-screens.test.ts",
@@ -72,7 +74,7 @@ export default defineConfig({
       "src/components/requests/reviewer-invite-hint.test.ts",
       "src/components/shell/notification-read-state.test.ts",
       "src/components/shell/notification-keys.test.ts",
-      "src/components/shell/notification-copy.test.ts",
+      "src/lib/notification-copy.test.ts",
       "src/components/requests/current-request.test.ts",
       "src/components/requests/mark-done-undo.test.ts",
       "src/components/shell/shell-openers.test.ts",
@@ -94,6 +96,9 @@ export default defineConfig({
       "src/components/requests/request-moves-controller-bulk-moves.test.ts",
       "src/components/requests/request-moves-controller-reopen-and-access.test.ts",
       "src/components/requests/viewer-request-detail.test.ts",
+      "src/components/requests/comment-mentions.test.ts",
+      "src/components/requests/subscription-toggle.test.ts",
+      "src/components/requests/subscribe-button.test.ts",
       "src/components/requests/request-page-first-render.test.ts",
       "src/components/requests/request-prd-section.test.ts",
       "src/components/requests/request-prd-reuse.test.ts",
@@ -104,6 +109,7 @@ export default defineConfig({
       "src/components/requests/request-picker-rows.test.ts",
       "src/lib/prediction-metrics.test.ts",
       "src/lib/inbox-read-model.test.ts",
+      "src/lib/inbox-read-model-for-your-information.test.ts",
       "src/lib/guest-submission.test.ts",
       "src/lib/free-request-rules.test.ts",
       "src/lib/billing-plan-rules.test.ts",

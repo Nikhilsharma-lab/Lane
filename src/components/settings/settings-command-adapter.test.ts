@@ -75,38 +75,37 @@ describe("Settings → Metrics (#196)", () => {
   });
 });
 
-describe("Settings → Inbox delivery (#206)", () => {
+describe("Settings → Notifications (#624)", () => {
   const sections = (html: string) =>
     [...html.matchAll(/<section id="settings-([\w-]+)"([^>]*)>/g)].map((match) => ({
       id: match[1],
       hidden: match[2].includes("hidden"),
     }));
-  it("is a Personal section for Members and Admins, showing the page's delivery panel", () => {
-    for (const membership of ["member", "admin"]) {
+  it("is a Personal section for every role, under its heading line, showing the page's notifications panel", () => {
+    for (const membership of ["admin", "member", "viewer", "guest"]) {
       const html = renderToStaticMarkup(
         createElement(SettingsCommandAdapter, {
           membership,
           workspaceName: "Lane Studio",
-          initialSection: "inbox-delivery",
-          delivery: createElement("p", null, "Delivery choice"),
+          initialSection: "notifications",
+          notifications: createElement("p", null, "Notification switches"),
         }),
       );
       expect(html).toMatch(
-        /<a[^>]*href="\/settings\/profile\?section=inbox-delivery"[^>]*>(?:(?!<\/a>)[\s\S])*<span>Inbox delivery<\/span><\/a>/,
+        /<a[^>]*href="\/settings\/profile\?section=notifications"[^>]*>(?:(?!<\/a>)[\s\S])*<span>Notifications<\/span><\/a>/,
       );
       expect(
         sections(html)
           .filter((section) => !section.hidden)
           .map((section) => section.id),
-      ).toEqual(["inbox-delivery"]);
-      expect(html).toMatch(/<section id="settings-inbox-delivery"[^>]*>(?:(?!<\/section>)[\s\S])*Delivery choice/);
+      ).toEqual(["notifications"]);
+      expect(html).toMatch(
+        /<section id="settings-notifications"[^>]*>(?:(?!<\/section>)[\s\S])*Notifications<\/h2>(?:(?!<\/section>)[\s\S])*Email or Slack messages Lane sends you about Requests in this workspace\.(?:(?!<\/section>)[\s\S])*Notification switches/,
+      );
+      expect(html).not.toContain("Inbox delivery");
     }
   });
-  it("is not offered to a Guest, and is no longer listed as coming soon", () => {
-    const guest = renderToStaticMarkup(
-      createElement(SettingsCommandAdapter, { membership: "guest", workspaceName: "Lane Studio" }),
-    );
-    expect(guest).not.toContain("section=inbox-delivery");
+  it("is no longer listed as coming soon", () => {
     const member = renderToStaticMarkup(
       createElement(SettingsCommandAdapter, {
         membership: "member",

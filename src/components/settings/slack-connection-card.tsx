@@ -43,7 +43,7 @@ export function SlackConnectionCard({ connection, result, onConnect, onDisconnec
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState(
-    result === "connected" ? "Slack is connected. People here can now choose Slack DM under Inbox delivery." : "",
+    result === "connected" ? "Slack is connected. People here can now choose Slack DM under Notifications." : "",
   );
   const problem = error ?? (status || busy ? null : (RETURN_PROBLEMS[result ?? "connected"] ?? null));
 
@@ -132,7 +132,7 @@ export function SlackConnectionCard({ connection, result, onConnect, onDisconnec
   // #287: the same content inside one row group; the footer's line and action close the group.
   const about =
     connection.kind === "unavailable"
-      ? "Slack isn’t available in Lane yet. Once it is, an Admin can connect your Slack workspace here, and people can then choose Slack DM under Inbox delivery."
+      ? "Slack isn’t available in Lane yet. Once it is, an Admin can connect your Slack workspace here, and people can then choose Slack DM under Notifications."
       : connection.kind === "disconnected"
         ? "Connect your Slack workspace so people here can choose Slack DM for items that need them. Lane only sends those DMs, and finds people by their email address."
         : "People here can choose Slack DM for items that need them. Disconnecting sends those items by email instead.";

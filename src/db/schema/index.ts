@@ -26,6 +26,8 @@ export * from "./same-problem";
 
 export * from "./saved-views";
 
+export * from "./request-subscriptions";
+
 export * from "./standard-metric-switches";
 
 export * from "./better-auth";

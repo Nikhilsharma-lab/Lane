@@ -386,6 +386,13 @@
     justify-content: flex-start;
     text-align: left;
   }
+  /* #624: a switch stays at its row's right on a phone, as in a phone's own settings. */
+  .groupRow.switchRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .switchRow > .rowControl {
+    justify-content: flex-end;
+  }
 }
 
 .navGroup + .navGroup {

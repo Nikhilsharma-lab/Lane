@@ -66,6 +66,8 @@ export function SettingsGroup({
 /**
  * One row of a group: its label and hint on the left, its control (a button, a select, or a value) on the right.
  * `leading` sits before the label (an avatar). `children` sit under the hint. With `id`, search can land on the row.
+ * At 480px and narrower the control moves under the label, except in a `switch` row (#624), whose switch stays on
+ * the right, as in a phone's own settings.
  */
 export function SettingsRow({
   label,
@@ -75,6 +77,7 @@ export function SettingsRow({
   children,
   id,
   as: Tag = "div",
+  variant,
   className,
 }: {
   label: ReactNode;
@@ -85,13 +88,20 @@ export function SettingsRow({
   id?: string;
   /** `li` inside a `SettingsRowList`. */
   as?: "div" | "li";
+  /** `switch`: the control is a switch, which stays on the row's right at any width. */
+  variant?: "switch";
   className?: string;
 }) {
   return (
     <Tag
       id={id}
       tabIndex={id ? -1 : undefined}
-      className={cx(styles.groupRow, !!leading && styles.groupRowLeading, className)}
+      className={cx(
+        styles.groupRow,
+        !!leading && styles.groupRowLeading,
+        variant === "switch" && styles.switchRow,
+        className,
+      )}
     >
       {leading}
       <div className={styles.rowText}>

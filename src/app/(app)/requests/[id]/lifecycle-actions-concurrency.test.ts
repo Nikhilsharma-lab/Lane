@@ -163,11 +163,17 @@ describe("atomic Request lifecycle transitions", () => {
     const [request] = await db.select({ status: requests.status }).from(requests).where(eq(requests.id, REQUEST_ID));
     expect(request.status).toBe("done");
 
+    // #621: one Done, so one item for each subscriber but whoever won: the Requester, and whoever picked it up
+    // above unless they're the one who marked it Done.
     const doneNotifications = await db
-      .select({ id: notifications.id })
+      .select({ userId: notifications.userId, actorId: notifications.actorId })
       .from(notifications)
       .where(and(eq(notifications.requestId, REQUEST_ID), eq(notifications.type, "request_done")));
-    expect(doneNotifications).toHaveLength(1);
+    expect(new Set(doneNotifications.map((n) => n.actorId)).size).toBe(1);
+    const recipients = doneNotifications.map((n) => n.userId);
+    expect(recipients).toContain(REQUESTER_ID);
+    expect(new Set(recipients).size).toBe(recipients.length);
+    expect(recipients).not.toContain(doneNotifications[0].actorId);
   });
 });
 

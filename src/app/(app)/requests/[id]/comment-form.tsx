@@ -2,7 +2,7 @@
 
 import { callAction } from "@/lib/action-call";
 import { thrownMessage } from "@/lib/failure-messages";
-import { useEffect, useId, useRef, useState, type TextareaHTMLAttributes } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { Button } from "@/components/arc/button/button";
 import { Alert } from "@/components/arc/alert/alert";
 import { KeyCap } from "@/components/keyboard/key-caps";
@@ -13,8 +13,10 @@ import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
 import { useOptionalDetailRequest } from "@/components/requests/detail-context";
 import { useDetailSession } from "@/components/requests/list-view-state";
 import { usePendingMutationWriter } from "@/components/requests/pending-mutations-provider";
+import { encodeMentions, mentionPickerKey, type MentionPerson } from "@/lib/comment-mentions";
 import { addComment } from "./actions";
 import styles from "./comment-form.module.css";
+import { useMentionPicker } from "./use-mention-picker";
 
 type SubmissionState = "idle" | "posting" | "error" | "success";
 
@@ -61,10 +63,30 @@ export function CommentForm({
   }, []);
   const pending = submissionState === "posting";
   const empty = body.trim().length === 0;
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const mentions = useMentionPicker(requestId, context);
 
   function keepDraft(value: string) {
     if (value) commentDrafts.set(requestId, value);
     else commentDrafts.delete(requestId);
+  }
+
+  // Where the caret goes once a picked name is in the box: set as the box renders, before the next key lands.
+  const caretAfterPick = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const caret = caretAfterPick.current;
+    if (caret === null) return;
+    caretAfterPick.current = null;
+    fieldRef.current?.focus();
+    fieldRef.current?.setSelectionRange(caret, caret);
+  }, [body]);
+
+  function chooseMention(person: MentionPerson) {
+    const next = mentions.choose(body, fieldRef.current?.selectionStart ?? body.length, person);
+    if (!next) return;
+    caretAfterPick.current = next.caret;
+    setBody(next.text);
+    keepDraft(next.text);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -77,7 +99,6 @@ export function CommentForm({
 
     const text = body;
     const formData = new FormData();
-    formData.set("body", text);
     // Shown at once; the server trims the same way.
     const key = overlay?.appendComment(requestId, { body: text.trim(), authorName });
     setBody("");
@@ -104,6 +125,8 @@ export function CommentForm({
     };
 
     try {
+      // #623: each "@Name" of someone who can see the Request posts as a mention of them.
+      formData.set("body", encodeMentions(text, await mentions.peopleFor(text)));
       const result = await callAction(() => addComment(requestId, formData, context));
 
       if ("error" in result) {
@@ -135,15 +158,40 @@ export function CommentForm({
     required: true,
     maxLength: 5000,
     value: body,
+    // #623: the @ picker. The box is a combobox whose list shows while the caret follows an @.
+    role: "combobox",
+    "aria-autocomplete": "list",
+    "aria-expanded": mentions.open,
+    "aria-controls": mentions.listId,
+    "aria-activedescendant": mentions.open ? mentions.optionId(mentions.active) : undefined,
+    onFocus: mentions.load,
+    onBlur: mentions.close,
+    onSelect(event) {
+      mentions.read(event.currentTarget.value, event.currentTarget.selectionStart);
+    },
     onChange(event) {
       setBody(event.target.value);
       keepDraft(event.target.value);
+      mentions.read(event.target.value, event.target.selectionStart);
       if (submissionState === "error" || submissionState === "success") {
         setSubmissionState("idle");
         setError(null);
       }
     },
     onKeyDown(event) {
+      // The open picker takes its keys first, so Enter picks a person and Escape closes only the list.
+      const picked =
+        event.nativeEvent.isComposing || event.metaKey || event.ctrlKey
+          ? null
+          : mentionPickerKey(event.key, mentions.active, mentions.options);
+      if (picked) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (picked.kind === "move") mentions.setActive(picked.active);
+        else if (picked.kind === "choose") chooseMention(picked.person);
+        else mentions.close();
+        return;
+      }
       if (
         event.key === "Enter" &&
         (event.metaKey || event.ctrlKey) &&
@@ -170,7 +218,32 @@ export function CommentForm({
           <label htmlFor={fieldId} className="sr-only">
             Comment
           </label>
-          <textarea {...fieldProps} data-1p-ignore="" data-lpignore="true" className={threadStyles.field} />
+          <textarea
+            {...fieldProps}
+            ref={fieldRef}
+            data-1p-ignore=""
+            data-lpignore="true"
+            className={threadStyles.field}
+          />
+          {mentions.open && (
+            <ul id={mentions.listId} role="listbox" aria-label="People" className={threadStyles.suggestions}>
+              {mentions.options.map((person, index) => (
+                <li
+                  key={person.id}
+                  id={mentions.optionId(index)}
+                  role="option"
+                  aria-selected={index === mentions.active}
+                  className={threadStyles.suggestion}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onPointerMove={() => mentions.setActive(index)}
+                  onClick={() => chooseMention(person)}
+                >
+                  <CommentThreadAvatar author={person} size={20} />
+                  {person.name}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className={threadStyles.composerActions}>
           <Button type="submit" size="sm" className={styles.post} loading={pending} disabled={empty && !pending}>

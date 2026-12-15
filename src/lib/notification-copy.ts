@@ -7,7 +7,8 @@
  * row's toggle is told apart. Pure, so the view and the tests share it.
  */
 
-import { formatRequestCode } from "@/lib/request-code";
+import { formatRequestCode } from "./request-code";
+import { REQUEST_CLOSED_DETAIL } from "./inbox-read-model";
 
 export type NotificationCopyInput = {
   type: string;
@@ -16,7 +17,7 @@ export type NotificationCopyInput = {
   requestNumber: number | null;
   reframedProblem: string | null;
   readAt: string | null;
-  /** A reviewer's question, or the reason for a concern. */
+  /** A reviewer's question, or the reason for a concern. A Closed item's says how it closed; a comment's is its id. */
   detail?: string | null;
 };
 
@@ -35,6 +36,9 @@ export type NotificationRowCopy = {
 
 const ACTOR_FALLBACK = "Someone";
 
+/** The kinds whose stored detail is Lane's own value, not words someone wrote. */
+const DETAIL_NOT_WORDS = new Set(["request_closed", "comment_added", "mentioned"]);
+
 /** The saved code, or null where formatRequestCode would throw (an unnumbered Request, column default 0). */
 function requestCode(requestNumber: number | null) {
   try {
@@ -44,8 +48,8 @@ function requestCode(requestNumber: number | null) {
   }
 }
 
-/** The event line for a Request row; null for an invite, which has no second line. */
-export function notificationEvent(type: string, actor: string): string | null {
+/** The event line for a Request row; null for an invite, which has no second line. `detail` says how a Request closed. */
+export function notificationEvent(type: string, actor: string, detail?: string | null): string | null {
   switch (type) {
     case "comment_added":
       return `${actor} commented`;
@@ -64,6 +68,18 @@ export function notificationEvent(type: string, actor: string): string | null {
     // Design reviews retired on 2026-10-18; existing rows keep a neutral past tense.
     case "review_responded":
       return `${actor} responded to your review`;
+    case "release_recorded":
+      return `${actor} recorded the release`;
+    case "request_closed":
+      return detail === REQUEST_CLOSED_DETAIL.exception ? `${actor} closed it without a result` : `${actor} closed it`;
+    case "handed_over":
+      return `${actor} handed this Request to you`;
+    case "taken_on":
+      return `${actor} took it on`;
+    case "guest_submitted":
+      return "A Guest submitted a Request";
+    case "mentioned":
+      return `${actor} mentioned you`;
     case "invite_accepted":
       return null;
     default:
@@ -77,8 +93,10 @@ export function notificationRow(item: NotificationCopyInput, time?: string): Not
   const subject = item.requestTitle?.trim() || item.reframedProblem?.trim() || null;
   const primary =
     item.type === "invite_accepted" ? `${actor} accepted your invite` : subject ? `${code} · ${subject}` : code;
-  const secondary = notificationEvent(item.type, actor);
-  const detail = item.detail?.trim() || null;
+  const secondary = notificationEvent(item.type, actor, item.detail);
+  // A Closed item's detail is how it closed, which the event line already says; a comment's or a mention's is the
+  // comment's id (#626), which delivery reads the comment by. Neither is words to show.
+  const detail = DETAIL_NOT_WORDS.has(item.type) ? null : item.detail?.trim() || null;
   const name = [primary, secondary, detail, time, item.readAt ? null : "unread"].filter(Boolean).join(", ");
   const target =
     item.type === "invite_accepted" ? `${actor}’s invite` : (requestCode(item.requestNumber) ?? "this item");

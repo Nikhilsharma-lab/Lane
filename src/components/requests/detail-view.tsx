@@ -86,6 +86,8 @@ export type RequestDetail = {
   projectName?: string | null;
   labelKeys?: string[] | null;
   requestType?: RequestType | null;
+  /** #621: whether the reader is subscribed, for the Subscribe button. Optional only for older fixtures. */
+  subscribed?: boolean;
 };
 
 export type RequestComment = {
@@ -93,6 +95,8 @@ export type RequestComment = {
   body: string;
   createdAt: Date;
   authorName: string | null;
+  /** #623: the current name of each person the body mentions who can see the Request, by id. Other tokens show as text. */
+  mentions?: Record<string, string>;
 };
 
 export type RequestAttachment = {

@@ -1,60 +1,54 @@
 import "server-only";
 
-import { afterResponse } from "./after-response";
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
-import {
-  db,
-  deliveryLog,
-  deliveryPreferences,
-  organizations,
-  profiles,
-  requestAgreements,
-  requests,
-  type DeliveryChannel,
-} from "@/db";
-import type { MemberAuth, WorkspacePermission } from "./auth-guard";
-import { loadNeedsYou } from "./data/inbox";
-import { deliveryMessage, guestMessage } from "./delivery-message";
+import { afterResponse } from "./after-response";
+import { db, deliveryLog, member, notifications, organizations, requestAgreements, requests } from "@/db";
+import { slackMessage } from "./delivery-message";
+import { digestDueAt, digestMessage, digestOf, type DigestItem } from "./email-digest";
 import { emailPause, type EmailPause } from "./email-pause";
-import { appOrigin, emailDelivery, slackDelivery, type SlackDelivery } from "./feature-switches";
-import type { NeedsYouItem, NeedsYouKind } from "./inbox-read-model";
+import { appOrigin, emailDelivery, notificationsCutoff, slackDelivery, type SlackDelivery } from "./feature-switches";
+import { NOTIFICATION_SETTINGS_HREF, type NotificationChannel } from "./delivery-preference-rules";
+import { emailGateOf, type EmailGate } from "./email-gate";
+import type { NeedsYouKind } from "./inbox-read-model";
 import {
   idempotencyKeyOf,
-  isResendRefusal,
   recordingMessenger,
   resendMessenger,
   slackMessenger,
   type Messenger,
   type SendResult,
 } from "./messenger";
-import { slackTokenFor } from "./slack-connection";
-import { journeyStatusCondition, requesterColumn } from "./request-journey-sql";
-import { canContribute } from "./role-rules";
+import { deliveryPeople, dueItems, type DeliveryPerson } from "./notification-due-items";
 import type { Reviewer } from "./request-reviewer-rules";
-import { workspaceMember, workspaceRoster } from "./workspace-roster";
+import { requesterColumn } from "./request-journey-sql";
+import { slackTokenFor } from "./slack-connection";
+import { unsubscribeLinks } from "./unsubscribe";
 
 /**
- * #206 (spec #195, item 2): the one delivery module. It sends a person's Needs-you items outside Lane through a
- * messenger, one message per item, and the delivery log holds each person's item once, so nothing is sent
- * twice however often delivery runs. What counts as a Needs-you item is the Inbox read model's decision
- * (`loadNeedsYou`), so a cleared item is never sent and For-your-information items never are.
+ * The one delivery module (#206, #207; the email digest, #626 of spec #620). It sends a person's due items
+ * (`notification-due-items.ts`) outside Lane, and the delivery log holds each person's item once, so nothing is sent
+ * twice however often delivery runs.
  *
- * - Items caused by an action (a review asked, a Concern raised) go when the action happens:
- *   `deliverAfterResponse` from the action, after its change is saved.
- * - Items caused by time (Record the release, Result due) go from the one daily job: `runDailyDelivery`.
+ * **Email is a digest** (`deliverDigests`, run for every workspace by the digest job, `runDigestDelivery`): one email
+ * listing a person's due items, sent once it is due (`email-digest.ts`). Every listed item, and every item the
+ * 20-item cap leaves out, is claimed in the log before the send, and a failed send releases them all. Auth email
+ * first (#358): while notification email really sends and Resend has refused a send that day, digests hold,
+ * unclaimed, until the pause ends (`email-gate.ts`).
  *
- * The person’s choice for the workspace decides the channel: Email (the default, no row), Slack DM (#207; it
- * goes by Email while Slack is not connected, or when Slack can’t reach the person) or Off. Off holds everything
- * except Result due. Only Admins and Members on the live roster get anything; Guests, Viewers and people
- * who left get nothing here.
+ * **One cut-off for both channels** (`LANE_NOTIFICATIONS_CUTOFF`): nothing that became an item before it leaves Lane.
+ * While it is missing or not a time, a messenger that really sends sends nothing, and the run says so; only the
+ * recording stand-in runs without one.
  *
- * Auth email first (#358): while Inbox email really sends and Resend has refused a send that day, Email items
- * (Needs-you, Guest and the Slack DM fallback) hold unclaimed until the pause ends. Slack DMs carry on.
+ * **Slack DM is real time** (#207, #627): someone who chose Slack DM in a workspace whose Slack is connected gets each
+ * due item as its own DM, by the same rules as email: what an action caused right after its response
+ * (`deliverAfterResponse`), the rest (Record the release, Result due, anything an action's DM missed) from the digest
+ * job's run. An item Slack can't reach them with joins their email digest, waiting from its own time; both channels
+ * share its log key, so it never goes both ways. Nothing reaches Slack while `LANE_SLACK_DELIVERY` is off.
  */
 
 export const ACTION_KINDS: readonly NeedsYouKind[] = ["review", "concern"];
-export const TIME_KINDS: readonly NeedsYouKind[] = ["record_release", "result_due"];
 
 export type DeliveryRun = {
   now: Date;
@@ -68,13 +62,15 @@ export type DeliveryRun = {
   slackMessenger: (token: string) => Messenger;
   /** Auth email first (#358): read only while `messenger` really sends. Defaults to the KV-backed pause. */
   emailPause: EmailPause;
+  /**
+   * Nothing that became an item before this leaves Lane, by email or Slack DM (#626, #627). Defaults to
+   * `LANE_NOTIFICATIONS_CUTOFF`; null when that is missing or not a time, and then nothing really sends.
+   */
+  cutoff: Date | null;
 };
 
 /** Totals only: no person, address or item ever leaves this module in a report. */
 export type DeliveryReport = { sent: number; skipped: number; failed: number };
-
-/** An Admin or Member: only they are asked to act. */
-type Recipient = { userId: string; email: string; role: WorkspacePermission };
 
 /** The messenger the switches choose for this run. A new stand-in each run, so nothing piles up in memory. */
 export function switchedMessenger(): Messenger {
@@ -82,8 +78,22 @@ export function switchedMessenger(): Messenger {
   return email.on ? resendMessenger({ apiKey: email.apiKey, from: email.from }) : recordingMessenger();
 }
 
-/** One run's settled options, with its Email gate. */
-type Settled = DeliveryRun & { email: EmailGate };
+/**
+ * One run's settled options, with its Email gate and `sends`, which says whether a message from this messenger may go:
+ * one that really sends needs the cut-off. The run's first refusal is logged.
+ */
+type Settled = DeliveryRun & { email: EmailGate; sends: (messenger: Messenger) => boolean };
+
+function cutoffGateOf(cutoff: Date | null) {
+  let logged = false;
+  return (messenger: Messenger) => {
+    if (cutoff || messenger.outcome !== "sent") return true;
+    if (!logged)
+      console.error("[notifications] LANE_NOTIFICATIONS_CUTOFF is not a time, so nothing is sent by email or Slack DM");
+    logged = true;
+    return false;
+  };
+}
 
 const runOf = (run: Partial<DeliveryRun> = {}): Settled => {
   const defaulted: DeliveryRun = {
@@ -93,337 +103,291 @@ const runOf = (run: Partial<DeliveryRun> = {}): Settled => {
     slack: run.slack ?? slackDelivery(),
     slackMessenger: run.slackMessenger ?? ((token) => slackMessenger({ token })),
     emailPause: run.emailPause ?? emailPause,
+    cutoff: run.cutoff === undefined ? notificationsCutoff() : run.cutoff,
   };
-  return { ...defaulted, email: emailGateOf(defaulted) };
+  return { ...defaulted, email: emailGateOf(defaulted), sends: cutoffGateOf(defaulted.cutoff) };
 };
 
-/**
- * Whether this run's Email items go. Auth email and Inbox email share Resend Free's sends (#333 Q7), so once
- * Resend refuses a send, Inbox email gives way until the pause ends. Only a real sender is held: the recording
- * stand-in records "would send" as before, and the pause is never read.
- */
-type EmailGate = {
-  /** True when an Email item must hold. Once one holds, the rest of the run's Email items hold too. */
-  held(): Promise<boolean>;
-  /** Records the pause when Resend refused this Email send. */
-  settle(result: SendResult): Promise<void>;
-};
-
-function emailGateOf(run: DeliveryRun): EmailGate {
-  const sending = run.messenger.outcome === "sent";
-  let paused = false;
-  let heldLogged = false;
-  /** Holds this item, logging the pause on the run's first hold only. */
-  const holdLoggingOnce = () => {
-    if (!heldLogged) console.info("[inbox-delivery] Inbox email is paused for today; Email items held");
-    heldLogged = true;
-    return true;
-  };
-  return {
-    async held() {
-      if (!sending) return false;
-      if (paused) return holdLoggingOnce();
-      try {
-        paused = await run.emailPause.isPaused(run.now);
-      } catch {
-        // A pause that can't be read holds: auth email's sends come first.
-        paused = true;
-      }
-      return paused && holdLoggingOnce();
-    },
-    async settle(result) {
-      if (!sending || result.ok || !isResendRefusal(result.reason)) return;
-      paused = true;
-      await run.emailPause.pause(run.now);
-    },
-  };
-}
-
-/** Admins and Members on the live roster, by id. Everyone else is never asked to act. */
-async function recipientsOf(orgId: string): Promise<Map<string, Recipient>> {
-  const people = await workspaceRoster(orgId);
-  return new Map(people.map(({ nominee, email, role }) => [nominee.userId, { userId: nominee.userId, email, role }]));
-}
-
-/** Each person’s saved channel in this workspace; no row is Email. Slack DM falls back to Email in `sendItems`. */
-async function channelsOf(orgId: string, userIds: string[]): Promise<Map<string, DeliveryChannel>> {
-  if (!userIds.length) return new Map();
-  const rows = await db
-    .select({ userId: deliveryPreferences.userId, channel: deliveryPreferences.channel })
-    .from(deliveryPreferences)
-    .where(and(eq(deliveryPreferences.orgId, orgId), inArray(deliveryPreferences.userId, userIds)));
-  return new Map(rows.map((row) => [row.userId, row.channel]));
-}
+const emptyReport = (): DeliveryReport => ({ sent: 0, skipped: 0, failed: 0 });
 
 async function workspaceNameOf(orgId: string): Promise<string> {
   const [row] = await db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId));
   return row?.name ?? "your workspace";
 }
 
-/** One item for one person. The run supplies the clock, the Email messenger and the Email gate. */
-type OneSend = {
-  orgId: string;
-  recipient: Pick<Recipient, "userId" | "email">;
-  item: Pick<NeedsYouItem, "requestId" | "key">;
-  /** The message, written only once the send is claimed. */
-  copyOf: () => { subject: string; text: string };
-  /** The workspace's Slack DM messenger, to send by Slack DM; without it the item goes by Email. */
-  slackDm?: Messenger;
-};
-
-type OneSendResult = SendResult | "already" | "held";
-
-/**
- * Sends one item on one channel: claimed in the log first, so a concurrent or repeated run skips it, then sent.
- * A send that fails releases its claim, so a later run (or Email, when Slack can't reach the person) can send it.
- * An Email item the run's gate holds is never claimed, so a later run can send it too.
- */
-async function sendOne(run: Settled, { orgId, recipient, item, copyOf, slackDm }: OneSend): Promise<OneSendResult> {
-  const channel = slackDm ? "slack" : "email";
-  const messenger = slackDm ?? run.messenger;
-  const gate = slackDm ? undefined : run.email;
-  if (gate && (await gate.held())) return "held";
-  const [claimed] = await db
-    .insert(deliveryLog)
-    .values({
-      orgId,
-      userId: recipient.userId,
-      requestId: item.requestId,
-      itemKey: item.key,
-      channel,
-      outcome: messenger.outcome,
-      sentAt: run.now,
-    })
-    .onConflictDoNothing()
-    .returning({ id: deliveryLog.id });
-  if (!claimed) return "already";
-  const copy = copyOf();
-  const result = await messenger.send({
-    channel,
-    to: recipient.email,
-    subject: copy.subject,
-    text: copy.text,
-    idempotencyKey: idempotencyKeyOf(orgId, recipient.userId, item.key),
-  });
-  if (!result.ok) await db.delete(deliveryLog).where(eq(deliveryLog.id, claimed.id));
-  await gate?.settle(result);
-  return result;
-}
-
-/** Counts one send's result into the report: a repeat or a held item is skipped. `failure` names it in the log. */
-function tally(report: DeliveryReport, result: OneSendResult, failure: string) {
+/** Counts one send's result into the report: a repeat or a held message is skipped. `failure` names it in the log. */
+function tally(report: DeliveryReport, result: SendResult | "already" | "held", failure: string) {
   if (result === "already" || result === "held") report.skipped++;
   else if (result.ok) report.sent++;
   else {
     report.failed++;
-    console.error(`[inbox-delivery] ${failure}: ${result.reason}`);
+    console.error(`[notifications] ${failure}: ${result.reason}`);
   }
 }
 
-/**
- * Sends one person's items, each in its own message. Slack DM goes through the workspace's Slack while it is
- * connected (`slackDm`, null otherwise); without it, or when Slack can't reach this person, the item goes by Email.
- */
-async function sendItems(
+/** Claims these items for one message. All or none: a run that finds any already claimed leaves them all. */
+async function claim(
   orgId: string,
-  recipient: Recipient,
-  channel: DeliveryChannel,
-  items: NeedsYouItem[],
-  workspaceName: string,
-  slackDm: Messenger | null,
+  person: DeliveryPerson,
+  items: readonly DigestItem[],
+  message: { channel: NotificationChannel; outcome: Messenger["outcome"]; at: Date },
+) {
+  const claimed = await db
+    .insert(deliveryLog)
+    .values(
+      items.map((item) => ({
+        orgId,
+        userId: person.userId,
+        requestId: item.requestId,
+        itemKey: item.key,
+        channel: message.channel,
+        outcome: message.outcome,
+        sentAt: message.at,
+      })),
+    )
+    .onConflictDoNothing()
+    .returning({ id: deliveryLog.id });
+  const ids = claimed.map((row) => row.id);
+  if (ids.length === items.length) return ids;
+  await release(ids);
+  return null;
+}
+
+async function release(ids: string[]) {
+  if (ids.length) await db.delete(deliveryLog).where(inArray(deliveryLog.id, ids));
+}
+
+/**
+ * One person's email digest, once it is due: Needs you first, at most 20 listed, every item claimed before the send
+ * and released if it fails.
+ */
+async function sendDigest(
+  orgId: string,
+  person: DeliveryPerson,
+  items: readonly DigestItem[],
+  workspace: string,
   run: Settled,
   report: DeliveryReport,
 ) {
+  const dueAt = digestDueAt(items);
+  if (!dueAt || run.now < dueAt) return;
+  if (!run.sends(run.messenger)) {
+    report.failed++;
+    return;
+  }
+  if (await run.email.held()) {
+    report.skipped++;
+    return;
+  }
+  const digest = digestOf(items);
+  const unsubscribe = unsubscribeLinks({ orgId, userId: person.userId }, { appUrl: run.appUrl });
+  const message = digestMessage(digest, {
+    workspace,
+    address: person.email,
+    links: {
+      appUrl: run.appUrl,
+      settings: `${run.appUrl}${NOTIFICATION_SETTINGS_HREF}`,
+      unsubscribe: unsubscribe.page,
+    },
+  });
+  const ids = await claim(orgId, person, items, { channel: "email", outcome: run.messenger.outcome, at: run.now });
+  if (!ids) {
+    report.skipped++;
+    return;
+  }
+  const keys = items.map((item) => item.key).sort();
+  const result = await run.messenger.send({
+    channel: "email",
+    to: person.email,
+    subject: message.subject,
+    text: message.text,
+    idempotencyKey: idempotencyKeyOf(
+      orgId,
+      person.userId,
+      `digest:${createHash("sha256").update(keys.join("\n")).digest("hex")}`,
+    ),
+    headers: unsubscribe.headers,
+  });
+  if (!result.ok) await release(ids);
+  await run.email.settle(result);
+  tally(report, result, "digest failed");
+}
+
+/**
+ * Sends each due item as its own Slack DM (#207, #627). Returns the items that must go by email instead: the ones
+ * Slack can't reach the person with, which keep their own time, so their digest's wait counts from it. A passing Slack
+ * failure releases its item for a later run on Slack. Refused for want of a cut-off, nothing goes by either channel.
+ */
+async function sendBySlack(
+  orgId: string,
+  person: DeliveryPerson,
+  items: readonly DigestItem[],
+  slackDm: Messenger,
+  workspaceName: string,
+  run: Settled,
+  report: DeliveryReport,
+): Promise<DigestItem[]> {
+  if (!items.length) return [];
+  if (!run.sends(slackDm)) {
+    report.failed++;
+    return [];
+  }
+  const byEmail: DigestItem[] = [];
   for (const item of items) {
-    if ((channel === "off" && item.kind !== "result_due") || !recipient.email) {
+    const copy = slackMessage(item, { appUrl: run.appUrl, workspaceName });
+    const ids = await claim(orgId, person, [item], { channel: "slack", outcome: slackDm.outcome, at: run.now });
+    if (!ids) {
       report.skipped++;
       continue;
     }
-    let result: OneSendResult | null = null;
-    if (channel === "slack" && slackDm) {
-      result = await sendOne(run, {
-        orgId,
-        recipient,
-        item,
-        slackDm,
-        copyOf: () => deliveryMessage(item, { appUrl: run.appUrl, workspaceName, channel: "slack" }),
-      });
-      if (typeof result === "object" && !result.ok && result.useEmail) {
-        console.error(`[inbox-delivery] Slack DM not possible, sending by email: ${result.reason}`);
-        result = null;
-      }
-    }
-    result ??= await sendOne(run, {
-      orgId,
-      recipient,
-      item,
-      copyOf: () => deliveryMessage(item, { appUrl: run.appUrl, workspaceName, channel: "email" }),
+    const result = await slackDm.send({
+      channel: "slack",
+      to: person.email,
+      subject: copy.subject,
+      text: copy.text,
+      idempotencyKey: idempotencyKeyOf(orgId, person.userId, item.key),
     });
-    tally(report, result, "send failed");
+    if (!result.ok) await release(ids);
+    if (!result.ok && result.useEmail) {
+      console.error(`[notifications] Slack DM not possible, sending by email: ${result.reason}`);
+      byEmail.push(item);
+      continue;
+    }
+    tally(report, result, "Slack DM failed");
   }
+  return byEmail;
 }
 
 /** The workspace's Slack DM messenger while Slack is connected; null otherwise, or when nobody chose Slack DM. */
 async function slackDmFor(
   orgId: string,
-  channels: Map<string, DeliveryChannel>,
+  people: readonly DeliveryPerson[],
   run: DeliveryRun,
 ): Promise<Messenger | null> {
-  if (![...channels.values()].includes("slack")) return null;
+  if (!people.some((person) => person.where === "slack")) return null;
   const token = await slackTokenFor(orgId, run.slack);
   return token ? run.slackMessenger(token) : null;
 }
 
-/** Delivers the given people's items of these kinds in one workspace. */
-async function deliverInWorkspace(
-  orgId: string,
-  candidateIds: Iterable<string>,
-  kinds: readonly NeedsYouKind[],
-  run: Settled,
-  report: DeliveryReport,
-  only?: { requestId: string },
-) {
-  const recipients = await recipientsOf(orgId);
-  const people = [...new Set(candidateIds)].flatMap((id) => recipients.get(id) ?? []);
+/**
+ * Every due digest in one workspace, and its Slack DMs: each person who chose Slack DM while Slack is connected gets
+ * their due items by DM at once; everyone else, and anything Slack can't reach, goes in their email digest once it is
+ * due. Safe to run as often as you like: nothing goes twice.
+ */
+export async function deliverDigests(orgId: string, run?: Partial<DeliveryRun>): Promise<DeliveryReport> {
+  const report = emptyReport();
+  await digestsIn(orgId, runOf(run), report);
+  return report;
+}
+
+async function digestsIn(orgId: string, run: Settled, report: DeliveryReport) {
+  const people = (await deliveryPeople(orgId)).filter((person) => person.where !== "off");
   if (!people.length) return;
-  const [channels, workspaceName] = await Promise.all([
-    channelsOf(
-      orgId,
-      people.map((p) => p.userId),
-    ),
-    workspaceNameOf(orgId),
-  ]);
-  const slackDm = await slackDmFor(orgId, channels, run);
+  const [workspace, slackDm] = await Promise.all([workspaceNameOf(orgId), slackDmFor(orgId, people, run)]);
   for (const person of people) {
-    const auth: MemberAuth = { userId: person.userId, orgId, role: person.role };
-    const items = (await loadNeedsYou(auth, run.now, only)).filter((item) => kinds.includes(item.kind));
-    await sendItems(orgId, person, channels.get(person.userId) ?? "email", items, workspaceName, slackDm, run, report);
+    const items = await dueItems(orgId, person, run);
+    const byEmail =
+      person.where === "slack" && slackDm
+        ? await sendBySlack(orgId, person, items, slackDm, workspace, run, report)
+        : items;
+    await sendDigest(orgId, person, byEmail, workspace, run, report);
   }
 }
 
 /**
- * The action-caused items one Request now owes people (its Reviewers and its Requester), sent once each.
- * Safe to call after any change to the Request: only items not yet in the log go out.
+ * The email digest job (#613, #626): every workspace's due digests, run every few minutes once the schedule is on
+ * (#628). A workspace that fails is left for the next run.
  */
-export async function deliverRequestNeedsYou(
-  target: { orgId: string; requestId: string },
-  run?: Partial<DeliveryRun>,
-): Promise<DeliveryReport> {
+export async function runDigestDelivery(run?: Partial<DeliveryRun>): Promise<DeliveryReport> {
   const settled = runOf(run);
-  const report: DeliveryReport = { sent: 0, skipped: 0, failed: 0 };
-  const [row] = await db
-    .select({ requester: requesterColumn, reviewers: requestAgreements.reviewers })
-    .from(requests)
-    .leftJoin(
-      requestAgreements,
-      and(eq(requestAgreements.requestId, requests.id), eq(requestAgreements.orgId, requests.orgId)),
-    )
-    .where(and(eq(requests.id, target.requestId), eq(requests.orgId, target.orgId)));
-  if (!row) return report;
-  const reviewers = ((row.reviewers ?? []) as Reviewer[]).flatMap((r) =>
-    r.nominee.kind === "member" ? [r.nominee.userId] : [],
-  );
-  // Both action-caused kinds need a Reviewer: without one there is nothing to send and no roster to read.
-  if (!reviewers.length) return report;
-  await deliverInWorkspace(target.orgId, [row.requester, ...reviewers], ACTION_KINDS, settled, report, {
-    requestId: target.requestId,
-  });
-  return report;
-}
-
-/**
- * The one daily job: every workspace's Record the release and Result due items, sent once each. Running it
- * twice sends nothing twice. A workspace whose roster can't be read is left for the next run.
- */
-export async function runDailyDelivery(run?: Partial<DeliveryRun>): Promise<DeliveryReport> {
-  const settled = runOf(run);
-  const report: DeliveryReport = { sent: 0, skipped: 0, failed: 0 };
-  const rows = await db
-    .selectDistinct({ orgId: requests.orgId, requester: sql<string>`${requesterColumn}` })
-    .from(requests)
-    .where(or(journeyStatusCondition("done"), journeyStatusCondition("measuring")));
-  const byWorkspace = new Map<string, string[]>();
-  for (const row of rows) byWorkspace.set(row.orgId, [...(byWorkspace.get(row.orgId) ?? []), row.requester]);
-  for (const [orgId, requesters] of byWorkspace) {
+  const report = emptyReport();
+  const workspaces = await db.selectDistinct({ orgId: member.organizationId }).from(member);
+  for (const { orgId } of workspaces) {
     try {
-      await deliverInWorkspace(orgId, requesters, TIME_KINDS, settled, report);
+      await digestsIn(orgId, settled, report);
     } catch (error) {
       report.failed++;
-      console.error(`[inbox-delivery] daily run skipped a workspace: ${error instanceof Error ? error.name : "error"}`);
+      console.error(`[notifications] digest run skipped a workspace: ${error instanceof Error ? error.name : "error"}`);
     }
   }
   return report;
 }
 
 /**
- * #212: the only two emails a Guest gets, about their own submission: when a Member takes it on, and when it is
- * Closed. They go by Email whatever the Guest's delivery choice, once each (the delivery log's key per Request),
- * and only while the Guest still belongs to the workspace as anything but a Viewer. Nothing else here ever
- * reaches a Guest: Needs-you items go to Admins and Members only.
+ * Who an action on these Requests may owe a DM: each one's Requester and member Reviewers (the Needs-you items an
+ * action causes), and everyone holding an unread stored item about it. `dueItems` decides what each of them is owed.
  */
-export async function deliverGuestEmail(
-  target: { orgId: string; requestId: string; kind: GuestEmailKind },
-  run?: Partial<DeliveryRun>,
-): Promise<DeliveryReport> {
-  const settled = runOf(run);
-  const report: DeliveryReport = { sent: 0, skipped: 0, failed: 0 };
-  const [row] = await db
-    .select({
-      createdBy: requests.createdBy,
-      guestSubmission: requests.guestSubmission,
-      takenOnBy: requests.takenOnBy,
-      takerName: profiles.fullName,
-      requestNumber: requests.requestNumber,
-      title: requests.title,
-      reframedProblem: requests.reframedProblem,
-      measured: sql<boolean>`${requests.outcomeClosure} is not null`,
-      withoutResult: sql<boolean>`${requests.outcomeClosure} is null and ${requests.exceptionClosure} is not null`,
-    })
-    .from(requests)
-    .leftJoin(profiles, eq(profiles.id, requests.takenOnBy))
-    .where(and(eq(requests.id, target.requestId), eq(requests.orgId, target.orgId)));
-  if (!row?.guestSubmission || !row.takenOnBy) return report;
-  const closure = row.measured ? ("measured" as const) : row.withoutResult ? ("without_result" as const) : null;
-  if (target.kind === "closed" && !closure) return report;
-  const guest = await workspaceMember(target.orgId, row.createdBy);
-  // A Guest made a Viewer since (or given a role Lane doesn't know) gets no Guest email.
-  if (!guest || !canContribute(guest.role) || !guest.email) return report;
-  const workspaceName = await workspaceNameOf(target.orgId);
-  const copy = () =>
-    guestMessage(
-      target.kind === "taken_on"
-        ? { kind: "taken_on", takerName: row.takerName }
-        : { kind: "closed", closure: closure! },
-      {
-        requestId: target.requestId,
-        requestNumber: row.requestNumber,
-        title: row.title,
-        reframedProblem: row.reframedProblem,
-      },
-      { appUrl: settled.appUrl, workspaceName },
-    );
-  const result = await sendOne(settled, {
-    orgId: target.orgId,
-    recipient: { userId: row.createdBy, email: guest.email },
-    item: { requestId: target.requestId, key: `guest_${target.kind}:${target.requestId}` },
-    copyOf: copy,
-  });
-  tally(report, result, "Guest email failed");
-  return report;
-}
-
-/** The two emails a Guest gets about their submission (#212). */
-export type GuestEmailKind = "taken_on" | "closed";
-
-/** Sends a Guest's email after the action's response, as `deliverAfterResponse` does for Needs-you items. */
-export function deliverGuestEmailAfterResponse(target: { orgId: string; requestId: string; kind: GuestEmailKind }) {
-  afterResponse("inbox-delivery", () => deliverGuestEmail(target));
+async function peopleOwed(orgId: string, requestIds: readonly string[]): Promise<string[]> {
+  const [owners, unread] = await Promise.all([
+    db
+      .select({ requester: requesterColumn, reviewers: requestAgreements.reviewers })
+      .from(requests)
+      .leftJoin(
+        requestAgreements,
+        and(eq(requestAgreements.requestId, requests.id), eq(requestAgreements.orgId, requests.orgId)),
+      )
+      .where(and(eq(requests.orgId, orgId), inArray(requests.id, [...requestIds]))),
+    db
+      .selectDistinct({ userId: notifications.userId })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.orgId, orgId),
+          inArray(notifications.requestId, [...requestIds]),
+          isNull(notifications.readAt),
+        ),
+      ),
+  ]);
+  const people = owners.flatMap((row) => [
+    row.requester,
+    ...((row.reviewers ?? []) as Reviewer[]).flatMap((r) => (r.nominee.kind === "member" ? [r.nominee.userId] : [])),
+  ]);
+  return [...new Set([...people, ...unread.map((row) => row.userId)])];
 }
 
 /**
- * Schedules a Request's action-caused delivery for after the action's response, so the person acting never
- * waits on email. Outside a request (a script, a test) there is no response to wait for, and nothing is sent.
+ * The items an action on these Requests just caused, as one Slack DM each, right away (#627), for everyone who chose
+ * Slack DM while Slack is connected: mentions, the Needs-you items an action causes (a review asked, a Concern) and,
+ * for people with All activity on, the other activity, all by the same rules as email (`dueItems`). Record the release
+ * and Result due are caused by time, so they go from the digest job's run. What Slack can't reach someone with waits
+ * for their email digest. Safe to call after any change: only items not yet in the log go.
  */
-export function deliverAfterResponse(target: { orgId: string; requestId: string }) {
-  afterResponse("inbox-delivery", () => deliverRequestNeedsYou(target));
+export async function deliverRequestDms(
+  target: { orgId: string; requestIds: readonly string[] },
+  run?: Partial<DeliveryRun>,
+): Promise<DeliveryReport> {
+  const settled = runOf(run);
+  const report = emptyReport();
+  if (!target.requestIds.length) return report;
+  const owed = await peopleOwed(target.orgId, target.requestIds);
+  const people = (await deliveryPeople(target.orgId, owed)).filter((person) => person.where === "slack");
+  const slackDm = await slackDmFor(target.orgId, people, settled);
+  if (!slackDm) return report;
+  const workspace = await workspaceNameOf(target.orgId);
+  for (const requestId of target.requestIds)
+    for (const person of people) {
+      const items = (await dueItems(target.orgId, person, settled, { requestId })).filter(
+        (item) => !item.needsYouItem || ACTION_KINDS.includes(item.needsYouItem.kind),
+      );
+      await sendBySlack(target.orgId, person, items, slackDm, workspace, settled, report);
+    }
+  return report;
+}
+
+/**
+ * An action's result, once its change to a Request is saved (the result has `success`), with the Slack DMs it caused
+ * scheduled for after the response (#206, #627). `caused` false leaves alone a change that makes no item, such as a
+ * correction.
+ */
+export function delivered<T extends object>(target: { orgId: string; requestId: string }, result: T, caused = true): T {
+  if (caused && "success" in result) deliverAfterResponse({ orgId: target.orgId, requestIds: [target.requestId] });
+  return result;
+}
+
+/**
+ * Schedules the Slack DMs an action on these Requests caused for after the action's response, so the person acting
+ * never waits. Outside a request (a script, a test) there is no response to wait for, and nothing is sent.
+ */
+export function deliverAfterResponse(target: { orgId: string; requestIds: readonly string[] }) {
+  afterResponse("notifications", () => deliverRequestDms(target));
 }
