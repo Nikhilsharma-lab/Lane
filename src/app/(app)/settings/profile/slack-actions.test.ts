@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_ENDED } from "@/lib/auth-guard";
+import type { NotificationChannel } from "@/lib/delivery-preference-rules";
 import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_slack_connect";
@@ -214,7 +215,7 @@ describe("disconnecting Slack", () => {
 });
 
 describe("the Slack DM choice", () => {
-  const choose = async (channel: "email" | "slack", as = { userId: MEMBER, role: "member" }) => {
+  const choose = async (channel: NotificationChannel, as = { userId: MEMBER, role: "member" }) => {
     Object.assign(session, as);
     return (await import("./notification-actions")).chooseNotificationChannel({ channel }, { orgId: ORG });
   };

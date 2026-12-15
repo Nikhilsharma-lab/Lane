@@ -21,7 +21,7 @@ import {
   type RequestTx,
   type StoredRequest,
 } from "@/lib/request-change-store";
-import { deliverAfterResponse } from "@/lib/inbox-delivery";
+import { delivered } from "@/lib/inbox-delivery";
 import { subscribeAll } from "@/lib/request-subscriptions";
 import { requesterOf } from "@/lib/request-journey";
 
@@ -103,11 +103,8 @@ function changeReviewers(
 }
 
 /** #206, #627: once a change is saved, the items it caused go by Slack DM after the response. */
-async function delivering<T extends object>(context: RequestChangeContext, change: Promise<T>): Promise<T> {
-  const result = await change;
-  if ("success" in result) deliverAfterResponse({ orgId: context.orgId, requestIds: [context.requestId] });
-  return result;
-}
+const delivering = async <T extends object>(context: RequestChangeContext, change: Promise<T>) =>
+  delivered(context, await change);
 
 async function saveReviewers(
   tx: RequestTx,

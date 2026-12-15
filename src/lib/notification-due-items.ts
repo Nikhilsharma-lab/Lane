@@ -2,21 +2,11 @@ import "server-only";
 
 import { and, eq, gte, inArray, isNull, notExists, or, sql } from "drizzle-orm";
 
-import {
-  comments,
-  db,
-  deliveryLog,
-  deliveryPreferences,
-  member,
-  notifications,
-  profiles,
-  requests,
-  type DeliveryChannel,
-} from "@/db";
+import { comments, db, deliveryLog, deliveryPreferences, member, notifications, profiles, requests } from "@/db";
 import type { MemberAuth, WorkspacePermission } from "./auth-guard";
 import { loadNeedsYou } from "./data/inbox";
 import { forYourInformationRows, notificationVisibility } from "./data/notifications";
-import { allActivityByDefault } from "./delivery-preference-rules";
+import { savedSettingsColumns, settingsOf, type NotificationSettings } from "./delivery-preferences";
 import { needsYouDigestItem, storedDigestItem, type DigestItem } from "./email-digest";
 import { FOR_YOUR_INFORMATION_KINDS } from "./inbox-read-model";
 import { mentionNames } from "./request-subscriptions";
@@ -35,17 +25,10 @@ import { laneRole } from "./role-rules";
  */
 
 /** Someone on the workspace's live roster, in any of the four roles, with their notification settings filled in. */
-export type DeliveryPerson = {
+export type DeliveryPerson = NotificationSettings & {
   userId: string;
   email: string;
   role: WorkspacePermission;
-  /** Where, as saved: Email (no row), Slack DM or Off. */
-  where: DeliveryChannel;
-  allActivity: boolean;
-  /** When notifications last went on; since joining unless they were turned off and on again. */
-  notificationsOnSince: Date;
-  /** When All activity last went on; since joining unless it was turned off and on again. */
-  allActivityOnSince: Date;
 };
 
 /**
@@ -60,10 +43,7 @@ export async function deliveryPeople(orgId: string, only?: readonly string[]): P
       role: member.role,
       joined: member.createdAt,
       email: profiles.email,
-      where: deliveryPreferences.channel,
-      allActivity: deliveryPreferences.allActivity,
-      notificationsOnSince: deliveryPreferences.notificationsOnSince,
-      allActivityOnSince: deliveryPreferences.allActivityOnSince,
+      ...savedSettingsColumns(),
     })
     .from(member)
     .innerJoin(profiles, eq(profiles.id, member.userId))
@@ -75,17 +55,7 @@ export async function deliveryPeople(orgId: string, only?: readonly string[]): P
   return rows.flatMap((row) => {
     const role = laneRole(row.role);
     if (!role || !row.email) return [];
-    return [
-      {
-        userId: row.userId,
-        email: row.email.toLowerCase(),
-        role,
-        where: row.where ?? "email",
-        allActivity: row.allActivity ?? allActivityByDefault(role),
-        notificationsOnSince: row.notificationsOnSince ?? row.joined,
-        allActivityOnSince: row.allActivityOnSince ?? row.joined,
-      },
-    ];
+    return [{ ...settingsOf(row, role, row.joined), userId: row.userId, email: row.email.toLowerCase(), role }];
   });
 }
 

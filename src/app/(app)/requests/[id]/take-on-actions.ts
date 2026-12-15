@@ -5,7 +5,7 @@ import { personName } from "@/lib/request-journey-access";
 import { newRequestBlock } from "@/lib/billing";
 import { subscribeAll } from "@/lib/request-subscriptions";
 import { notifyIn } from "@/lib/notify";
-import { deliverAfterResponse } from "@/lib/inbox-delivery";
+import { delivered } from "@/lib/inbox-delivery";
 
 /**
  * #212: a Member (or Admin) takes on a Guest submission and becomes its Requester, who then writes the prediction.
@@ -47,6 +47,5 @@ export async function takeOnGuestSubmission(context: RequestChangeContext) {
     },
   });
   // #627: on Slack DM, the Guest hears straight away.
-  if ("success" in result) deliverAfterResponse({ orgId: context.orgId, requestIds: [context.requestId] });
-  return result;
+  return delivered(context, result);
 }

@@ -50,7 +50,7 @@ export const settingsCatalog: SettingsEntry[] = [
     target: "theme",
     keywords: ["appearance", "dark mode", "light mode"],
   },
-  // #624 (spec #620): for every role; Inbox delivery's page, renamed.
+  // #624 (spec #620): Settings → Notifications, for every role.
   {
     id: "notifications",
     section: "notifications",

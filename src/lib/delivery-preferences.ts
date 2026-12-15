@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db, deliveryPreferences, member } from "@/db";
-import type { MemberAuth, WorkspacePerson } from "./auth-guard";
+import type { MemberAuth, WorkspacePermission, WorkspacePerson } from "./auth-guard";
 import {
   allActivityByDefault,
   DEFAULT_DELIVERY_CHOICE,
@@ -12,7 +12,10 @@ import {
 } from "./delivery-preference-rules";
 import { slackConnected } from "./slack-connection";
 
-/** #624: one person's Settings → Notifications in one workspace, with the defaults filled in. */
+/**
+ * #624: one person's notification settings in one workspace, with the defaults filled in (`settingsOf`). Settings
+ * shows them and delivery (notification-due-items.ts) sends by them.
+ */
 export type NotificationSettings = {
   /** Where, as saved: Email, Slack DM or Off. A saved Slack DM goes by Email while Slack isn't connected. */
   where: DeliveryChoice;
@@ -20,28 +23,61 @@ export type NotificationSettings = {
   returnChannel: NotificationChannel;
   /** All activity, or only things for you. */
   allActivity: boolean;
-  /** Whether Slack is connected to this workspace (#207), so Slack DM can be chosen. */
-  slackConnected: boolean;
   /** When notifications last went on: since joining unless they were turned off and on again. */
-  notificationsOnSince: Date | null;
+  notificationsOnSince: Date;
   /** When All activity last went on: since joining unless it was turned off and on again. */
+  allActivityOnSince: Date;
+};
+
+/** The saved row's columns for a read; all empty when nothing is saved. */
+export const savedSettingsColumns = () => ({
+  channel: deliveryPreferences.channel,
+  returnChannel: deliveryPreferences.returnChannel,
+  allActivity: deliveryPreferences.allActivity,
+  notificationsOnSince: deliveryPreferences.notificationsOnSince,
+  allActivityOnSince: deliveryPreferences.allActivityOnSince,
+});
+
+type SavedSettings = {
+  channel: DeliveryChoice | null;
+  returnChannel: NotificationChannel | null;
+  allActivity: boolean | null;
+  notificationsOnSince: Date | null;
   allActivityOnSince: Date | null;
 };
 
+const NOTHING_SAVED: SavedSettings = {
+  channel: null,
+  returnChannel: null,
+  allActivity: null,
+  notificationsOnSince: null,
+  allActivityOnSince: null,
+};
+
 /**
- * #624 (spec #620): a person's notification settings in a workspace, as Settings shows them and delivery reads them.
- * No row is the defaults: on, by Email, All activity off (on for Guests), each since the person joined.
+ * The defaults, in the one place they are filled in (spec #620): no row is on, by Email, All activity off (on for
+ * Guests), each since the person joined.
  */
-export async function readNotificationSettings(person: MemberAuth): Promise<NotificationSettings> {
+export function settingsOf(saved: SavedSettings, role: WorkspacePermission, joined: Date): NotificationSettings {
+  return {
+    where: saved.channel ?? DEFAULT_DELIVERY_CHOICE,
+    returnChannel: saved.returnChannel ?? "email",
+    allActivity: saved.allActivity ?? allActivityByDefault(role),
+    notificationsOnSince: saved.notificationsOnSince ?? joined,
+    allActivityOnSince: saved.allActivityOnSince ?? joined,
+  };
+}
+
+/**
+ * #624 (spec #620): a person's notification settings in a workspace, as Settings shows them, and whether Slack is
+ * connected (#207), so Slack DM can be chosen. The caller's guard has found their membership.
+ */
+export async function readNotificationSettings(
+  person: MemberAuth,
+): Promise<NotificationSettings & { slackConnected: boolean }> {
   const [[row], [membership], connected] = await Promise.all([
     db
-      .select({
-        channel: deliveryPreferences.channel,
-        returnChannel: deliveryPreferences.returnChannel,
-        allActivity: deliveryPreferences.allActivity,
-        notificationsOnSince: deliveryPreferences.notificationsOnSince,
-        allActivityOnSince: deliveryPreferences.allActivityOnSince,
-      })
+      .select(savedSettingsColumns())
       .from(deliveryPreferences)
       .where(and(eq(deliveryPreferences.orgId, person.orgId), eq(deliveryPreferences.userId, person.userId))),
     db
@@ -50,14 +86,10 @@ export async function readNotificationSettings(person: MemberAuth): Promise<Noti
       .where(and(eq(member.organizationId, person.orgId), eq(member.userId, person.userId))),
     slackConnected(person.orgId),
   ]);
-  const joined = membership?.joined ?? null;
+  // Without a membership row (they left since their guard ran) the times count from now; nothing shows them.
   return {
-    where: row?.channel ?? DEFAULT_DELIVERY_CHOICE,
-    returnChannel: row?.returnChannel ?? "email",
-    allActivity: row?.allActivity ?? allActivityByDefault(person.role),
+    ...settingsOf(row ?? NOTHING_SAVED, person.role, membership?.joined ?? new Date()),
     slackConnected: connected,
-    notificationsOnSince: row?.notificationsOnSince ?? joined,
-    allActivityOnSince: row?.allActivityOnSince ?? joined,
   };
 }
 

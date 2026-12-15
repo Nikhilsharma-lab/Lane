@@ -375,6 +375,16 @@ export async function deliverRequestDms(
 }
 
 /**
+ * An action's result, once its change to a Request is saved (the result has `success`), with the Slack DMs it caused
+ * scheduled for after the response (#206, #627). `caused` false leaves alone a change that makes no item, such as a
+ * correction.
+ */
+export function delivered<T extends object>(target: { orgId: string; requestId: string }, result: T, caused = true): T {
+  if (caused && "success" in result) deliverAfterResponse({ orgId: target.orgId, requestIds: [target.requestId] });
+  return result;
+}
+
+/**
  * Schedules the Slack DMs an action on these Requests caused for after the action's response, so the person acting
  * never waits. Outside a request (a script, a test) there is no response to wait for, and nothing is sent.
  */

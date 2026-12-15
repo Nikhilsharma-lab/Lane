@@ -1,10 +1,12 @@
 import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 import type { notificationTypeEnum } from "@/db/schema/notifications";
+import type { RequestTx } from "./request-change-store";
 
 export type NotificationType = (typeof notificationTypeEnum.enumValues)[number];
 
-const value = (item: SQL | string) => (typeof item === "string" ? sql`${item}` : item);
+/** A value or a column reference, as a piece of SQL: what notify's and the subscription functions' arguments take. */
+export const value = (item: SQL | string) => (typeof item === "string" ? sql`${item}` : item);
 
 /**
  * A call to public.notify (migration 0032), the one writer of in-app
@@ -28,7 +30,7 @@ export function notify(
 
 /** Writes one event's items about `request` inside the action's transaction (#622). */
 export async function notifyIn(
-  tx: { execute: (query: SQL) => Promise<unknown> },
+  tx: RequestTx,
   recipients: string[] | SQL<string[]>,
   request: { id: string; orgId: string },
   kind: NotificationType,

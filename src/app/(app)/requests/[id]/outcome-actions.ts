@@ -23,7 +23,7 @@ import {
 import { expectedImpactSchema } from "@/lib/request-impact";
 import { utcDay } from "@/lib/utc-day";
 import { plannedDay } from "@/lib/dates";
-import { deliverAfterResponse } from "@/lib/inbox-delivery";
+import { deliverAfterResponse, delivered } from "@/lib/inbox-delivery";
 import { newRequestBlock } from "@/lib/billing";
 /** #622: Closed and Closed without a result tell the subscribers, in the closing transaction. Corrections tell nobody. */
 const closed = (tx: RequestTx, request: { id: string; orgId: string }, actorId: string, detail: string) =>
@@ -178,9 +178,7 @@ export async function changeRequestOutcome(context: RequestChangeContext, input:
     },
   });
   // #627: Closed goes by Slack DM after the response; a correction tells nobody.
-  if ("success" in result && change.kind !== "correction")
-    deliverAfterResponse({ orgId: context.orgId, requestIds: [context.requestId] });
-  return result;
+  return delivered(context, result, change.kind !== "correction");
 }
 /** New work after release links back without touching the original's measurement obligation. */
 export async function createFollowUpRequest(context: RequestChangeContext, input: unknown) {

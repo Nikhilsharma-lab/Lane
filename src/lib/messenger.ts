@@ -1,15 +1,16 @@
 /**
- * #206: the messenger interface Inbox delivery sends through, with its adapters. A message is one email digest
+ * #206: the messenger interface notifications send through, with its adapters. A message is one email digest
  * (#626) or one Slack DM; the delivery module decides what goes in it. The Email adapter calls Resend's API (the build plan's transactional email
  * service) and is used only when the Email switch is on with its credentials (`src/lib/feature-switches.ts`).
  * Otherwise delivery uses the recording stand-in: it sends nothing and keeps the messages for whoever holds it,
  * and the delivery log records "would send".
  */
 import { createHash } from "node:crypto";
+import type { NotificationChannel } from "./delivery-preference-rules";
 
 export type OutgoingMessage = {
   /** Email, or a Slack DM (#207) in the workspace's connected Slack. */
-  channel: "email" | "slack";
+  channel: NotificationChannel;
   /** The recipient's address. A Slack DM finds the person in Slack by it. */
   to: string;
   subject: string;

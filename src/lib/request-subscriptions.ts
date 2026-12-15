@@ -3,7 +3,9 @@ import { and, eq, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { db, requests, requestSubscriptions } from "@/db";
 import type { MemberAuth } from "./auth-guard";
 import { MENTION_TOKEN_PATTERN, type MentionPerson } from "./comment-mentions";
+import { value } from "./notify";
 import { seeable } from "./request-access";
+import type { RequestTx } from "./request-change-store";
 
 /**
  * Each Request's subscribers (#621, spec #620, approved in #611): the people who get its For-your-information items.
@@ -27,8 +29,6 @@ export type SubscriptionReason =
   | "mentioned"
   | "became_requester";
 
-const value = (item: SQL | string) => (typeof item === "string" ? sql`${item}` : item);
-
 /** Subscribes `person` to the Request because of `reason`, as one SQL call for the action's own statement. */
 export function subscribe(
   reason: SubscriptionReason,
@@ -41,7 +41,7 @@ export function subscribe(
 
 /** Subscribes each of `people` because of `reason`, inside the action's transaction. */
 export async function subscribeAll(
-  tx: { execute: (query: SQL) => Promise<unknown> },
+  tx: RequestTx,
   reason: SubscriptionReason,
   people: string[],
   request: { id: string; orgId: string },
@@ -54,6 +54,9 @@ export async function subscribeAll(
 export function subscribers(orgId: SQL | string, requestId: SQL | string): SQL<string[]> {
   return sql<string[]>`public.request_subscribers(${value(orgId)}, ${value(requestId)}::uuid)`;
 }
+
+/** Profile row `p`'s name: their full name, or their email when they gave none. */
+const personName = sql`coalesce(nullif(trim(p.full_name), ''), p.email)`;
 
 /** Whether member row `m` can see Request `r`: Admins, Members and Viewers, and a Guest only on their own submission. */
 const seesRequest = sql`(m.role in ('admin', 'member', 'viewer') or (m.role = 'guest' and r.created_by = m.user_id))`;
@@ -78,7 +81,7 @@ export function whoCanSee(orgId: SQL | string, requestId: SQL | string, people: 
  */
 export function mentionNames(body: AnyColumn, request: typeof requests = requests): SQL<Record<string, string>> {
   return sql<Record<string, string>>`(
-    select coalesce(jsonb_object_agg(m.user_id, coalesce(nullif(trim(p.full_name), ''), p.email)), '{}'::jsonb)
+    select coalesce(jsonb_object_agg(m.user_id, ${personName}), '{}'::jsonb)
     from public.member m
     join public.profiles p on p.id = m.user_id
     join public.requests r on r.org_id = m.organization_id and r.id = ${request.id}
@@ -98,11 +101,11 @@ export async function peopleWhoCanSee(auth: MemberAuth, requestId: string): Prom
       select ${requests.orgId} as org_id, ${requests.createdBy} as created_by from ${requests}
       where ${and(eq(requests.id, requestId), seeable(auth))}
     )
-    select m.user_id as id, coalesce(nullif(trim(p.full_name), ''), p.email) as name
+    select m.user_id as id, ${personName} as name
     from r
     left join public.member m on m.organization_id = r.org_id and ${seesRequest}
     left join public.profiles p on p.id = m.user_id
-    order by lower(coalesce(nullif(trim(p.full_name), ''), p.email)), m.user_id`);
+    order by lower(${personName}), m.user_id`);
   if (!rows.length) return null;
   return rows.flatMap((row) => (row.id && row.name ? [{ id: row.id, name: row.name }] : []));
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { guardActiveMember } from "@/lib/auth-guard";
+import type { NotificationChannel } from "@/lib/delivery-preference-rules";
 import {
   allActivitySchema,
   allowNotificationsSchema,
@@ -29,7 +30,7 @@ export async function allowNotifications(data: { allowed: boolean }, context: { 
 }
 
 /** Send to. Slack DM only while Slack is connected; a saved Slack DM stays saved if Slack is disconnected later. */
-export async function chooseNotificationChannel(data: { channel: "email" | "slack" }, context: { orgId: string }) {
+export async function chooseNotificationChannel(data: { channel: NotificationChannel }, context: { orgId: string }) {
   const parsed = notificationChannelSchema.safeParse(data);
   if (!parsed.success) return { error: "Choose Email or Slack DM." };
   const auth = await guardActiveMember(context.orgId, NO_ACCESS);
