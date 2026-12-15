@@ -2,7 +2,7 @@
 
 ## December 15: #634, Lane's sizes and spacing from the token library (spec #631)
 
-Built on `ticket/634-sizes`, off `feat/631-requests-redesign-bug-reports` (with #632, #633 and #637 merged in), as
+Built on `ticket/634-sizes`, off `feat/631-requests-redesign-bug-reports` (with #632, #633, #637 and #638 merged in), as
 decided in #618. No PR: the integration PR is written after the spec's tickets merge.
 
 - **Theme.** Compact sizes: controls 24 / 28 / 32px, button padding 8 / 10 / 12px, textarea padding 6px 12px, sidebar
@@ -34,6 +34,39 @@ decided in #618. No PR: the integration PR is written after the spec's tickets m
   triggers, context-menu items, the Inbox toggle and the lifecycle buttons. There, 44px wins over the touch sizes
   (sidebar rows render 44px, not 36px). Buttons, fields and selects take 28 / 32 / 36px. Whether those targets drop to
   the library's touch sizes is a decision, not a theme value. Settings' tab strip scrolls sideways at 390 by design.
+
+## December 15: Screenshots in Bug reports (#638 of spec #631)
+
+Branch `ticket/638-screenshots`, from `feat/631-requests-redesign-bug-reports` (after #637 merged into it). No PR: one
+integration PR follows the tickets. Bug reports stay **off** until #641.
+
+- **Built:** Arc's `file-upload` (free; shadcn CLI as transport, read through Arc's MCP first), used without
+  `onUpload`, so it only lists and checks. Two logged adaptations with hashes: `motion.*` to `m.*`, icon roles and
+  motion delays from tokens (tsx), and theme tokens for every length (css). The popup owns the list and writes the
+  approved refusals ("Only PNG, JPG or WebP images.", "Larger than 10 MB.", "Only 3 images per report."), with a live
+  line that reads each reason out. Paste into the note, and a drop anywhere in the popup, add images (Lane's addition,
+  logged in `arc-sources/log-bug-report-screenshots.md`). The note is still required; images alone can't be sent, and
+  the discard question still guards the text only.
+- **On Send:** Prepare also checks the images' names, types and sizes and signs one upload per image at
+  `request-attachments/bug-reports/<report-id>/screenshot-<n>.<png|jpg|webp>` (`signUpload`). The browser puts each
+  there (`uploadToSignedUrl`); any failure is the generic Alert with the text and images kept. File takes the names
+  Prepare gave (checked against that exact pattern), lists only those `storedObject` finds, each as a Supabase
+  dashboard link (project from `NEXT_PUBLIC_SUPABASE_URL`; the path alone when it names none) with the plain path under
+  it. That one deviation from the spec's File signature (`screenshots: string[]`) is because the bucket helpers can't
+  list a folder.
+- **Local stand-in:** `src/lib/bug-report-storage.ts` picks a storage stand-in on the local Playwright app. It signs
+  addresses in Supabase's form on the configured project (allowed by the CSP), which the spec answers with
+  `page.route`, so nothing reaches Lane Staging's storage.
+- **Data map:** `where-data-lives.md` 1.3 and the GitHub row name the `bug-reports/` prefix; `empty-bucket` counts
+  Bug report screenshots apart (they go with everything else, as before), with a test in `scripts/cutover/empty.test.ts`.
+  `docs/operations/bug-reports.md` has a Screenshots section.
+- **Checks:** `bug-report-screenshots.test.ts` (new: validation, signing under the report's folder, only arrived files
+  listed, links and paths), `bug-report-actions.test.ts`, `empty.test.ts`; `e2e/report-a-bug.spec.ts` passed both
+  halves locally (new: paste, file button, drop, GIF / 12 MB / fourth refused, a failed upload keeps everything, Try
+  again uploads three images under one folder). Walk screenshots (1440 light and dark, 390) in
+  `lane-build-notes/638/walk/`.
+- **Left for Nikhil:** on Lane Staging, once the token is in, send a report with a screenshot and check the dashboard
+  link opens its preview (the link's form is Studio's, not documented; the path is the fallback).
 
 ## December 15: #633, Lane's colours from the token library (spec #631)
 

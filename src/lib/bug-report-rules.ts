@@ -29,6 +29,12 @@ export const BUG_REPORT_COPY = {
     browser: "Browser",
     build: "Lane build",
   },
+  screenshots: "Add screenshots",
+  screenshotsHint: "Up to 3 images, 10 MB each. You can also paste one into the note.",
+  /** The reasons a screenshot is refused, beside its name (#638). */
+  notAnImage: "Only PNG, JPG or WebP images.",
+  tooLarge: "Larger than 10 MB.",
+  tooMany: "Only 3 images per report.",
   shortcutMac: "⌘↵ to send",
   shortcutOther: "Ctrl+Enter to send",
   cancel: "Cancel",
@@ -51,6 +57,83 @@ export function parseBugReportText(text: unknown): { text: string } | { error: s
   // The field's maxLength stops the browser at 5,000, so only a crafted call gets here.
   if (text.length > BUG_REPORT_MAX) return { error: BUG_REPORT_COPY.failed };
   return { text };
+}
+
+/** #638 (#606 item 1): screenshots are optional images, three at most, 10 MB each, with no total cap. */
+export const MAX_SCREENSHOTS = 3;
+export const MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024;
+const NAME_LENGTH = 255;
+/** The types a screenshot may be, and the extension each is stored under. */
+const SCREENSHOT_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+export const SCREENSHOT_ACCEPT = Object.keys(SCREENSHOT_TYPES).join(",");
+
+export type Screenshot = { name: string; type: string; size: number };
+
+/** Why one image can't go with a report, or undefined when it can. `before` counts the images already going. */
+export function screenshotRefusal(image: Screenshot, before: number): string | undefined {
+  if (!(image.type in SCREENSHOT_TYPES)) return BUG_REPORT_COPY.notAnImage;
+  if (image.size > MAX_SCREENSHOT_BYTES) return BUG_REPORT_COPY.tooLarge;
+  if (before >= MAX_SCREENSHOTS) return BUG_REPORT_COPY.tooMany;
+  return undefined;
+}
+
+/**
+ * The screenshots as Prepare takes them, or the refusal. The popup lets only what `screenshotRefusal` allows reach
+ * Send, so a refusal here means a crafted call, and it gets the one generic failure.
+ */
+export function parseScreenshots(input: unknown): { images: Screenshot[] } | { error: string } {
+  const refused = { error: BUG_REPORT_COPY.failed };
+  if (input === undefined) return { images: [] };
+  if (!Array.isArray(input) || input.length > MAX_SCREENSHOTS) return refused;
+  const images: Screenshot[] = [];
+  for (const image of input as Partial<Screenshot>[]) {
+    const { name, type, size } = image ?? {};
+    if (typeof name !== "string" || typeof type !== "string" || typeof size !== "number") return refused;
+    if (!name.trim() || name.length > NAME_LENGTH || /[\u0000-\u001f\u007f]/.test(name)) return refused;
+    if (!Number.isInteger(size) || size <= 0) return refused;
+    if (screenshotRefusal({ name, type, size }, images.length)) return refused;
+    images.push({ name, type, size });
+  }
+  return { images };
+}
+
+/**
+ * Where a report's screenshots live in the private `request-attachments` bucket. Each is stored by its place and type
+ * (`screenshot-1.png`), never by the reporter's own file name.
+ */
+export const bugReportFolder = (reportId: string) => `bug-reports/${reportId}`;
+export const screenshotFile = (index: number, type: string) => `screenshot-${index + 1}.${SCREENSHOT_TYPES[type]}`;
+const SCREENSHOT_FILE = /^screenshot-[1-3]\.(?:png|jpg|webp)$/;
+
+/** The screenshots File looks for, or null for a list Prepare could not have named. */
+export function parseScreenshotFiles(input: unknown): string[] | null {
+  if (input === undefined) return [];
+  if (!Array.isArray(input) || input.length > MAX_SCREENSHOTS) return null;
+  if (!input.every((file) => typeof file === "string" && SCREENSHOT_FILE.test(file))) return null;
+  const places = input.map((file: string) => file.slice(0, file.indexOf(".")));
+  return new Set(places).size === input.length ? (input as string[]) : null;
+}
+
+/** The Supabase project Lane runs on, from its storage address (`https://<ref>.supabase.co`), or null. */
+export function supabaseProject(env: Env = process.env): string | null {
+  try {
+    const host = new URL(env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
+    return host.match(/^([a-z0-9]{20})\.supabase\.co$/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** One screenshot that arrived: its Supabase dashboard preview (when the project is known) and its storage path. */
+export type FiledScreenshot = { link: string | null; path: string };
+
+export function filedScreenshot(project: string | null, reportId: string, file: string): FiledScreenshot {
+  const folder = bugReportFolder(reportId);
+  // Studio's own address for a file's preview (useStorageExplorerUrlState.ts): `path` is the folder, `preview` the name.
+  const link = project
+    ? `https://supabase.com/dashboard/project/${project}/storage/files/buckets/request-attachments?path=${folder}&preview=${file}`
+    : null;
+  return { link, path: `request-attachments/${folder}/${file}` };
 }
 
 const TITLE_LENGTH = 60;
@@ -136,11 +219,17 @@ export type BugReportFacts = {
 
 /**
  * The issue's body (#595): the report ID, the list of what came with it, then the note in a fenced code block. The
- * fence is longer than any run of backticks in the note, so nothing in it can close the fence.
+ * fence is longer than any run of backticks in the note, so nothing in it can close the fence. Then (#638) each
+ * screenshot that arrived, as a link to its preview in Supabase's dashboard with its plain storage path under it: the
+ * link's format is Studio's, not a documented one, so the path is the fallback.
  */
-export function bugReportBody(facts: BugReportFacts, text: string): string {
+export function bugReportBody(facts: BugReportFacts, text: string, screenshots: FiledScreenshot[] = []): string {
   const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
   const fence = "`".repeat(Math.max(3, longest + 1));
+  const listed = screenshots.flatMap(({ link, path }) => {
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    return link ? [`- [${name}](${link})`, `  ${code(path)}`] : [`- ${code(path)}`];
+  });
   return [
     `Report ID: ${facts.reportId}`,
     "",
@@ -157,5 +246,6 @@ export function bugReportBody(facts: BugReportFacts, text: string): string {
     text,
     fence,
     "",
+    ...(listed.length ? ["Screenshots:", "", ...listed, ""] : []),
   ].join("\n");
 }

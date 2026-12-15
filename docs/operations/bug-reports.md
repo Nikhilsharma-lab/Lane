@@ -14,10 +14,23 @@ working.
 | The switch      | `LANE_BUG_REPORTS` (`src/lib/feature-switches.ts`), off by default. Reports run only when it is `1` and the token is set. |
 | The token       | `LANE_GITHUB_ISSUES_TOKEN`, a Vercel Secret on Lane (Production) and Lane Staging (Production and Preview).               |
 | The flood limit | 5 an hour per person on Upstash, `lane:ratelimit:bug-report`. It fails open: without Upstash a report sends, logged once. |
+| Screenshots     | Up to 3 per report in the private `request-attachments` bucket, `bug-reports/<report-id>/screenshot-<n>.<ext>` (#638).    |
 | Local runs      | No token in `.env.local`, so nothing files. The app Playwright starts on a local database files through a stand-in.       |
 
 Lane Staging's reports carry the `staging` label: Lane tells the two apart by Vercel's project name
 (`VERCEL_PROJECT_NAME=lane-staging`), because Lane Staging's own production is still `VERCEL_ENV=production`.
+
+## Screenshots
+
+The popup holds a report's images (PNG, JPG or WebP, 10 MB each, three at most) until Send. Prepare signs one upload
+per image under the report's folder with `signUpload`; the browser puts each there; File lists only the ones that
+arrived (`storedObject`). Each is in the issue as a link to its preview in Supabase's dashboard
+(`…/storage/files/buckets/request-attachments?path=bug-reports/<report-id>&preview=<file>`, on the project
+`NEXT_PUBLIC_SUPABASE_URL` names), with the plain storage path under it. The link's form is Studio's own
+(`useStorageExplorerUrlState.ts`), not a documented one: if it stops opening the preview, the path still finds the
+file. A failed upload files nothing; the files that did upload stay as a folder with no issue, which #640's monthly
+script removes. On the local Playwright app, storage is a stand-in too (`src/lib/bug-report-storage.ts`): it signs
+addresses in Supabase's form that a spec answers with `page.route`, so nothing reaches Lane Staging's storage.
 
 ## The token
 
@@ -55,5 +68,5 @@ send a test report from Lane Staging, then delete the old token on GitHub.
 
 - The privacy policy's Bug report lines (effective 15 December 2026) are live in production.
 - On Lane Staging: the labels survive filing, an `@mention` inside the report's code block notifies nobody, and the
-  cross-repo closing keyword is tested (#640).
+  cross-repo closing keyword is tested (#640), and a screenshot's dashboard link opens its preview.
 - Screenshots (#638), the Announcement bar (#639) and deletion and auto-close (#640) are in.
