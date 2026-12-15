@@ -206,7 +206,8 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     await page.keyboard.press("Escape");
 
     // A227: Add filter's Status menu fits its longest option.
-    await page.locator('[data-slot="requests-toolbar"] [data-filter-trigger]').click();
+    // The one on screen: just after a load, the streamed copy can still be in the page, hidden.
+    await page.locator('[data-slot="requests-toolbar"] [data-filter-trigger]').filter({ visible: true }).click();
     const addFilter = page.getByRole("dialog", { name: "Add filter" });
     await addFilter.getByRole("menuitem", { name: /^Status/ }).click();
     const waitingOption = addFilter.getByRole("menuitemradio", { name: /^Waiting to be taken on/ });
