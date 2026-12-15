@@ -34,6 +34,7 @@ import { PageStripProvider, type PageStripCrumb } from "./page-strip";
 import { useSidebarResize } from "./use-sidebar-resize";
 import { useSidebarPeek } from "./use-sidebar-peek";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
+import { BetaBar } from "./beta-bar";
 import { JumpBar } from "./jump-bar";
 import { openShellSurface, useShellOpener } from "./shell-openers";
 import { onOutsidePress, swallowPress } from "@/lib/outside-press";
@@ -78,6 +79,8 @@ const unavailableSearch = async (): Promise<WorkspaceSearchResponse> => ({
 const expandButton = <SidebarExpandButton />;
 // #268: the way into ⌘K for mouse users, under the account row.
 const jumpBar = <JumpBar />;
+// #639: Lane's one beta note, at the top of the page pane (Settings too), beside the sidebar rather than across it.
+const betaBar = <BetaBar />;
 
 /** Real Arc Pro workspace-sidebar, composed with Lane routes and authorized data. */
 export function SidebarView({
@@ -276,7 +279,8 @@ export function SidebarView({
   if (pathname.startsWith("/settings/"))
     return (
       <PageStripProvider value={frame}>
-        <main id="lane-main" tabIndex={-1}>
+        <main id="lane-main" tabIndex={-1} className={styles.settingsMain}>
+          {betaBar}
           {children}
         </main>
         {palette}
@@ -405,6 +409,7 @@ export function SidebarView({
             inert={mobileOpen || switchingWorkspace}
             aria-busy={switchingWorkspace || undefined}
           >
+            {betaBar}
             <PageStripProvider value={frame}>
               <div className={styles.content} hidden={searchOpen}>
                 {children}
