@@ -1,5 +1,28 @@
 # Shared Claude / Codex handoff
 
+## December 15: #636, the Requests list in the Triage layout (spec #631)
+
+Branch `ticket/636-requests-list`, from `feat/631-requests-redesign-bug-reports` (#635 in). No PR: the integration
+PR follows the tickets. No new route, table, AI call or cron job.
+
+- **Source.** The same licensed Inbox triage derivation as #635, fetched again through the Arc MCP (hashes unchanged);
+  the row and page-rule adaptations are in `docs/design-system/arc-sources/log-beta-bar.md`. Nothing from
+  `prototype/597-requests-list`.
+- **Rows** (`request-row.tsx`, `layout="triage"`, `request-triage-row.module.css`): the Requester's avatar; name, LAN-n
+  and the age; the title; status, priority, Project, the pills, the blocked badge and the assignee. Folded on a wide
+  list they are today's one-line rows. Nesting, the menu and the row's name are unchanged.
+- **Panes** (`list-panes.ts`, `use-list-panes.ts`): the preview beside the list while the list's area (measured, less
+  a docked panel) is wider than 680px; the side panel docks beside the preview from a 1080px window, else the popup.
+  The 1280px fine-pointer gate is gone from the list (the Inbox keeps it).
+- **Focus drives the preview** (`usePreviewTarget`): first Request on arrival, the focused row's after; a click
+  previews, Enter opens. Space and the toolbar's button fold the preview (the panel with it), ] the panel alone; both
+  are kept per browser (`lane:request-preview`, and #635's `lane:request-side-panel`). Esc only closes a form in the
+  preview or clears checked rows. The preview's bar leads with the stepper (`previewStep`, each Request once).
+- **Also:** the preview's column takes the page's section gaps and rules (the tabbed preview's no-gap overrides went).
+  The panel toggle answers ] only for its own view, since the router keeps a page hidden after Back.
+- **Checks.** `list-panes.test.ts`, `request-grid-keys` (Space, ], Esc), `list-view-model-follow-ups` (the stepper);
+  `e2e/request-preview-beside-list.spec.ts` and `e2e/request-list-follow-ups.spec.ts` rewritten.
+
 ## December 15: #635, the Request page in the Inbox layout (spec #631)
 
 Branch `ticket/635-request-page`, from `feat/631-requests-redesign-bug-reports` (#632–#634 and #637–#640 in). No PR:

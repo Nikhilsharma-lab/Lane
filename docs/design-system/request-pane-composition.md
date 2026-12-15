@@ -14,7 +14,8 @@ runtime values and editing rules are in [the theme file](theme-file.md).
 | [Arc comment-thread](https://uiarc.dev/components/comment-thread)             | Enclosing thread, unboxed comments, author/time row, inline composer | Existing permissions, optimistic posting, drafts and failure recovery |
 
 The Inbox triage derivation and its original hashes are in
-[the beta bar log](arc-sources/log-beta-bar.md#spec-631-the-request-page-in-the-inbox-layout-635-2026-12-15). Lane
+[the beta bar log](arc-sources/log-beta-bar.md#spec-631-the-request-page-in-the-inbox-layout-635-2026-12-15), and the list's
+row and page rules (#636) [after it](arc-sources/log-beta-bar.md#spec-631-the-requests-list-in-the-triage-layout-636-2026-12-15). Lane
 doesn't mount `ScreenShell`, and takes none of its sample data, Stripe or GitHub panels, snooze, resolve, channels or
 shortcut dialog.
 
@@ -30,7 +31,8 @@ Side panel      Requester's card · properties · Follow-up of / Follow-ups · O
 ```
 
 - **Bar.** `DetailStrip` on the page (`PageStrip` with `leading`, `aside`, `tools`, `action`, `overflow`); the
-  preview's `PeekStrip` has Close and Open full page in place of Back and the stepper (#636 adds its stepper).
+  preview's `PeekStrip` has Open full page in place of Back, and leads with the list's stepper (`PreviewStepper`,
+  #636) or, in the Inbox, Close.
 - **Next step** (`detail-next-step.tsx`): Pick up while Open (today's lifecycle slot, greyed when blocked), Mark
   Done for the assignee, Record release for the assignee, Close Request for the Requester. Record release and Close
   open the Journey's own form. Anyone else reads "Waiting on ‹name› to ‹step›", or "Waiting for someone to ‹step›"
@@ -47,15 +49,48 @@ Headings: the title is the page's h1 and the preview's h2; sections and the pane
 
 ## Folding and widths
 
-- The preview keeps its place and opening rules until #636: beside the list (55% of its area, 50% at 1100px or
-  less) from 1280px with a fine pointer, the list and either the preview or the summary, never both.
-- From a window of 1080px the panel docks beside the column (320px, its own scroll, one rule at its edge). ] and the
-  toggle fold it. The fold is kept in `localStorage` under `lane:request-side-panel` (`side-panel-fold.ts`, read
-  through `useSyncExternalStore`, "open" on the server); the list (#636) shares the key. Nothing else goes in
-  `localStorage` without a decision.
-- Below 1080px, and always in the preview, the toggle opens the same panel in `@/components/popup/adaptive-dialog`
-  (centred from 640px, a bottom sheet below), loaded lazily on the toggle's first press or focus. The Properties drawer
-  is retired.
+- From a window of 1080px the panel docks beside the column (320px, its own scroll, one rule at its edge), on the page
+  and beside the Requests list's preview (`dockPanel`). ] and the toggle fold it. The fold is kept in `localStorage`
+  under `lane:request-side-panel` (`side-panel-fold.ts`, read through `useSyncExternalStore`, "open" on the server),
+  shared by the page and the list. Nothing else goes in `localStorage` without a decision (the list's preview fold,
+  below, is the spec's own).
+- Below 1080px, and always in the Inbox's preview, the toggle opens the same panel in
+  `@/components/popup/adaptive-dialog` (centred from 640px, a bottom sheet below), loaded lazily on the toggle's first
+  press or focus. The Properties drawer is retired.
+
+## The Requests list (#636, the Triage layout)
+
+```text
+List (312–360px)        Preview (the rest)                     Side panel (320px, from a 1080px window)
+Requester · LAN-n · age  stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
+title                    reading column
+status · priority · Project · pills · blocked … assignee
+```
+
+- **Which panes show** is `list-panes.ts`: the preview shows beside the list while the list's area (its page width,
+  measured, less a docked panel) is wider than 680px; at 680px and below the list stands alone with Triage rows and a
+  click or Enter opens the page; at 440px rows drop the Project and the pills' words. The 1280px fine-pointer gate is
+  gone from the list; the Inbox keeps it (`usePeekAvailable`).
+- **Focus drives the preview** (`usePreviewTarget`): the focused row's Request; on arrival the first Request, or the
+  one `lane:request-return-focus` restores. A click focuses and previews; Enter opens the page; J, K, ↓ and ↑ move and
+  the preview follows. A view change that leaves its Request out moves it to the new first Request. The previewed
+  Request's neighbours are read ahead (`request-peek-memory`), so J and K stay instant.
+- **Folds.** Space or the toolbar's preview button (`Columns2`, "Hide/Show preview") folds the preview, the panel with
+  it, and the list takes the full width with today's one-line rows; kept under `lane:request-preview`. ] folds the
+  panel alone. Esc closes a form in the preview, else clears checked rows; it never closes the preview.
+- **The stepper** counts each Request the list draws once, nested copies too, over the rows shown so far
+  (`previewStep`); Show more raises the total. Its buttons keep focus as the next Request replaces the bar.
+- The summary takes the preview's place while open; an empty list shows its empty state at full width.
+- Before the browser measures, the server's open layout keeps the preview's place where the page is wide enough
+  (`.previewPending`), so its arrival moves nothing; it mounts standing still, and Space slides it out and back.
+
+```css
+/* Correct: the Triage row outranks request-rows.module.css with its own module's `.row[data-triage-row]`. */
+.row[data-triage-row] [data-request-title] {
+  white-space: nowrap;
+}
+```
+
 - While the panel isn't docked (narrower, or folded), the state line shows Status and Priority, editable as in the
   panel. Docked, it keeps only "Conversation (n)".
 - The bar shows the title once the heading leaves the column's scroller (an intersection observer). At 640px and
@@ -88,7 +123,8 @@ Failure restores text. The per-Request draft store keeps drafts across Requests.
 
 ## Motion
 
-The preview's open and close slide on transform only (0.2s in, 0.15s out) and stand still under reduced motion.
+The preview's fold and unfold (Space) slide on transform only (0.2s in, 0.15s out) and stand still under reduced motion;
+its first showing on arrival stands still.
 Replacing the Request (J and K, another row), folding the panel and the title appearing in the bar are immediate.
 
 ## Check before accepting
@@ -96,4 +132,6 @@ Replacing the Request (J and K, another row), folding the panel and the title ap
 Walk the page as Admin, Member, Guest and Viewer at 1440, 1024, 768 and 390, light and dark: the bar fits, the panel
 docks or opens in the popup, ] folds it and the fold survives a reload. Verify Escape and focus return, the
 Conversation jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered;
-`e2e/request-page-inbox-layout.spec.ts` walks it. Never run database-reset tests for a visual review.
+`e2e/request-page-inbox-layout.spec.ts` walks it. On the list, `e2e/request-preview-beside-list.spec.ts` walks the panes,
+folds and keys across the 1080px and 680px rules, and `list-panes.test.ts` holds the rule. Never run database-reset
+tests for a visual review.

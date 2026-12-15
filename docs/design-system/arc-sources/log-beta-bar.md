@@ -74,3 +74,37 @@ use the installed Arc controls (`Button`, `Tooltip`, `DropdownMenu`, `Avatar`, `
   replies, the composer's Reply / Internal note switch and the shortcut dialog. The thread stays `DetailConversation`.
 - CSS (`detail.module.css`) reads theme names only: the panel's 20px / 32px padding is `--space-6` / `--space-10`, its
   gaps `--space-3` and `--space-5`, its rows' 8px `--space-2`, the 320px width `--space-1` × 80.
+
+### Spec #631: the Requests list in the Triage layout (#636, 2026-12-15)
+
+Approved 2026-12-13 and 2026-12-14 (#597, spec #631's "The Requests list", `DESIGN.md` Approvals). The same licensed
+derivation as #635: `get_component inbox-triage` was fetched again through the Arc MCP, and its six files match the
+SHA-256s above, so the table stands. Nothing is installed or copied, `arc-source-hashes.json` gains no entry, and
+nothing comes from `prototype/597-requests-list`. Lane's parts:
+
+- **The row** (`request-row.tsx`, `layout="triage"`; `request-triage-row.module.css`) follows Inbox triage's list
+  row: the face (the Requester's `Avatar` at `sm`, 28px), then the top line (name, then Lane's `LAN-n` where Arc has
+  the company, then the age at the end in Lane's `LocalTime`), the subject (the title link), and the meta line (Lane's
+  status and priority glyph menus, the Project, the "Follow-up of LAN-n" and "N follow-ups" pills, the blocked badge,
+  concerns and the due tag in place of Arc's priority, channel and SLA, and the assignee at the end where Arc has the
+  owner). Arc's last-message line is not taken. The name is `creatorName` (the row's "Submitted by"): the list read
+  carries no taken-on name, so a Guest submission a Member took on still names the Guest. The row stays Lane's APG
+  grid row (one tab stop, its name, `aria-level`, `aria-expanded`, the context menu); Arc's row button is not taken.
+- **Its geometry**: Arc's 12px padding and face gap are `--space-3`, the 2px line gap `--space-1` / 2, the 6px name gap
+  and meta margin `--space-2`, the 20px meta line `--space-6`, the 28px face `--space-1` × 7. The checkbox sits over
+  the face with a mouse and shows on hover, while checked or while any row is checked (Arc's `.rowCheck` and
+  `data-selecting`); on touch it keeps Lane's checkbox column. Unread and active colours are not taken: the previewed
+  row keeps Lane's hover fill and its title goes to `--foreground`. Phone titles keep #240's two lines.
+- **The page rules**: the list is one column of 312 to 360px beside the preview (288 to 320px on a page of 860px or
+  less), as Arc's `.page` grid; at 680px and below the list stands alone (Arc shows one pane with a back button; Lane
+  opens the Request page instead); at 440px the Project and the pills' words hide (Arc's `.rowCompany` and secondary
+  labels). Arc measures `screen-main`, the page less a docked panel; Lane measures its list page with a
+  ResizeObserver less the 320px panel when it docks (`list-panes.ts`). ScreenShell's 1080px panel rule is #635's.
+- **The stepper** (`preview-stepper.tsx`) is the open item's previous, next and "3 of 36", at the start of the
+  preview's bar where the preview had Close, with Lane's J and K tips. It counts the list's drawn Requests once.
+- **Not taken**: Arc's segmented filter (All, Unread, Due soon), sort menu, search, bulk bar, snooze and resolve
+  moves, row exit and enter motion, scroll fades, hidden scrollbars and the shortcut dialog. The list keeps its own
+  toolbar, status views, selection tray and motion. The preview fold (Space, the toolbar's `Columns2` button) and its
+  memory are Lane's (spec #631); Arc's page has no fold.
+- **The preview's column** loses the no-gap and no-rule overrides left from its tabs (`detail.module.css`): it reads
+  as the page's column at a narrower width.
