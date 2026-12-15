@@ -234,6 +234,156 @@ test("only dark-mode destructive reads below AA, measured as a P3 screen shows i
     assert.ok(Math.abs(ratio - measured) <= 0.05, `${pair} is ${ratio}:1, #617 measured ${measured}:1`);
 });
 
+// Lane's sizes and spacing (#618, #634): the provenance doc's part holds one table per heading, and the theme sets
+// exactly those values, on a desktop and inside the one device rule.
+const sizesPart = provenanceParts.find((part) => part.startsWith("# Size and spacing records"));
+function sizeTable(heading) {
+  const section = sizesPart?.split(/^## /m).find((part) => part.startsWith(`${heading}\n`));
+  assert.ok(section, `the size and spacing part has no "## ${heading}" table`);
+  return [...section.matchAll(/^\| *`(--[\w-]+)` *\|(?:[^|`]*\|)? *`([^`]+)` *\|([^|]*)\|$/gm)].map(
+    ([, name, value, source]) => ({ name, value, source: source.trim() }),
+  );
+}
+
+// A resolved length in px, part by part: "6px 12px", "16rem", "calc(0.25rem * 1)".
+function pixels(value) {
+  return value
+    .split(/\s+(?![^(]*\))/)
+    .map((part) => {
+      const sum = part
+        .replace(/^calc/, "")
+        .replace(/(-?[\d.]+)(rem|px)\b/g, (_, n, unit) => n * (unit === "rem" ? 16 : 1));
+      assert.match(sum, /^[\d.\s()*/+-]+$/, `${value} is not a length`);
+      return `${Number(new Function(`return ${sum}`)().toFixed(3))}px`;
+    })
+    .join(" ");
+}
+
+const desktopNames = () => {
+  const values = resolvedValues({ dark: false, phone: false });
+  return (name) => pixels(resolve(values[name], values));
+};
+
+test("the theme sets every size the provenance doc records, with its library record", () => {
+  const value = desktopNames();
+  const sizes = sizeTable("Sizes");
+  assert.deepEqual(
+    sizes.map((row) => row.name),
+    [
+      "--lane-control-height-sm",
+      "--lane-control-height-md",
+      "--lane-control-height-lg",
+      "--lane-button-padding-sm",
+      "--lane-button-padding-md",
+      "--lane-button-padding-lg",
+      "--lane-textarea-padding",
+      "--lane-sidebar-row-height",
+      "--lane-header-height",
+      "--lane-table-head-height",
+      "--lane-menu-row-height",
+      "--lane-menu-padding",
+      "--lane-menu-item-padding",
+      "--lane-toolbar-icon-size",
+      "--lane-checkbox-size",
+    ],
+    "#618's eleven size names, the three-step ones one row a step",
+  );
+  for (const row of [...sizes, ...sizeTable("Unchanged sizes")]) {
+    assert.equal(value(row.name), pixels(row.value), row.name);
+    assert.ok(row.source, `${row.name} has no record`);
+  }
+  // The decided values, from #618's table.
+  assert.deepEqual(
+    sizes.map((row) => pixels(row.value)),
+    [
+      "24px",
+      "28px",
+      "32px",
+      "8px",
+      "10px",
+      "12px",
+      "6px 12px",
+      "28px",
+      "44px",
+      "36px",
+      "30px",
+      "6px",
+      "0px 18px 0px 14px",
+      "28px",
+      "14px",
+    ],
+  );
+});
+
+test("the sidebar stays 256px and Request rows 44px", () => {
+  const value = desktopNames();
+  assert.equal(value("--navigation-width"), "256px");
+  assert.equal(value("--request-row-height"), "44px");
+});
+
+test("with a coarse pointer or a phone, the device rule sets the touch sizes the provenance doc records", () => {
+  const touch = sizeTable("Touch sizes");
+  assert.deepEqual(
+    touch.map((row) => [row.name, row.value]),
+    [
+      ["--lane-control-height-sm", "28px"],
+      ["--lane-control-height-md", "32px"],
+      ["--lane-control-height-lg", "36px"],
+      ["--lane-sidebar-row-height", "36px"],
+      ["--lane-toolbar-icon-size", "32px"],
+    ],
+  );
+  const device = [];
+  postcss.parse(css).walkAtRules("media", (rule) => rule.walkDecls((d) => device.push(d.prop)));
+  assert.deepEqual(
+    device.sort(),
+    [...touch.map((row) => row.name), "--lane-text-field", "--lane-text-field-floor"].sort(),
+  );
+  for (const dark of [false, true]) {
+    const values = resolvedValues({ dark, phone: true });
+    for (const [bridged, row] of [
+      ["--control-height-sm", touch[0]],
+      ["--control-height-md", touch[1]],
+      ["--control-height-lg", touch[2]],
+      ["--sidebar-row-height", touch[3]],
+      ["--toolbar-icon-size", touch[4]],
+    ])
+      assert.equal(pixels(resolve(values[bridged], values)), pixels(row.value), bridged);
+  }
+});
+
+test("the theme sets every spacing step the provenance doc records, and --space-20 and --space-24 are retired", () => {
+  const value = desktopNames();
+  const steps = sizeTable("Spacing");
+  assert.deepEqual(
+    steps.map((row) => [row.name, row.value]),
+    [
+      ["--lane-space-1", "4px"],
+      ["--lane-space-2", "6px"],
+      ["--lane-space-3", "10px"],
+      ["--lane-space-4", "14px"],
+      ["--lane-space-5", "18px"],
+      ["--lane-space-6", "20px"],
+      ["--lane-space-8", "24px"],
+      ["--lane-space-10", "32px"],
+      ["--lane-space-12", "40px"],
+      ["--lane-space-16", "56px"],
+    ],
+  );
+  for (const row of steps) {
+    assert.equal(value(row.name), pixels(row.value), row.name);
+    assert.equal(
+      value(`--${row.name.slice("--lane-".length)}`),
+      pixels(row.value),
+      `the bridge's --${row.name.slice(7)}`,
+    );
+  }
+  for (const file of [css, bridge, read("src/components/arc/foundation.css")])
+    assert.doesNotMatch(file, /--(?:lane-)?space-(?:20|24)\b/);
+  for (const words of [css, sizesPart])
+    assert.match(words.replace(/\s+/g, " "), /the number is a position, not a size/i);
+});
+
 test("the theme names no source: the library is named only in the provenance doc", () => {
   for (const file of [css, bridge]) assert.doesNotMatch(file, /linear(?!-gradient)/i);
   assert.match(provenance, /`\/Users\/nikhilsharma\/Documents\/Work\/Linear-1\.32\.9-tokens`/);

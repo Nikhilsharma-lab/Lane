@@ -4,6 +4,8 @@
 > Every colour and its record is in [token-provenance.md](token-provenance.md); read that doc, not this one, before
 > changing a colour. The 2026-11-02 palette below is history: its frozen capture under `references/polar` stays as
 > evidence, and nothing in the theme reads it. The namespace, layer and bridge rules below still apply.
+> Sizes and spacing were replaced on 2026-12-15 by the library's Compact sizes and Tight spacing (#618, built in #634);
+> their records are in [token-provenance/sizes-and-spacing.md](token-provenance/sizes-and-spacing.md).
 
 Nikhil approved wiring the reviewed Polar preview into the actual app on 2 November 2026.
 This record describes that palette and the capture it came from.
@@ -142,8 +144,9 @@ See [Request pane composition](request-pane-composition.md) for component decisi
 ## Spacing compatibility
 
 Polar imports Tailwind's `--spacing: 0.25rem` base (see the frozen baseline).
-Lane's theme already defines the same base, with `--space-1`, `--space-2` and
-the remaining steps derived from it. Use those semantic steps in component CSS;
+Lane's theme already defines the same base as `--space-1`. Since 2026-12-15 (#618, #634) the other steps are
+the token library's Tight scale, not multiples of it: the number is a position, not a size (`--space-4` is 14px),
+and `--space-20` and `--space-24` are retired. Use those semantic steps in component CSS;
 do not repeat rem/px values or introduce a second spacing scale. Request rows
 use `--space-1` between the checkbox hit area and the code, and `--space-2`
 between identity/text elements. Priority follows the title; never reserve an
