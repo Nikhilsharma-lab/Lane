@@ -12,7 +12,7 @@ describe("Review copy", () => {
   it("keeps the retired design-review decision labels out of the list, detail and Inbox", () => {
     for (const path of [
       "src/components/requests/detail-properties.tsx",
-      "src/components/requests/detail-properties-drawer.tsx",
+      "src/components/requests/detail-side-panel.tsx",
       "src/components/requests/detail-strip.tsx",
       "src/components/requests/request-row.tsx",
       "src/components/requests/row-presentation.tsx",
