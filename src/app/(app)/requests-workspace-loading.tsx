@@ -114,7 +114,7 @@ export function RequestsWorkspaceLoading() {
                                   </span>
                                   <span className={triageStyles.code}>{" "}</span>
                                 </span>
-                                <span data-request-title="" className={`${rowStyles.title} ${styles.line}`}>
+                                <span className={`${rowStyles.title} ${triageStyles.title} ${styles.line}`}>
                                   {" "}
                                   <Skeleton lines={1} />
                                 </span>

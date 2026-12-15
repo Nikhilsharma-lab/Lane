@@ -67,7 +67,8 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.row[data-triage-row] [data-request-title] {
+/* The title link, or the loading placeholder's title line (`.title`). */
+.row[data-triage-row] :is([data-request-title], .title) {
   display: block;
   min-height: 0;
   padding: 0;
@@ -150,7 +151,7 @@
 }
 /* #240 decision 7 holds for the Triage row too: phone titles wrap to two lines, then end in "…". */
 @media (max-width: 640px) {
-  .row[data-triage-row] [data-request-title] {
+  .row[data-triage-row] :is([data-request-title], .title) {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
