@@ -43,6 +43,8 @@ const signInButton = (page: Page) => page.getByRole("button", { name: "Sign in",
 async function settle(page: Page, mode: Mode) {
   if (mode === "dark") await expect(page.locator("html")).toHaveClass(/dark/);
   else await expect(page.locator("html")).not.toHaveClass(/dark/);
+  // The beta bar's stored dismissal (below) is read once React has the page.
+  await expect(page.getByRole("region", { name: "Beta", exact: true })).toHaveCount(0);
   await page.addStyleTag({
     content:
       "nextjs-portal { display: none !important; } *, *::before, *::after { transition: none !important; animation: none !important; }",
@@ -88,6 +90,9 @@ test("Lane paints the same theme on every page in light and dark", async ({ brow
   }
 
   const signedIn = await browser.newContext({ viewport });
+  // #639's beta bar (`arc-announcement:` + BETA_BAR_ID) would be the first `main p` and `main button`; dismissed, the
+  // capture keeps sampling each page's own controls, as the baseline records.
+  await signedIn.addInitScript(() => window.localStorage.setItem("arc-announcement:lane-beta", "dismissed"));
   const user = await createTestUser("theme-parity");
   try {
     const page = await signedIn.newPage();
