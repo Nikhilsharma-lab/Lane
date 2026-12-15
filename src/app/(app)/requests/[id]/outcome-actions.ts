@@ -51,7 +51,7 @@ export async function changeRequestOutcome(context: RequestChangeContext, input:
   const parsed = outcomeChangeSchema.safeParse(input);
   if (!parsed.success) return { error: "Check the result, evidence, dates and reason." };
   const change = parsed.data;
-  return changeRequest(context, {
+  const result = await changeRequest(context, {
     fingerprint: { requestId: context.requestId, change },
     messages: {
       invalid: "Invalid closure action.",
@@ -177,6 +177,10 @@ export async function changeRequestOutcome(context: RequestChangeContext, input:
       return { set: { exceptionClosure: closure } };
     },
   });
+  // #627: Closed goes by Slack DM after the response; a correction tells nobody.
+  if ("success" in result && change.kind !== "correction")
+    deliverAfterResponse({ orgId: context.orgId, requestIds: [context.requestId] });
+  return result;
 }
 /** New work after release links back without touching the original's measurement obligation. */
 export async function createFollowUpRequest(context: RequestChangeContext, input: unknown) {
@@ -278,7 +282,7 @@ export async function createFollowUpRequest(context: RequestChangeContext, input
   if ("followUpId" in result) {
     revalidatePath(`/requests/${result.followUpId}`);
     // #206: Reviewers carried over are asked to review the follow-up; that ask leaves Lane after the response.
-    deliverAfterResponse({ orgId: context.orgId, requestId: result.followUpId });
+    deliverAfterResponse({ orgId: context.orgId, requestIds: [result.followUpId] });
   }
   return result;
 }

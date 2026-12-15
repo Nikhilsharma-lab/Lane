@@ -140,7 +140,7 @@ function standIns(slackDm: Messenger & { messages?: unknown[] } = recordingMesse
 }
 const delivery = () => import("./inbox-delivery");
 const afterAction = async (requestId: string, s: ReturnType<typeof standIns>, slack?: SlackDelivery) =>
-  (await delivery()).deliverRequestNeedsYou({ orgId: ORG, requestId }, s.run(slack));
+  (await delivery()).deliverRequestDms({ orgId: ORG, requestIds: [requestId] }, s.run(slack));
 const digests = async (s: ReturnType<typeof standIns>, slack?: SlackDelivery) =>
   (await delivery()).deliverDigests(ORG, s.run(slack));
 const links = (text: string) => text.match(/https?:\/\/[^\s>|]+/g) ?? [];

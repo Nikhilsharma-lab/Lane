@@ -5,16 +5,17 @@ import { personName } from "@/lib/request-journey-access";
 import { newRequestBlock } from "@/lib/billing";
 import { subscribeAll } from "@/lib/request-subscriptions";
 import { notifyIn } from "@/lib/notify";
+import { deliverAfterResponse } from "@/lib/inbox-delivery";
 
 /**
  * #212: a Member (or Admin) takes on a Guest submission and becomes its Requester, who then writes the prediction.
  * Once only: whoever took it on keeps it (a retry by them replays), and nobody else can take it afterwards. The
- * Guest stays its author and keeps seeing and commenting on it, and gets a "took it on" item, which reaches their
- * email digest under their own settings (#626).
+ * Guest stays its author and keeps seeing and commenting on it, and gets a "took it on" item, which reaches them by
+ * their email digest or Slack DM under their own settings (#626, #627).
  */
 export async function takeOnGuestSubmission(context: RequestChangeContext) {
   const fingerprint = { requestId: context.requestId, kind: "take_on" };
-  return changeRequest(context, {
+  const result = await changeRequest(context, {
     fingerprint,
     messages: {
       invalid: "Invalid take-on action.",
@@ -45,4 +46,7 @@ export async function takeOnGuestSubmission(context: RequestChangeContext) {
       return { set: { takenOnBy: auth.userId, takenOnAt: new Date() } };
     },
   });
+  // #627: on Slack DM, the Guest hears straight away.
+  if ("success" in result) deliverAfterResponse({ orgId: context.orgId, requestIds: [context.requestId] });
+  return result;
 }

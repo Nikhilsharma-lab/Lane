@@ -197,7 +197,7 @@ export async function saveRequestEdits(
     // the save acknowledgement reaches the client.
     // #206: an edit that reset answers asks those Reviewers again; that ask leaves Lane after the response.
     if ("error" in result) return result;
-    deliverAfterResponse({ orgId: auth.orgId, requestId });
+    deliverAfterResponse({ orgId: auth.orgId, requestIds: [requestId] });
     if (result.replaced.length) await removeReplacedPrdFiles(result.replaced);
     return { success: true };
   } catch {

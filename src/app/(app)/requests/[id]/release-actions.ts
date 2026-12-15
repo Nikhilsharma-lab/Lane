@@ -16,6 +16,7 @@ import { agreedAudience } from "@/lib/measurement-audience";
 import { allow, journeyActionsFor, personName, rosterMember } from "@/lib/request-journey-access";
 import { subscribeAll, subscribers } from "@/lib/request-subscriptions";
 import { notifyIn } from "@/lib/notify";
+import { deliverAfterResponse } from "@/lib/inbox-delivery";
 /** Each release change and the journey action that allows it. */
 const JOURNEY_ACTION = {
   release: "release",
@@ -29,7 +30,7 @@ export async function changeRequestRelease(context: RequestChangeContext, input:
     return { error: "Check the release date, evidence, confirmation, value before release and reason." };
   const change = parsed.data;
   const fingerprint = { requestId: context.requestId, change };
-  return changeRequest(context, {
+  const result = await changeRequest(context, {
     fingerprint,
     messages: {
       invalid: "Invalid release action.",
@@ -129,6 +130,10 @@ export async function changeRequestRelease(context: RequestChangeContext, input:
       return { set: { releaseState: next } };
     },
   });
+  // #627: a handover or a recorded release goes by Slack DM after the response.
+  if ("success" in result && (change.kind === "transfer" || change.kind === "release"))
+    deliverAfterResponse({ orgId: context.orgId, requestIds: [context.requestId] });
+  return result;
 }
 export async function readRequestRelease(requestId: string, context: { orgId: string }) {
   return loadRequestRelease(requestId, context);

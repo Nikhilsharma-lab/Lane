@@ -53,7 +53,12 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
 - **Switching Slack DM on.** What: create the Lane Slack app as the #195 build plan describes ("The Slack app"), then
   set `LANE_SLACK_DELIVERY=1`, `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` and `LANE_SLACK_TOKEN_KEY`. Why: built behind
   the switch (#207) so nothing reaches Slack before approval; until then Settings → Slack says Slack isn't available
-  and nobody can choose Slack DM. Trigger: Nikhil approves the Slack app and migration 0042 is on the target database.
+  and nobody can choose Slack DM. **BUILT by #627 (2026-12-15, on the integration branch):** every due item goes as
+  its own DM in real time, and the digest job's run sends the time-caused ones, so Slack DM also needs the digest
+  job scheduled (#628). Open before switch-on: Slack has no cut-off like `LANE_EMAIL_CUTOFF`, so someone who first
+  chooses Slack DM is sent, one DM each, every unread item that may leave Lane and was never emailed (any from
+  before the email cut-off included). Trigger: Nikhil approves the Slack app and migration 0042 is on the target
+  database.
 
 - **Switching billing enforcement on.** What: set `LANE_BILLING_ENFORCED=1`. Why: Free Requests are counted and
   shown (#213) but nothing is blocked, so pilot workspaces are never stopped before billing is approved. The switch

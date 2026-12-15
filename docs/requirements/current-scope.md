@@ -152,11 +152,17 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     `POST /api/unsubscribe`), sets that workspace to Off, keeps the channel to return to, and leaves the person's
     other workspaces alone. The link's token is signed by the server with no expiry and nothing stored; every email
     digest carries it (#626).
-  - **Slack DM (#207, #612).** An Admin connects Slack once per workspace in Settings → Slack, through Slack's standard
+  - **Slack DM (#207, #612; real time built by #627, on the integration branch, no migration).** An Admin connects
+    Slack once per workspace in Settings → Slack, through Slack's standard
     install flow, and can disconnect it; nobody else can. The bot token is stored encrypted (migration 0042,
     `slack_connections`). A person who chose Slack DM gets each item that may leave Lane as its own DM right away, at
-    the same tiers as email. When Slack is disconnected, or can't find the person by their Lane email, the item joins
-    their email digest, and the saved Slack DM choice is kept for when Slack is back. Personal DMs only.
+    the same tiers as email: what an action causes (a mention, a review ask, a Concern and, with All activity on, the
+    other activity) right after the action's response, and Record the release and Result due from the digest job's
+    run. A DM says what happened and the Request, then the comment's or mention's text (up to 280 characters) or the
+    review question or Concern reason, escaped for Slack, then the Request's one link and "To change what Lane sends
+    you about {workspace}, open Settings, Notifications in Lane." When Slack is disconnected, or can't find the
+    person by their Lane email, the item joins their email digest, waiting from its own time, and never goes both
+    ways; the saved Slack DM choice is kept for when Slack is back. Personal DMs only.
     **Nothing reaches Slack until Nikhil approves the Slack app** (build plan, "The Slack app") and sets
     `LANE_SLACK_DELIVERY`: until then Settings → Slack says Slack isn't available, there is no connect button and
     nobody can choose Slack DM.

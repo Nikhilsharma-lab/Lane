@@ -2,6 +2,7 @@
 
 import { canChange, changeable, seeable, seeableSql } from "@/lib/request-access";
 import { notify } from "@/lib/notify";
+import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { mentionedIds } from "@/lib/comment-mentions";
 import { subscribe, subscribers, whoCanSee } from "@/lib/request-subscriptions";
 import { CANNOT_CHANGE_REQUESTS, transitionRequests } from "@/lib/request-transition";
@@ -180,6 +181,8 @@ export async function addComment(requestId: string, formData: FormData, context:
   }
 
   revalidatePath(`/requests/${requestId}`);
+  // #627: the mentions and comment items go by Slack DM after the response.
+  deliverAfterResponse({ orgId: auth.orgId, requestIds: [requestId] });
   return {
     success: true as const,
     comment: { id: created.id, createdAt: new Date(created.created_at) },

@@ -1,8 +1,11 @@
 /**
- * #206/#207: what one Needs-you item says in a Slack DM. Plain text, one item per DM, and exactly one link: the
- * Request. The words match the Inbox row (`src/components/inbox/needs-you-copy.ts`). Email is a digest of items
- * instead (#626, `email-digest.ts`), which opens a one-item digest's subject with `needsYouEvent`. Pure.
+ * #206/#207/#627: what one item says in a Slack DM. Plain text, one item per DM, and exactly one link: the Request. A
+ * Needs-you item's words match its Inbox row (`src/components/inbox/needs-you-copy.ts`) and say what to do; any other
+ * item says what happened as its Inbox row does, with the comment's or mention's text or the Concern's reason. Email
+ * is a digest of items instead (#626, `email-digest.ts`), which opens a one-item digest's subject with
+ * `needsYouEvent`. Pure.
  */
+import type { DigestItem } from "./email-digest";
 import type { NeedsYouItem } from "./inbox-read-model";
 import { plannedDay } from "./dates";
 import { requestCodeOrNull } from "./request-code";
@@ -39,9 +42,13 @@ function ask(item: NeedsYouItem): string {
 /** Slack reads `&`, `<` and `>` as markup (links, mentions); people's words must stay words. */
 const slackSafe = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
+/** Spec #620's footer, the last line of every DM. */
+const footer = (workspaceName: string) =>
+  slackSafe(`To change what Lane sends you about ${workspaceName}, open Settings, Notifications in Lane.`);
+
 /**
- * A Slack DM (#207): there is no subject, so the DM opens with it, and what people wrote is escaped for Slack. One
- * item and exactly one link, the Request. The footer is spec #620's.
+ * A Needs-you item as a Slack DM (#207): there is no subject, so the DM opens with it, and what people wrote is escaped
+ * for Slack. One item and exactly one link, the Request.
  */
 export function deliveryMessage(
   item: NeedsYouItem,
@@ -61,7 +68,30 @@ export function deliveryMessage(
     "",
     `Open the Request: ${link}`,
     "",
-    slackSafe(`To change what Lane sends you about ${workspaceName}, open Settings, Notifications in Lane.`),
+    footer(workspaceName),
+  ];
+  return { subject, text: lines.join("\n"), link };
+}
+
+/**
+ * Any due item as a Slack DM (#627): a Needs-you item as `deliveryMessage` says it; anything else opens with what
+ * happened and the Request, then each detail (a comment's text, already cut to 280 characters, or a Concern's reason)
+ * as its own paragraph, the Request's link and the footer. What people wrote is escaped for Slack.
+ */
+export function slackMessage(
+  item: DigestItem,
+  options: { appUrl: string; workspaceName: string },
+): DeliveryMessageCopy {
+  if (item.needsYouItem) return deliveryMessage(item.needsYouItem, options);
+  const link = `${options.appUrl}/requests/${item.requestId}`;
+  const subject = `${item.subjectEvent}: ${item.requestLine}`;
+  const lines = [
+    slackSafe(subject),
+    ...item.details.flatMap((detail) => ["", slackSafe(detail)]),
+    "",
+    `Open the Request: ${link}`,
+    "",
+    footer(options.workspaceName),
   ];
   return { subject, text: lines.join("\n"), link };
 }

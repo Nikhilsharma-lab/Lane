@@ -428,8 +428,9 @@ export async function saveRequest(
 
     if (created) {
       revalidateSavedRequest(created.id);
-      // #206: the Reviewers asked on a new Request hear about it after the response.
-      if (review.reviewers.length) deliverAfterResponse({ orgId: auth.orgId, requestId: created.id });
+      // #206, #627: the Reviewers asked on a new Request, and the Admins told of a Guest submission, hear about it by
+      // Slack DM after the response.
+      if (review.reviewers.length || guest) deliverAfterResponse({ orgId: auth.orgId, requestIds: [created.id] });
       return { success: true, requestId: created.id, created: savedListRow(created, payload, reframedProblem) };
     }
 

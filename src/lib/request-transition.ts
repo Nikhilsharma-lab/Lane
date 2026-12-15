@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db, requests } from "@/db";
 import { notify } from "@/lib/notify";
+import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { subscribe, subscribers } from "@/lib/request-subscriptions";
 import { guardCanChange } from "@/lib/auth-guard";
 import { MOVES, moveRefusal, type LifecycleMove } from "@/lib/request-lifecycle";
@@ -154,6 +155,8 @@ export async function transitionRequests(
   if (outcome.moved.length) {
     revalidatePath("/");
     for (const id of outcome.moved) revalidatePath(`/requests/${id}`);
+    // #627: picked up and Done go by Slack DM after the response.
+    deliverAfterResponse({ orgId: auth.orgId, requestIds: outcome.moved });
   }
   return outcome;
 }

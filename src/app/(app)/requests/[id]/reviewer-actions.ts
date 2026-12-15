@@ -102,10 +102,10 @@ function changeReviewers(
   });
 }
 
-/** #206: once a change is saved, the Needs-you items it caused leave Lane after the response. */
+/** #206, #627: once a change is saved, the items it caused go by Slack DM after the response. */
 async function delivering<T extends object>(context: RequestChangeContext, change: Promise<T>): Promise<T> {
   const result = await change;
-  if ("success" in result) deliverAfterResponse({ orgId: context.orgId, requestId: context.requestId });
+  if ("success" in result) deliverAfterResponse({ orgId: context.orgId, requestIds: [context.requestId] });
   return result;
 }
 
@@ -239,8 +239,8 @@ export async function answerReview(context: RequestChangeContext, input: unknown
       })),
     );
   });
-  // A Concern needs the Requester; Looks good is For your information and stays inside Lane.
-  return parsed.data.kind === "concern" ? delivering(context, answered) : answered;
+  // A Concern needs the Requester; Looks good is For your information, and reaches people with All activity on (#627).
+  return delivering(context, answered);
 }
 
 export async function readReviews(requestId: string, context: { orgId: string }) {
