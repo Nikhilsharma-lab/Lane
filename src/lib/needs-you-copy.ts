@@ -4,9 +4,12 @@
  * person, so they never name one and carry no time (they are dated by Done and the due date). Pure, so the view
  * and the tests share it.
  */
-import { notificationRow } from "@/components/shell/notification-copy";
-import { plannedDay } from "@/lib/dates";
-import type { NeedsYouInboxItem } from "./inbox-item";
+import { notificationRow } from "./notification-copy";
+import { plannedDay } from "./dates";
+import type { NeedsYouItem } from "./inbox-read-model";
+
+/** A Needs-you item as its row reads it: when it began isn't part of the words. */
+type NeedsYouRowItem = Omit<NeedsYouItem, "since">;
 
 export type NeedsYouRowCopy = {
   primary: string;
@@ -19,7 +22,7 @@ export type NeedsYouRowCopy = {
   name: string;
 };
 
-function event(item: NeedsYouInboxItem): string {
+function event(item: NeedsYouRowItem): string {
   switch (item.kind) {
     case "review":
       return "Waiting for your review";
@@ -32,7 +35,7 @@ function event(item: NeedsYouInboxItem): string {
   }
 }
 
-export function needsYouRow(item: NeedsYouInboxItem, time?: string): NeedsYouRowCopy {
+export function needsYouRow(item: NeedsYouRowItem, time?: string): NeedsYouRowCopy {
   // The Request line is the For-your-information row's own, so both lists name a Request the same way.
   const { primary } = notificationRow({
     type: "comment_added",

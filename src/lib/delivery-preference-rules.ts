@@ -21,5 +21,8 @@ export const allActivityByDefault = (role: WorkspacePermission) => role === "gue
 export const shownWhere = (where: DeliveryChoice, slackConnected: boolean): DeliveryChoice =>
   where === "slack" && !slackConnected ? "email" : where;
 
+/** Where Settings → Notifications opens from outside Settings: the Inbox, emails and the unsubscribe page. */
+export const NOTIFICATION_SETTINGS_HREF = "/settings/profile?section=notifications";
+
 /** Settings' failed-save line, when the server gave no words of its own. */
 export const NOTIFICATION_SAVE_FAILED = "Couldn’t save your choice. Try again.";

@@ -5,12 +5,11 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { afterResponse } from "./after-response";
 import { db, deliveryLog, member, notifications, organizations, requestAgreements, requests } from "@/db";
-import { settingsHref } from "@/components/settings/settings-catalog";
 import { slackMessage } from "./delivery-message";
 import { digestDueAt, digestMessage, digestOf, type DigestItem } from "./email-digest";
 import { emailPause, type EmailPause } from "./email-pause";
 import { appOrigin, emailDelivery, notificationsCutoff, slackDelivery, type SlackDelivery } from "./feature-switches";
-import type { NotificationChannel } from "./delivery-preference-rules";
+import { NOTIFICATION_SETTINGS_HREF, type NotificationChannel } from "./delivery-preference-rules";
 import { emailGateOf, type EmailGate } from "./email-gate";
 import type { NeedsYouKind } from "./inbox-read-model";
 import {
@@ -187,7 +186,7 @@ async function sendDigest(
     address: person.email,
     links: {
       appUrl: run.appUrl,
-      settings: `${run.appUrl}${settingsHref("notifications")}`,
+      settings: `${run.appUrl}${NOTIFICATION_SETTINGS_HREF}`,
       unsubscribe: unsubscribe.page,
     },
   });

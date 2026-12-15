@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NOTIFICATION_SETTINGS_HREF } from "@/lib/delivery-preference-rules";
 import { WORKSPACE_ROLES } from "@/lib/role-rules";
 import {
   sectionNotForRole,
@@ -46,7 +47,9 @@ describe("Settings → Notifications (#624)", () => {
       });
       expect(sectionNotForRole("notifications", role)).toBeNull();
     }
-    expect(settingsHref("notifications")).toBe("/settings/profile?section=notifications");
+    // The address the Inbox, emails and the unsubscribe page open it at, kept in lib so delivery reads no component.
+    expect(settingsHref("notifications")).toBe(NOTIFICATION_SETTINGS_HREF);
+    expect(NOTIFICATION_SETTINGS_HREF).toBe("/settings/profile?section=notifications");
   });
   it("is found by what people call it, and the old name is gone", () => {
     for (const query of ["notifications", "unsubscribe"])

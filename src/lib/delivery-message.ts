@@ -1,6 +1,6 @@
 /**
  * #206/#207/#627: what one item says in a Slack DM. Plain text, one item per DM, and exactly one link: the Request. A
- * Needs-you item's words match its Inbox row (`src/components/inbox/needs-you-copy.ts`) and say what to do; any other
+ * Needs-you item's words match its Inbox row (`needs-you-copy.ts`) and say what to do; any other
  * item says what happened as its Inbox row does, with the comment's or mention's text or the Concern's reason. Email
  * is a digest of items instead (#626, `email-digest.ts`). Pure.
  */

@@ -7,8 +7,8 @@
  * row's toggle is told apart. Pure, so the view and the tests share it.
  */
 
-import { formatRequestCode } from "@/lib/request-code";
-import { REQUEST_CLOSED_DETAIL } from "@/lib/inbox-read-model";
+import { formatRequestCode } from "./request-code";
+import { REQUEST_CLOSED_DETAIL } from "./inbox-read-model";
 
 export type NotificationCopyInput = {
   type: string;

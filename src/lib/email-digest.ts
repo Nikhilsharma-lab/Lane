@@ -12,8 +12,8 @@
  *   comment's or a mention's text comes with it, up to 280 characters. Plain text, one link per item, then the
  *   footer's Settings and turn-off links.
  */
-import { needsYouRow } from "@/components/inbox/needs-you-copy";
-import { notificationRow } from "@/components/shell/notification-copy";
+import { needsYouRow } from "./needs-you-copy";
+import { notificationRow } from "./notification-copy";
 import { mentionText } from "./comment-mentions";
 import { reviewDetailLine } from "./delivery-message";
 import type { NeedsYouItem } from "./inbox-read-model";
@@ -69,7 +69,7 @@ export function commentLine(body: string, names: Readonly<Record<string, string>
 }
 
 export function needsYouDigestItem(item: NeedsYouItem): DigestItem {
-  const row = needsYouRow({ ...item, since: item.since.toISOString() });
+  const row = needsYouRow(item);
   const detail = row.detail && reviewDetailLine(item.kind === "concern", row.detail);
   return {
     key: item.key,

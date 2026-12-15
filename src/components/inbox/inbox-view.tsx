@@ -13,12 +13,12 @@ import { LocalTime, useInBrowser } from "@/components/requests/local-time";
 import { momentLabel } from "@/lib/dates";
 import { useRowLoadAhead } from "@/components/requests/request-peek-load-ahead";
 import { PageStrip } from "@/components/shell/page-strip";
-import { notificationRow } from "@/components/shell/notification-copy";
+import { notificationRow } from "@/lib/notification-copy";
 import { nextNotificationId, notificationCommand } from "@/components/shell/notification-keys";
 import { isTypingTarget } from "@/lib/keyboard-guards";
 import { requestDetailHref } from "@/lib/request-workspace";
 import type { InboxItem, NeedsYouInboxItem } from "./inbox-item";
-import { needsYouRow } from "./needs-you-copy";
+import { needsYouRow } from "@/lib/needs-you-copy";
 import styles from "./inbox.module.css";
 
 export type InboxViewProps = {
@@ -33,7 +33,7 @@ export type InboxViewProps = {
   selectedId: string | null;
   /** #284: nothing in the Inbox (inbox-empty.tsx), drawn on the server: one message in place of both sections. */
   allClear?: ReactNode;
-  /** #284 (C28): the strip's link to Settings → Notifications, for Admins and Members; left out while the empty message carries it. */
+  /** #284 (C28): the strip's link to Settings → Notifications, for all four roles; left out while the empty message carries it. */
   delivery?: ReactNode;
   /** The Request preview's mount (it animates in and out inside it). */
   preview: ReactNode;

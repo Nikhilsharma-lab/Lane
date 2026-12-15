@@ -13,8 +13,9 @@ import { requireTestDatabase } from "@/test/test-database";
 const ORG = "org_inbox_page";
 const MEMBER = "user_inbox_page_member",
   GUEST = "user_inbox_page_guest",
+  VIEWER = "user_inbox_page_viewer",
   ACTOR = "user_inbox_page_actor";
-const session = vi.hoisted(() => ({ userId: "", role: "member" as "admin" | "member" | "guest" }));
+const session = vi.hoisted(() => ({ userId: "", role: "member" as "admin" | "member" | "guest" | "viewer" }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/ensure-workspace", () => ({
   getMember: async () => ({ userId: session.userId, orgId: ORG, role: session.role }),
@@ -160,6 +161,27 @@ describe("the Inbox page", () => {
     }
   });
 
+  // Every role has Settings → Notifications (#624), so the strip leads all four there, once.
+  it("leads Admins, Members, Viewers and Guests to Choose what reaches you", async () => {
+    const link =
+      /<a[^>]*href="\/settings\/profile\?section=notifications"[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)?Choose what reaches you<\/a>/g;
+    for (const [userId, role] of [
+      [MEMBER, "admin"],
+      [MEMBER, "member"],
+      [VIEWER, "viewer"],
+      [GUEST, "guest"],
+    ] as const)
+      expect((await open(userId, role)).match(link), role).toHaveLength(1);
+  });
+
+  it("tells a Viewer with nothing to read what shows here: mentions and their subscribed Requests", async () => {
+    const html = await open(VIEWER, "viewer");
+    expect(html).toContain("You’re all caught up");
+    expect(html).toContain(
+      "Mentions of you show here until you read them, and so does what happens on Requests you’re subscribed to.",
+    );
+  });
+
   it("says so once everything is read and nothing needs the Member", async () => {
     await connection`update notifications set read_at = now() where org_id = ${ORG} and user_id = ${MEMBER}`;
     const reading = await open(MEMBER, "member");
@@ -172,6 +194,9 @@ describe("the Inbox page", () => {
     expect(items(html)).toEqual([]);
     // #284 (C26): both sections empty is one message.
     expect(html).toContain("Nothing needs you, and nothing new");
+    expect(html).toContain(
+      "Reviews, Concerns, mentions and Requests handed to you show here, and so does what happens on Requests you’re subscribed to.",
+    );
     expect(html).not.toContain("Nothing needs you right now.");
   });
 });

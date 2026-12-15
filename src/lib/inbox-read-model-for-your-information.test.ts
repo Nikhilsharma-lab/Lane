@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationRow } from "@/components/shell/notification-copy";
+import { notificationRow } from "./notification-copy";
 import { buildInbox, type InboxViewer, type StoredNotification } from "./inbox-read-model";
 
 // Seam 3 (spec #195): the Inbox read model, pure, given the workspace's records and the person: its
