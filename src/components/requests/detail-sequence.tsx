@@ -1,6 +1,16 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import {
+  Suspense,
+  createContext,
+  use,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
@@ -11,7 +21,7 @@ import { useListAnnouncer } from "./list-announcer";
 import { detailCommand, isTypingTarget } from "./request-detail-keys";
 import { useDetailSession } from "./list-view-state";
 import { useRequestNavigation } from "./request-navigation";
-import { advanceSequence, sequencePosition, type SequencePosition } from "./request-sequence";
+import { advanceSequence, pageSequence, sequencePosition, type SequencePosition } from "./request-sequence";
 import { afterPageLoad } from "@/lib/after-page-load";
 import { FULL_PREFETCH, useIntentPrefetch } from "./use-intent-prefetch";
 import styles from "./detail.module.css";
@@ -19,18 +29,49 @@ import { KeyCap } from "@/components/keyboard/key-caps";
 
 export type SequenceDirection = "previous" | "next";
 
+/** #635: the list's default order, once the page's stream brings it; null until then and in the preview. */
+const DefaultOrder = createContext<readonly string[] | null>(null);
+DefaultOrder.displayName = "RequestDefaultOrder";
+
+function ResolveOrder({ order, onOrder }: { order: Promise<string[]>; onOrder: (ids: string[]) => void }) {
+  const ids = use(order);
+  useEffect(() => onOrder(ids), [ids, onOrder]);
+  return null;
+}
+
+/**
+ * #635: a Request opened from a link or after a reload steps through the Requests list's default order. The page
+ * streams it in (loadDefaultRequestOrder) in its own Suspense slot, so the record never waits for it.
+ */
+export function DetailDefaultOrder({ order, children }: { order?: Promise<string[]>; children: ReactNode }) {
+  const [ids, setIds] = useState<readonly string[] | null>(null);
+  return (
+    <DefaultOrder value={ids}>
+      {children}
+      {order && (
+        <Suspense fallback={null}>
+          <ResolveOrder order={order} onOrder={setIds} />
+        </Suspense>
+      )}
+    </DefaultOrder>
+  );
+}
+
 /**
  * Plan item 2.5: where this Request sits in the list it was opened from, and
  * the way to its neighbours. `go` replaces the history entry (decision D4),
  * so Back and Esc both return to the list in one step and the list focuses
- * the last Request viewed. Null position: no sequence (a deep link, a reload,
- * an arrival from search), so nothing renders. The page being left keeps its
+ * the last Request viewed. With no list sequence (a deep link, a reload, an
+ * arrival from search) it steps through the list's default order once that
+ * arrives (#635); until then nothing renders. The page being left keeps its
  * position until the next one arrives, so its counter and a focused previous
  * or next button do not disappear while the navigation is pending.
  */
 export function useDetailSequence(requestId: string) {
   const navigation = useRequestNavigation();
-  const { sequence } = useDetailSession();
+  const { sequence: session } = useDetailSession();
+  const defaultOrder = useContext(DefaultOrder);
+  const sequence = useMemo(() => pageSequence(session, defaultOrder, requestId), [session, defaultOrder, requestId]);
   const position = sequencePosition(sequence, requestId);
   const go = useCallback(
     (direction: SequenceDirection, { keepFocusOnButton = false }: { keepFocusOnButton?: boolean } = {}) => {
@@ -84,7 +125,7 @@ function useSequenceKeys(position: SequencePosition | null, go: ReturnType<typeo
         return;
       const onNavButtons = event.target instanceof Element && event.target.closest("[data-detail-sequence]") !== null;
       const command = detailCommand(event, isTypingTarget(event.target), onNavButtons);
-      if (!command) return;
+      if (!command || command === "panel") return;
       event.preventDefault();
       if (!go(command, { keepFocusOnButton: onNavButtons }))
         announce(command === "next" ? "Last Request in the list." : "First Request in the list.", { key: "sequence" });
@@ -146,7 +187,7 @@ function SequenceButton({
   );
 }
 
-/** The strip's "2 / 5" with previous and next. Renders nothing without a sequence. */
+/** The bar's stepper, after Inbox triage's: previous and next, then "29 of 32". Renders nothing without a sequence. */
 export function DetailSequence({ requestId }: { requestId: string }) {
   const { position, go } = useDetailSequence(requestId);
   useNeighbourPrefetch(position);
@@ -160,11 +201,11 @@ export function DetailSequence({ requestId }: { requestId: string }) {
       className={styles.sequence}
       data-detail-sequence-group=""
     >
-      <span aria-hidden="true" className={styles.counter}>
-        {index + 1} / {total}
-      </span>
       <SequenceButton direction="previous" targetId={position.previousId} onGo={(direction) => go(direction)} />
       <SequenceButton direction="next" targetId={position.nextId} onGo={(direction) => go(direction)} />
+      <span aria-hidden="true" className={styles.counter}>
+        {index + 1} of {total}
+      </span>
     </div>
   );
 }
