@@ -5,7 +5,8 @@ import { button, commentBox, openRequest } from "./workspace-roles-fixtures";
 import type { Page } from "@playwright/test";
 
 // #623: @mentions in comments, in all four roles. The picker offers exactly the people who can see the Request and
-// works by keyboard; the people mentioned see "mentioned you" in their Inbox; a mention shows the current name.
+// works by keyboard; the people mentioned see "mentioned you" in their Inbox; a mention shows the current name, or
+// @someone for a person nobody can name. A Viewer subscribes on a Request (#621) and hears its next comment.
 const picker = (page: Page) => page.getByRole("listbox", { name: "People" });
 const options = (page: Page) => picker(page).getByRole("option");
 /** The picker offers exactly these people, in this order. Each option also holds the avatar's hidden initials. */
@@ -76,6 +77,46 @@ test("a Member mentions a Viewer and the Guest by keyboard, and each sees “men
     await openRequest(admin.page, guestsOwn, "Gita's submission");
     await expect(mention(admin.page, "Vera Moreno")).toBeVisible();
     await expect(admin.page.getByText("<@", { exact: false })).toHaveCount(0);
+
+    // A mention of someone nobody can name any more (they left) reads as @someone, never as its token.
+    await withE2EDatabase(
+      (sql) =>
+        sql`insert into comments (request_id, author_id, body) values (${adminsOwn}, ${admin.id}, ${"<@user_who_left> had a view on this"})`,
+    );
+    await openRequest(admin.page, adminsOwn, "Ada's request");
+    await expect(admin.page.getByText("@someone had a view on this")).toBeVisible();
+    await expect(admin.page.getByText("<@", { exact: false })).toHaveCount(0);
+
+    // #621: a Viewer, never subscribed without asking, subscribes on the Request's page; it holds after a reload,
+    // and the next comment reaches their Inbox.
+    await openRequest(viewer.page, adminsOwn, "Ada's request");
+    const subscribe = button(viewer.page, "Subscribe");
+    await hydrated(subscribe);
+    // The button changes at once; the reload waits for the save's answer, or it would cut the save off.
+    // The page calls other actions too: this is the Subscribe save, setRequestSubscription(id, true, context).
+    const saved = viewer.page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        (response.request().postData() ?? "").startsWith(`["${adminsOwn}",true,`),
+    );
+    await subscribe.click();
+    await expect(button(viewer.page, "Unsubscribe")).toBeVisible();
+    expect((await saved).ok()).toBe(true);
+    await viewer.page.reload();
+    await expect(button(viewer.page, "Unsubscribe")).toBeVisible();
+    await openRequest(page, adminsOwn, "Ada's request");
+    await hydrated(commentBox(page));
+    await commentBox(page).fill("Shipping the new copy on Friday.");
+    await button(page, "Post comment").click();
+    await expect(page.getByRole("status").filter({ hasText: "Comment posted." })).toBeAttached();
+    await viewer.page.goto("/inbox");
+    await expect(
+      viewer.page
+        .getByRole("region", { name: "For your information" })
+        .locator("[data-inbox-item]")
+        .filter({ hasText: "Mina Member commented" })
+        .filter({ hasText: "Ada's request" }),
+    ).toBeVisible({ timeout: 30_000 });
   } finally {
     await team.close();
   }
