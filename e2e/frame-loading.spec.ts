@@ -101,44 +101,50 @@ test("the Request preview draws its skeleton with Close from its first frame whi
     });
     const [id] = await seedPreviewFixtures(user.id, ["Preview while its code loads"]);
 
+    // #636: the list's preview shows from arrival unless folded; it starts folded here, so its code hasn't loaded.
+    await page.addInitScript(() => window.localStorage.setItem("lane:request-preview", "folded"));
     await page.mouse.move(5, 5);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await streamedIn(page);
     const title = page.locator(`[data-request-grid] [role="row"][data-request-id="${id}"] a[data-request-title]`);
     await expect(title).toBeVisible();
     await settle(page);
+    await page.evaluate(() => window.localStorage.removeItem("lane:request-preview"));
 
     // From here on, scripts the page asks for (the preview's code among them) wait.
     const hold = holdUntilReleased();
     await page.route("**/_next/static/chunks/**", hold.handler);
     const preview = page.getByRole("region", { name: "Request preview" });
     await watchFirstSight(page, { panel: "[data-request-peek]" });
-    await title.click();
+    await page.getByRole("button", { name: "Show preview", exact: true }).click();
     await expect(preview).toBeVisible();
 
-    // A116: the first frame of the panel is the skeleton with its Close, never a bare "Close preview" button.
+    // A116: the first frame of the panel is the skeleton with its bar's start (#636: the list's stepper), never a bare
+    // control.
+    const stepper = '[data-skeleton="request-preview"] [role="group"][aria-label="Request 1 of 1 in the list"]';
     const first = await page.evaluate(
-      (html) => {
+      ({ html, stepper }) => {
         const panel = new DOMParser().parseFromString(html, "text/html").querySelector("[data-request-peek]")!;
         return {
           skeleton: !!panel.querySelector('[data-skeleton="request-preview"]'),
-          close: !!panel.querySelector('[data-skeleton="request-preview"] button[aria-label="Close preview"]'),
-          text: panel.textContent?.trim() ?? "",
+          stepper: !!panel.querySelector(stepper),
+          blocks:
+            panel.querySelectorAll(
+              '[data-skeleton="request-preview"] [aria-busy], [data-skeleton="request-preview"] header',
+            ).length > 0,
         };
       },
-      (await firstSight(page)).panel,
+      { html: (await firstSight(page)).panel, stepper },
     );
-    expect(first).toEqual({ skeleton: true, close: true, text: expect.not.stringMatching(/^Close preview$/) });
-    await expect(
-      preview.locator('[data-skeleton="request-preview"]').getByRole("button", { name: "Close preview" }),
-    ).toBeVisible();
+    expect(first).toEqual({ skeleton: true, stepper: true, blocks: true });
+    await expect(preview.locator(stepper)).toBeVisible();
 
     hold.release();
     await page.unroute("**/_next/static/chunks/**");
     await expect(
       preview.getByRole("heading", { level: 2, name: "Preview while its code loads", exact: true }),
     ).toBeVisible();
-    await preview.getByRole("button", { name: "Close preview" }).click();
+    await page.getByRole("button", { name: "Hide preview", exact: true }).click();
     await expect(preview).toHaveCount(0);
   } finally {
     await page.unrouteAll({ behavior: "ignoreErrors" });

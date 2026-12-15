@@ -34,11 +34,28 @@
   max-width: 50%;
   padding-inline: var(--space-2);
 }
-.rowTitle {
+/* #636: Inbox triage's row. Each line keeps the loaded row's type and holds a space, so it is as tall; its bar sits
+   over it. The face is the avatar's circle. */
+.face {
   display: block;
-  flex: 1 1 0;
-  min-width: 0;
-  padding-inline: var(--space-2);
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+}
+.line {
+  position: relative;
+  display: block;
+  width: 70%;
+}
+.lineShort {
+  width: 40%;
+}
+.line > :last-child {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  transform: translateY(-50%);
 }
 .rowMeta {
   display: block;

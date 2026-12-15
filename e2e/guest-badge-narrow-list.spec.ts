@@ -58,7 +58,9 @@ async function badgeKeepsToItsColumn(waitingRow: Locator, where: string) {
   expect(badgeBox.x + badgeBox.width, `the badge stays inside its column ${where}`).toBeLessThanOrEqual(
     columnBox.x + columnBox.width + 0.5,
   );
-  const date = waitingRow.locator('[data-row-property="createdAt"] > *');
+  // #636: the one-line row's date column; Inbox triage's row has the age on its top line instead.
+  const triage = (await waitingRow.getAttribute("data-triage-row")) !== null;
+  const date = triage ? waitingRow.locator("time") : waitingRow.locator('[data-row-property="createdAt"] > *');
   await expect(date, `the date shows ${where}`).toBeVisible();
   const neighbours = [date, waitingRow.locator('[data-row-property="pickedUpBy"] > *')];
   for (const neighbour of neighbours) {
@@ -100,10 +102,14 @@ test('the Guest badge ends in "…" in its own column beside the preview and the
     const preview = page.getByRole("region", { name: "Request preview" });
     const summary = page.getByRole("region", { name: "List summary" });
 
-    // With room, the badge shows its words whole.
+    // With room (#636: the preview folded, today's one-line rows), the badge shows its words whole.
+    await settled(preview);
+    await page.getByRole("button", { name: "Hide preview", exact: true }).click();
+    await expect(preview).toHaveCount(0);
     expect(await badgeKeepsToItsColumn(waitingRow, "at 1440 without a panel"), "the badge is whole with room").toBe(
       false,
     );
+    await page.getByRole("button", { name: "Show preview", exact: true }).click();
 
     await page.locator(`${ROW}[data-request-id="${previewed}"] [data-request-code]`).click();
     await settled(preview);
@@ -117,8 +123,9 @@ test('the Guest badge ends in "…" in its own column beside the preview and the
     await shot(page, info, "guest-badge-preview-1280");
 
     await page.setViewportSize({ width: 1024, height: 768 });
-    await expect(page.locator("[data-request-peek]")).toHaveCount(0);
+    // #636: the summary takes the preview's place.
     await page.getByRole("button", { name: "Open list summary" }).click();
+    await expect(page.locator("[data-request-peek]")).toHaveCount(0);
     await settled(summary);
     await badgeKeepsToItsColumn(waitingRow, "beside the summary at 1024");
     await shot(page, info, "guest-badge-summary-1024");

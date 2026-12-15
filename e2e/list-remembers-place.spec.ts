@@ -127,7 +127,8 @@ test("reload, Back and the row menu keep the list's place (address, A232, A211)"
 
     // A232: Back from a Request puts the list back at the exact scroll position and focuses the opened row.
     expect(await listScrollTop(page, 613)).toBe(613);
-    const opened = seeded.open.at(-20)!;
+    // #636: beside the preview the rows are Inbox triage's, about twice as tall: the tenth sits in view here.
+    const opened = seeded.open.at(-10)!;
     await row(page, opened).focus();
     // Focus moves nothing: the row is already in view at this position.
     expect(await listScrollTop(page)).toBe(613);
