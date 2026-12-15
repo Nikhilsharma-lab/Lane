@@ -12,7 +12,11 @@ import { pgConnection, runTool } from "./tools.mts";
 /** The migrations the cutover kit runs itself, through `apply` and `rehearse`. */
 export type CutoverMigration = "0055" | "0056" | "0057" | "0058" | "0059" | "0060" | "0061";
 
-// What each migration leaves behind, as the 0035–0053 release kit probed them. 0040 and 0044 change only rows.
+/** Migrations that change only rows, so they leave nothing for SIGNS to probe. */
+export const ROWS_ONLY: readonly string[] = ["0040", "0044"];
+
+// What each migration leaves behind, as the 0035–0053 release kit probed them. A new migration adds its sign here
+// in the same change (signs.test.ts fails without one).
 export const SIGNS: Readonly<Record<string, string>> = {
   "0034":
     "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='done_at'",
