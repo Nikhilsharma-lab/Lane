@@ -1,5 +1,39 @@
 # Shared Claude / Codex handoff
 
+## December 15: #635, the Request page in the Inbox layout (spec #631)
+
+Branch `ticket/635-request-page`, from `feat/631-requests-redesign-bug-reports` (#632–#634 and #637–#640 in). No PR:
+the integration PR follows the tickets. No new route, table, AI call or cron job.
+
+- **Source.** Arc Pro `inbox-triage` with `screen-shell`, retrieved through the Arc MCP; the six original SHA-256s and
+  every adaptation are in `docs/design-system/arc-sources/log-beta-bar.md`. A licensed derivation: nothing installed,
+  `ScreenShell` not mounted, nothing from `prototype/598-request-page`.
+- **One view at two widths.** `RequestDetailView` is the bar (`detail-strip.tsx`), one reading column and the side
+  panel (`detail-side-panel.tsx`). The preview and the Inbox's preview drop their tabs for the same column and open
+  the side panel in the popup; their place and opening rules are unchanged (#636). `request-pane-tabs.tsx`,
+  `request-pane-header.tsx` and the Properties drawer are gone. The column now also shows Activity on the page.
+- **Bar.** Back, the stepper ("29 of 32"; a deep link or reload steps through the list's default order, streamed by
+  `loadDefaultRequestOrder`), the next step (`detail-next-step.tsx`) and the toggle. Waiting lines as approved on PR
+  #642, with "Waiting for someone to …" when nobody is named or they have left.
+- **Side panel.** `loadRequestSidePanel` (`seeable`; tests for all four roles): the card, `DetailProperties`,
+  Follow-up of / Follow-ups, five other Requests. The page reads it in its render; `GET /api/requests/[id]` carries
+  it. Docked from a 1080px window; ] folds it, kept in `localStorage` (`lane:request-side-panel`, Lane's first use).
+- **Docs.** `request-pane-composition.md` rewritten; the surfaces table notes the retired tabs.
+- **Checks.** `request-side-panel.test.ts` and `request-default-order.test.ts` (database), `request-page-bar.test.ts`
+  (what each reader is offered), `request-sequence` and `request-detail-keys` (deep link, ]), and
+  `e2e/request-page-inbox-layout.spec.ts`. All `request-*` specs pass on the local database except two that fail on
+  the base commit too: `request-metric-popup-phone` (Add keeps the field in sight) and `request-rows-and-empty-lines-
+  empty-lines` (the status "more" menu tap). Walked as all four roles at 1440 / 1024 / 768 / 390, light and dark
+  (`lane-build-notes/635/walk`): no sideways scroll, the code stays whole, the popup at 1024 and 768 and the sheet at 390.
+- **Snapshots re-recorded** (production build): `row-identity-system`'s four comment-row baselines, and
+  `theme-parity/baseline.json`'s request-detail link sample (Back to Requests now shows at every width).
+- **For Nikhil.** The bar's next step reaches Record release and Close Request by opening the Journey's own form.
+  Mark Done and Record release go in the bar only for the assignee; anyone else reads the waiting line, and Status in
+  the panel and the Journey still offer them as before. Two draft strings beyond PR #642: "Waiting on ‹Requester› to
+  close it" (Done with No measurable impact) and the panel's name "Details" (toggle "Show/Hide details", popup title);
+  "Other Requests" heads the Requester's list. The page now also shows Activity under the Journey (the preview's tab).
+  The preview opens the side panel in the popup until #636 makes it the third pane, and has no stepper yet.
+
 ## December 15: Bug reports close with their fix and are deleted (#640 of spec #631)
 
 Branch `ticket/640-close-and-delete`, from `feat/631-requests-redesign-bug-reports` (with #638 in). No PR: one
