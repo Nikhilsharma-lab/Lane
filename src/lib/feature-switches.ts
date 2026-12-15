@@ -33,7 +33,18 @@ export function authEmail(env: Env = process.env): AuthEmailConfig {
   return apiKey && from ? { configured: true, apiKey, from } : { configured: false };
 }
 
-/** #206 `CRON_SECRET`: while unset, the daily Inbox job refuses every call. */
+/**
+ * #626 `LANE_EMAIL_CUTOFF`: an ISO time. Nothing that became an Inbox item before it is ever emailed, so the first
+ * digest anyone gets isn't a backlog. The switch-on change (#628) sets it; unset (or not a time), there is no cut-off.
+ */
+export function emailCutoff(env: Env = process.env): Date | null {
+  const value = env.LANE_EMAIL_CUTOFF?.trim();
+  if (!value) return null;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+
+/** #206 `CRON_SECRET`: while unset, the email digest job (#626) refuses every call. */
 export function cronSecret(env: Env = process.env): string | null {
   return env.CRON_SECRET?.trim() || null;
 }

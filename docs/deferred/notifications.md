@@ -34,7 +34,8 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   inside Lane by design.
   Trigger for that remainder: real pilot users repeatedly miss activity the Inbox should have made actionable.
   **SPECIFIED by #620 (2026-12-14):** the remainder is in the email digest (#626), behind each person's All activity
-  switch, and the one email per item it replaces goes with it.
+  switch, and the one email per item it replaces goes with it. **BUILT by #626 (2026-12-14, on the integration
+  branch):** the digest is built and switched off like the rest.
 
 - ~~**Notification preferences.**~~ BUILT as one choice per person per workspace (#206): Email (default),
   Slack DM (while an Admin has Slack connected, #207) or Off. #620 reshapes it into Settings → Notifications (#624):
@@ -42,11 +43,11 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   Per-type toggles stay deferred; trigger: people ask to keep one kind of email and stop another.
 
 - **Switching Inbox email on.** What, in order: Nikhil upgrades Lane to Vercel Pro (approved in #613). Then one
-  change (#628) adds the email digest's 5-minute schedule to `vercel.json`, sets the cut-off so that nothing that was
-  an Inbox item before it is ever emailed, and sets `LANE_EMAIL_DELIVERY=1`, `RESEND_API_KEY`, `LANE_EMAIL_FROM` (a
+  change (#628) adds the email digest's 5-minute schedule (`/api/inbox/digest`) to `vercel.json`, sets the cut-off
+  (`LANE_EMAIL_CUTOFF`, an ISO time) so that nothing that was an Inbox item before it is ever emailed, and sets `LANE_EMAIL_DELIVERY=1`, `RESEND_API_KEY`, `LANE_EMAIL_FROM` (a
   domain verified in Resend) and `CRON_SECRET`. It goes to staging first, is walked there, then goes to production.
   Why: the digest is built behind the switch so nothing is sent before approval, and a 5-minute schedule fails to
-  deploy on Hobby. The daily job and its `vercel.json` entry are already gone by then (#626). Trigger: Nikhil
+  deploy on Hobby. The daily job and its `vercel.json` entry are already gone (#626). Trigger: Nikhil
   approves the email service, Lane is on Vercel Pro, and the digest's migrations are on the target database.
 
 - **Switching Slack DM on.** What: create the Lane Slack app as the #195 build plan describes ("The Slack app"), then

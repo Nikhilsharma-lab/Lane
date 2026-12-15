@@ -127,28 +127,31 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     Guests keep hearing about their own submissions. Each change saves as it is made. Turning notifications back
     on returns to the last channel, and turning either switch on sends only what happens from then on (#624 records
     when each went on; the digest, #626, reads it). Saved Email, Slack DM and Off choices carry over as they are.
-  - **What can leave Lane (#615; Off built by #624, on the integration branch).** While notifications are on, things
-    for you always go: the Needs-you items (to Admins and Members) and mentions (to everyone). All activity adds the
-    other For-your-information items. Invite accepted never leaves Lane. Off sends nothing about Requests, Result due
-    included: today's per-item sender already sends nothing to someone who chose Off, Guests' two emails included;
-    the tiers come with the digest (#626). Who can see the Request is
-    checked again when each item is sent. Sign-in codes, invitations and account emails aren't notifications and
-    ignore these settings.
-  - **Email digest (#613).** One plain-text email lists a person's unread items that haven't been sent yet: Needs
-    you first, then the rest, each newest first, at most 20, then "and N more in your Inbox". It is due 5 minutes
-    after the oldest Needs-you or mention item, or 30 minutes after the oldest other item, whichever is sooner. Each
-    item goes in at most one email; items the cap leaves out are never sent later. A job protected by `CRON_SECRET`
-    (approved in #613) runs every 5 minutes on Vercel Pro and replaces both the email sent right after an action and
-    the daily job, so `GET /api/inbox/daily` and its `vercel.json` entry retire (#626). The email service stays
-    Resend, the delivery log (migration 0041) stays, and the email pause still holds every digest. While
-    `LANE_EMAIL_DELIVERY` is not `1` the messenger records "would send". The switch-on change (#628) comes after the
-    Vercel Pro upgrade and sets a cut-off: nothing that was an Inbox item before it is ever emailed.
+  - **What can leave Lane (#615; Off built by #624, the tiers by #626, on the integration branch).** While
+    notifications are on, things for you always go: the Needs-you items (to Admins and Members) and mentions (to
+    everyone, all four roles). All activity adds the other For-your-information items, but only ones made after it
+    went on. Invite accepted never leaves Lane. Off sends nothing about Requests, Result due included, and turning
+    notifications back on sends only what happens from then on. Who can see the Request is checked again when each
+    item is sent. Sign-in codes, invitations and account emails aren't notifications and ignore these settings.
+  - **Email digest (#613; built by #626, on the integration branch, no migration).** One plain-text email lists a
+    person's unread items that haven't been sent yet: Needs you first, then the rest, each newest first, at most 20,
+    then "And N more in your Inbox". It is due 5 minutes after the oldest Needs-you or mention item, or 30 minutes
+    after the oldest other item, whichever is sooner. A comment's or mention's text comes with it, up to 280
+    characters. Each item goes in at most one email; items the cap leaves out are never sent later. The footer says
+    which workspace and address it's for and links to Settings → Notifications and the unsubscribe page, and the
+    email carries the one-click `List-Unsubscribe` headers. The job, `GET /api/inbox/digest`, is protected by
+    `CRON_SECRET` (approved in #613) and replaces both the email sent right after an action and the daily job:
+    `GET /api/inbox/daily` and its `vercel.json` entry are gone. Nothing schedules the digest job yet; the switch-on
+    change (#628) adds its 5-minute schedule after the Vercel Pro upgrade. The email service stays Resend, the
+    delivery log (migration 0041) stays, and the email pause still holds every digest. While `LANE_EMAIL_DELIVERY` is
+    not `1` the messenger records "would send". The cut-off is `LANE_EMAIL_CUTOFF`, which #628 sets: nothing that was
+    an Inbox item before it is ever emailed.
   - **Unsubscribing (#616; built by #625, on the integration branch, no migration).** Every email's footer links to
     a page (`/unsubscribe`) that asks before it turns off notifications from that workspace, signed in or not.
     Opening the link changes nothing. Confirming it, or the mail app's one-click `List-Unsubscribe` (RFC 8058,
     `POST /api/unsubscribe`), sets that workspace to Off, keeps the channel to return to, and leaves the person's
-    other workspaces alone. The link's token is signed by the server with no expiry and nothing stored; the emails
-    that carry it come with the digest (#626).
+    other workspaces alone. The link's token is signed by the server with no expiry and nothing stored; every email
+    digest carries it (#626).
   - **Slack DM (#207, #612).** An Admin connects Slack once per workspace in Settings → Slack, through Slack's standard
     install flow, and can disconnect it; nobody else can. The bot token is stored encrypted (migration 0042,
     `slack_connections`). A person who chose Slack DM gets each item that may leave Lane as its own DM right away, at
@@ -159,4 +162,4 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     nobody can choose Slack DM.
   - **Reversed.** #206's rule that Off still sent Result due, and #195's "Off keeps Result due", are reversed: Off
     sends nothing. The Guests' two fixed emails (taken on and Closed, sent whatever the Guest chose, #212) are
-    retired; Guests get those as ordinary items under their own settings.
+    retired (#626); Guests get those as ordinary items through their email digest, under their own settings.

@@ -92,7 +92,7 @@ describe("a page request without a session cookie", () => {
   it.each([
     "/api/auth/get-session",
     "/api/requests/1?org=o",
-    "/api/inbox/daily",
+    "/api/inbox/digest",
     "/api/unsubscribe?token=abc.def",
     "/api",
   ])("passes %s", (path) => {

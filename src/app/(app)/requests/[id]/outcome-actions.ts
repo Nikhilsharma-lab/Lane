@@ -23,7 +23,7 @@ import {
 import { expectedImpactSchema } from "@/lib/request-impact";
 import { utcDay } from "@/lib/utc-day";
 import { plannedDay } from "@/lib/dates";
-import { deliverAfterResponse, deliverGuestEmailAfterResponse } from "@/lib/inbox-delivery";
+import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { newRequestBlock } from "@/lib/billing";
 /** #622: Closed and Closed without a result tell the subscribers, in the closing transaction. Corrections tell nobody. */
 const closed = (tx: RequestTx, request: { id: string; orgId: string }, actorId: string, detail: string) =>
@@ -51,7 +51,7 @@ export async function changeRequestOutcome(context: RequestChangeContext, input:
   const parsed = outcomeChangeSchema.safeParse(input);
   if (!parsed.success) return { error: "Check the result, evidence, dates and reason." };
   const change = parsed.data;
-  const result = await changeRequest(context, {
+  return changeRequest(context, {
     fingerprint: { requestId: context.requestId, change },
     messages: {
       invalid: "Invalid closure action.",
@@ -177,10 +177,6 @@ export async function changeRequestOutcome(context: RequestChangeContext, input:
       return { set: { exceptionClosure: closure } };
     },
   });
-  // #212: a Guest submission's Guest hears once that it is Closed (the delivery module skips any other Request).
-  if ("success" in result && change.kind !== "correction")
-    deliverGuestEmailAfterResponse({ orgId: context.orgId, requestId: context.requestId, kind: "closed" });
-  return result;
 }
 /** New work after release links back without touching the original's measurement obligation. */
 export async function createFollowUpRequest(context: RequestChangeContext, input: unknown) {

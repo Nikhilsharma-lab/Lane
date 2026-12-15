@@ -2,7 +2,6 @@
 import { changeRequest, fingerprintOf, insist, refuse } from "@/lib/request-change-store";
 import type { RequestChangeContext } from "@/lib/request-reviewer-rules";
 import { personName } from "@/lib/request-journey-access";
-import { deliverGuestEmailAfterResponse } from "@/lib/inbox-delivery";
 import { newRequestBlock } from "@/lib/billing";
 import { subscribeAll } from "@/lib/request-subscriptions";
 import { notifyIn } from "@/lib/notify";
@@ -10,11 +9,12 @@ import { notifyIn } from "@/lib/notify";
 /**
  * #212: a Member (or Admin) takes on a Guest submission and becomes its Requester, who then writes the prediction.
  * Once only: whoever took it on keeps it (a retry by them replays), and nobody else can take it afterwards. The
- * Guest stays its author and keeps seeing and commenting on it, and hears about it by email once.
+ * Guest stays its author and keeps seeing and commenting on it, and gets a "took it on" item, which reaches their
+ * email digest under their own settings (#626).
  */
 export async function takeOnGuestSubmission(context: RequestChangeContext) {
   const fingerprint = { requestId: context.requestId, kind: "take_on" };
-  const result = await changeRequest(context, {
+  return changeRequest(context, {
     fingerprint,
     messages: {
       invalid: "Invalid take-on action.",
@@ -45,8 +45,4 @@ export async function takeOnGuestSubmission(context: RequestChangeContext) {
       return { set: { takenOnBy: auth.userId, takenOnAt: new Date() } };
     },
   });
-  // The Guest's first of their two emails (#206's delivery module), after the response.
-  if ("success" in result)
-    deliverGuestEmailAfterResponse({ orgId: context.orgId, requestId: context.requestId, kind: "taken_on" });
-  return result;
 }

@@ -190,16 +190,22 @@ describe("a workspace whose plan lapsed", () => {
   });
 
   it("still gets its Result due reminders", async () => {
-    const { runDailyDelivery } = await import("@/lib/inbox-delivery");
+    vi.stubEnv("BETTER_AUTH_SECRET", "made-up-lapsed-plan-secret-of-32-characters");
+    // Notifications reach only items made since someone joined, and these Requests are older than today's members.
+    await connection`update member set created_at = now() - interval '30 days' where organization_id = ${ORG}`;
+    const { deliverDigests } = await import("@/lib/inbox-delivery");
     const { recordingMessenger } = await import("@/lib/messenger");
     const messenger = recordingMessenger();
-    await runDailyDelivery({ now: new Date(), messenger, appUrl: "https://lane.test" });
+    await deliverDigests(ORG, {
+      now: new Date(Date.now() + 10 * 60_000),
+      messenger,
+      appUrl: "https://lane.test",
+      cutoff: null,
+    });
     const toRequester = messenger.messages.filter((message) => message.to === `${MEMBER}@lapsed.example`);
-    expect(toRequester).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ subject: expect.stringMatching(/Result due.*Result due while lapsed/i) }),
-      ]),
-    );
+    expect(toRequester).toEqual([
+      expect.objectContaining({ text: expect.stringMatching(/Result due .*\n.*Result due while lapsed/) }),
+    ]);
   });
 
   it("blocks only creating new Requests: a new Request, a follow-up, or taking on a Guest submission", async () => {
