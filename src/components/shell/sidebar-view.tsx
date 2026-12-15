@@ -12,7 +12,10 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { Bookmark, ChartColumn, Rows3 } from "lucide-react";
+import { Bookmark, Bug, ChartColumn, Rows3 } from "lucide-react";
+import { Badge } from "@/components/arc/badge/badge";
+import { useReportBug } from "@/components/bug-report/report-bug";
+import { BUG_REPORT_COPY } from "@/lib/bug-report-rules";
 import type { UserMenuWorkspaces } from "@/components/arc/user-menu/user-menu";
 import { WorkspaceSidebar, type WorkspaceLinkProps } from "@/components/arc/blocks/workspace-sidebar/workspace-sidebar";
 import { isSameTabRequestLink, useRequestNavigation } from "@/components/requests/request-navigation";
@@ -147,6 +150,20 @@ export function SidebarView({
     for (const href of ["/settings/profile", membersHref])
       if (href) router.prefetch(href, { kind: "full" as PrefetchKind });
   }, [router, membersHref]);
+  // #637: the foot's Report a bug row, for every role, only while Bug reports are on.
+  const reportBug = useReportBug();
+  const footAction = useMemo(
+    () =>
+      reportBug
+        ? {
+            label: BUG_REPORT_COPY.row,
+            icon: <Bug strokeWidth={1.75} />,
+            badge: <Badge size="sm">{BUG_REPORT_COPY.badge}</Badge>,
+            onSelect: reportBug,
+          }
+        : undefined,
+    [reportBug],
+  );
   const listContext = useRequestListContext();
   const { status: filter, project: projectFilter, savedView: openViewId } = listContext;
   // Already on "/", a plain click on a Requests list link (All Requests, a
@@ -374,6 +391,7 @@ export function SidebarView({
                 }}
                 renderLink={renderLink}
                 notifications={notifications}
+                footAction={footAction}
                 onMobileOpenChange={setMobileOpen}
               />
             </div>

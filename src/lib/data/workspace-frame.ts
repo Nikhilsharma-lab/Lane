@@ -9,6 +9,8 @@ import { loadWorkspaces } from "@/lib/data/workspaces";
 import { countNeedsYou } from "@/lib/data/inbox";
 import { canChangeThings, canCreateRequests, membersItemLabel } from "@/lib/role-rules";
 import { timed } from "@/lib/request-timings";
+import { bugReports } from "@/lib/feature-switches";
+import { laneBuild } from "@/lib/bug-report-rules";
 import type { WorkspaceFrameProps } from "@/components/shell/workspace-frame";
 
 /**
@@ -52,6 +54,8 @@ export async function loadWorkspaceFrame(
       canCreate: canCreateRequests(member.role),
       canAddReviewers: canChangeThings(member.role),
       withoutPrediction: member.role === "guest",
+      // #637: every role reports, only while Bug reports are on; the build is this deployment's short commit.
+      bugReport: bugReports().on ? { build: laneBuild() } : null,
     },
   };
 }

@@ -122,6 +122,12 @@ export function checkServerEnv(options: EnvCheckOptions = {}): EnvCheck {
       );
   }
 
+  // #637: Bug reports are off by default (src/lib/feature-switches.ts). Switched on, they need the GitHub token.
+  if (env.LANE_BUG_REPORTS === "1" && !env.LANE_GITHUB_ISSUES_TOKEN?.trim())
+    warnings.push(
+      "LANE_BUG_REPORTS is on but LANE_GITHUB_ISSUES_TOKEN is not set. Without it Bug reports stay off: no Report a bug row, and the server files nothing.",
+    );
+
   return { ok: missing.length === 0, missing, warnings };
 }
 

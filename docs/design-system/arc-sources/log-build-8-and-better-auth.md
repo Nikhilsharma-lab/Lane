@@ -60,3 +60,20 @@ Settings → Metrics' "Standard metrics" group (#510, variant A) has one switch 
 - `SettingsGroup` takes an optional `action`, one button for the whole group at the end of its label's line (Arc
   Pro's `settings-page` Group has no header action; this follows its `plan` row's text-left, action-right layout).
   Custom metrics' Admin-only "Add metric" sits there, so the card starts with the first metric (Nikhil, #587 review).
+
+### Spec #631: the sidebar's foot and its Report a bug row (#637, 2026-12-15)
+
+Approved 2026-12-14 (#599, `DESIGN.md` Approvals): the Pro `workspace-sidebar` block gains a foot under its scrolling
+list, holding one action. Lane passes the "Report a bug" row there only while Bug reports are on.
+
+- `src/components/arc/blocks/workspace-sidebar/workspace-sidebar.tsx` (local SHA-256 `a6b2a5cebd68a283f935671d4b65550083aab9e70497791a1bd578b4272b751c`): a new optional
+  `footAction` prop (`label`, `icon`, `badge`, `onSelect`). When given, a `.foot` after `.scroll` holds one button
+  drawn as the block's own `.row`, `.lead`, `.name` and `.trail`, wrapped in the block's `RailTip`, so the rail shows
+  the icon with its tooltip and the badge folds away with the names. It is inside the `nav`, so the phone drawer (and
+  Lane's peek panel) shows it at its foot. Without `footAction` the block renders as before.
+- `src/components/arc/blocks/workspace-sidebar/workspace-sidebar.module.css` (local SHA-256 `89dc6c83b1da1aa6ce8d5166ebed7f0bbf74e910ddba155bc280e81b1829c522`): `.foot`,
+  a fixed (`flex: none`) row grid under the list with a `--border-width` top rule in `--border`, padded on the list's
+  own `--space-1` steps.
+- Lane's row (`src/components/shell/sidebar-view.tsx`) uses Lucide `Bug` and Arc `badge` (`size="sm"`, neutral) for
+  "Beta". The popup it opens is Lane's one popup (`@/components/popup/adaptive-dialog`) with Arc `textarea`, `alert`,
+  `button` and the toast stack, all unchanged.

@@ -14,7 +14,7 @@ import {
 /**
  * Lane's one way to load a popup's code on demand, for the popups that have always stayed out of the page's first
  * load (the Properties sheet, the Iterations link, the paid seat question, the phone panel, the discard question,
- * the calendar, search, the command palette and the New Request form). Each keeps the moment it has always loaded
+ * the calendar, search, the command palette, the New Request form and #637's Report a bug popup). Each keeps the moment it has always loaded
  * at; this gives them one cache and one answer when the code can't arrive (offline, an old tab after a deploy): the
  * open is given up and Lane says so, never a blank popup or the page thrown out to the error screen.
  * Every other popup ships with the page, so it opens at once, every time (Nikhil, 2026-11-01).

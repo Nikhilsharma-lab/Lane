@@ -126,6 +126,20 @@ export function serverTimingHeader(env: Env = process.env): boolean {
   return env.LANE_SERVER_TIMING_HEADER === "1";
 }
 
+export type BugReports = { on: true; token: string } | { on: false; reason: "switched_off" | "missing_credentials" };
+
+/**
+ * #637 `LANE_BUG_REPORTS` + `LANE_GITHUB_ISSUES_TOKEN` (#595): Bug reports file as issues in the private
+ * `Nikhilsharma-lab/lane-bug-reports` repo. Off (or on without the token) means no Report a bug row and no bar
+ * action, and both Server Actions refuse, so a stale page files nothing. The token is a Vercel Secret with its own
+ * value in Lane and in Lane Staging; `.env.local` has none, so local runs file nothing.
+ */
+export function bugReports(env: Env = process.env): BugReports {
+  if (env.LANE_BUG_REPORTS !== "1") return { on: false, reason: "switched_off" };
+  const token = env.LANE_GITHUB_ISSUES_TOKEN?.trim();
+  return token ? { on: true, token } : { on: false, reason: "missing_credentials" };
+}
+
 export type BetterAuthServer =
   | {
       on: true;
