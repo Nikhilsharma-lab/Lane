@@ -15,7 +15,14 @@ import { RequestPrdSection } from "./request-prd-section";
 import { RequestTimeline } from "./request-timeline";
 import { GuestSubmissionNotice } from "./guest-submission-notice";
 import { SameProblemSection } from "./same-problem-section";
-import { RequestDetailView, type RequestAttachment, type RequestComment, type RequestDetail } from "./detail-view";
+import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
+import {
+  RequestDetailView,
+  type PeekBarSlots,
+  type RequestAttachment,
+  type RequestComment,
+  type RequestDetail,
+} from "./detail-view";
 
 /**
  * Plan items 2.5 and 2.12: one Request's detail with its islands, shared by
@@ -32,6 +39,8 @@ export function RequestDetailPane({
   isAdmin,
   readOnly = false,
   peekStrip,
+  sidePanel = null,
+  defaultOrder,
   ...props
 }: {
   request: RequestDetail;
@@ -45,8 +54,12 @@ export function RequestDetailPane({
   isAdmin: boolean;
   /** A Viewer (#210): the Request reads in full, with no move, edit, delete, comment box or journey action. */
   readOnly?: boolean;
-  /** The peek's strip, in place of the page's (plan item 2.12). */
-  peekStrip?: (slots: { action?: ReactNode; editAction?: ReactNode }) => ReactNode;
+  /** The peek's bar, in place of the page's (plan item 2.12). */
+  peekStrip?: (slots: PeekBarSlots) => ReactNode;
+  /** #635: the side panel's read (loadRequestSidePanel); the preview gets it with the Request. */
+  sidePanel?: RequestSidePanelData | null;
+  /** #635: the list's default order for the page's stepper, streamed (loadDefaultRequestOrder). */
+  defaultOrder?: Promise<string[]>;
 }) {
   const { request, isGuest } = props;
   const pickupBlockedReason = request.pickupBlockedReason ?? null;
@@ -163,6 +176,8 @@ export function RequestDetailPane({
       orgId={orgId}
       viewer={{ id: currentUserId, name: viewerName, isAdmin, readOnly }}
       peekStrip={peekStrip}
+      sidePanel={sidePanel}
+      defaultOrder={defaultOrder}
       requestPanels={
         <RequestTimeline
           key={request.id}

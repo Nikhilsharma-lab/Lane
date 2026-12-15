@@ -9,10 +9,11 @@ import { formatAttachmentSize } from "@/lib/request-attachments";
 import { DetailConversation } from "./detail-conversation";
 import { LocalTime } from "./local-time";
 import { DetailRequestProvider, type DetailViewer } from "./detail-context";
-import { DetailProperties, DetailStateLine } from "./detail-properties";
+import { DetailStateLine } from "./detail-properties";
 import { DetailStrip } from "./detail-strip";
-import { RequestPaneTabs, RequestPanePanel } from "./request-pane-tabs";
-import { RequestPaneHeader } from "./request-pane-header";
+import { DetailNextStep } from "./detail-next-step";
+import { DetailDefaultOrder } from "./detail-sequence";
+import { DetailSidePanelDock, SidePanelToggle } from "./detail-side-panel";
 import { RequestTitle, ShownTitle } from "./request-title";
 import detailStyles from "./detail.module.css";
 import styles from "./requests.module.css";
@@ -21,6 +22,7 @@ import { FoldedText } from "./folded-text";
 import { LinkedText } from "@/components/linked-text";
 import type { PickupBlock } from "@/lib/guest-submission";
 import type { AnsweredReviews } from "@/lib/review-reset";
+import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 
 export type RequestStatus = "open" | "in_progress" | "done";
 
@@ -88,6 +90,9 @@ export type RequestDetail = {
   requestType?: RequestType | null;
 };
 
+/** What the preview's bar holds from the shared view (#635): the next step, Edit and Delete, and the panel toggle. */
+export type PeekBarSlots = { action?: ReactNode; editAction?: ReactNode; panelToggle?: ReactNode };
+
 export type RequestComment = {
   id: string;
   body: string;
@@ -104,9 +109,11 @@ export type RequestAttachment = {
 };
 
 /**
- * Plan item 2.5: Request detail. One 44px strip, a reading column and a
- * property panel. The column holds labelled regions with stable ids, in
- * order: problem, expected-impact, files, design and conversation.
+ * Plan item 2.5, rebuilt for #635 in the Inbox layout (after Arc Pro Inbox triage's open item): one bar, one reading
+ * column and the side panel. The column holds, in order: the title and its state line (with the jump to the
+ * Conversation), the "Can’t pick up yet" Alert, Problem, Goal, the rest of the record, the PRD, the Journey and
+ * Activity, Iterations, Files, the design link and the Conversation. The page and the preview are this one component at
+ * two widths: the preview passes its own bar (`peekStrip`) and opens the side panel in the popup.
  * Design reviews happen in Figma; Lane only exposes the saved design reference.
  *
  * A server component: the attachment action stays a render prop, and the
@@ -131,6 +138,8 @@ export function RequestDetailView({
   relatedRequests,
   guestSubmission,
   prd,
+  sidePanel,
+  defaultOrder,
   peekStrip,
 }: {
   request: RequestDetail;
@@ -154,8 +163,12 @@ export function RequestDetailView({
   guestSubmission?: ReactNode;
   /** #532: the "PRD or brief" section, under the goal summary. */
   prd?: ReactNode;
-  /** Plan item 2.12: the list's peek. Its strip replaces the page's, the title is the panel's h2 (the list keeps the page's h1), and arrival moves no focus. */
-  peekStrip?: (slots: { action?: ReactNode; editAction?: ReactNode }) => ReactNode;
+  /** #635: the side panel's read: the Requester's card, follow-ups and their other Requests. */
+  sidePanel?: RequestSidePanelData | null;
+  /** #635: the list's default order, streamed in for the stepper when there is no list sequence (the page only). */
+  defaultOrder?: Promise<string[]>;
+  /** Plan item 2.12: the list's peek. Its bar replaces the page's, the title is the panel's h2 (the list keeps the page's h1), and arrival moves no focus. */
+  peekStrip?: (slots: PeekBarSlots) => ReactNode;
 }) {
   const problem = request.reframedProblem ?? request.description;
   const context = [
@@ -167,9 +180,10 @@ export function RequestDetailView({
   const supportingLink = isFigmaLink(request.usefulLink) ? null : request.usefulLink;
   const Title = peekStrip ? "h2" : "h1";
   const action = isGuest || viewer.readOnly ? undefined : lifecycleActions;
+  const panelData = sidePanel ?? null;
   return (
     <DetailRequestProvider request={request} viewer={viewer} orgId={orgId} isGuest={isGuest} arrival={!peekStrip}>
-      <RequestPaneTabs key={request.id}>
+      <DetailDefaultOrder order={defaultOrder}>
         <section
           aria-label={`Request detail: ${request.title}`}
           className={detailStyles.root}
@@ -178,151 +192,144 @@ export function RequestDetailView({
           data-request-id={request.id}
         >
           {peekStrip ? (
-            peekStrip({ action, editAction: editRequest })
+            peekStrip({
+              action: <DetailNextStep slot={action} people={panelData} />,
+              editAction: editRequest,
+              panelToggle: <SidePanelToggle data={panelData} popupOnly />,
+            })
           ) : (
-            <DetailStrip returnHref={returnHref} editAction={editRequest} action={action} />
+            <DetailStrip returnHref={returnHref} editAction={editRequest} action={action} sidePanel={panelData} />
           )}
-          <div
-            className={`${detailStyles.body} ${peekStrip ? detailStyles.peekBody : "px-5 py-6 md:px-8"}`}
-            data-detail-body=""
-          >
-            {peekStrip && <RequestPaneHeader comments={comments} />}
-            <div className={detailStyles.layout}>
+          <div className={detailStyles.frame}>
+            <div
+              className={`${detailStyles.body} ${peekStrip ? detailStyles.peekBody : detailStyles.pageBody}`}
+              data-detail-body=""
+            >
               <div className={detailStyles.main} data-detail-main="">
-                {!peekStrip && (
-                  <header className={detailStyles.titleBlock} data-detail-title="">
-                    <RequestTitle as={Title} className={detailStyles.title}>
-                      <ShownTitle saved={request.title} />
-                    </RequestTitle>
-                    <DetailStateLine />
-                  </header>
-                )}
+                <header className={detailStyles.titleBlock} data-detail-title="">
+                  <RequestTitle as={Title} className={detailStyles.title}>
+                    <ShownTitle saved={request.title} />
+                  </RequestTitle>
+                  <DetailStateLine comments={comments} />
+                </header>
                 {!isGuest && !viewer.readOnly && pickupBlocked}
-                <RequestPanePanel value="overview">
-                  <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
-                    <SectionHeading level={2} id="problem-heading" className={detailStyles.blockHeading}>
-                      Problem to solve
-                    </SectionHeading>
-                    <FoldedText className={detailStyles.description}>
-                      <LinkedText text={problem} />
-                    </FoldedText>
-                    {supportingLink && (
-                      <a href={supportingLink} target="_blank" rel="noopener noreferrer" className={styles.fileRow}>
-                        <LinkIcon aria-hidden="true" />
-                        <span className="min-w-0 flex-1 break-all text-sm">
-                          {supportingLink}
-                          <span className="sr-only"> (opens in a new tab)</span>
-                        </span>
-                        <ExternalLink aria-hidden="true" />
-                      </a>
-                    )}
-                    {request.reframedProblem && (
-                      <details className={detailStyles.disclosure}>
-                        <summary>
-                          <SectionHeading level={3}>Original Request</SectionHeading>
-                        </summary>
-                        <div className={detailStyles.disclosureBody}>
-                          <p className={detailStyles.secondaryText}>
-                            <LinkedText text={request.description} />
-                          </p>
-                        </div>
-                      </details>
-                    )}
-                    {request.extractedSolution && (
-                      <div className={detailStyles.block}>
-                        <SectionHeading level={3} className={detailStyles.blockHeading}>
-                          Suggested change
-                        </SectionHeading>
+                <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
+                  <SectionHeading level={2} id="problem-heading" className={detailStyles.blockHeading}>
+                    Problem to solve
+                  </SectionHeading>
+                  <FoldedText className={detailStyles.description}>
+                    <LinkedText text={problem} />
+                  </FoldedText>
+                  {supportingLink && (
+                    <a href={supportingLink} target="_blank" rel="noopener noreferrer" className={styles.fileRow}>
+                      <LinkIcon aria-hidden="true" />
+                      <span className="min-w-0 flex-1 break-all text-sm">
+                        {supportingLink}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </span>
+                      <ExternalLink aria-hidden="true" />
+                    </a>
+                  )}
+                  {request.reframedProblem && (
+                    <details className={detailStyles.disclosure}>
+                      <summary>
+                        <SectionHeading level={3}>Original Request</SectionHeading>
+                      </summary>
+                      <div className={detailStyles.disclosureBody}>
                         <p className={detailStyles.secondaryText}>
-                          <LinkedText text={request.extractedSolution} />
+                          <LinkedText text={request.description} />
                         </p>
                       </div>
-                    )}
-                    {context.length > 0 && (
-                      <dl className={detailStyles.context}>
-                        {context.map((item) => (
-                          <div key={item.label}>
-                            <dt>{item.label}</dt>
-                            <dd>
-                              <LinkedText text={item.value} />
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                  </section>
-                  {guestSubmission}
-                  {(request.expectedImpact ?? request.measurementDraft) && (
-                    <ExpectedImpactSummary
-                      id="expected-impact"
-                      impact={(request.expectedImpact ?? request.measurementDraft)!}
-                      metricNames={request.metricNames}
-                    />
+                    </details>
                   )}
-                  {request.noMeasurableImpactReason && (
-                    <section
-                      id="no-measurable-impact"
-                      aria-labelledby="no-measurable-impact-heading"
-                      className={detailStyles.section}
-                    >
-                      <SectionHeading level={2} id="no-measurable-impact-heading">
-                        No measurable impact
+                  {request.extractedSolution && (
+                    <div className={detailStyles.block}>
+                      <SectionHeading level={3} className={detailStyles.blockHeading}>
+                        Suggested change
                       </SectionHeading>
-                      <p className="whitespace-pre-wrap break-words">{request.noMeasurableImpactReason}</p>
-                    </section>
+                      <p className={detailStyles.secondaryText}>
+                        <LinkedText text={request.extractedSolution} />
+                      </p>
+                    </div>
                   )}
-                  {prd}
-                  {currentValues}
-                  {!peekStrip && requestPanels}
-                  {!peekStrip && relatedRequests}
-                  {attachments.length > 0 && (
-                    <section id="files" aria-labelledby="files-heading" className={detailStyles.section}>
-                      <div className={detailStyles.sectionHeader}>
-                        <SectionHeading level={2} id="files-heading" className={detailStyles.sectionHeading}>
-                          Files
-                        </SectionHeading>
-                        <span className={detailStyles.sectionCount}>{attachments.length}</span>
-                      </div>
-                      <ul aria-label="Request files" className={detailStyles.files}>
-                        {attachments.map((attachment) => (
-                          <li key={attachment.id} className={styles.fileRow}>
-                            {attachment.mimeType.startsWith("image/") ? (
-                              <ImageIcon aria-hidden="true" />
-                            ) : (
-                              <FileText aria-hidden="true" />
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <p className={detailStyles.fileName}>{attachment.fileName}</p>
-                              <p className={detailStyles.fileMeta}>
-                                {formatAttachmentSize(attachment.sizeBytes)} · Added{" "}
-                                {attachment.uploadedAt ? (
-                                  <LocalTime iso={new Date(attachment.uploadedAt).toISOString()} />
-                                ) : (
-                                  "just now"
-                                )}
-                              </p>
-                            </div>
-                            {attachmentAction(attachment)}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
+                  {context.length > 0 && (
+                    <dl className={detailStyles.context}>
+                      {context.map((item) => (
+                        <div key={item.label}>
+                          <dt>{item.label}</dt>
+                          <dd>
+                            <LinkedText text={item.value} />
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
                   )}
-                  <RequestDesignLink relatedLink={request.usefulLink} reviews={request.designReviews} />
-                  {peekStrip && relatedRequests}
-                </RequestPanePanel>
-                {peekStrip && requestPanels}
-                <RequestPanePanel value="conversation">
-                  <DetailConversation comments={comments}>{commentForm}</DetailConversation>
-                </RequestPanePanel>
+                </section>
+                {(request.expectedImpact ?? request.measurementDraft) && (
+                  <ExpectedImpactSummary
+                    id="expected-impact"
+                    impact={(request.expectedImpact ?? request.measurementDraft)!}
+                    metricNames={request.metricNames}
+                  />
+                )}
+                {request.noMeasurableImpactReason && (
+                  <section
+                    id="no-measurable-impact"
+                    aria-labelledby="no-measurable-impact-heading"
+                    className={detailStyles.section}
+                  >
+                    <SectionHeading level={2} id="no-measurable-impact-heading">
+                      No measurable impact
+                    </SectionHeading>
+                    <p className="whitespace-pre-wrap break-words">{request.noMeasurableImpactReason}</p>
+                  </section>
+                )}
+                {guestSubmission}
+                {prd}
+                {currentValues}
+                {requestPanels}
+                {relatedRequests}
+                {attachments.length > 0 && (
+                  <section id="files" aria-labelledby="files-heading" className={detailStyles.section}>
+                    <div className={detailStyles.sectionHeader}>
+                      <SectionHeading level={2} id="files-heading" className={detailStyles.sectionHeading}>
+                        Files
+                      </SectionHeading>
+                      <span className={detailStyles.sectionCount}>{attachments.length}</span>
+                    </div>
+                    <ul aria-label="Request files" className={detailStyles.files}>
+                      {attachments.map((attachment) => (
+                        <li key={attachment.id} className={styles.fileRow}>
+                          {attachment.mimeType.startsWith("image/") ? (
+                            <ImageIcon aria-hidden="true" />
+                          ) : (
+                            <FileText aria-hidden="true" />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className={detailStyles.fileName}>{attachment.fileName}</p>
+                            <p className={detailStyles.fileMeta}>
+                              {formatAttachmentSize(attachment.sizeBytes)} · Added{" "}
+                              {attachment.uploadedAt ? (
+                                <LocalTime iso={new Date(attachment.uploadedAt).toISOString()} />
+                              ) : (
+                                "just now"
+                              )}
+                            </p>
+                          </div>
+                          {attachmentAction(attachment)}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                <RequestDesignLink relatedLink={request.usefulLink} reviews={request.designReviews} />
+                <DetailConversation comments={comments}>{commentForm}</DetailConversation>
               </div>
-              <aside id="properties" aria-label="Properties" className={detailStyles.panel} data-detail-panel="">
-                <DetailProperties />
-              </aside>
             </div>
+            {!peekStrip && <DetailSidePanelDock data={panelData} />}
           </div>
         </section>
-      </RequestPaneTabs>
+      </DetailDefaultOrder>
     </DetailRequestProvider>
   );
 }

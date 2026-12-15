@@ -95,6 +95,7 @@ export default defineConfig({
       "src/components/requests/request-moves-controller-reopen-and-access.test.ts",
       "src/components/requests/viewer-request-detail.test.ts",
       "src/components/requests/request-page-first-render.test.ts",
+      "src/components/requests/request-page-bar.test.ts",
       "src/components/requests/request-prd-section.test.ts",
       "src/components/requests/request-prd-reuse.test.ts",
       "src/components/requests/same-problem-view.test.ts",

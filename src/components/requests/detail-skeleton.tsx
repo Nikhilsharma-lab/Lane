@@ -6,22 +6,23 @@ import detailStyles from "./detail.module.css";
 
 // Its own module, apart from detail-view.tsx: loading.tsx then carries only the
 // strip, the back link and Arc Skeleton, not Request detail's client islands.
-/** Plan item 2.5: the loaded page's boxes, so the swap to the page does not move the column or the panel.
- * No copy, sequence or action placeholders: the strip is fixed-height and those controls sit at its end. */
+/** Plan item 2.5: the loaded page's boxes, so the swap to the page does not move the column or the panel (#635: the
+ * reading column and the side panel docked from 1080px). No copy, sequence or action placeholders: the strip is
+ * fixed-height and those controls sit at its end. */
 export function RequestDetailSkeleton() {
   return (
     <section className={detailStyles.root} data-skeleton="detail" aria-busy="true">
       <PageStrip
         compactTrail
-        leading={<DetailBackLink href="/" />}
+        leading={<DetailBackLink href="/" always />}
         title={
           <span aria-hidden="true" className="block w-16">
             <Skeleton lines={1} />
           </span>
         }
       />
-      <div className={`${detailStyles.body} px-5 py-6 md:px-8`}>
-        <div className={detailStyles.layout}>
+      <div className={detailStyles.frame}>
+        <div className={`${detailStyles.body} ${detailStyles.pageBody}`}>
           <div className={detailStyles.main} data-detail-main="">
             <div className={detailStyles.titleBlock} data-detail-title="">
               <div className={detailStyles.skeletonLine}>
@@ -46,7 +47,12 @@ export function RequestDetailSkeleton() {
               <div className={detailStyles.skeletonComposer} data-skeleton-part="composer" />
             </div>
           </div>
-          <div aria-hidden="true" className={detailStyles.panel} data-detail-panel="">
+        </div>
+        <div aria-hidden="true" className={detailStyles.panel} data-detail-panel="">
+          <div className={detailStyles.sidePanel}>
+            <div className={detailStyles.requesterCard}>
+              <Skeleton lines={2} avatar />
+            </div>
             <div className={detailStyles.properties}>
               <div className={detailStyles.propertyGroup}>
                 <div className={detailStyles.skeletonRow}>
