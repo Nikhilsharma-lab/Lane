@@ -32,7 +32,7 @@
     "source": "https://uiarc.dev/r/arc-foundation.json",
     "file": "src/components/arc/foundation.css",
     "upstreamSha256": "2adb68a95015d72cecebb3e121a87dcf626bc17a729c5c3f8be9ab2e20846749",
-    "localSha256": "2ebcad66ae590557a32db53606cb61dbc59799b26d981bdf5cbe2947dc08ba14"
+    "localSha256": "40c26450b1e868cbef3964917fe946989672980e0d7494a8123bdf5783ae1a6c"
   },
   {
     "id": "arc-foundation",

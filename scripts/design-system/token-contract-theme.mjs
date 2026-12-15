@@ -4,6 +4,22 @@ import { themeFiles } from "./token-contract-css.mjs";
 // The one-theme-file contract (#87, #90). Paths are parameters so fixtures can point the
 // same rules at their own files.
 
+// Spacing names retired in #618: Tight would put both on 56px beside --space-16, three names for one value.
+// Lane's spacing names run to --space-16; no file in src/ (theme, bridge, Arc's foundation, product code) may
+// declare or read either again. Comments may name them.
+const retiredSpacing = /--(?:lane-)?space-(?:20|24)(?![\w-])/g;
+export function auditRetiredNames(source, file) {
+  const errors = [];
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
+  for (const match of code.matchAll(retiredSpacing)) {
+    const line = code.slice(0, match.index).split("\n").length;
+    errors.push(
+      `${file}:${line} ${match[0]} is retired (#618): Lane's spacing names run to --space-16; use --space-16`,
+    );
+  }
+  return errors;
+}
+
 // Known places the one-theme-file rule does not reach, recorded so the check is honest.
 export const themeExemptions = [
   {

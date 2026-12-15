@@ -1,7 +1,7 @@
-# Where Lane's colours come from
+# Where Lane's colours, sizes and spacing come from
 
-Decided by Nikhil on 2026-12-14 (#617, spec #631; colours built in #633). It replaces the 2026-11-02 palette recorded
-in [lane-tokens.md](lane-tokens.md). This is the one place that names the source of Lane's values. Code, comments and
+Decided by Nikhil on 2026-12-14 (#617 and #618, spec #631; colours built in #633, sizes and spacing in #634). It
+replaces the 2026-11-02 palette recorded in [lane-tokens.md](lane-tokens.md) and the sizes and spacing steps before it. This is the one place that names the source of Lane's values. Code, comments and
 token names never do.
 
 ## The token library
@@ -55,4 +55,11 @@ these values.
 
 ## Sizes and spacing
 
-#634 adds #618's sizes and spacing here, with their records.
+#618's tables are in [Size and spacing records](token-provenance/sizes-and-spacing.md): Compact sizes (the
+library's 28px control family) with their touch sizes in the one device rule, the sizes that stay, and Tight
+spacing with the derivation of its scale. A size record is the library's `tokens.csv` row of that name.
+
+- **Spacing names stay, and the number is a position, not a size.** After Tight, `--space-4` is 14px and `--space-8`
+  is 24px. `--space-1` stays 4px, a unit.
+- **`--space-20` and `--space-24` are retired.** Lane's spacing names run from `--space-1` to `--space-16`.
+- **The sidebar stays 256px.** The library's 244px is rejected (A112).

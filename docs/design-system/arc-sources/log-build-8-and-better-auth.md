@@ -92,3 +92,13 @@ list, holding one action. Lane passes the "Report a bug" row there only while Bu
 - Lane's row (`src/components/shell/sidebar-view.tsx`) uses Lucide `Bug` and Arc `badge` (`size="sm"`, neutral) for
   "Beta". The popup it opens is Lane's one popup (`@/components/popup/adaptive-dialog`) with Arc `textarea`, `alert`,
   `button` and the toast stack, all unchanged.
+
+### Spec #631: Lane's sizes and spacing, and Arc's two retired spacing names (#634, 2026-12-15)
+
+- Sizes and spacing changed only in `src/styles/theme.css` (#618's Compact sizes and Tight spacing, with touch sizes in
+  the one device rule). No Arc component file changed for them: Arc reads the bridged names.
+- `src/components/arc/foundation.css` (local SHA-256 `40c26450b1e868cbef3964917fe946989672980e0d7494a8123bdf5783ae1a6c`):
+  `--space-20` and `--space-24` are taken out of upstream's `:root` and `data-arc-density` declarations, because
+  Lane retired both names. The bridge no longer defines them, and no Lane or Arc file read either; Lane's two uses
+  (the metric chart's height and the metric popup's scroll padding) moved to `--space-16`. Recorded in the
+  foundation's entry in [Component adaptations](adaptations-components.md).

@@ -374,47 +374,48 @@
   /* Small badges (row chips, tags): the polish bar's 11px floor, Arc's own small badge size (#274). */
   --lane-badge-sm-font: 11px;
 
-  /* Spacing steps over tweakcn's --spacing unit. */
+  /* Spacing steps, Tight (#618): --space-1 is the unit Lane multiplies; the rest are the library's derived scale.
+     The names stay, and the number is a position, not a size: --space-4 is 14px and --space-8 is 24px.
+     The two steps above it are retired; the names run to --space-16. */
   --lane-space-1: calc(var(--spacing) * 1);
-  --lane-space-2: calc(var(--spacing) * 2);
-  --lane-space-3: calc(var(--spacing) * 3);
-  --lane-space-4: calc(var(--spacing) * 4);
-  --lane-space-5: calc(var(--spacing) * 5);
-  --lane-space-6: calc(var(--spacing) * 6);
-  --lane-space-8: calc(var(--spacing) * 8);
-  --lane-space-10: calc(var(--spacing) * 10);
-  --lane-space-12: calc(var(--spacing) * 12);
-  --lane-space-16: calc(var(--spacing) * 16);
-  --lane-space-20: calc(var(--spacing) * 20);
-  --lane-space-24: calc(var(--spacing) * 24);
-  --lane-button-padding-sm: calc(var(--spacing) * 2.5);
-  --lane-button-padding-md: calc(var(--spacing) * 3);
-  --lane-button-padding-lg: calc(var(--spacing) * 4);
-  --lane-menu-padding: 0.25rem;
-  --lane-menu-item-padding: 0 calc(var(--spacing) * 2);
+  --lane-space-2: 6px;
+  --lane-space-3: 10px;
+  --lane-space-4: 14px;
+  --lane-space-5: 18px;
+  --lane-space-6: 20px;
+  --lane-space-8: 24px;
+  --lane-space-10: 32px;
+  --lane-space-12: 40px;
+  --lane-space-16: 56px;
+  --lane-button-padding-sm: 8px;
+  --lane-button-padding-md: 10px;
+  --lane-button-padding-lg: 12px;
+  --lane-menu-padding: 6px;
+  --lane-menu-item-padding: 0 18px 0 14px;
   --lane-select-item-padding: 0 calc(var(--spacing) * 8) 0 calc(var(--spacing) * 2);
-  --lane-textarea-padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  --lane-textarea-padding: 6px 12px;
   --lane-badge-padding-y: 3px;
   --lane-badge-gap: 0.25rem;
 
-  /* Component sizes: control heights, rows, header, navigation, icons, badges. */
+  /* Component sizes, Compact (#618): control heights, rows, header, navigation, icons, badges. Touch sizes are in the
+     device rule below. */
   --lane-border-width: 1px;
-  --lane-control-height-sm: 26px;
-  --lane-control-height-md: 34px;
-  --lane-control-height-lg: 38px;
+  --lane-control-height-sm: 24px;
+  --lane-control-height-md: 28px;
+  --lane-control-height-lg: 32px;
   --lane-size-inner-tiny: 24px;
   --lane-size-inner-small: 28px;
   --lane-size-inner-medium: 32px;
   --lane-size-inner-large: 36px;
   --lane-size-inner-xlarge: 44px;
-  --lane-header-height: 3rem;
-  --lane-toolbar-icon-size: 30px;
-  --lane-sidebar-row-height: 2rem;
-  --lane-menu-row-height: calc(var(--spacing) * 3 + var(--lane-text-xs) * var(--lane-text-xs--line-height));
-  --lane-table-head-height: 2.5rem;
+  --lane-header-height: 44px;
+  --lane-toolbar-icon-size: 28px;
+  --lane-sidebar-row-height: 28px;
+  --lane-menu-row-height: 30px;
+  --lane-table-head-height: 36px;
   --lane-popover-width: 18rem;
   --lane-navigation-width: 16rem;
-  --lane-checkbox-size: 1rem;
+  --lane-checkbox-size: 14px;
   --lane-icon-size-xs: 12px;
   --lane-icon-size-sm: 14px;
   --lane-icon-size-md: 16px;
@@ -556,11 +557,17 @@
 }
 
 /* The one device rule (#600): values that change with the device, for phones and touch screens alike
-   (touch tablets zoom too). It is the theme file's only @media rule; design:check rejects any other. */
+   (touch tablets zoom too): 16px fields, and the touch sizes (#618) for controls, sidebar rows and icon buttons.
+   It is the theme file's only @media rule; design:check rejects any other. */
 @media (max-width: 640px), (pointer: coarse) {
   :root {
     --lane-text-field: 16px;
     --lane-text-field-floor: 16px;
+    --lane-control-height-sm: 28px;
+    --lane-control-height-md: 32px;
+    --lane-control-height-lg: 36px;
+    --lane-sidebar-row-height: 36px;
+    --lane-toolbar-icon-size: 32px;
   }
 }
 
