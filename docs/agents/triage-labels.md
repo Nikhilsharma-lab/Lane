@@ -20,5 +20,31 @@ these two labels itself when it files; they exist only in that repo.
 | `bug-report` | A Bug report filed from Lane's "Report a bug" popup. Every report has it.       |
 | `staging`    | Filed from Lane Staging, so a test report, not a real one. Beside `bug-report`. |
 
-A report that becomes Lane work is written as a new `bug` issue in Lane, without the reporter's name, email or
-workspace, linking back to the report (#595 item 9). Never copy a report's body into Lane: Lane's repo is public.
+### How a report becomes Lane work
+
+GitHub can't move an issue from a private repo to a public one, so a report that needs a fix becomes a new issue in
+Lane (#595 item 9). Nikhil or an agent working under his `gh` login writes it:
+
+1. A new issue in `Nikhilsharma-lab/Lane` with the `bug` label (and a triage label from the table above).
+2. The title and description in your own words: what breaks, where, and how to make it happen. Never the reporter's
+   name, email or workspace, and never a copy of the report's text or screenshots: Lane's repo is public. Describe a
+   screenshot instead of linking it.
+3. Its own line linking back: `Bug report: Nikhilsharma-lab/lane-bug-reports#<n>`. A public issue shows only that
+   number; only Nikhil can open it.
+4. The pull request that fixes it says `Fixes #<Lane issue>` and `Fixes Nikhilsharma-lab/lane-bug-reports#<n>`.
+
+### Closing a report with its fix: keyword or workflow
+
+Story 79: a report closes when its Lane fix merges. GitHub's docs don't say whether a public repo's closing keyword
+closes an issue in a private one, so Nikhil tests it on Lane Staging (`docs/operations/bug-reports.md`, "Closing a
+report with its fix"), and the result decides:
+
+- **The keyword closes the report.** Step 4 above is the whole mechanism. Delete
+  `.github/workflows/close-bug-reports.yml` and `scripts/bug-reports/close-linked-reports.mts` (and its test), and write
+  the result here.
+- **It doesn't.** The FALLBACK workflow `.github/workflows/close-bug-reports.yml` stays. When a Lane issue closes, it
+  closes each report the issue links (step 3), only when Nikhil wrote the links and Nikhil, or a pull request merged
+  into `main`, closed the issue. Someone else closing it, or an issue whose description someone else wrote last,
+  closes nothing. It needs the repository secret `LANE_BUG_REPORTS_CLOSE_TOKEN`.
+
+Until that result is written here, the workflow is on trial, not decided.

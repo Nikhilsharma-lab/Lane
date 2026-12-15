@@ -42,5 +42,6 @@ SELECT
 ```
 
 - [ ] **[N: authorize]** Storage: delete the folder `<org_id>/` in bucket `request-attachments` (Dashboard → Storage), or list and remove with the service client. The database rows are already gone, so every object under that prefix is orphaned. Look again the next day: an upload already under way can still land.
+- [ ] Bug reports stay: each belongs to the person who sent it, not to the workspace, which never saw it. A report in `Nikhilsharma-lab/lane-bug-reports` still names the workspace until it goes, 90 days after it closes (`docs/operations/bug-reports.md`, "Deleting reports") or with its reporter's account (3.6). Tell a member who asks for their own deletion that it takes their reports too. Never delete by `--email` for a workspace: that takes the person's reports from every workspace.
 - [ ] Its people stay signed in. Their next page opens another of their workspaces, or Onboarding.
 - [ ] Profiles are not per-workspace. Members who belong to no other workspace keep a profile row (name, email) until they delete their account. Tell the requester that members' accounts are separate and each person can ask for their own deletion.

@@ -4,6 +4,7 @@
 //   node scripts/bug-reports/delete-reports.mts --env .env.staging.local            # dry run: lists, deletes nothing
 //   node scripts/bug-reports/delete-reports.mts --env .env.staging.local --delete   # deletes, after you type the environment
 //   node scripts/bug-reports/delete-reports.mts --env <file> --email <address>      # one person's reports (account deletion)
+//   node scripts/bug-reports/delete-reports.mts --env .env.staging.local --as-of 2027-03-20   # Lane Staging only: as if then
 //
 // The env file holds that project's NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (Lane's server env); its project
 // says which environment the run is on. The reports come through Nikhil's own `gh` login, which can delete issues in
@@ -23,7 +24,7 @@ import { ghReportsRepo, storageReportFiles, type StorageApi } from "./clients.mt
 import { deleteBugReports } from "./deletion.mts";
 
 const USAGE =
-  "Usage: node scripts/bug-reports/delete-reports.mts --env <file> [--delete] [--email <address>]\n" +
+  "Usage: node scripts/bug-reports/delete-reports.mts --env <file> [--delete] [--email <address>] [--as-of <YYYY-MM-DD>]\n" +
   "  Without --delete it is a dry run: it lists what it would delete and deletes nothing.";
 
 function refuse(message: string): never {
@@ -39,15 +40,18 @@ const value = (flag: string) => {
   if (!given || given.startsWith("--")) refuse(`${flag} needs a value.`);
   return given;
 };
-const known = new Set(["--env", "--delete", "--email"]);
+const taking = ["--env", "--email", "--as-of"];
 for (const [at, arg] of args.entries())
-  if (arg.startsWith("--") ? !known.has(arg) : !["--env", "--email"].includes(args[at - 1] ?? ""))
+  if (arg.startsWith("--") ? ![...taking, "--delete"].includes(arg) : !taking.includes(args[at - 1] ?? ""))
     refuse(`Not an option: ${arg}`);
 
 const envFile = value("--env") ?? refuse("Say which project with --env.");
 const email = value("--email");
 const really = args.includes("--delete");
 if (email !== undefined && !/^[^\s@]+@[^\s@]+$/.test(email)) refuse("--email takes one address.");
+const asOf = value("--as-of");
+if (asOf !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || Number.isNaN(Date.parse(`${asOf}T12:00:00Z`))))
+  refuse("--as-of takes a date: YYYY-MM-DD.");
 
 let env: Record<string, string>;
 try {
@@ -63,6 +67,8 @@ const environment = (Object.keys(PROJECT_REFS) as (keyof typeof PROJECT_REFS)[])
 );
 if (!environment) refuse(`${envFile}'s NEXT_PUBLIC_SUPABASE_URL is neither Lane Staging's nor production's project.`);
 if (!key) refuse(`${envFile} has no SUPABASE_SECRET_KEY.`);
+// A forced date is for the staging test (a closing can't be back-dated on GitHub). Production keeps the real clock.
+if (asOf !== undefined && environment !== "staging") refuse("--as-of is for Lane Staging only.");
 
 const run = promisify(execFile);
 const gh = async (ghArgs: string[]) => {
@@ -81,12 +87,13 @@ const name = environment === "staging" ? "Lane Staging" : "Lane production";
 const options = {
   repo: ghReportsRepo(gh),
   storage: storageReportFiles(storage, `${BUCKET} in ${name} (${ref})`),
-  now: new Date(),
+  now: asOf ? new Date(`${asOf}T12:00:00Z`) : new Date(),
   staging: environment === "staging",
   email,
   print: (line: string) => console.log(line),
 };
 
+if (asOf) console.log(`As of ${asOf}, not today: the ages below are counted from then.`);
 try {
   // The real run lists first, as the dry run does, and goes on only once Nikhil types the environment's name.
   const listed = await deleteBugReports({ ...options, delete: false });
