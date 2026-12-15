@@ -96,12 +96,19 @@
   flex: none;
 }
 /* The pills and the Project give way before the glyphs and the assignee, ending in "…" inside their own box. */
-.meta > :is(button, [data-row-property]):not(.assignee) {
+.meta > [data-row-property]:not(.assignee) {
+  display: flex;
   flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
-.meta > :is(button, [data-row-property]):not(.assignee) span {
+/* Every box from the item down to its words may shrink, so the words end in "…" inside the badge's own border and
+   never reach into the assignee (A22's rule, for this line). */
+.meta > [data-row-property]:not(.assignee) :is(span, button) {
   min-width: 0;
+  max-width: 100%;
+}
+.meta > [data-row-property]:not(.assignee) span:not(:has(*)) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

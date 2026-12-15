@@ -521,6 +521,19 @@
 .waitingLine {
   display: none;
 }
+/* #636: a preview this narrow (the list's, at 1024 and 768) moves the waiting line under the title, as a phone does,
+   so the stepper, the code and the tools keep the bar. */
+@container request-peek (max-width: 560px) {
+  .waiting {
+    display: none;
+  }
+  .waitingLine {
+    display: block;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+}
 @media (max-width: 640px) {
   .barTitle,
   .waiting {
