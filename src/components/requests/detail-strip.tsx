@@ -129,7 +129,7 @@ export function DetailStrip({
       title={code ?? "Request"}
       leading={
         <span className={styles.barStart}>
-          <DetailBackLink href={returnHref} always />
+          <DetailBackLink href={returnHref} />
           <span className={styles.desktopTools}>
             <DetailSequence requestId={request.id} />
           </span>

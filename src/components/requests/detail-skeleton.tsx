@@ -14,7 +14,7 @@ export function RequestDetailSkeleton() {
     <section className={detailStyles.root} data-skeleton="detail" aria-busy="true">
       <PageStrip
         compactTrail
-        leading={<DetailBackLink href="/" always />}
+        leading={<DetailBackLink href="/" />}
         title={
           <span aria-hidden="true" className="block w-16">
             <Skeleton lines={1} />
