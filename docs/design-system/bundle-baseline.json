@@ -92,6 +92,11 @@
       "gzipBytes": 269160,
       "uncompressedBytes": 892384,
       "chunks": 13
+    },
+    "/unsubscribe": {
+      "gzipBytes": 213273,
+      "uncompressedBytes": 680563,
+      "chunks": 11
     }
   }
 }
