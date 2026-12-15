@@ -9,32 +9,43 @@ import { countBugReport, roomForBugReport } from "@/lib/bug-report-limit";
 import {
   BUG_REPORT_COPY,
   bugReportBody,
+  bugReportFolder,
   bugReportLimitMessage,
   bugReportPagePath,
   bugReportTitle,
+  filedScreenshot,
   laneBuild,
   lanePlace,
   parseBugReportText,
+  parseScreenshotFiles,
+  parseScreenshots,
+  screenshotFile,
+  supabaseProject,
+  type Screenshot,
 } from "@/lib/bug-report-rules";
+import { bugReportStorage } from "@/lib/bug-report-storage";
 import { bugReports } from "@/lib/feature-switches";
 import { issueFiler } from "@/lib/github-issues";
 
 /**
- * #637 (spec #631, #595, #606): a Bug report's two calls. Every active member reports, in all four roles
+ * #637 and #638 (spec #631, #595, #606): a Bug report's two calls. Every active member reports, in all four roles
  * (guardActiveMember). The workspace comes from the page; identity, the workspace's name, the build and the
- * environment only from the session and this server, and the browser from the request's user-agent. The page path is
- * the one fact the browser supplies. Nothing is stored in Lane: the report is an issue in the private
- * `lane-bug-reports` repo, never a Request, and the workspace never sees it.
+ * environment only from the session and this server, and the browser from the request's user-agent. The page path and
+ * the screenshots are what the browser supplies. Nothing is stored in Lane's tables: the report is an issue in the
+ * private `lane-bug-reports` repo, never a Request, and the workspace never sees it. Its screenshots stay in the
+ * private `request-attachments` bucket under `bug-reports/<report-id>/`.
  */
 export type BugReportFailure = { error: string; sessionExpired?: true };
-export type PreparedBugReport = { ok: true; reportId: string; uploads: [] } | BugReportFailure;
+/** One screenshot's upload: the name it is stored under, and the one-time address the browser puts it at. */
+export type ScreenshotUpload = { file: string; signedUrl: string };
+export type PreparedBugReport = { ok: true; reportId: string; uploads: ScreenshotUpload[] } | BugReportFailure;
 export type FiledBugReport = { ok: true } | BugReportFailure;
 
 const FAILED = { error: BUG_REPORT_COPY.failed };
 const REPORT_ID = /^[a-z0-9]{10}$/;
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
-/** A short random ID: the issue body's first line, and (with #638) the screenshots' folder. */
+/** A short random ID: the issue body's first line, and the screenshots' folder. */
 function newReportId(): string {
   return Array.from(randomBytes(10), (byte) => ALPHABET[byte % ALPHABET.length]).join("");
 }
@@ -51,37 +62,68 @@ async function admitted(orgId: unknown, text: unknown): Promise<{ auth: MemberAu
 }
 
 /**
- * Before anything uploads: the switch, the note and the flood limit, then the report's ID. Screenshots arrive with
- * #638, which adds one signed upload URL per image here; until then there are none.
+ * Before anything uploads: the switch, the note, the screenshots and the flood limit, then the report's ID and one
+ * signed upload per screenshot under the report's folder. The screenshots wait in the browser until now (#606 item 4).
  */
-export async function prepareBugReport(input: { orgId: string; text: string }): Promise<PreparedBugReport> {
+export async function prepareBugReport(input: {
+  orgId: string;
+  text: string;
+  images?: Screenshot[];
+}): Promise<PreparedBugReport> {
   const checked = await admitted(input?.orgId, input?.text);
   if ("error" in checked) return checked;
+  const screenshots = parseScreenshots(input.images);
+  if ("error" in screenshots) return screenshots;
   const room = await roomForBugReport(checked.auth.userId);
   if (!room.allowed) return { error: bugReportLimitMessage(room.retryAfterMs) };
-  return { ok: true, reportId: newReportId(), uploads: [] };
+  const reportId = newReportId();
+  const storage = bugReportStorage();
+  try {
+    const uploads = await Promise.all(
+      screenshots.images.map(async (image, index) => {
+        const file = screenshotFile(index, image.type);
+        const { signedUrl } = await storage.signUpload(`${bugReportFolder(reportId)}/${file}`);
+        return { file, signedUrl };
+      }),
+    );
+    return { ok: true, reportId, uploads };
+  } catch {
+    console.error("[bug-report] Signing screenshot uploads failed");
+    return FAILED;
+  }
 }
 
-/** Files the report as an issue, labelled `bug-report` (and `staging` on Lane Staging). */
+/**
+ * Files the report as an issue, labelled `bug-report` (and `staging` on Lane Staging), listing the screenshots Prepare
+ * named that are in Storage now: one the browser didn't upload isn't listed.
+ */
 export async function fileBugReport(input: {
   orgId: string;
   reportId: string;
   text: string;
   pagePath: string;
+  screenshots?: string[];
 }): Promise<FiledBugReport> {
   const checked = await admitted(input?.orgId, input?.text);
   if ("error" in checked) return checked;
   const switched = bugReports();
   if (!switched.on || typeof input.reportId !== "string" || !REPORT_ID.test(input.reportId)) return FAILED;
+  const named = parseScreenshotFiles(input.screenshots);
+  if (!named) return FAILED;
   const { auth, text } = checked;
   const counted = await countBugReport(auth.userId);
   if (!counted.allowed) return { error: bugReportLimitMessage(counted.retryAfterMs) };
 
-  const [[person], [workspace], userAgent] = await Promise.all([
+  const storage = bugReportStorage();
+  const folder = bugReportFolder(input.reportId);
+  const [[person], [workspace], userAgent, stored] = await Promise.all([
     db.select({ name: profiles.fullName, email: profiles.email }).from(profiles).where(eq(profiles.id, auth.userId)),
     db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, auth.orgId)),
     headers().then((all) => all.get("user-agent") ?? ""),
+    Promise.all(named.map((file) => storage.storedObject(`${folder}/${file}`))),
   ]);
+  const project = supabaseProject();
+  const arrived = named.filter((_, index) => stored[index]).sort();
   const place = lanePlace();
   const filed = await issueFiler(switched.token).file({
     title: bugReportTitle(text),
@@ -97,6 +139,7 @@ export async function fileBugReport(input: {
         environment: place.environment,
       },
       text,
+      arrived.map((file) => filedScreenshot(project, input.reportId, file)),
     ),
     labels: place.staging ? ["bug-report", "staging"] : ["bug-report"],
   });

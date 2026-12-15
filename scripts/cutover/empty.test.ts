@@ -210,6 +210,19 @@ describe("empty-bucket", () => {
     expect(JSON.parse(readFileSync(path.join(scratch.folder, ".content-types.json"), "utf8"))).toEqual({});
     expectNoSecret(partial!, rerun, again);
   });
+
+  it("removes Bug report screenshots under bug-reports/ (#638) with the Request files, and says how many there were", async () => {
+    putFile(scratch.folder, "org_d/request_1/attachment.txt", "made-up", "text/plain");
+    putFile(scratch.folder, "bug-reports/abcdefgh23/screenshot-1.png", "made-up png", "image/png");
+    putFile(scratch.folder, "bug-reports/abcdefgh23/screenshot-2.jpg", "made-up jpg", "image/jpeg");
+
+    const run = await emptyBucket();
+
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain("Bug report screenshots (bug-reports/): 2 of the 3 files found.");
+    expect(run.stdout).toContain("Files left in request-attachments: 0");
+    expect(Object.keys(snapshotFolder(scratch.folder))).toEqual([".content-types.json"]);
+  });
 });
 
 describe("check-zero", () => {

@@ -405,6 +405,20 @@
     "localSha256": "e3f2bf8e9b6861b5a0d3c1c1d810cae6c92f66a26762fe50b0a5ee0dc69c634b"
   },
   {
+    "id": "file-upload",
+    "source": "https://uiarc.dev/r/file-upload.json",
+    "file": "src/components/arc/file-upload/file-upload.tsx",
+    "upstreamSha256": "568d3932d11ee7bf261545e8d4f1cf7e4b0a2fc40f974d3baf381d1df28954a3",
+    "localSha256": "10dbc9a3ab4419fc375ef4bcdc8939f81d586a7d220039f35bf816fffd196621"
+  },
+  {
+    "id": "file-upload",
+    "source": "https://uiarc.dev/r/file-upload.json",
+    "file": "src/components/arc/file-upload/file-upload.module.css",
+    "upstreamSha256": "3a4ef30a0872ce36c9d0ed5cc792cdeb96349594d1a43b8f67fdd456f4c57153",
+    "localSha256": "7ec7111358c3a6f4b64ed9816ad9ad341f6804227a4894696f247b89e71e8a6e"
+  },
+  {
     "id": "floating-button-group",
     "source": "https://uiarc.dev/r/floating-button-group.json",
     "file": "src/components/arc/floating-button-group/floating-button-group.tsx",

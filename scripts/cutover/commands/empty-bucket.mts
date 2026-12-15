@@ -1,9 +1,10 @@
 // `empty-bucket` (#410 runbook step 4, after empty; story 34): every object in request-attachments, at any depth,
-// removed in batches. It reports what's left and is rerun until that's 0. It never deletes the bucket or changes
-// its settings. Only inside the window, as empty (window.mts).
+// removed in batches: Request files under `<org_id>/` and Bug report screenshots under `bug-reports/<report-id>/`
+// (#638), which it counts apart. It reports what's left and is rerun until that's 0. It never deletes the bucket or
+// changes its settings. Only inside the window, as empty (window.mts).
 import { BUCKET } from "../bucket.mts";
 import type { Command } from "../command.mts";
-import { emptyBucket, REMOVE_BATCH } from "../emptying.mts";
+import { BUG_REPORTS_PREFIX, emptyBucket, REMOVE_BATCH } from "../emptying.mts";
 import { emptyingWindow } from "../window.mts";
 
 export const emptyBucketCommand: Command = {
@@ -20,7 +21,8 @@ export const emptyBucketCommand: Command = {
         detail: "outside the window",
       });
     print(`Removing every file in ${target.bucket!.description}, ${REMOVE_BATCH} at a time.`);
-    const { found, removed, left, failures } = await emptyBucket(target.bucket!);
+    const { found, bugReports, removed, left, failures } = await emptyBucket(target.bucket!);
+    print(`Bug report screenshots (${BUG_REPORTS_PREFIX}): ${bugReports} of the ${found} files found.`);
     for (const failure of failures) print(`STOP: ${failure}`);
     print(`Files left in ${BUCKET}: ${left}`);
     const result = left === 0 ? "ok" : "stop";

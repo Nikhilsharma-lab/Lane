@@ -2,7 +2,8 @@
  * #637 (spec #631, decisions #595 and #606): a Bug report's two Server Actions. Prepare checks the switch, the text and
  * the flood limit and makes the report ID; File checks the switch again and files the issue in the private
  * `lane-bug-reports` repo. Every role reports. Identity, the workspace, the build and the environment come from the
- * session and the server; only the text and the page path come from the browser.
+ * session and the server; only the text, the page path and (#638, `bug-report-screenshots.test.ts`) the screenshots
+ * come from the browser.
  * Real database, faked session seam; GitHub's `fetch` and Upstash's limiter are stand-ins at their boundary.
  */
 import postgres from "postgres";
@@ -150,7 +151,7 @@ describe("what a report may say", () => {
     expect(filed).toHaveLength(1);
   });
 
-  it("makes a short random report ID and asks for no uploads (screenshots come with #638)", async () => {
+  it("makes a short random report ID and asks for no uploads when there are no screenshots", async () => {
     const first = await prepare("The list is blank");
     const second = await prepare("The list is blank");
     expect(first).toMatchObject({ ok: true, uploads: [] });
