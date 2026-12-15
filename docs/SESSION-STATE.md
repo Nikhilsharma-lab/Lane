@@ -1,5 +1,32 @@
 # Shared Claude / Codex handoff
 
+## December 15: Bug reports close with their fix and are deleted (#640 of spec #631)
+
+Branch `ticket/640-close-and-delete`, from `feat/631-requests-redesign-bug-reports` (with #638 in). No PR: one
+integration PR follows the tickets. Nothing was filed, closed or deleted in `lane-bug-reports`, and no storage object
+was touched. Scope as Nikhil set it on 2026-12-14.
+
+- **Deletion:** `scripts/bug-reports/delete-reports.mts` (logic in `deletion.mts`, `gh` and Storage ends in
+  `clients.mts`). Per environment: reports closed more than 90 days ago with their `bug-reports/<id>/` folders, and
+  folders no report names whose newest file is over a day old. Dry run by default; `--delete` lists, then asks for the
+  environment's name; `--email` takes one person's reports for account deletion; `--as-of` (Lane Staging only) forces
+  the date for the staging test. Nikhil's `gh` login and a local env file; no Supabase key in GitHub. The flag is
+  `--env`, because Node itself takes `--env-file`.
+- **Fallback auto-close:** `.github/workflows/close-bug-reports.yml` and `scripts/bug-reports/close-linked-reports.mts`,
+  on trial behind the note in `docs/agents/triage-labels.md`: it stays only if the keyword test fails. It closes a
+  linked report only when Nikhil wrote the Lane issue's links and Nikhil, or a PR merged into `main`, closed it. Its
+  secret `LANE_BUG_REPORTS_CLOSE_TOKEN` (token "Lane: close fixed Bug reports", `lane-bug-reports` only, Issues: read
+  and write) isn't created.
+- **Docs:** "How a report becomes Lane work" and the keyword-or-workflow rule in `triage-labels.md`; "Closing a report
+  with its fix" and "Deleting reports" in `docs/operations/bug-reports.md`; `delete-a-person.md` 3.6 (Close is now
+  3.7), `delete-a-workspace.md`, `retention-and-privacy.md` and `where-data-lives.md`.
+- **Checks:** `deletion.test.ts` (the 90-day and one-day edges, environments, dry run, a failed folder keeping its
+  issue, email mode against the real `bugReportBody`), `clients.test.ts`, `close-linked-reports.test.ts`.
+- **Left for Nikhil** (`bug-reports.md` has the steps and the tables): the keyword test on Lane Staging; if it fails,
+  the token, the secret and the workflow test once it is on `main`, otherwise delete the workflow; the staging real
+  run with `--as-of`. A monthly run deletes reports 90 to about 120 days after closing, later than the policy's
+  "within 90 days": run it every two weeks, or lower `CLOSED_DAYS`.
+
 ## December 15: the beta bar and "beta" in product copy (#639 of spec #631)
 
 Branch `ticket/639-beta-bar`, from `feat/631-requests-redesign-bug-reports`. No PR: one integration PR follows the
