@@ -7,7 +7,9 @@ import { createRoleWorkspace, hydrated, type Person } from "./helpers/role-works
 // was. At phone width each switch stays at its row's right. Send to needs Slack connected, which stays switched off
 // here; its saves are covered by notification-actions.test.ts and slack-actions.test.ts.
 
-const section = (page: Page) => page.locator("#settings-notifications");
+// Read inside the main landmark: while the page streams in, React keeps the finished page in a hidden `div#S:<n>` at the
+// end of the body for a moment before it swaps it in, so a page-wide `#settings-notifications` briefly finds two.
+const section = (page: Page) => page.getByRole("main").locator("#settings-notifications");
 const allow = (page: Page) => section(page).getByRole("switch", { name: "Allow notifications" });
 const allActivity = (page: Page) => section(page).getByRole("switch", { name: "All activity" });
 const shot = (page: Page, name: string) =>
@@ -20,7 +22,7 @@ const MENTIONS_ONLY = "Only comments that mention you.";
 
 async function open(page: Page) {
   await page.goto("/settings/profile?section=notifications");
-  // The loading frame draws the section too, until the page streams in and replaces it.
+  // The loading frame's placeholder section has no id, so this is the page itself.
   await expect(section(page)).toHaveCount(1, { timeout: 30_000 });
   await expect(section(page).getByRole("heading", { name: "Notifications" })).toBeVisible({ timeout: 30_000 });
   await hydrated(allow(page));
