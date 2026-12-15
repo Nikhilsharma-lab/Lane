@@ -23,25 +23,29 @@ import { captureSequence } from "../request-sequence";
  */
 export function usePreviewTarget({
   activeKey,
+  fromControl,
   gridKeys,
   viewSignature,
   shows,
 }: {
   /** The grid's tab stop, null on arrival. */
   activeKey: GridKey | null;
+  /** The tab stop came with a click on a control inside its row (its checkbox, a pill): the preview stays. */
+  fromControl: boolean;
   gridKeys: GridKey[];
   viewSignature: string;
   /** The preview shows (beside the list, not folded, no summary in its place). */
   shows: boolean;
 }) {
   const [pick, setPick] = useState<GridKey | null>(null);
-  const [seenActive, setSeenActive] = useState<GridKey | null>(activeKey);
+  const active = activeKey && !fromControl ? activeKey : null;
+  const [seenActive, setSeenActive] = useState<GridKey | null>(active);
   const [pickView, setPickView] = useState(viewSignature);
   let next = pick;
   // The tab stop moving to a Request (J and K, a click, a restored focus) moves the preview; to a header or Show more, it stays.
-  if (seenActive !== activeKey) {
-    setSeenActive(activeKey);
-    if (activeKey && requestIdOf(activeKey)) next = activeKey;
+  if (seenActive !== active) {
+    setSeenActive(active);
+    if (active && requestIdOf(active)) next = active;
   }
   if (pickView !== viewSignature) {
     setPickView(viewSignature);

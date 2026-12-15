@@ -11,9 +11,14 @@ export function useElementWidth(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
-    setWidth(element.getBoundingClientRect().width);
+    // A hidden element (workspace search over the list, a page the router keeps after leaving it) measures 0: it keeps
+    // its last width, so hiding it changes nothing it lays out or decides.
+    const measure = (width: number) => {
+      if (width > 0) setWidth(width);
+    };
+    measure(element.getBoundingClientRect().width);
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
     observer.observe(element);
     return () => observer.disconnect();
   }, [ref]);

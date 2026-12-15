@@ -198,6 +198,7 @@ export function DataTable({
   // list, unfolded, while the summary doesn't have its place and the list has a Request to show.
   const shownPeek = usePreviewTarget({
     activeKey: grid.activeKey,
+    fromControl: grid.activeFromControl,
     gridKeys,
     viewSignature,
     shows: previewOffered && panes.measured && !summaryOpen,

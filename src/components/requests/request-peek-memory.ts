@@ -159,7 +159,9 @@ export function readForPreview(target: PeekTarget, signal: AbortSignal, { openin
       },
     );
   };
-  // Still on a timer behind a copy or a read ahead, so an effect that runs and is undone at once reads nothing.
-  const timer = setTimeout(read, memory.has(key) || (opening && inFlight.get(key)?.ahead) ? 0 : PREFETCH_INTENT_MS);
+  // Still on a timer behind a read ahead, so an effect that runs and is undone at once reads nothing. A stored copy
+  // shows at once, and its fresh read waits out the rest too (#636): the list's preview follows a held J over Requests
+  // read ahead, and reads only the one it stops on.
+  const timer = setTimeout(read, opening && inFlight.get(key)?.ahead ? 0 : PREFETCH_INTENT_MS);
   signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
 }
