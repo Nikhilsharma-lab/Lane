@@ -34,3 +34,43 @@ the registry's own.
   above the content scroll area (`.betaBar`, `flex: none`), and first in the Settings branch's bare `main`, which
   becomes a 100dvh column (`.settingsMain`) so the Settings frame gives up the bar's height. It is hidden in print.
   `OfflineLine` keeps floating above it.
+
+### Spec #631: the Request page in the Inbox layout (#635, 2026-12-15)
+
+Approved 2026-12-14 (#598, `DESIGN.md` Approvals): Arc Pro's `inbox-triage` is a licensed derivation, not an install,
+on the precedent of the search-results derivation (`adaptations-motion-shell-and-verification.md`). The full Pro
+source, with `screen-shell`, was retrieved through the authenticated Arc MCP (`get_component inbox-triage`, registry
+`https://uiarc.dev/r/pro/inbox-triage.json`) before adaptation. Original SHA-256s:
+
+| File                                                       | SHA-256                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| `registry/blocks/inbox-triage/inbox-triage.tsx`            | `cd77e0564a8622f8462fc0ebd3ea0f6dc213fd63789fa854bb97406e8181a123` |
+| `registry/blocks/inbox-triage/inbox-triage.module.css`     | `82743d4e9e0a2464d0729387aa1bb089f70efaf9862da7723d93a67022706dac` |
+| `registry/blocks/inbox-triage/inbox-triage-data.ts`        | `6481edbd35ca5445206e76b436ead9a2b98f791546413cbe6495e031d1797216` |
+| `registry/components/screen-shell/screen-shell.tsx`        | `37562bada599f96c2bc908a82b098f3dbde4d012d7afc9d5dcc760417f5cec7e` |
+| `registry/components/screen-shell/screen-shell.module.css` | `25f6568bee4e1c427cb67d87ba26791e43dfef096bb058d66a90189253baa782` |
+| `lib/media.ts`                                             | `84c9244304b9e494d3904f73c07fb057268797ccacef3046933ae6d0e9b187e0` |
+
+Nothing is installed or copied, so `arc-source-hashes.json` gains no entry, and nothing comes from
+`prototype/598-request-page`. Lane's derived parts live in `src/components/requests/`, keep the source's structure and
+use the installed Arc controls (`Button`, `Tooltip`, `DropdownMenu`, `Avatar`, `Badge`, `Alert`, Lane's adaptive popup):
+
+- The open-item toolbar becomes the page's bar (`detail-strip.tsx`, on `PageStrip`): back, then the stepper's previous
+  and next with their J/K tooltips and "N of M" after them, the trail, the tools, the one action
+  (`detail-next-step.tsx`, Lane's lifecycle in place of Resolve, Assign and Snooze) and ScreenShell's panel toggle
+  (`PanelRight`, `aria-pressed`, "Hide/Show details") at the end.
+- The subject and its meta line become the column's title and state line (`detail-view.tsx`,
+  `detail-properties.tsx`): Status and Priority in place of channel, priority and SLA, then "Conversation (n)", the
+  Reader borrowing (#598).
+- The customer panel becomes the side panel (`detail-side-panel.tsx`): the profile becomes the Requester's card
+  (avatar, name, profile label; no email or copy button), the facts become Lane's `DetailProperties`, Billing, Tags and
+  Linked issue are not taken, and Other conversations becomes Other Requests (code, title and status). Follow-up of and
+  Follow-ups are Lane's.
+- ScreenShell's right panel rule: docked from a 1080px window at its 320px default width, a sheet below. Lane's sheet
+  is the adaptive popup (`detail-side-panel-popup.tsx`), not Arc's side sheet; the panel isn't resizable; the fold is
+  kept in `localStorage` (`side-panel-fold.ts`) where ScreenShell keeps it in state. `ScreenShell` itself is not
+  mounted: the frame stays `WorkspaceFrame` with `workspace-sidebar`.
+- Not taken: the sample data, the Stripe and issue panels, snooze, resolve, channels, the availability switch, saved
+  replies, the composer's Reply / Internal note switch and the shortcut dialog. The thread stays `DetailConversation`.
+- CSS (`detail.module.css`) reads theme names only: the panel's 20px / 32px padding is `--space-6` / `--space-10`, its
+  gaps `--space-3` and `--space-5`, its rows' 8px `--space-2`, the 320px width `--space-1` × 80.

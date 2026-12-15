@@ -1,134 +1,99 @@
 # Request pane composition
 
-Use this for the in-flow Request preview beside Requests or Inbox. Compose the
-same Request detail components as the full page; never build a second visual mock.
-For colour provenance, read [Lane tokens](lane-tokens.md); runtime
-values and editing rules are in [the theme file](theme-file.md).
+Use this for the Request page and the in-flow Request preview beside Requests or Inbox. They are one component at
+two widths (spec #631, #635): today's `RequestDetailPane` / `RequestDetailView` in the Inbox layout, after Arc Pro
+Inbox triage's open item. Never build a second visual mock. For colour provenance, read [Lane tokens](lane-tokens.md);
+runtime values and editing rules are in [the theme file](theme-file.md).
 
 ## Sources and responsibilities
 
-| Reference                                                              | Reused structure                                                     | Lane responsibility                                                     |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [Arc page-header](https://uiarc.dev/components/blocks/page-header)     | Title, metadata, controlled Radix tabs                               | Saved Request data; Overview, Journey, Activity and Conversation panels |
-| [Arc timeline](https://uiarc.dev/components/timeline)                  | Grouped history, aligned markers and vertical connectors             | Only saved lifecycle events; no invented activity                       |
-| [Arc comment-thread](https://uiarc.dev/components/comment-thread)      | Enclosing thread, unboxed comments, author/time row, inline composer | Existing permissions, optimistic posting, drafts and failure recovery   |
-| [Arc AI side panel](https://uiarc.dev/components/blocks/ai-side-panel) | Relative dock and independently scrolling columns                    | Request reading; no AI responder or demo controls                       |
+| Reference                                                                     | Reused structure                                                     | Lane responsibility                                                   |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Arc Pro `inbox-triage` with `screen-shell` (licensed derivation, not mounted) | Open-item toolbar and stepper, subject and meta line, customer panel | Saved Request data, today's actions and permissions, no sample data   |
+| [Arc timeline](https://uiarc.dev/components/timeline)                         | Grouped history, aligned markers and vertical connectors             | Only saved lifecycle events; no invented activity                     |
+| [Arc comment-thread](https://uiarc.dev/components/comment-thread)             | Enclosing thread, unboxed comments, author/time row, inline composer | Existing permissions, optimistic posting, drafts and failure recovery |
 
-These are explicit source adaptations, recorded in [the Arc ledger](arc-sources.md).
-The AI reference is a layout source, not authorization to add AI features.
+The Inbox triage derivation and its original hashes are in
+[the beta bar log](arc-sources/log-beta-bar.md#spec-631-the-request-page-in-the-inbox-layout-635-2026-12-15). Lane
+doesn't mount `ScreenShell`, and takes none of its sample data, Stripe or GitHub panels, snooze, resolve, channels or
+shortcut dialog.
 
-## Choose a section
+## The three parts
 
 ```text
-Saved context, Goal, files, design links or related Requests? → Overview
-Lifecycle state, readiness, release or outcome action?         → Journey
-When a saved lifecycle event happened?                        → Activity
-Existing comments or the comment composer?                    → Conversation
+Bar (sticky)    Back · stepper "29 of 32" · trail ending in LAN-n (and the title once it scrolls away)
+                Copy link · Copy code · Edit · Delete · next step · panel toggle ]   (phones: More actions)
+Reading column  title · state line (Status, Priority, "Conversation (n)") · "Can’t pick up yet" Alert
+                Problem · Goal · Guest submission notice · PRD · Journey · Activity · Iterations · Files
+                design link · Conversation and its form
+Side panel      Requester's card · properties · Follow-up of / Follow-ups · Other Requests
 ```
 
-`RequestPaneTabs` owns one selected section, initially `overview`. Each
-`RequestPanePanel` takes `value` and `children`. It keeps inactive content mounted
-and hidden so tab changes do not discard drafts. The full page bypasses these
-wrappers and retains its continuous reading order.
+- **Bar.** `DetailStrip` on the page (`PageStrip` with `leading`, `aside`, `tools`, `action`, `overflow`); the
+  preview's `PeekStrip` has Close and Open full page in place of Back and the stepper (#636 adds its stepper).
+- **Next step** (`detail-next-step.tsx`): Pick up while Open (today's lifecycle slot, greyed when blocked), Mark
+  Done for the assignee, Record release for the assignee, Close Request for the Requester. Record release and Close
+  open the Journey's own form. Anyone else reads "Waiting on ‹name› to ‹step›", or "Waiting for someone to ‹step›"
+  when nobody is named or they have left. A Guest reads what it waits for; a Viewer reads "You can read this Request
+  but not change it." The Status control in the panel and the Journey still offer what they did.
+- **Stepper.** The list's own sequence when the Request was opened from it; otherwise the list's default order
+  (`loadDefaultRequestOrder`, streamed in a Suspense slot by `DetailDefaultOrder`), so a deep link and a reload step
+  too. `pageSequence` decides.
+- **Side panel** (`detail-side-panel.tsx`), read by `loadRequestSidePanel` under `seeable`: the page reads it in its
+  render, the preview in `GET /api/requests/[id]`'s payload. The card has no email.
 
-```tsx
-// Correct: one controller, a labelled tab list and matching panels.
-<RequestPaneTabs>
-  <section>
-    <RequestPaneHeader comments={comments} />
-    <RequestPanePanel value="overview">{context}</RequestPanePanel>
-    {requestTimeline /* supplies Journey and Activity from one loader */}
-    <RequestPanePanel value="conversation">{conversation}</RequestPanePanel>
-  </section>
-</RequestPaneTabs>;
+Headings: the title is the page's h1 and the preview's h2; sections and the panel's blocks are one level below
+(`SectionHeading`, `PreviewHeadings`).
+
+## Folding and widths
+
+- The preview keeps its place and opening rules until #636: beside the list (55% of its area, 50% at 1100px or
+  less) from 1280px with a fine pointer, the list and either the preview or the summary, never both.
+- From a window of 1080px the panel docks beside the column (320px, its own scroll, one rule at its edge). ] and the
+  toggle fold it. The fold is kept in `localStorage` under `lane:request-side-panel` (`side-panel-fold.ts`, read
+  through `useSyncExternalStore`, "open" on the server); the list (#636) shares the key. Nothing else goes in
+  `localStorage` without a decision.
+- Below 1080px, and always in the preview, the toggle opens the same panel in `@/components/popup/adaptive-dialog`
+  (centred from 640px, a bottom sheet below), loaded lazily on the toggle's first press or focus. The Properties drawer
+  is retired.
+- While the panel isn't docked (narrower, or folded), the state line shows Status and Priority, editable as in the
+  panel. Docked, it keeps only "Conversation (n)".
+- The bar shows the title once the heading leaves the column's scroller (an intersection observer). At 640px and
+  below it hides, the copy and stepper tools fold into More actions, and the waiting line moves under the title
+  (`DetailWaitingLine`). Below 1080px the bar's line truncates first, its full text in its `title`.
+
+```css
+/* Correct: the panel docks by the window's width, and the line gives way only while it does. */
+@media (min-width: 1080px) {
+  .frame:has(> .panel) .compactProperties {
+    display: none;
+  }
+}
 ```
-
-Render this under `DetailRequestProvider`; pass all four panels through the real
-`RequestDetailView` composition. Do not add a second journey loader or put two
-matching panel values in the same root. Do not make tab-looking anchors scroll a
-long page: the selected label must match the only visible panel. Arrow keys and
-Home/End use Radix's tab behavior; Tab enters the selected content.
 
 ## Spacing and surfaces
 
-- Title, metadata, tabs and body share one reading-column inset and maximum width.
-- Empty first-run guide slots take no space. The pane edge must meet the page strip
-  when no guide is shown; do not add a compensating border or negative margin.
-- The nested strip explicitly supplies `expand: null`, omitting the shell's sidebar
-  placeholder. Only the page strip reserves room for the sidebar control.
-- Separate content groups with `--space-6`; do not put a border above every section.
-- Keep the pane's structural edge and strip boundary. Keep Arc CommentThread's
-  outer border and composer separator; do not wrap every comment in another card.
-- The active tab has one foreground underline. Inactive tabs use secondary ink.
-- Timeline markers align to the first text line. Use the component's row padding
-  and connector geometry together; reducing padding alone erases the connectors.
-- Use existing type, icon and stroke tokens. Supporting metadata is smaller than
-  body text; Request titles use the display family and medium weight.
-
-```css
-/* Correct: separation by space within the pane. */
-.tabPanel {
-  display: grid;
-  gap: var(--space-6);
-}
-/* Incorrect: repeats a divider around every logical group. */
-.tabPanel > section {
-  border-top: var(--border-width) solid var(--border);
-}
-```
+- The column is about 720px and centred in its scroller; title, state line and body share its inset.
+- Separate content groups with `--space-4` and the quiet rule between sections; the panel's blocks use the same rule.
+- Keep Arc CommentThread's outer border and composer separator; do not wrap every comment in another card.
+- Timeline markers align to the first text line. Use the component's row padding and connector geometry together.
+- Use existing type, icon and stroke tokens. Supporting metadata is smaller than body text.
 
 ## Forms and state
 
-Use `DetailConversation` with the installed `CommentThread`. Its optional Lane
-extensions are `readOnly`, `composer` and `renderTimestamp`. `readOnly` suppresses
-upstream reply/reaction/edit/resolve controls; Lane's supplied composer retains
-the existing posting permission. Pass no composer for a Viewer. Do not enable
-demo callbacks to fill visual space.
+Use `DetailConversation` with the installed `CommentThread`. `readOnly` suppresses upstream reply, reaction, edit
+and resolve controls; Lane's composer keeps the posting permission. Pass no composer for a Viewer. The textarea has
+its Comment label, linked error, plain text and Command/Control+Enter. Post stays disabled while empty or sending.
+Failure restores text. The per-Request draft store keeps drafts across Requests.
 
-The textarea has an associated Comment label, linked validation error, plain
-text behavior and the existing Command/Control+Enter shortcut. Post stays disabled
-for empty content and while sending. Failure restores text. Keep the same form
-instance when changing tabs, and retain the existing per-Request draft store.
+## Motion
 
-## Motion and responsive behavior
-
-The preview is one of two panels beside the list (#240 decisions 3 and 4, Build 5 of #256): the list and either
-the preview or the list summary, never both. Each panel takes its own column, so the list narrows and no row is
-covered. The preview takes 55% of the list area, or 50% where that area is 1100px or less (a 1280px window), so
-the list keeps its rows' date; the summary takes 350px.
-
-Opening and closing the panel slide it inside its own column on transform only: 0.2s in on the enter curve and
-0.15s out on the exit curve (#240's motion scale). Leaving, the panel gives its column back at once and slides out
-over the list's edge. Under reduced motion it neither moves nor fades. Replacing the Request (J and K, another
-row) and switching Request tabs are immediate: do not animate width, scroll position or content height. Arc's
-existing disclosures retain their motion and reduced-motion handling. Existing history and static comments render
-immediately.
-
-The preview is available at 1280px and wider with a fine pointer. Narrower windows, phones and touch screens use
-the full Request page; a window narrowed below 1280px closes the preview and returns focus to its row. Inbox reads
-the same rule. On phones the list summary opens as the bottom panel (`PhoneSheet` through the adaptive dialog).
-At constrained desktop widths, the tab strip may scroll horizontally; the page and pane body must not. The composer
-stacks within its own narrow container. Touch inputs use the existing base size.
-
-Beside a panel the list's rows drop properties by the list's own width: Labels, then Submitted by and the Project,
-then the Assignee, then the date (`request-rows.module.css`). The code, status, priority and title stay; the title
-ends in "…" with its full text on hover. The keyboard ring is drawn inside the row. The previewed row's
-`aria-controls` names the preview; inside the preview the title is the h2 and section headings are one level
-below (h3), through `SectionHeading` and `PreviewHeadings`.
-
-The dock is the `request-peek` size container. Edit/Delete become labelled icon
-controls below 640px of **pane** width; below 480px, copy actions use the installed
-Arc DropdownMenu. Open full page remains directly available. The toolbar stays
-fixed; title, metadata, tabs and content share the scrolling body so long titles
-cannot leave the selected section without usable space on short screens. The
-loading skeleton uses the same structure and insets. Tab focus outlines draw
-inside the horizontal scrolling strip rather than being clipped at its edges.
+The preview's open and close slide on transform only (0.2s in, 0.15s out) and stand still under reduced motion.
+Replacing the Request (J and K, another row), folding the panel and the title appearing in the bar are immediate.
 
 ## Check before accepting
 
-Verify different-row replacement, same-row close, Escape/focus return, keyboard
-tabs, draft retention and error recovery. Check Polar and Lane palettes in light
-and dark, with long content and short/narrow viewports. A fixture check proves
-rendering and local interaction only; it does not prove authenticated posting or
-deployed behavior. Run the repository's UI-only tests, typecheck, lint, design
-contracts and build. Never run database-reset tests for a visual review.
+Walk the page as Admin, Member, Guest and Viewer at 1440, 1024, 768 and 390, light and dark: the bar fits, the panel
+docks or opens in the popup, ] folds it and the fold survives a reload. Verify Escape and focus return, the
+Conversation jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered;
+`e2e/request-page-inbox-layout.spec.ts` walks it. Never run database-reset tests for a visual review.
