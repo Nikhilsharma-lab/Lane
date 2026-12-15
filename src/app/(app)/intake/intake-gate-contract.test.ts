@@ -104,9 +104,9 @@ describe("Intake Gate contract", () => {
     expect(FORM).toContain('role="status"');
     expect(FORM).toContain("loading={checking}");
     expect(FORM).toContain("Checking whether this describes a problem…");
-    expect(FORM).toContain("Still checking. ${TEXT_KEPT}");
+    expect(FORM).toContain("Still checking. It’s taking longer than usual.");
     expect(FORM).toContain("hidden={checking}");
-    expect(ACTIONS).toContain("Review unavailable right now. ${TEXT_KEPT}");
+    expect(ACTIONS).toContain("Lane’s AI can’t check this right now. Try again in a minute. ${TEXT_KEPT}");
     expect(FORM).toContain("loading={creating}");
     expect(FORM).not.toContain("Creating Request…");
     expect(ACTIONS).toContain('"timeout"');

@@ -37,6 +37,25 @@ Production is untouched (`877a8c17`, 0060).
 - **Staging's rollback** reaches only `dpl_87usRb8nE2yxXB4x53ixvCiBhAH2` (`efbfe1c3`), because Hobby reaches one
   deployment back.
 
+## December 12: plain-language pass on Settings → Metrics, the measurement plan and the AI gate (#592)
+
+A task ticket on the wayfinder map [#590](https://github.com/Nikhilsharma-lab/Lane/issues/590). Branch
+`fix/592-plain-language`. Nikhil approved every rewrite, and the offline line in all 15 places it shows.
+
+- About 60 strings changed; the full list is on [#592](https://github.com/Nikhilsharma-lab/Lane/issues/592). The AI
+  gate says "Lane’s AI" instead of "review" or "framing check", and its Unclear refusal is "Lane couldn’t tell what
+  this is about" (`journey-create-to-pickup.md` §4.2 updated). Settings → Metrics says "can’t be picked for new
+  goals", calls the counting line "How it’s counted" and the link "Source". The measurement plan says "Main metric"
+  (as Settings does), and the four older "after launch" lines say "after release".
+- After #603 added the coaching notice, the first-run hint for a solution or hybrid is just "Lane’s AI read this
+  as a fix." The notice already says to check the rewrite, and Nikhil chose the short line (2026-12-14).
+- One new string: a guardrail hint, shown beside Add guardrail and then under the first guardrail.
+- The shared offline line is now "You’re offline. Try again once you’re back online" everywhere.
+- Not changed: the "Review Request" button, and the first-run guide's "Lane checks the framing" (outside the three
+  areas).
+- Local runs: the nine affected browser spec files pass (one offline test needs a production build and was
+  skipped); `perf-composer.spec.ts` (perf config) wasn't run. Screenshots in `~/Documents/Work/lane-build-notes/592/`.
+
 ## December 12: Pick up's blocked reason is an Alert under the title, in plain words (#591)
 
 A task ticket on the wayfinder map [#590](https://github.com/Nikhilsharma-lab/Lane/issues/590). Branch

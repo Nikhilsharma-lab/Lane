@@ -327,7 +327,7 @@ describe("Expected impact disclosure helpers (plan item 2.3)", () => {
   it("summarises a metric with a baseline as a change, with % joined and other units spaced", () => {
     expect(impactSummaryLines({ ...metric, kind: "metric", baseline: 62, target: 80 })).toEqual([
       "Signup completion, 62% to 80%",
-      "Signup completed / signup started events, 30 days after launch",
+      "Signup completed / signup started events, 30 days after release",
     ]);
     expect(impactSummaryLines({ ...metric, kind: "metric", baseline: 420, target: 250, unit: "ms" })[0]).toBe(
       "Signup completion, 420 ms to 250 ms",
@@ -344,7 +344,7 @@ describe("Expected impact disclosure helpers (plan item 2.3)", () => {
   it("summarises a verified result by its criterion, and says 1 day in the singular", () => {
     expect(impactSummaryLines({ ...verification, kind: "verification", reviewAfterDays: 1 })).toEqual([
       "Keyboard users can complete signup without a mouse",
-      "Keyboard-only acceptance check on the released experience, 1 day after launch",
+      "Keyboard-only acceptance check on the released experience, 1 day after release",
     ]);
   });
 
@@ -362,14 +362,14 @@ describe("Expected impact disclosure helpers (plan item 2.3)", () => {
     if (parsed.kind === "measurement") throw new Error("Expected a legacy metric");
     expect(impactSummaryLines(parsed)[1]).toBe("Check in 30 days");
     expect(impactSummaryLines({ ...metric, kind: "metric", source: "" }).join(" ")).not.toMatch(
-      /^,|, \d+ days? after launch/,
+      /^,|, \d+ days? after release/,
     );
   });
 
   it("keeps an existing source with the check and adds a guardrail as its sentence on a third line", () => {
     expect(impactSummaryLines({ ...metric, kind: "metric", guardrail: committedGuardrail })).toEqual([
       "Signup completion, target 65%",
-      "Signup completed / signup started events, 30 days after launch",
+      "Signup completed / signup started events, 30 days after release",
       "Weekly support requests must stay at or below 20 requests per week.",
     ]);
     expect(

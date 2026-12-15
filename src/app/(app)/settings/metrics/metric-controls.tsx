@@ -76,7 +76,7 @@ export function AddHowCountedDialog({
           <DialogContent
             className={styles.createDialog}
             title="Add how it’s counted"
-            description={`Answer a few questions about ${definition.name}. Once saved, its definition can’t change.`}
+            description={`Answer a few questions about ${definition.name}. Once saved, how it’s counted can’t change.`}
             onCloseAutoFocus={(event) => {
               if (justSaved.current) event.preventDefault();
             }}
@@ -135,7 +135,7 @@ export function EditMetricForm({
       submitLabel="Save changes"
       confirmSaved
       unitLocked={unitLocked}
-      note="Keep the same definition for current and actual values. To measure something different, create a new metric."
+      note="You can rename it. To count something different, add a new metric so old and new results don’t mix."
       onSubmit={(values) => callAction(() => editMetricDefinition({ id, ...values }, { orgId }))}
     />
   );
@@ -173,10 +173,10 @@ export function ArchiveMetricControl({
         offerUndo(
           stack,
           `metric-archived-${id}`,
-          { title: "Metric archived", description: `${name} isn’t offered for new goals.` },
+          { title: "Metric archived", description: `${name} can’t be picked for new goals.` },
           {
             undoing: { title: "Restoring the metric", description: name },
-            undone: { title: "Metric restored", description: `${name} is offered for new goals again.` },
+            undone: { title: "Metric restored", description: `${name} can be picked for new goals again.` },
             run: async (failed) => {
               try {
                 const back = await restore();
@@ -186,7 +186,7 @@ export function ArchiveMetricControl({
                 }
                 return true;
               } catch (thrown) {
-                failed(thrownMessage(thrown, "We couldn’t restore this metric. Check your connection and try again."));
+                failed(thrownMessage(thrown, "Couldn’t restore this metric. Check your connection and try again."));
                 return false;
               }
             },
@@ -196,7 +196,7 @@ export function ArchiveMetricControl({
       setError(
         thrownMessage(
           thrown,
-          `We couldn’t ${archived ? "restore" : "archive"} this metric. Check your connection and try again.`,
+          `Couldn’t ${archived ? "restore" : "archive"} this metric. Check your connection and try again.`,
         ),
       );
     } finally {
@@ -267,7 +267,7 @@ export function MergeMetricControl({
       setKeep("this");
       toast({ type: "success", title: `Merged ${merged.name} into ${kept.name}` });
     } catch (thrown) {
-      setError(thrownMessage(thrown, "We couldn’t merge these metrics. Check your connection and try again."));
+      setError(thrownMessage(thrown, "Couldn’t merge these metrics. Check your connection and try again."));
     } finally {
       setPending(false);
     }
@@ -301,7 +301,7 @@ export function MergeMetricControl({
       )}
       <p className={styles.note}>
         {other && merged
-          ? `${merged.name} leaves the picker and the metric list, and the Requests that used it count under ${kept.name}. ${kept.name} stays as it is.`
+          ? `${merged.name} disappears from Metrics and can’t be picked again. Requests that used it count under ${kept.name}, which stays as it is.`
           : "Choose the metric to merge with, then which one to keep."}
       </p>
       {error && !open && (
@@ -322,7 +322,7 @@ export function MergeMetricControl({
         title={merged ? `Merge ${merged.name} into ${kept.name}?` : "Merge metrics?"}
         description={
           merged
-            ? `${merged.name} will leave the picker and the metric list. Requests that used it will count under ${kept.name} from now on, and their results add up together. No Request is changed. This can’t be undone.`
+            ? `${merged.name} will disappear from Metrics and can’t be picked again. Requests that used it will count under ${kept.name} from now on, and their results add up together. Nothing on those Requests changes. This can’t be undone.`
             : ""
         }
         confirmLabel="Merge metrics"

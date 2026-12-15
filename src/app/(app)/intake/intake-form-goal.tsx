@@ -104,7 +104,7 @@ export function IntakeFormGoal({
       ) : (
         <>
           {errors.expectedImpact?.type === "server" && errors.expectedImpact.message && (
-            <Alert tone="danger" title="Check measurement">
+            <Alert tone="danger" title="Check the goal">
               {errors.expectedImpact.message}
             </Alert>
           )}
@@ -112,8 +112,8 @@ export function IntakeFormGoal({
             currentValues.expectedImpact.kind !== "measurement" &&
             errors.expectedImpact &&
             errors.expectedImpact.type !== "server" && (
-              <Alert tone="danger" title="Check measurement">
-                Complete the metric or Pass/fail check, and the measurement window, before reviewing.
+              <Alert tone="danger" title="Check the goal">
+                Before reviewing, pick a metric or a Pass/fail check, and say when to measure it.
               </Alert>
             )}
           <PlanFields

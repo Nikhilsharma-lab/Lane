@@ -93,9 +93,9 @@ migration, route or new AI call.
 reasonable reader could understand: random characters, keyboard mashing, placeholder text ("test", "asdf") or words
 with no product meaning. Short or vague Requests that still name something ("Checkout is confusing") are classified
 as usual, and in doubt the gate does not choose Unclear. The gate refuses Unclear text: nothing is saved, no review is
-signed, and the composer stays on the form with the text kept and focus on the Description. Its warning reads "This
-isn’t human readable" and "Use plain words to describe the Request: who is affected and what happens. Then review
-again. Your text is still here." The requester edits and reviews again. Edit Request's re-check refuses it the same
+signed, and the composer stays on the form with the text kept and focus on the Description. Its warning reads "Lane
+couldn’t tell what this is about" and "Say who has the problem and what goes wrong for them. Then review again.
+Your text is still here." (reworded in the plain-language pass, #592, 2026-12-12) The requester edits and reviews again. Edit Request's re-check refuses it the same
 way and keeps the saved Request. Unclear is never a saved classification, and the gate still scores nothing.
 Solution-shaped text is still reframed. No migration, route or new AI call.
 

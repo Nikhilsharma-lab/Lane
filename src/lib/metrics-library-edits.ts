@@ -105,11 +105,11 @@ export async function addOrOfferMetricDefinition(
 
 /** Why a definition's unit can't change (#198). */
 export const UNIT_LOCKED =
-  "The unit can’t change because a Request uses this metric. A metric in another unit needs a new definition.";
+  "A Request uses this metric, so its unit can’t change. To count in another unit, add a new metric.";
 const MERGED = "This metric was merged into another one, so it can’t be changed.";
 /** #318: a saved definition is read-only; a metric without one can be given one once. */
 export const DEFINITION_KEPT =
-  "This metric’s definition is saved and can’t change. To measure something different, create a new metric.";
+  "How this metric is counted is saved and can’t change. To count something different, add a new metric.";
 
 const sameSnapshot = (a: Snapshot, b: Snapshot) => JSON.stringify(a) === JSON.stringify(b);
 

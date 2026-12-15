@@ -48,7 +48,7 @@ test("#525: no Goal card is preselected, “Choose a goal” shows, and switchin
     await test.step("Metric, then Pass/fail check, then back: each keeps its own goal and shares the rest", async () => {
       await card("Metric").click();
       await expect(composer.getByText("Choose a goal", { exact: true })).toHaveCount(0);
-      await expect(composer.getByRole("heading", { name: "Primary metric", exact: true })).toBeVisible();
+      await expect(composer.getByRole("heading", { name: "Main metric", exact: true })).toBeVisible();
       await composer.getByRole("combobox", { name: "Metric", exact: true }).click();
       // The library's definition (seeded above), listed above the Standard metric of the same name (#529).
       await page.getByRole("option", { name: "Conversion rate", exact: true }).first().click();
@@ -62,7 +62,7 @@ test("#525: no Goal card is preselected, “Choose a goal” shows, and switchin
       await expect(card("Pass/fail check")).toBeChecked();
       // The check comes first: no "Pass/fail result" heading or hint, and no metric picker.
       await expect(composer.getByText("Pass/fail result", { exact: true })).toHaveCount(0);
-      await expect(composer.getByRole("heading", { name: "Primary metric", exact: true })).toHaveCount(0);
+      await expect(composer.getByRole("heading", { name: "Main metric", exact: true })).toHaveCount(0);
       const example = composer.getByRole("combobox", { name: "Choose an example or describe your own" });
       await example.click();
       await page.getByRole("option", { name: "Complete the flow using only a keyboard", exact: true }).click();

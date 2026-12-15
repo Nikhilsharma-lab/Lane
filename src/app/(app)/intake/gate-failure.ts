@@ -15,15 +15,17 @@ export type GateNotice = {
   atDescription?: true;
 };
 
-export const REVIEW_UNAVAILABLE_TITLE = "Review unavailable right now";
+export const REVIEW_UNAVAILABLE_TITLE = "Lane’s AI can’t check this right now";
+/** The unavailable notice's body, unless the failure is tied to a field. */
+export const REVIEW_UNAVAILABLE_BODY = `Try again in a minute. ${TEXT_KEPT}`;
 /** The gate's refusal of text no reasonable reader could understand (2026-12-12): nothing is signed or saved. */
-export const UNCLEAR_TITLE = "This isn’t human readable";
-export const UNCLEAR_BODY = `Use plain words to describe the Request: who is affected and what happens. Then review again. ${TEXT_KEPT}`;
+export const UNCLEAR_TITLE = "Lane couldn’t tell what this is about";
+export const UNCLEAR_BODY = `Say who has the problem and what goes wrong for them. Then review again. ${TEXT_KEPT}`;
 
 /** Plan item 2.3: the action threw. Offline says so; anything else reads as the review being unavailable. */
 export function thrownGateFailure(online: boolean): ClientGateFailure {
   return online
-    ? { code: "unavailable", message: `${REVIEW_UNAVAILABLE_TITLE}. ${TEXT_KEPT}` }
+    ? { code: "unavailable", message: `${REVIEW_UNAVAILABLE_TITLE}. ${REVIEW_UNAVAILABLE_BODY}` }
     : { code: "offline", message: `${OFFLINE_ANSWER} ${TEXT_KEPT}` };
 }
 
@@ -69,10 +71,10 @@ export function gateFailureNotice(failure: GateFailure): GateNotice {
       return {
         tone: "warning",
         title: REVIEW_UNAVAILABLE_TITLE,
-        body: "field" in failure && failure.field ? failure.message : TEXT_KEPT,
+        body: "field" in failure && failure.field ? failure.message : REVIEW_UNAVAILABLE_BODY,
         signIn: false,
       };
     default:
-      return { tone: "danger", title: "Couldn’t prepare the review", body: failure.message, signIn: false };
+      return { tone: "danger", title: "Couldn’t check this Request", body: failure.message, signIn: false };
   }
 }

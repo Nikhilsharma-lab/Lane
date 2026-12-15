@@ -62,8 +62,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   Request has subscribers, comments can mention people, and Settings → Notifications replaces Inbox delivery: one
   Allow notifications switch, Email or Slack DM, and All activity. Email is a digest of unread Inbox items, sent by
   a 5-minute job once Lane is on Vercel Pro; Slack DM is real time. Off now sends nothing, Result due included, and
-  Guests join the same model with All activity on. Approved — target; `current-scope.md`, "Membership and
-  notifications", holds the rules.
+  Guests join the same model with All activity on. Approved — target; `membership-and-notifications.md`
+  holds the rules.
 
 **Confirmed 2026-09-28:**
 

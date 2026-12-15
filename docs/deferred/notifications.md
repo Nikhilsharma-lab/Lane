@@ -29,7 +29,7 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
 
 - ~~**Email notifications beyond authentication and workspace invitations.**~~ BUILT for Needs-you items only
   (#195 item 2, #206, 2026-10-25, on the integration branch): one email per item, once, through Resend, switched
-  off until approved (`LANE_EMAIL_DELIVERY`, `CRON_SECRET`; see `docs/requirements/current-scope.md`,
+  off until approved (`LANE_EMAIL_DELIVERY`, `CRON_SECRET`; see `docs/requirements/membership-and-notifications.md`,
   "Notifications"). Still deferred: email for For-your-information activity (comments, pickup, Done), which stays
   inside Lane by design.
   Trigger for that remainder: real pilot users repeatedly miss activity the Inbox should have made actionable.

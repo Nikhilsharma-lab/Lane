@@ -65,11 +65,11 @@ export function MeasurementPlanFieldsPrimary({
     // keeps its heading, so it reads apart from its guardrails.
     <section
       className={`${styles.section} ${styles.primarySection}`}
-      aria-label={primary.key === "check" ? "Pass/fail check" : "Primary metric"}
+      aria-label={primary.key === "check" ? "Pass/fail check" : "Main metric"}
     >
       {primary.key !== "check" && (
         <div className={styles.primaryHeader}>
-          <SectionHeader title="Primary metric" />
+          <SectionHeader title="Main metric" />
           <div className={styles.metricRow}>
             {metricPicker(primary, "primary", (choice) => {
               setNotice("");
@@ -82,7 +82,7 @@ export function MeasurementPlanFieldsPrimary({
         <p
           className={styles.hint}
           role="status"
-        >{`Pick ${unresolved.map((name) => `“${name}”`).join(", ")} again from the Metrics library. ${unresolved.length === 1 ? "It isn’t" : "They aren’t"} in the library in the unit saved here.`}</p>
+        >{`Pick ${unresolved.map((name) => `“${name}”`).join(", ")} again from the Metrics library. The library no longer has ${unresolved.length === 1 ? "it" : "them"} in the unit saved here.`}</p>
       )}
       {primary.key &&
         (primary.key === "check" ? (
@@ -95,7 +95,7 @@ export function MeasurementPlanFieldsPrimary({
                 legacy
                   ? [
                       ...(value.verificationResult !== undefined
-                        ? [{ value: "saved", label: "Saved verified result" }]
+                        ? [{ value: "saved", label: "Saved Pass/fail check" }]
                         : []),
                       ...checkOptions,
                     ]
@@ -118,7 +118,7 @@ export function MeasurementPlanFieldsPrimary({
             />
             {legacy && !primary.check && value.verificationResult !== undefined && (
               <Textarea
-                label="Verified result"
+                label="Pass/fail check"
                 value={value.verificationResult}
                 maxLength={IMPACT_RESULT_MAX}
                 disabled={disabled}
@@ -178,7 +178,7 @@ export function MeasurementPlanFieldsPrimary({
             <div
               className={styles.valueComparison}
               role="group"
-              aria-label="Current value and goal for the primary metric"
+              aria-label="Current value and goal for the main metric"
             >
               <NumberField
                 unrestricted={legacy}

@@ -64,7 +64,7 @@ const optimistic = <R>(options: OptimisticOptions<R>) =>
 it("New is sent once when the session ended, and the retry after signing in carries the same signed payload and picks", async () => {
   const ended = {
     success: false as const,
-    error: { code: "session_expired" as const, message: "Your session ended. Sign in again to continue this Request." },
+    error: { code: "session_expired" as const, message: "Your session ended. Your text is still here." },
   };
   vi.mocked(saveRequest)
     .mockResolvedValueOnce(ended)

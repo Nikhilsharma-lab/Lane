@@ -52,3 +52,14 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
   cancel its Stripe subscription or delete its Stripe customer record. Why deferred: billing is off, so no workspace
   has a subscription and nothing is charged. Trigger: `LANE_BILLING_ENFORCED` is turned on, or before the first
   payment, whichever comes first; add the Stripe steps to §4 then. — Nikhil, this session, 2026-11-26.
+- **Whether a billing card shows once billing is enforced.** What: decide whether Lane shows a card about Free
+  Requests once `LANE_BILLING_ENFORCED` is on, and if so which Arc item. Arc's Usage meter fits a Request count. Arc's
+  Trial banner doesn't: it counts down days, Lane's 4 Free Requests have no time limit, and `GLOSSARY.md` says to
+  avoid "Trial". Why deferred: during beta nothing is charged and nothing is blocked, so a card would have nothing
+  true to say, and the Announcement bar is Lane's only beta note. Trigger: `LANE_BILLING_ENFORCED` is turned on, or
+  before the first payment. — [#596](https://github.com/Nikhilsharma-lab/Lane/issues/596), Nikhil, 2026-12-13.
+- **Requests filed during beta use up Free Requests.** What: Free Requests are counted during beta, so a busy beta
+  workspace can have 0 left and be unable to create new Requests the day billing turns on. Decide, before switching,
+  what such a workspace is told and whether its count stands. Why deferred: nothing is enforced during
+  beta. Trigger: `LANE_BILLING_ENFORCED` is turned on, or before the first payment.
+  — [#596](https://github.com/Nikhilsharma-lab/Lane/issues/596), Nikhil, 2026-12-13.

@@ -70,7 +70,7 @@ export type SaveResponse =
 // Plan item 2.3: every way the AI review can fail to finish reads the same,
 // because the next step is the same. A provider 429 is the provider's limit,
 // so it answers "provider": "rate_limited" means Lane's own limiter only.
-const REVIEW_UNAVAILABLE = `Review unavailable right now. ${TEXT_KEPT}`;
+const REVIEW_UNAVAILABLE = `Lane’s AI can’t check this right now. Try again in a minute. ${TEXT_KEPT}`;
 const TRIAGE_FAILURES: Record<TriageFailureKind, IntakeFailure> = {
   timeout: { code: "timeout", message: REVIEW_UNAVAILABLE },
   rate_limited: { code: "provider", message: REVIEW_UNAVAILABLE },
@@ -83,7 +83,7 @@ const UNCLEAR: IntakeFailure = { code: "unclear", field: "description", message:
 
 /** Only the initial guard's explicit expiry marker becomes this. */
 function sessionFailure(): IntakeFailure {
-  return { code: "session_expired", message: "Your session ended. Sign in again to continue this Request." };
+  return { code: "session_expired", message: `Your session ended. ${TEXT_KEPT}` };
 }
 
 export async function runTriage(
@@ -130,7 +130,7 @@ export async function runTriage(
   let storedImpact: unknown = null;
   if (existingRequestId !== undefined) {
     if (!z.uuid().safeParse(existingRequestId).success)
-      return { success: false, error: { code: "validation", message: "Request unavailable." } };
+      return { success: false, error: { code: "validation", message: "This Request can’t be found." } };
     try {
       const [owned] = await db
         .select({ id: requests.id, expectedImpact: requests.expectedImpact })
@@ -140,7 +140,7 @@ export async function runTriage(
       if (!owned)
         return {
           success: false,
-          error: { code: "validation", message: "Only the Requester or a workspace admin can edit an Open Request." },
+          error: { code: "validation", message: "Only the Requester or an Admin can edit an Open Request." },
         };
       storedImpact = owned.expectedImpact;
     } catch {
@@ -287,7 +287,7 @@ export async function saveRequest(
       success: false,
       error: {
         code: "review_expired",
-        message: "This review has expired. Your original Request is still here. Review it again to continue.",
+        message: `This check is more than 10 minutes old. Review again to create the Request. ${TEXT_KEPT}`,
       },
     };
   }
