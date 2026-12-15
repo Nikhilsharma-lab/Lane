@@ -14,6 +14,20 @@
     "localSha256": "6d143579f8da5da0c9bbcc72ef539ccc1874e552a7f080a4bfe0d9d136aa00f6"
   },
   {
+    "id": "announcement-bar",
+    "source": "https://uiarc.dev/r/announcement-bar.json",
+    "file": "src/components/arc/announcement-bar/announcement-bar.module.css",
+    "upstreamSha256": "ec7d91c1003bde390aa1d825da8887ee2c33e3b8ee0431162bf45ea7ef432310",
+    "localSha256": "d54e60d813e86631341510214692f245b66cead19bfd0e61af676edccbe115e7"
+  },
+  {
+    "id": "announcement-bar",
+    "source": "https://uiarc.dev/r/announcement-bar.json",
+    "file": "src/components/arc/announcement-bar/announcement-bar.tsx",
+    "upstreamSha256": "6e899a85b341fc3283caac486e462f263443711f8011c34b32993bafe1a273dc",
+    "localSha256": "b855c7e2d1d340bfe295b1278feea522b6ea1aa92d6e50f687ad1216a410d6f9"
+  },
+  {
     "id": "arc-foundation",
     "source": "https://uiarc.dev/r/arc-foundation.json",
     "file": "src/components/arc/foundation.css",

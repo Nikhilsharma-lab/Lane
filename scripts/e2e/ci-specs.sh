@@ -25,6 +25,8 @@ SPECS=(
   e2e/intake-unclear.spec.ts
   # #637: with LANE_BUG_REPORTS off (below), the half that checks no role has the Report a bug row.
   e2e/report-a-bug.spec.ts
+  # #639: the same off half for the beta bar: the note alone on four pages, and dismissal surviving a reload.
+  e2e/beta-bar.spec.ts
 )
 port="${E2E_PORT:-3100}"
 base="http://localhost:$port"

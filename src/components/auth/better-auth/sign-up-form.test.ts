@@ -71,7 +71,7 @@ describe("the sign-up screen (#378, #346 layout A)", () => {
       "Use at least 8 characters.",
       "Create account",
     ];
-    let from = text.indexOf("Free during the pilot. You’ll confirm your email with a code.");
+    let from = text.indexOf("Free during the beta. You’ll confirm your email with a code.");
     expect(from).toBeGreaterThan(-1);
     for (const phrase of order) {
       const at = text.indexOf(` ${phrase} `, from);

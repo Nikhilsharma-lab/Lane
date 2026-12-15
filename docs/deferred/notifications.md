@@ -60,7 +60,7 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   fail (an unpaid plan stays lapsed until the card is updated otherwise).
   Before switching on, also update the wording that says Lane is free (#236): `/terms` drops "free pilot" (its
   description, the line under the title and §2) and states the paid plans, and Nikhil signs off the legal text.
-  Settings → Billing needs no edit: its "Lane is free during the pilot" line and the pilot's refusal to pay show only
+  Settings → Billing needs no edit: its "Lane is free during the beta" line and its refusal to pay show only
   while billing is off (Build 8, #287).
 
 - **Notification tabs (All/Mentions).** What: tabbed notification panel with separate unread counts

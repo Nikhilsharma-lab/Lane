@@ -56,7 +56,7 @@ describe("Settings → Billing while Lane is free", () => {
   it("says so once, then shows the plan and then the Free Requests", async () => {
     vi.stubEnv("LANE_BILLING_ENFORCED", "");
     expect(names(await panel())).toEqual([
-      "pilot: Lane is free during the pilot. These are the prices once paying starts.",
+      "pilot: Lane is free during the beta. These are the prices once paying starts.",
       "plan",
       "free",
     ]);

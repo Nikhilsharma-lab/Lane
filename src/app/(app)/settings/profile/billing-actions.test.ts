@@ -87,7 +87,7 @@ describe("paying for Lane from Settings → Billing", () => {
     const { startPlanCheckout } = await actions();
     vi.stubEnv("LANE_BILLING_ENFORCED", "");
     expect(await startPlanCheckout({ period: "yearly" }, { orgId: ORG })).toEqual({
-      error: "Lane is free during the pilot, so there’s nothing to pay.",
+      error: "Lane is free during the beta, so there’s nothing to pay.",
     });
     expect(payments.provider!.checkouts).toEqual([]);
     vi.stubEnv("LANE_BILLING_ENFORCED", "1");

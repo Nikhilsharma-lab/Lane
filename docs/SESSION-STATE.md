@@ -1,5 +1,26 @@
 # Shared Claude / Codex handoff
 
+## December 15: the beta bar and "beta" in product copy (#639 of spec #631)
+
+Branch `ticket/639-beta-bar`, from `feat/631-requests-redesign-bug-reports`. No PR: one integration PR follows the
+tickets.
+
+- **Built:** Arc's free `announcement-bar`, installed through the shadcn CLI (`@uiarc/announcement-bar`, the Arc MCP's
+  command) and adapted to the theme's names and motion presets; hashes and the adaptation are in
+  `arc-source-hashes.json` and the new ledger part `arc-sources/log-beta-bar.md`. The CLI also overwrote
+  `motion-tokens.ts` and `lib/motion-tokens.ts`; both were restored to Lane's.
+- **The bar** (`src/components/shell/beta-bar.tsx`): one message, neutral, dismissible, remembered under
+  `arc-announcement:lane-beta`, region "Beta". With Bug reports on: "Lane is in beta and free while it is. Found
+  something broken?" and "Report a bug", which opens #637's popup (focus returns to it). With them off: "Lane is in
+  beta and free while it is." and no action. `sidebar-view.tsx` mounts it first in `<main>`, above the content scroll
+  area, and in the Settings branch's `main`, now a 100dvh column so the Settings frame gives up the bar's height.
+- **Copy:** `BILLING_PILOT_LINE`, `NOTHING_TO_PAY` and the sign-up hint say "beta"; their tests changed for the
+  strings only. The constant names and code comments keep "pilot"; the Terms page is unchanged.
+- **Checks:** `beta-bar.test.ts` (four pages, beside the sidebar, both switch states); `e2e/beta-bar.spec.ts` (off: the
+  note alone on Requests, a Request, the Inbox and Settings, and dismissal surviving a reload; on: the action opens the
+  popup, focus returns by mouse and keyboard, the sidebar row stays after dismissal). Its off half joins the CI set.
+  Screenshots, light and dark at 1440 and 390, both switch states, in `lane-build-notes/639/shots/`.
+
 ## December 15: Screenshots in Bug reports (#638 of spec #631)
 
 Branch `ticket/638-screenshots`, from `feat/631-requests-redesign-bug-reports` (after #637 merged into it). No PR: one

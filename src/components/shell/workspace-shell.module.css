@@ -148,6 +148,17 @@
 .content[hidden] {
   display: none;
 }
+/* #639: the beta bar opens the page pane and keeps its height; the content scroll area below takes the rest. */
+.betaBar {
+  flex: none;
+}
+/* Settings has no workspace sidebar: its bare main stacks the bar over the Settings frame, which gives up the bar's
+   height (its 100dvh shrinks as a flex item), so the window still never scrolls. */
+.settingsMain {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+}
 .content:has([data-request-selection-bar]) {
   scroll-padding-bottom: calc(var(--space-16) + var(--space-8));
 }
@@ -262,7 +273,8 @@
   }
   .navigation,
   .resizeHandle,
-  .skip {
+  .skip,
+  .betaBar {
     display: none;
   }
   .main {
