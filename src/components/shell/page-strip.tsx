@@ -31,6 +31,8 @@ export interface PageStripProps {
   note?: string;
   /** Before the crumbs: a back or close link (Request detail). */
   leading?: ReactNode;
+  /** After the title: Request detail's title once its heading scrolls out of view (#635). */
+  aside?: ReactNode;
   /** Right-aligned before the action: small buttons and read-only state. */
   tools?: ReactNode;
   /** The one action slot: one filled Button or link, or one quiet line saying who owes the next step (2.5). */
@@ -50,6 +52,7 @@ export function PageStrip({
   heading = false,
   note,
   leading,
+  aside,
   tools,
   action,
   overflow,
@@ -89,6 +92,7 @@ export function PageStrip({
           {title}
         </Current>
       )}
+      {aside}
       {note && (
         <p className={styles.note} title={note}>
           {note}
