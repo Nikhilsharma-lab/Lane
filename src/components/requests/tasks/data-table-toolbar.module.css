@@ -204,14 +204,67 @@
    takes its own column, so the list narrows and no row is covered; the panel slides in inside its column. Leaving, it
    gives the column back at once and slides out over the list's edge. */
 .listAndSummary {
-  --request-preview-width: 55%;
+  --request-preview-width: calc(100% - var(--request-list-width));
   --request-summary-width: min(calc(var(--spacing) * 87.5), 100%);
 }
-/* At 1280px the list keeps half, so its rows keep the date beside the preview (request-rows.module.css). */
-@container main (max-width: 1100px) {
+/* #636, after Arc Pro Inbox triage's page: beside the preview the list is one column of 312 to 360px (288 to 320px on
+   a page of 860px or less) and the preview takes the rest, its side panel included (list-panes.ts decides when). */
+.listAndSummary {
+  --request-list-width: calc(var(--space-1) * 90);
+  --request-list-min-width: calc(var(--space-1) * 78);
+}
+@container main (max-width: 860px) {
   .listAndSummary {
-    --request-preview-width: 50%;
+    --request-list-width: calc(var(--space-1) * 80);
+    --request-list-min-width: calc(var(--space-1) * 72);
   }
+}
+.listAndSummary[data-preview-open] > .listPane {
+  flex: 0 1 var(--request-list-width);
+  min-width: var(--request-list-min-width);
+}
+.listAndSummary[data-preview-open] > :not(.listPane, [data-leaving]) {
+  flex: 1 1 0;
+}
+/* The rows' own padding is the gutter beside the preview, as in Arc (its 8px is --space-2). */
+.listAndSummary:is([data-preview-open], [data-preview-pending]) .recordRegion {
+  padding-inline: var(--space-2);
+}
+.listAndSummary:is([data-preview-open], [data-preview-pending]) .toolbar {
+  padding-inline: var(--space-3);
+}
+/* Before the browser measures the list (the server's paint), the open layout holds where the page is wide enough
+   for it, so the preview's arrival moves nothing: a 680px page without a docked panel, or 1000px with one. The
+   placeholder is the preview's own empty surface. */
+.previewPending {
+  display: none;
+  border-inline-start: var(--border-width) solid var(--border-subtle);
+  background: var(--surface);
+}
+@container main (min-width: 681px) {
+  @media (max-width: 1079px) {
+    .listAndSummary[data-preview-pending] > .previewPending {
+      display: block;
+      flex: 1 1 0;
+    }
+    .listAndSummary[data-preview-pending] > .listPane {
+      flex: 0 1 var(--request-list-width);
+      min-width: var(--request-list-min-width);
+    }
+  }
+}
+@container main (min-width: 1001px) {
+  .listAndSummary[data-preview-pending] > .previewPending {
+    display: block;
+    flex: 1 1 0;
+  }
+  .listAndSummary[data-preview-pending] > .listPane {
+    flex: 0 1 var(--request-list-width);
+    min-width: var(--request-list-min-width);
+  }
+}
+.kbd {
+  margin-inline-start: var(--space-3);
 }
 .listAndSummary > [data-leaving] {
   position: absolute;

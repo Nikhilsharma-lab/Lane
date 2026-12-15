@@ -48,21 +48,6 @@
   padding-top: 0;
   border-top: 0;
 }
-/* #591: the preview's column has no gap, so the Alert keeps its own space above the Problem. */
-.root[data-detail-peek] .main > [data-pickup-blocked] {
-  margin-bottom: var(--space-4);
-}
-.root[data-detail-peek] .main > section:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.root[data-detail-peek] .main {
-  gap: 0;
-}
-.root[data-detail-peek] .main > section {
-  padding-top: 0;
-  border-top: 0;
-}
 /* The side panel, after Inbox triage's customer panel: Arc's 320px default width, its own scroll, one rule at its
  * edge. Below the 1080px dock width the bar's toggle opens the same content in the popup instead. */
 .panel {

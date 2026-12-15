@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
@@ -43,14 +44,19 @@ export function PreviewClose({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The pane's boxes while its code or its Request loads. Close is there from the first frame.
- * #271 (A116): its own module, so the pane draws it before the content's code arrives, never a bare Close. */
-export function RequestPeekSkeleton({ onClose }: { onClose: () => void }) {
+/** The bar's start: the list's stepper (#636), else the Inbox's Close. */
+export function previewLeading(stepper: ReactNode, onClose?: () => void) {
+  return stepper ?? (onClose ? <PreviewClose onClose={onClose} /> : undefined);
+}
+
+/** The pane's boxes while its code or its Request loads. Close (the Inbox) or the stepper (the list) is there from the
+ * first frame. #271 (A116): its own module, so the pane draws it before the content's code arrives, never a bare Close. */
+export function RequestPeekSkeleton({ onClose, leading }: { onClose?: () => void; leading?: ReactNode }) {
   return (
     <section className={detailStyles.root} aria-busy="true" data-skeleton="request-preview">
       <PreviewFrame>
         <PageStrip
-          leading={<PreviewClose onClose={onClose} />}
+          leading={previewLeading(leading, onClose)}
           title={
             <span aria-hidden="true" className="block w-16">
               <Skeleton lines={1} />

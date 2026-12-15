@@ -145,7 +145,8 @@ export function SidePanelToggle({
   useEffect(() => {
     if (popupOnly) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (overlayOpen() || !isShown(document.querySelector("[data-detail]"))) return;
+      // Its own Request view: a page the router keeps hidden after Back holds another one (#636).
+      if (overlayOpen() || !isShown(button.current?.closest("[data-detail]") ?? null)) return;
       if (detailCommand(event, isTypingTarget(event.target)) !== "panel") return;
       event.preventDefault();
       run.current();

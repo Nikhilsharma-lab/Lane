@@ -140,6 +140,7 @@ export function RequestDetailView({
   prd,
   sidePanel,
   defaultOrder,
+  dockPanel = false,
   peekStrip,
 }: {
   request: RequestDetail;
@@ -165,6 +166,8 @@ export function RequestDetailView({
   prd?: ReactNode;
   /** #635: the side panel's read: the Requester's card, follow-ups and their other Requests. */
   sidePanel?: RequestSidePanelData | null;
+  /** #636: the preview docks its side panel beside its column, as the page does (the Requests list, its third pane); otherwise (the Inbox) the toggle opens the popup. */
+  dockPanel?: boolean;
   /** #635: the list's default order, streamed in for the stepper when there is no list sequence (the page only). */
   defaultOrder?: Promise<string[]>;
   /** Plan item 2.12: the list's peek. Its bar replaces the page's, the title is the panel's h2 (the list keeps the page's h1), and arrival moves no focus. */
@@ -195,7 +198,7 @@ export function RequestDetailView({
             peekStrip({
               action: <DetailNextStep slot={action} people={panelData} />,
               editAction: editRequest,
-              panelToggle: <SidePanelToggle data={panelData} popupOnly />,
+              panelToggle: <SidePanelToggle data={panelData} popupOnly={!dockPanel} />,
             })
           ) : (
             <DetailStrip returnHref={returnHref} editAction={editRequest} action={action} sidePanel={panelData} />
@@ -327,7 +330,7 @@ export function RequestDetailView({
                 <DetailConversation comments={comments}>{commentForm}</DetailConversation>
               </div>
             </div>
-            {!peekStrip && <DetailSidePanelDock data={panelData} />}
+            {(!peekStrip || dockPanel) && <DetailSidePanelDock data={panelData} />}
           </div>
         </section>
       </DetailDefaultOrder>

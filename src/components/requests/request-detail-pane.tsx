@@ -41,6 +41,7 @@ export function RequestDetailPane({
   peekStrip,
   sidePanel = null,
   defaultOrder,
+  dockPanel = false,
   ...props
 }: {
   request: RequestDetail;
@@ -58,6 +59,8 @@ export function RequestDetailPane({
   peekStrip?: (slots: PeekBarSlots) => ReactNode;
   /** #635: the side panel's read (loadRequestSidePanel); the preview gets it with the Request. */
   sidePanel?: RequestSidePanelData | null;
+  /** #636: the preview docks its side panel beside it (the Requests list); the page always does. */
+  dockPanel?: boolean;
   /** #635: the list's default order for the page's stepper, streamed (loadDefaultRequestOrder). */
   defaultOrder?: Promise<string[]>;
 }) {
@@ -178,6 +181,7 @@ export function RequestDetailPane({
       peekStrip={peekStrip}
       sidePanel={sidePanel}
       defaultOrder={defaultOrder}
+      dockPanel={dockPanel}
       requestPanels={
         <RequestTimeline
           key={request.id}
