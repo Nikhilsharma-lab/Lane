@@ -103,7 +103,8 @@ test("the Requests list in the Triage layout (#636)", async ({ page, browser }, 
     const summary = page.getByRole("region", { name: "List summary" });
     const panel = preview.getByRole("complementary", { name: "Details", exact: true });
     const stepper = preview.getByRole("group", { name: /^Request \d+ of \d+ in the list$/ });
-    const row = (index: number) => page.locator(`${ROW}[data-request-id="${ids[index]}"]`);
+    // The one on screen: just after a load or Back, a streamed copy can still be in the page, hidden.
+    const row = (index: number) => page.locator(`${ROW}[data-request-id="${ids[index]}"]`).filter({ visible: true });
 
     await test.step("on arrival the first Request is in the preview, and at 1440 all three panes show", async () => {
       await settled(preview);
