@@ -27,6 +27,8 @@ test("each status pill has its own empty line; chips only for added filters (#27
     const orgId = await provisionAndSignIn(page, owner, { name: "Empty Lines Owner", workspaceName: "Empty lines" });
     const seeded = await seed(orgId, owner.id);
     await page.setViewportSize({ width: 1440, height: 900 });
+    // #636: the pills and the empty lines across the list's full width, as before the preview showed from arrival.
+    await page.addInitScript(() => window.localStorage.setItem("lane:request-preview", "folded"));
     const pills = page.getByRole("group", { name: "Status views", exact: true });
     const pill = (name: string) => pills.getByRole("button", { name, exact: true });
     const line = (title: string) => page.getByRole("heading", { level: 2, name: title, exact: true });
