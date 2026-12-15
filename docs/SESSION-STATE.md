@@ -1,5 +1,40 @@
 # Shared Claude / Codex handoff
 
+## December 15: #634, Lane's sizes and spacing from the token library (spec #631)
+
+Built on `ticket/634-sizes`, off `feat/631-requests-redesign-bug-reports` (with #632, #633 and #637 merged in), as
+decided in #618. No PR: the integration PR is written after the spec's tickets merge.
+
+- **Theme.** Compact sizes: controls 24 / 28 / 32px, button padding 8 / 10 / 12px, textarea padding 6px 12px, sidebar
+  rows 28px, page strip 44px, table head 36px, menu rows 30px, menu padding 6px, menu item padding 0 18px 0 14px,
+  toolbar icons 28px, checkbox 14px. Touch sizes sit in the one device rule: controls 28 / 32 / 36px, sidebar rows
+  36px, `--lane-toolbar-icon-size` 32px. Tight spacing: `--space-1` 4px (unchanged), then 6, 10, 14, 18, 20, 24, 32,
+  40 and 56px. The theme's comment says the number is a position, not a size. The sidebar stays 256px.
+- **Retired:** `--space-20` and `--space-24`. Their two uses (the metric chart's height, the metric popup's scroll
+  padding) read `--space-16`. The bridge and Arc's foundation no longer declare them: the foundation removal is a
+  logged adaptation with a new local hash (`adaptations-components.md`, `log-build-8-and-better-auth.md`).
+  `design:check` fails if either is declared or read anywhere in `src/` (`auditRetiredNames`).
+- **Provenance doc.** A fifth part, `token-provenance/sizes-and-spacing.md`: every size, touch size, unchanged size and
+  spacing step with its library record, and the spacing scale's derivation (reproduced from the library's
+  `audit/literals.csv`: 839 spacing rows, 1,468 uses). `lane-theme.test.mjs` compares the theme with its tables, on a
+  desktop and in the device rule. `theme-file.md` and `lane-tokens.md` follow.
+- **Snapshots re-recorded** (production build, local database), all because sizes changed: `row-identity-system`'s
+  twelve baselines (request, comment and notification rows; light and dark; desktop and mobile), `selection-controls`'
+  eight radio-group baselines, `frame-sidebar-menus`' `new-project-keyboard-focus` (32px to 28px), and
+  `theme-parity/baseline.json` (size and spacing names only). `row-identity-system`'s notification dot lane is
+  `--space-4`, so its width check reads 14px.
+- **Checked in the browser** (signed in, local database, production build, Report a bug on; screenshots in
+  `lane-build-notes/634/walk`): Requests, a row's context menu, a Request, the New Request form and Settings → Profile,
+  light and dark, at 1440, 1024, 768 and 390. No page scrolls sideways and no control's contents spill out of it. The
+  sidebar is 256px; the Report a bug row is 28px with its Beta badge inside. A coarse pointer at 1024 resolves the
+  touch sizes. The CI set and the size-sensitive specs (phone panel, narrow list, Inbox, title filter, pane finish,
+  rows, ⌘K, preview, Impact, Metrics; 31 tests) pass on the build, and `report-a-bug`'s "on" half passes.
+- **For Nikhil.** Several components keep their own 44px touch targets on a coarse pointer (the approved "phone/coarse
+  targets are 44px" rule of 2026-10-13): Arc's sidebar block rows and header actions, the filter toolbar's icon
+  triggers, context-menu items, the Inbox toggle and the lifecycle buttons. There, 44px wins over the touch sizes
+  (sidebar rows render 44px, not 36px). Buttons, fields and selects take 28 / 32 / 36px. Whether those targets drop to
+  the library's touch sizes is a decision, not a theme value. Settings' tab strip scrolls sideways at 390 by design.
+
 ## December 15: #633, Lane's colours from the token library (spec #631)
 
 Built on `ticket/633-colours`, off `feat/631-requests-redesign-bug-reports` (with #632 and #637 merged in), as
