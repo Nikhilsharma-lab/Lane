@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceSequence, captureSequence, sequencePosition, settleSequence } from "./request-sequence";
+import { advanceSequence, captureSequence, pageSequence, sequencePosition, settleSequence } from "./request-sequence";
 
 // Plan item 2.5: Request detail's "2 / 5" and its previous and next targets.
 describe("sequencePosition", () => {
@@ -64,5 +64,46 @@ describe("captureSequence", () => {
     source.push("d");
     expect(sequence.ids).toEqual(["a", "b", "c"]);
     expect(sequencePosition(sequence, "b")).toMatchObject({ index: 1, total: 3 });
+  });
+});
+
+// #635: a Request opened from a link or after a reload steps through the list's default order.
+describe("pageSequence", () => {
+  const listOrder = ["a", "b", "c", "d", "e"];
+  const defaultOrder = ["e", "d", "c", "b", "a"];
+
+  it("keeps the list's own sequence when the Request was opened from it", () => {
+    const session = captureSequence(listOrder, "b");
+    expect(pageSequence(session, defaultOrder, "b")).toBe(session);
+  });
+
+  it("steps a deep link or a reload through the default order", () => {
+    expect(sequencePosition(pageSequence(null, defaultOrder, "d"), "d")).toEqual({
+      index: 1,
+      total: 5,
+      previousId: "e",
+      nextId: "c",
+    });
+    // A sequence left from another Request (opened from search after the list) gives way too.
+    expect(sequencePosition(pageSequence(captureSequence(listOrder, "a"), defaultOrder, "d"), "d")).toMatchObject({
+      index: 1,
+      previousId: "e",
+    });
+  });
+
+  it("has no previous at the first Request and no next at the last", () => {
+    expect(sequencePosition(pageSequence(null, defaultOrder, "e"), "e")).toMatchObject({
+      previousId: null,
+      nextId: "d",
+    });
+    expect(sequencePosition(pageSequence(null, defaultOrder, "a"), "a")).toMatchObject({
+      previousId: "b",
+      nextId: null,
+    });
+  });
+
+  it("has none while the default order is still on its way, or when it doesn't hold the Request", () => {
+    expect(pageSequence(null, null, "d")).toBeNull();
+    expect(pageSequence(null, defaultOrder, "z")).toBeNull();
   });
 });

@@ -130,6 +130,51 @@ test("Lane additions colours need both a light and a dark value", () => {
   );
 });
 
+test("the theme file holds exactly one @media rule: the device rule, in Lane additions", () => {
+  // #600: values that change with the device live in one rule, so they stay in one place.
+  const deviceRule = "@media (max-width: 640px), (pointer: coarse) { :root { --text-field: 16px; } }";
+  const withDeviceRule = `${cleanTheme}${deviceRule}\n`;
+  assert.deepEqual(auditFixture({ "src/styles/theme.css": withDeviceRule }).errors, []);
+  for (const second of [
+    "@media (max-width: 768px) { :root { --space-2: 6px; } }",
+    "@media (pointer: coarse) { :root { --text-field: 16px; } }",
+    "@media (prefers-color-scheme: dark) { :root { --hairline: oklch(1 0 0 / .075); } }",
+    deviceRule,
+  ]) {
+    const { errors } = auditFixture({ "src/styles/theme.css": `${withDeviceRule}${second}\n` });
+    assert.equal(errors.length, 1, `${second}\n${errors.join("\n")}`);
+    assert.match(errors[0], /^src\/styles\/theme\.css:11 @media .*one device rule/);
+  }
+  // The rule belongs to Lane's half: a re-paste replaces the tweakcn half wholesale.
+  const inTweakcn = cleanTheme.replace("/* Lane additions */", `${deviceRule}\n/* Lane additions */`);
+  const { errors } = auditFixture({ "src/styles/theme.css": inTweakcn });
+  assert.equal(errors.length, 1, errors.join("\n"));
+  assert.match(errors[0], /^src\/styles\/theme\.css:7 @media .*Lane additions/);
+});
+
+test("the retired spacing names --space-20 and --space-24 fail wherever they come back", () => {
+  // #618: Tight would put both on 56px beside --space-16, so they are retired. Lane's names run to --space-16.
+  for (const [file, contents] of [
+    [
+      "src/styles/theme.css",
+      cleanTheme.replace("--duration-standard: 200ms;", "--duration-standard: 200ms; --lane-space-20: 56px;"),
+    ],
+    [
+      "src/styles/theme-bridge.css",
+      cleanBridge.replace("--accent: var(--accent-ink);", "--accent: var(--accent-ink); --space-24: var(--hairline);"),
+    ],
+    ["src/components/arc/foundation.css", `${cleanFoundation}:root { --space-20: 3.5rem; }\n`],
+    ["src/components/chart.module.css", ".chart { height: calc(var(--space-20) * 2); }\n"],
+    ["src/components/popup.module.css", ".popup { scroll-padding-bottom: var(--space-24, 1rem); }\n"],
+    ["src/app/page.tsx", 'export default function Page() { return <div style={{ padding: "var(--space-24)" }} /> }\n'],
+  ]) {
+    const { errors } = auditFixture({ [file]: contents });
+    const retired = errors.filter((error) => /retired/.test(error));
+    assert.equal(retired.length, 1, `${file}\n${errors.join("\n")}`);
+    assert.match(retired[0], new RegExp(`^${file.replaceAll(".", "\\.")}:\\d+ .*--(?:lane-)?space-2[04] .*--space-16`));
+  }
+});
+
 test("hard-to-read text pairs warn in light and dark but never fail", () => {
   // tweakcn's stock Supabase preset: dark label on pale mint, and a dim dark-mode body text.
   const theme = cleanTheme

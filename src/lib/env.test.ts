@@ -206,6 +206,24 @@ describe("checkServerEnv", () => {
     expect(checkServerEnv({ env: complete, vercelEnv: "preview" }).warnings).toEqual([]);
   });
 
+  it("warns, by name only, when Bug reports are switched on without the GitHub token (#637)", () => {
+    const env = { ...completeEnv(), LANE_BUG_REPORTS: "1" };
+    expect(checkServerEnv({ env, vercelEnv: "production" }).warnings).toEqual([
+      "LANE_BUG_REPORTS is on but LANE_GITHUB_ISSUES_TOKEN is not set. Without it Bug reports stay off: no Report a bug row, and the server files nothing.",
+    ]);
+    expect(
+      checkServerEnv({ env: { ...env, LANE_GITHUB_ISSUES_TOKEN: "  " }, vercelEnv: "preview" }).warnings,
+    ).toHaveLength(1);
+    expect(
+      checkServerEnv({ env: { ...env, LANE_GITHUB_ISSUES_TOKEN: SENTINEL }, vercelEnv: "production" }).warnings,
+    ).toEqual([]);
+    // Off by default, a token alone warns about nothing.
+    expect(
+      checkServerEnv({ env: { ...completeEnv(), LANE_GITHUB_ISSUES_TOKEN: SENTINEL }, vercelEnv: "production" })
+        .warnings,
+    ).toEqual([]);
+  });
+
   it("warns, by the missing name only, when one auth-email name is set without the other (#358)", () => {
     const onlyFrom = checkServerEnv({
       env: { ...withoutAuthEmail(), LANE_AUTH_EMAIL_FROM: SENTINEL },

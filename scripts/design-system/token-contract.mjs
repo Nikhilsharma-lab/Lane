@@ -4,7 +4,13 @@ import { pathToFileURL } from "node:url";
 import { auditCss, themeFiles, themePolicy } from "./token-contract-css.mjs";
 import { auditInlineStyles, auditKeyCaps, auditSharedControls, auditUtilityClasses } from "./token-contract-jsx.mjs";
 import { auditIcons } from "./token-contract-icons.mjs";
-import { auditArcCoverage, auditBridge, auditThemeFile, themeExemptions } from "./token-contract-theme.mjs";
+import {
+  auditArcCoverage,
+  auditBridge,
+  auditRetiredNames,
+  auditThemeFile,
+  themeExemptions,
+} from "./token-contract-theme.mjs";
 import { auditMotionLiterals, auditMotionPresets, motionPresetsFile } from "./token-contract-motion.mjs";
 import { contrastReport } from "./token-contract-contrast.mjs";
 
@@ -13,8 +19,13 @@ export function auditTree(root, policy = themePolicy()) {
   function walk(dir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (entry.name.endsWith(".css"))
+      if (entry.isDirectory()) {
+        walk(path);
+        continue;
+      }
+      if (/\.(?:css|tsx?)$/.test(entry.name) && !/\.(?:test|spec|stories|d)\./.test(entry.name))
+        errors.push(...auditRetiredNames(readFileSync(path, "utf8"), relative(root, path).replaceAll("\\", "/")));
+      if (entry.name.endsWith(".css"))
         errors.push(...auditCss(readFileSync(path, "utf8"), relative(root, path).replaceAll("\\", "/"), policy));
       else if (entry.name.endsWith(".tsx") && !/\.(?:test|spec|stories)\./.test(entry.name)) {
         const source = readFileSync(path, "utf8");

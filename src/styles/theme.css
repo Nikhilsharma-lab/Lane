@@ -3,38 +3,38 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.985 0.002 247.839);
-  --foreground: oklch(0.21 0.034 264.665);
-  --card: #fff;
-  --card-foreground: oklch(0.21 0.034 264.665);
-  --popover: #fff;
-  --popover-foreground: oklch(0.21 0.034 264.665);
-  --primary: oklch(0.546 0.245 262.881);
-  --primary-foreground: #fff;
-  --secondary: oklch(0.967 0.003 264.542);
-  --secondary-foreground: oklch(0.21 0.034 264.665);
-  --muted: oklch(0.967 0.003 264.542);
-  --muted-foreground: oklch(0.446 0.03 256.802);
-  --accent: oklch(0.967 0.003 264.542);
-  --accent-foreground: oklch(0.21 0.034 264.665);
-  --destructive: oklch(0.637 0.237 25.331);
-  --destructive-foreground: #fff;
-  --border: oklch(0.928 0.006 264.531);
-  --input: oklch(0.928 0.006 264.531);
-  --ring: oklch(0.623 0.214 259.815);
-  --chart-1: oklch(0.546 0.245 262.881);
-  --chart-2: oklch(58.5% 0.233 277.117);
-  --chart-3: oklch(0.696 0.17 162.48);
-  --chart-4: oklch(62.7% 0.265 303.9);
-  --chart-5: oklch(76.9% 0.188 70.08);
-  --sidebar: oklch(0.985 0.002 247.839);
-  --sidebar-foreground: oklch(0.21 0.034 264.665);
-  --sidebar-primary: oklch(0.546 0.245 262.881);
-  --sidebar-primary-foreground: #fff;
-  --sidebar-accent: oklch(0.967 0.003 264.542);
-  --sidebar-accent-foreground: oklch(0.21 0.034 264.665);
-  --sidebar-border: oklch(0.928 0.006 264.531);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
+  --background: oklch(0.952 0.001 282.7);
+  --foreground: oklch(0.307 0.003 282.3);
+  --card: oklch(0.982 0.001 282.7);
+  --card-foreground: oklch(0.307 0.003 282.3);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.311 0.003 282.4);
+  --primary: oklch(0.222 0 0);
+  --primary-foreground: oklch(0.982 0.001 282.7);
+  --secondary: oklch(0.935 0.001 282.7);
+  --secondary-foreground: oklch(0.307 0.003 282.3);
+  --muted: oklch(0.935 0.001 282.7);
+  --muted-foreground: oklch(0.476 0.003 282.5);
+  --accent: oklch(0.935 0.001 282.7);
+  --accent-foreground: oklch(0.307 0.003 282.3);
+  --destructive: oklch(0.526 0.2 22.1);
+  --destructive-foreground: oklch(0.955 0.031 43.9);
+  --border: oklch(0.901 0 0);
+  --input: oklch(0.901 0 0);
+  --ring: oklch(0.5 0.12 66.2);
+  --chart-1: oklch(0.5 0.12 66.2);
+  --chart-2: oklch(0.744 0.159 240.1);
+  --chart-3: oklch(0.637 0.175 146.8);
+  --chart-4: oklch(0.5 0.159 272.6);
+  --chart-5: oklch(0.755 0.172 91.4);
+  --sidebar: oklch(0.952 0.001 282.7);
+  --sidebar-foreground: oklch(0.301 0.003 282.3);
+  --sidebar-primary: oklch(0.222 0 0);
+  --sidebar-primary-foreground: oklch(0.982 0.001 282.7);
+  --sidebar-accent: oklch(0.928 0.001 282.7);
+  --sidebar-accent-foreground: oklch(0.219 0 0);
+  --sidebar-border: oklch(0.871 0 0);
+  --sidebar-ring: oklch(0.5 0.12 66.2);
   --font-sans: Geist, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: Geist Mono, monospace;
@@ -44,7 +44,7 @@
   --shadow-blur: 2px;
   --shadow-spread: 0px;
   --shadow-opacity: 0.1;
-  --shadow-color: #000000;
+  --shadow-color: oklch(0 0 0);
   --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.05);
   --shadow-xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.05);
   --shadow-sm: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 1px 2px -1px hsl(0 0% 0% / 0.1);
@@ -58,38 +58,38 @@
 }
 
 .dark {
-  --background: #090909;
-  --foreground: #fff;
-  --card: #111;
-  --card-foreground: #fff;
-  --popover: #111;
-  --popover-foreground: #d9d9d9;
-  --primary: oklch(0.546 0.245 262.881);
-  --primary-foreground: #fff;
-  --secondary: #181818;
-  --secondary-foreground: #d9d9d9;
-  --muted: #212121;
-  --muted-foreground: #858585;
-  --accent: #181818;
-  --accent-foreground: #fff;
-  --destructive: oklch(0.637 0.237 25.331);
-  --destructive-foreground: #fff;
-  --border: #212121;
-  --input: #212121;
-  --ring: oklch(0.623 0.214 259.815);
-  --chart-1: oklch(0.546 0.245 262.881);
-  --chart-2: oklch(58.5% 0.233 277.117);
-  --chart-3: oklch(0.696 0.17 162.48);
-  --chart-4: oklch(62.7% 0.265 303.9);
-  --chart-5: oklch(76.9% 0.188 70.08);
-  --sidebar: #090909;
-  --sidebar-foreground: #d9d9d9;
-  --sidebar-primary: oklch(0.546 0.245 262.881);
-  --sidebar-primary-foreground: #fff;
-  --sidebar-accent: #111;
-  --sidebar-accent-foreground: #fff;
-  --sidebar-border: #212121;
-  --sidebar-ring: oklch(0.623 0.214 259.815);
+  --background: oklch(0.142 0.002 270.9);
+  --foreground: oklch(0.918 0.003 271.4);
+  --card: oklch(0.183 0.001 271.3);
+  --card-foreground: oklch(0.918 0.003 271.4);
+  --popover: oklch(0.248 0.002 271.1);
+  --popover-foreground: oklch(0.924 0.004 271.4);
+  --primary: oklch(0.918 0.003 271.4);
+  --primary-foreground: oklch(0.222 0 0);
+  --secondary: oklch(0.201 0.002 271.1);
+  --secondary-foreground: oklch(0.918 0.003 271.4);
+  --muted: oklch(0.201 0.002 271.1);
+  --muted-foreground: oklch(0.671 0.003 271.4);
+  --accent: oklch(0.201 0.002 271.1);
+  --accent-foreground: oklch(0.918 0.003 271.4);
+  --destructive: oklch(0.587 0.2 22.7);
+  --destructive-foreground: oklch(0.955 0.031 43.9);
+  --border: oklch(0.26 0.004 270.8);
+  --input: oklch(0.26 0.004 270.8);
+  --ring: oklch(0.925 0.052 66.2);
+  --chart-1: oklch(0.925 0.052 66.2);
+  --chart-2: oklch(0.857 0.112 220.3);
+  --chart-3: oklch(0.699 0.176 146.5);
+  --chart-4: oklch(0.63 0.159 277);
+  --chart-5: oklch(0.886 0.185 91.2);
+  --sidebar: oklch(0.142 0.002 270.9);
+  --sidebar-foreground: oklch(0.915 0.003 271.4);
+  --sidebar-primary: oklch(0.918 0.003 271.4);
+  --sidebar-primary-foreground: oklch(0.222 0 0);
+  --sidebar-accent: oklch(0.211 0.003 270.8);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(0.235 0.004 270.8);
+  --sidebar-ring: oklch(0.925 0.052 66.2);
   --font-sans: Geist, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: Geist Mono, monospace;
@@ -99,7 +99,7 @@
   --shadow-blur: 2px;
   --shadow-spread: 0px;
   --shadow-opacity: 0.1;
-  --shadow-color: #000000;
+  --shadow-color: oklch(0 0 0);
   --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.05);
   --shadow-xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.05);
   --shadow-sm: 0px 1px 2px 0px hsl(0 0% 0% / 0.1), 0px 1px 2px -1px hsl(0 0% 0% / 0.1);
@@ -176,35 +176,37 @@
  *
  * Everything above this comment is the tweakcn export (Tailwind v4, oklch) and is replaced
  * wholesale on every re-paste; never edit it by hand. Everything below is Lane's: what tweakcn
- * has no slot for, copied as-is from what Lane painted before the switch (2026-10-22, #91).
+ * has no slot for (2026-10-22, #91). Every colour, in both halves, is a Display P3 value from the
+ * token library written in oklch (#617); docs/design-system/token-provenance.md has each one's record.
  * No name here may repeat a name tweakcn exports, so a re-paste can never collide with it.
  * Anything that differs between light and dark has a :root value and a .dark value.
  * Values are literals, expressions over tweakcn slots (var(--radius), var(--spacing),
  * var(--ring) ...) or references to other additions. */
 :root {
-  /* Text, surface and line levels tweakcn has no slot for. The see-through ones stay literals
-     because tweakcn exports drop transparency. */
-  --lane-text-muted: oklch(0.446 0.03 256.802);
-  --lane-surface-muted: oklch(0.967 0.003 264.542);
-  --lane-hairline: oklch(0.928 0.006 264.531);
-  --lane-border-strong: oklch(0.872 0.01 258.338);
-  --lane-border-overlay: oklch(0.928 0.006 264.531);
-  --lane-input-border-hover: oklch(0.707 0.022 261.325);
-  --lane-pressed-wash: oklch(0.928 0.006 264.531);
-  --lane-nav-hover: oklch(0.967 0.003 264.542);
+  /* Text, surface and line levels tweakcn has no slot for, from the library's neutral ramp. */
+  --lane-text-muted: oklch(0.476 0.003 282.5);
+  --lane-surface-muted: oklch(0.935 0.001 282.7);
+  --lane-hairline: oklch(0.901 0 0);
+  --lane-border-strong: oklch(0.866 0 0);
+  --lane-border-overlay: oklch(0.919 0 0);
+  --lane-input-border-hover: oklch(0.773 0 0);
+  --lane-pressed-wash: oklch(0.94 0.001 282.7);
+  --lane-nav-hover: oklch(0.928 0.001 282.7);
   --lane-control-on-subtle: color-mix(in oklab, var(--foreground) 1%, transparent);
-  --lane-input-background: oklch(0.985 0.002 247.839);
-  --lane-button-secondary-background: #fff;
-  --lane-button-secondary-hover: oklch(0.967 0.003 264.542);
-  /* Dialogs sit above the grey frame in light, and use the darkest surface in dark. */
-  --lane-dialog-surface: #fff;
+  --lane-input-background: oklch(0.982 0.001 282.7);
+  --lane-button-secondary-background: oklch(1 0 0);
+  --lane-button-secondary-hover: oklch(0.965 0 282.8);
+  /* Dialogs are the library's elevated surface: white in light, a step above the card in dark. */
+  --lane-dialog-surface: oklch(1 0 0);
 
-  /* Brand ink is separate from the button plate (tweakcn's --accent is a grey hover and is read
-     only by tweakcn's preview). Light ink is the plate colour; dark ink is the ring colour. */
-  --lane-accent-ink: oklch(0.546 0.245 262.881);
-  --lane-accent-ink-foreground: #fff;
-  --lane-accent-strong: oklch(0.488 0.243 264.376);
-  --lane-primary-hover: oklch(0.488 0.243 264.376);
+  /* Chosen controls match the button plate: near black in light, near white in dark (tweakcn's --accent is a
+     grey hover read only by its preview). Peach is the brand ink: links and focus take its deep step in light
+     and peach itself in dark; the selected-row wash is the library's selection, re-hued to peach. */
+  --lane-accent-ink: oklch(0.222 0 0);
+  --lane-accent-ink-foreground: oklch(0.982 0.001 282.7);
+  --lane-accent-strong: oklch(0.5 0.12 66.2);
+  --lane-accent-subtle: oklch(0.934 0.016 66.2);
+  --lane-primary-hover: oklch(0.307 0.003 282.3);
   --lane-primary-hover-opacity: 1;
   --lane-primary-pressed-opacity: 1;
 
@@ -214,51 +216,61 @@
   --lane-focus-outline-offset: 2px;
   --lane-selection-focus-decoration: underline;
 
-  /* Status colours: tweakcn has only destructive, and a brand change must not move them. */
-  --lane-success: oklch(0.596 0.145 163.225);
+  /* Status colours: tweakcn has only destructive, and a brand change must not move them. The library's deeper
+     Bg step in light, so each reads at AA as text on the card and on its own wash; its Text step in dark. */
+  --lane-success: oklch(0.491 0.171 147.6);
   --lane-success-soft: color-mix(in oklab, var(--lane-success) 10%, transparent);
-  --lane-success-border: oklch(0.696 0.17 162.48);
-  --lane-warning: oklch(68.1% 0.162 75.834);
+  --lane-success-border: oklch(0.706 0.176 146.5);
+  --lane-warning: oklch(0.509 0.12 97);
   --lane-warning-soft: color-mix(in oklab, var(--lane-warning) 10%, transparent);
-  --lane-warning-border: oklch(79.5% 0.184 86.047);
-  /* Warning words on the warning wash, readable at chip size (polish bar §14): the light warning hue is 2.66:1 there. */
-  --lane-warning-ink: oklch(47.3% 0.137 46.201);
-  --lane-info: oklch(58.5% 0.233 277.117);
-  --lane-destructive-hover: oklch(0.577 0.245 27.325);
-  --lane-input-error-background: oklch(0.971 0.013 17.38);
-  --lane-input-error-border: oklch(0.885 0.062 18.334);
+  --lane-warning-border: oklch(0.824 0.179 97);
+  /* Warning words on the warning wash, readable at chip size (polish bar §14). */
+  --lane-warning-ink: oklch(0.509 0.12 97);
+  --lane-info: oklch(0.536 0.201 251);
+  --lane-destructive-hover: oklch(0.587 0.2 22.7);
+  --lane-input-error-background: oklch(0.934 0.022 13.7);
+  --lane-input-error-border: oklch(0.656 0.201 23.3);
 
   /* Project, avatar and label colours: fixed hues that must not follow the brand. Each has a
      deliberate .dark value below (#95). */
-  --lane-project-blue: oklch(0.623 0.214 259.815);
-  --lane-project-green: oklch(0.696 0.17 162.48);
-  --lane-project-violet: oklch(60.6% 0.25 292.717);
-  --lane-project-amber: oklch(76.9% 0.188 70.08);
-  --lane-project-coral: oklch(70.5% 0.213 47.604);
-  --lane-project-slate: oklch(0.551 0.027 264.364);
-  --lane-avatar-tone-blue: oklch(0.932 0.032 255.585);
-  --lane-avatar-tone-green: oklch(0.95 0.052 163.051);
-  --lane-avatar-tone-violet: oklch(94.3% 0.029 294.588);
-  --lane-avatar-tone-amber: oklch(96.2% 0.059 95.617);
-  --lane-avatar-tone-coral: oklch(95.4% 0.038 75.164);
-  --lane-avatar-tone-slate: oklch(0.967 0.003 264.542);
-  --lane-label-purple: oklch(62.7% 0.265 303.9);
+  --lane-project-blue: oklch(0.744 0.159 240.1);
+  --lane-project-green: oklch(0.637 0.175 146.8);
+  --lane-project-violet: oklch(0.5 0.159 272.6);
+  --lane-project-amber: oklch(0.755 0.172 91.4);
+  --lane-project-coral: oklch(0.651 0.187 40.4);
+  --lane-project-slate: oklch(0.695 0.003 282.6);
+  --lane-avatar-tone-blue: oklch(0.953 0.025 252.6);
+  --lane-avatar-tone-green: oklch(0.939 0.017 151);
+  --lane-avatar-tone-violet: oklch(0.926 0.018 282.9);
+  --lane-avatar-tone-amber: oklch(0.955 0.019 79.1);
+  --lane-avatar-tone-coral: oklch(0.941 0.023 26);
+  --lane-avatar-tone-slate: oklch(0.935 0.001 282.7);
+  --lane-label-purple: oklch(0.592 0.214 269.4);
+  /* Arc's seven tones, read by its Pro screens (#600). #617's values: the token library's deeper Bg step
+     in light so each reads at AA as text on the card; orchid is derived at hue 338.7. */
+  --lane-tone-teal: oklch(0.508 0.117 209.4);
+  --lane-tone-sky: oklch(0.536 0.201 251);
+  --lane-tone-orchid: oklch(0.534 0.202 340.7);
+  --lane-tone-violet: oklch(0.525 0.159 273.7);
+  --lane-tone-rose: oklch(0.526 0.2 22.1);
+  --lane-tone-amber: oklch(0.522 0.18 37.2);
+  --lane-tone-green: oklch(0.491 0.171 147.6);
 
   /* Arc's neutral ramp and brand gradient: Arc reads them, tweakcn has no slot. */
-  --lane-neutral-0: oklch(0.985 0.002 247.839);
-  --lane-neutral-1: oklch(0.967 0.003 264.542);
-  --lane-neutral-2: oklch(0.967 0.003 264.542);
-  --lane-neutral-3: oklch(0.928 0.006 264.531);
-  --lane-neutral-4: oklch(0.928 0.006 264.531);
-  --lane-neutral-5: oklch(0.872 0.01 258.338);
-  --lane-neutral-6: oklch(0.872 0.01 258.338);
-  --lane-neutral-7: oklch(0.707 0.022 261.325);
-  --lane-neutral-8: oklch(0.551 0.027 264.364);
-  --lane-neutral-9: oklch(0.551 0.027 264.364);
-  --lane-neutral-10: oklch(0.446 0.03 256.802);
-  --lane-neutral-11: oklch(0.21 0.034 264.665);
-  --lane-gradient-from: oklch(0.97 0.014 254.604);
-  --lane-gradient-to: oklch(0.882 0.059 254.128);
+  --lane-neutral-0: oklch(0.952 0.001 282.7);
+  --lane-neutral-1: oklch(0.982 0.001 282.7);
+  --lane-neutral-2: oklch(0.935 0.001 282.7);
+  --lane-neutral-3: oklch(0.959 0 0);
+  --lane-neutral-4: oklch(0.901 0 0);
+  --lane-neutral-5: oklch(0.866 0 0);
+  --lane-neutral-6: oklch(0.773 0 0);
+  --lane-neutral-7: oklch(0.695 0.003 282.6);
+  --lane-neutral-8: oklch(0.587 0 0);
+  --lane-neutral-9: oklch(0.476 0.003 282.5);
+  --lane-neutral-10: oklch(0.51 0.003 282.5);
+  --lane-neutral-11: oklch(0.307 0.003 282.3);
+  --lane-gradient-from: oklch(0.975 0.018 66.2);
+  --lane-gradient-to: oklch(0.925 0.052 66.2);
   --lane-gradient: linear-gradient(100deg, var(--lane-gradient-from), var(--lane-gradient-to));
   --lane-gradient-soft: linear-gradient(135deg, var(--lane-gradient-from), var(--lane-gradient-from));
   --lane-gradient-line: linear-gradient(100deg, var(--ring), var(--ring));
@@ -269,8 +281,8 @@
 
   /* Raised and floating shadows and the button edge: tweakcn's shadow model can't reproduce
      them, and dark mode uses its own dialog and button shadows. */
-  --lane-shadow-raised: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --lane-shadow-floating: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --lane-shadow-raised: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.1);
+  --lane-shadow-floating: 0 10px 15px -3px oklch(0 0 0 / 0.1), 0 4px 6px -4px oklch(0 0 0 / 0.1);
   --lane-dialog-shadow: var(--lane-shadow-raised);
   --lane-button-shadow-drop: 0 1px 3px 0 hsl(0deg 0% 0% / 0.04);
   --lane-button-edge-strength: calc(0.30636225 / 0.275625 * 0.6);
@@ -303,7 +315,6 @@
   /* See-through tints, overlays and fills derived from tweakcn slots (and --lane-info), so they follow
      the slot in both modes. Kept in their own block: Next's CSS compiler splits any rule holding
      color-mix() and then drops the wide-gamut fallback of the colours after it. */
-  --lane-accent-subtle: color-mix(in oklab, var(--ring) 15%, transparent);
   --lane-focus-outline: color-mix(in oklab, var(--ring) 55%, transparent);
   --lane-info-soft: color-mix(in oklab, var(--lane-info) 10%, transparent);
   --lane-info-border: color-mix(in oklab, var(--lane-info) 30%, transparent);
@@ -356,50 +367,59 @@
   --lane-text-5xl: 2.875rem;
   --lane-text-5xl--line-height: 1;
   --lane-tracking-display: -0.025em;
+  /* Text typed into a field: 14px on a desktop, 16px in the device rule below so iOS never zooms the page
+     on focus. The floor is the least a field with its own size may be: nothing here, 16px there (#600). */
+  --lane-text-field: 14px;
+  --lane-text-field-floor: 0px;
   /* Small badges (row chips, tags): the polish bar's 11px floor, Arc's own small badge size (#274). */
   --lane-badge-sm-font: 11px;
 
-  /* Spacing steps over tweakcn's --spacing unit. */
+  /* Spacing steps, Tight (#618): --space-1 is the unit Lane multiplies; the rest are the library's derived scale.
+     The names stay, and the number is a position, not a size: --space-4 is 14px and --space-8 is 24px.
+     The two steps above it are retired; the names run to --space-16. */
   --lane-space-1: calc(var(--spacing) * 1);
-  --lane-space-2: calc(var(--spacing) * 2);
-  --lane-space-3: calc(var(--spacing) * 3);
-  --lane-space-4: calc(var(--spacing) * 4);
-  --lane-space-5: calc(var(--spacing) * 5);
-  --lane-space-6: calc(var(--spacing) * 6);
-  --lane-space-8: calc(var(--spacing) * 8);
-  --lane-space-10: calc(var(--spacing) * 10);
-  --lane-space-12: calc(var(--spacing) * 12);
-  --lane-space-16: calc(var(--spacing) * 16);
-  --lane-space-20: calc(var(--spacing) * 20);
-  --lane-space-24: calc(var(--spacing) * 24);
-  --lane-button-padding-sm: calc(var(--spacing) * 2.5);
-  --lane-button-padding-md: calc(var(--spacing) * 3);
-  --lane-button-padding-lg: calc(var(--spacing) * 4);
-  --lane-menu-padding: 0.25rem;
-  --lane-menu-item-padding: 0 calc(var(--spacing) * 2);
+  --lane-space-2: 6px;
+  --lane-space-3: 10px;
+  --lane-space-4: 14px;
+  --lane-space-5: 18px;
+  --lane-space-6: 20px;
+  --lane-space-8: 24px;
+  --lane-space-10: 32px;
+  --lane-space-12: 40px;
+  --lane-space-16: 56px;
+  --lane-button-padding-sm: 8px;
+  --lane-button-padding-md: 10px;
+  --lane-button-padding-lg: 12px;
+  --lane-menu-padding: 6px;
+  --lane-menu-item-padding: 0 18px 0 14px;
   --lane-select-item-padding: 0 calc(var(--spacing) * 8) 0 calc(var(--spacing) * 2);
-  --lane-textarea-padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  --lane-textarea-padding: 6px 12px;
   --lane-badge-padding-y: 3px;
   --lane-badge-gap: 0.25rem;
 
-  /* Component sizes: control heights, rows, header, navigation, icons, badges. */
+  /* Component sizes, Compact (#618): control heights, rows, header, navigation, icons, badges. Touch sizes are in the
+     device rule below. */
   --lane-border-width: 1px;
-  --lane-control-height-sm: 26px;
-  --lane-control-height-md: 34px;
-  --lane-control-height-lg: 38px;
+  --lane-control-height-sm: 24px;
+  --lane-control-height-md: 28px;
+  --lane-control-height-lg: 32px;
   --lane-size-inner-tiny: 24px;
   --lane-size-inner-small: 28px;
   --lane-size-inner-medium: 32px;
   --lane-size-inner-large: 36px;
   --lane-size-inner-xlarge: 44px;
-  --lane-header-height: 3rem;
-  --lane-toolbar-icon-size: 30px;
-  --lane-sidebar-row-height: 2rem;
-  --lane-menu-row-height: calc(var(--spacing) * 3 + var(--lane-text-xs) * var(--lane-text-xs--line-height));
-  --lane-table-head-height: 2.5rem;
+  --lane-header-height: 44px;
+  --lane-toolbar-icon-size: 28px;
+  --lane-sidebar-row-height: 28px;
+  --lane-menu-row-height: 30px;
+  --lane-table-head-height: 36px;
   --lane-popover-width: 18rem;
   --lane-navigation-width: 16rem;
-  --lane-checkbox-size: 1rem;
+  /* The Request side panel's docked width, Arc ScreenShell's default (#635); side-panel-dock.ts holds the same number. */
+  --lane-side-panel-width: 320px;
+  --lane-checkbox-size: 14px;
+  /* The tap target a touch control keeps around what it shows: none with a mouse; 44px in the device rule below. */
+  --lane-touch-target: 0px;
   --lane-icon-size-xs: 12px;
   --lane-icon-size-sm: 14px;
   --lane-icon-size-md: 16px;
@@ -450,71 +470,79 @@
 }
 
 .dark {
-  --lane-text-muted: #858585;
-  --lane-dialog-surface: #111;
-  --lane-surface-muted: #181818;
-  --lane-hairline: #212121;
-  --lane-border-strong: #292929;
-  --lane-border-overlay: #212121;
-  --lane-input-border-hover: #757575;
-  --lane-pressed-wash: #212121;
-  --lane-nav-hover: #111;
+  --lane-text-muted: oklch(0.671 0.003 271.4);
+  --lane-dialog-surface: oklch(0.218 0.002 271.1);
+  --lane-surface-muted: oklch(0.201 0.002 271.1);
+  --lane-hairline: oklch(0.26 0.004 270.8);
+  --lane-border-strong: oklch(0.279 0.004 270.9);
+  --lane-border-overlay: oklch(0.322 0.005 270.8);
+  --lane-input-border-hover: oklch(0.316 0.004 271);
+  --lane-pressed-wash: oklch(0.283 0.003 271);
+  --lane-nav-hover: oklch(0.211 0.003 270.8);
   --lane-control-on-subtle: color-mix(in oklab, var(--foreground) 1%, transparent);
-  --lane-input-background: #181818;
-  --lane-button-secondary-background: #181818;
-  --lane-button-secondary-hover: #212121;
+  --lane-input-background: oklch(0.183 0.001 271.3);
+  --lane-button-secondary-background: oklch(0.226 0.002 271.2);
+  --lane-button-secondary-hover: oklch(0.265 0.003 271.1);
 
-  --lane-accent-ink: oklch(0.546 0.245 262.881);
-  --lane-accent-ink-foreground: #fff;
-  --lane-accent-strong: oklch(0.707 0.165 254.624);
-  --lane-primary-hover: oklch(0.488 0.243 264.376);
+  --lane-accent-ink: oklch(0.918 0.003 271.4);
+  --lane-accent-ink-foreground: oklch(0.222 0 0);
+  --lane-accent-strong: oklch(0.925 0.052 66.2);
+  --lane-accent-subtle: oklch(0.247 0.048 66.2);
+  --lane-primary-hover: oklch(0.878 0 0);
 
-  --lane-success: oklch(0.765 0.177 163.223);
+  --lane-success: oklch(0.805 0.218 146.7);
   --lane-success-soft: color-mix(in oklab, var(--lane-success) 10%, transparent);
-  --lane-success-border: oklch(0.508 0.118 165.612);
-  --lane-warning: oklch(79.5% 0.184 86.047);
+  --lane-success-border: oklch(0.637 0.175 146.8);
+  --lane-warning: oklch(0.824 0.167 97);
   --lane-warning-soft: color-mix(in oklab, var(--lane-warning) 10%, transparent);
-  --lane-warning-border: oklch(55.4% 0.135 66.442);
+  --lane-warning-border: oklch(0.824 0.179 97);
   --lane-warning-ink: var(--lane-warning);
-  --lane-info: oklch(58.5% 0.233 277.117);
-  --lane-destructive-hover: oklch(0.577 0.245 27.325);
-  --lane-input-error-background: oklch(0.258 0.092 26.042);
-  --lane-input-error-border: oklch(0.505 0.213 27.518);
+  --lane-info: oklch(0.793 0.152 225.4);
+  --lane-destructive-hover: oklch(0.718 0.202 23.6);
+  --lane-input-error-background: oklch(0.244 0.046 18.8);
+  --lane-input-error-border: oklch(0.656 0.201 23.3);
 
-  /* Project and label dots keep their light hue and chroma, lifted so each clears 5:1 on the
-     dark popover. Avatar tones are one dark step (L 0.33) per hue, so the light initials read at
-     about 10:1 and the tone still shows against the dark card. */
-  --lane-project-blue: oklch(0.623 0.214 259.815);
-  --lane-project-green: oklch(0.696 0.17 162.48);
-  --lane-project-violet: oklch(60.6% 0.25 292.717);
-  --lane-project-amber: oklch(76.9% 0.188 70.08);
-  --lane-project-coral: oklch(70.5% 0.213 47.604);
-  --lane-project-slate: oklch(0.551 0.027 264.364);
-  --lane-avatar-tone-blue: oklch(0.282 0.091 267.935);
-  --lane-avatar-tone-green: oklch(0.262 0.051 172.552);
-  --lane-avatar-tone-violet: oklch(28.3% 0.141 291.089);
-  --lane-avatar-tone-amber: oklch(27.9% 0.077 45.635);
-  --lane-avatar-tone-coral: oklch(26.6% 0.079 36.259);
-  --lane-avatar-tone-slate: oklch(0.13 0.028 261.692);
-  --lane-label-purple: oklch(62.7% 0.265 303.9);
+  /* Project and chart dots are the library's Mid step in each mode, the label its Text step, and avatar tones
+     its Tint step, so the initials read on them in both modes. */
+  --lane-project-blue: oklch(0.857 0.112 220.3);
+  --lane-project-green: oklch(0.699 0.176 146.5);
+  --lane-project-violet: oklch(0.63 0.159 277);
+  --lane-project-amber: oklch(0.886 0.185 91.2);
+  --lane-project-coral: oklch(0.77 0.182 43.4);
+  --lane-project-slate: oklch(0.457 0.003 271.3);
+  --lane-avatar-tone-blue: oklch(0.287 0.055 255.7);
+  --lane-avatar-tone-green: oklch(0.239 0.035 149);
+  --lane-avatar-tone-violet: oklch(0.225 0.036 278.9);
+  --lane-avatar-tone-amber: oklch(0.283 0.04 87.4);
+  --lane-avatar-tone-coral: oklch(0.258 0.044 34.5);
+  --lane-avatar-tone-slate: oklch(0.201 0.002 271.1);
+  --lane-label-purple: oklch(0.808 0.106 275.7);
+  /* The tones' dark values: the library's Text step (#617). */
+  --lane-tone-teal: oklch(0.829 0.19 206.2);
+  --lane-tone-sky: oklch(0.793 0.152 225.4);
+  --lane-tone-orchid: oklch(0.857 0.138 340.6);
+  --lane-tone-violet: oklch(0.808 0.106 275.7);
+  --lane-tone-rose: oklch(0.784 0.161 23.7);
+  --lane-tone-amber: oklch(0.801 0.158 48.5);
+  --lane-tone-green: oklch(0.805 0.218 146.7);
 
-  --lane-neutral-0: #090909;
-  --lane-neutral-1: #111;
-  --lane-neutral-2: #181818;
-  --lane-neutral-3: #212121;
-  --lane-neutral-4: #292929;
-  --lane-neutral-5: #292929;
-  --lane-neutral-6: #757575;
-  --lane-neutral-7: #858585;
-  --lane-neutral-8: #9e9e9e;
-  --lane-neutral-9: #adadad;
-  --lane-neutral-10: #c9c9c9;
-  --lane-neutral-11: #d9d9d9;
-  --lane-gradient-from: oklch(0.282 0.091 267.935);
-  --lane-gradient-to: oklch(0.379 0.146 265.522);
+  --lane-neutral-0: oklch(0.142 0.002 270.9);
+  --lane-neutral-1: oklch(0.183 0.001 271.3);
+  --lane-neutral-2: oklch(0.201 0.002 271.1);
+  --lane-neutral-3: oklch(0.223 0.004 270.7);
+  --lane-neutral-4: oklch(0.26 0.004 270.8);
+  --lane-neutral-5: oklch(0.279 0.004 270.9);
+  --lane-neutral-6: oklch(0.316 0.004 271);
+  --lane-neutral-7: oklch(0.457 0.003 271.3);
+  --lane-neutral-8: oklch(0.558 0.004 271.3);
+  --lane-neutral-9: oklch(0.671 0.003 271.4);
+  --lane-neutral-10: oklch(0.808 0.003 271.4);
+  --lane-neutral-11: oklch(0.918 0.003 271.4);
+  --lane-gradient-from: oklch(0.26 0.03 66.2);
+  --lane-gradient-to: oklch(0.38 0.07 66.2);
 
-  --lane-shadow-raised: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --lane-shadow-floating: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --lane-shadow-raised: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.1);
+  --lane-shadow-floating: 0 10px 15px -3px oklch(0 0 0 / 0.1), 0 4px 6px -4px oklch(0 0 0 / 0.1);
   --lane-dialog-shadow: var(--shadow-xs);
   --lane-button-shadow-drop: 0 1px 3px 0 hsl(0deg 0% 0% / 0.2);
   --lane-button-edge-strength: 1;
@@ -530,6 +558,24 @@
   --lane-button-solid-sheen: linear-gradient(to bottom, hsl(0 0% 100% / 0.015), hsl(0 0% 0% / 0.01));
   --lane-button-secondary-sheen: var(--lane-button-solid-sheen);
   --lane-user-menu-thumb-shadow: none;
+}
+
+/* The one device rule (#600): values that change with the device, for phones and touch screens alike
+   (touch tablets zoom too): 16px fields, the touch sizes (#618) for controls, rows and icon buttons, and the 44px
+   tap target each touch control keeps around them.
+   It is the theme file's only @media rule; design:check rejects any other. */
+@media (max-width: 640px), (pointer: coarse) {
+  :root {
+    --lane-text-field: 16px;
+    --lane-text-field-floor: 16px;
+    --lane-control-height-sm: 28px;
+    --lane-control-height-md: 32px;
+    --lane-control-height-lg: 36px;
+    --lane-sidebar-row-height: 36px;
+    --lane-toolbar-icon-size: 32px;
+    --lane-menu-row-height: 36px;
+    --lane-touch-target: 44px;
+  }
 }
 
 /* Lane global material and stacking scales. Components select roles; values live here. */

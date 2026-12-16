@@ -40,21 +40,13 @@
   display: grid;
   align-content: center;
   width: 70%;
-  min-height: calc(var(--text-2xl) * var(--leading-display));
+  min-height: calc(var(--text-lg) * var(--leading-body));
 }
 .skeletonStatus {
   display: grid;
   align-content: center;
   width: 45%;
   min-height: var(--control-height-sm);
-}
-.skeletonMeta {
-  width: 60%;
-}
-.skeletonTabs {
-  display: grid;
-  align-content: center;
-  height: var(--size-inner-xlarge);
 }
 .skeletonBlocks {
   display: grid;

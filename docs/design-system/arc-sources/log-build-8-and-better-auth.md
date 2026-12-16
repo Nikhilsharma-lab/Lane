@@ -80,3 +80,45 @@ Settings → Metrics' "Standard metrics" group (#510, variant A) has one switch 
 - It borrows Arc's own look and adds no CSS: `comment-thread.module.css`'s `suggestions` and `suggestion` classes
   (the selected option's fill included) and `CommentThreadAvatar`. A posted mention uses that file's `mention` class.
   No Arc source file changes.
+
+### Every field at 16px on phones (#632, 2026-12-15)
+
+- `src/components/arc/input/input.module.css`, `src/components/arc/textarea/textarea.module.css`,
+  `src/components/arc/password-field/password-field.module.css` and `src/components/arc/search-field/search-field.module.css`:
+  the typed text reads `--text-field`, as upstream does today, in place of `--text-sm`. The theme file holds it at 14px,
+  and at 16px in its one device rule (`@media (max-width: 640px), (pointer: coarse)`), so iOS never zooms the page on
+  focus. The rest of each file keeps its earlier adaptations, so the upstream hashes stay those of their install.
+- `src/components/arc/comment-thread/comment-thread.module.css`: the composer `.field` reads `--text-field` too (upstream
+  inherits the thread's 14px), and its own `(pointer: coarse)` 16px line is gone, so a phone with a fine pointer gets
+  16px as well.
+- `src/components/arc/blocks/settings-command/settings-command.module.css`: the Settings Command input reads
+  `--text-field` in place of `--text-sm`.
+- The page-level 16px rules in `auth.module.css`, `profile-account.module.css` and `workspace-rows.module.css` are
+  deleted: the fields now get it from the theme.
+
+### Spec #631: the sidebar's foot and its Report a bug row (#637, 2026-12-15)
+
+Approved 2026-12-14 (#599, `DESIGN.md` Approvals): the Pro `workspace-sidebar` block gains a foot under its scrolling
+list, holding one action. Lane passes the "Report a bug" row there only while Bug reports are on.
+
+- `src/components/arc/blocks/workspace-sidebar/workspace-sidebar.tsx` (local SHA-256 `a6b2a5cebd68a283f935671d4b65550083aab9e70497791a1bd578b4272b751c`): a new optional
+  `footAction` prop (`label`, `icon`, `badge`, `onSelect`). When given, a `.foot` after `.scroll` holds one button
+  drawn as the block's own `.row`, `.lead`, `.name` and `.trail`, wrapped in the block's `RailTip`, so the rail shows
+  the icon with its tooltip and the badge folds away with the names. It is inside the `nav`, so the phone drawer (and
+  Lane's peek panel) shows it at its foot. Without `footAction` the block renders as before.
+- `src/components/arc/blocks/workspace-sidebar/workspace-sidebar.module.css` (local SHA-256 `89dc6c83b1da1aa6ce8d5166ebed7f0bbf74e910ddba155bc280e81b1829c522`): `.foot`,
+  a fixed (`flex: none`) row grid under the list with a `--border-width` top rule in `--border`, padded on the list's
+  own `--space-1` steps.
+- Lane's row (`src/components/shell/sidebar-view.tsx`) uses Lucide `Bug` and Arc `badge` (`size="sm"`, neutral) for
+  "Beta". The popup it opens is Lane's one popup (`@/components/popup/adaptive-dialog`) with Arc `textarea`, `alert`,
+  `button` and the toast stack, all unchanged.
+
+### Spec #631: Lane's sizes and spacing, and Arc's two retired spacing names (#634, 2026-12-15)
+
+- Sizes and spacing changed only in `src/styles/theme.css` (#618's Compact sizes and Tight spacing, with touch sizes in
+  the one device rule). No Arc component file changed for them: Arc reads the bridged names.
+- `src/components/arc/foundation.css` (local SHA-256 `40c26450b1e868cbef3964917fe946989672980e0d7494a8123bdf5783ae1a6c`):
+  `--space-20` and `--space-24` are taken out of upstream's `:root` and `data-arc-density` declarations, because
+  Lane retired both names. The bridge no longer defines them, and no Lane or Arc file read either; Lane's two uses
+  (the metric chart's height and the metric popup's scroll padding) moved to `--space-16`. Recorded in the
+  foundation's entry in [Component adaptations](adaptations-components.md).

@@ -132,12 +132,6 @@
   display: grid;
   gap: var(--space-2);
 }
-/* #405: 16px text on phones and touch screens, so focusing a field doesn't zoom the page. */
-@media (max-width: 640px), (pointer: coarse) {
-  .field input {
-    font-size: var(--text-base);
-  }
-}
 /* #405: "Forgot password?" reads at the screen's 14px, as #346's prototype has it. */
 .fieldExtra {
   display: flex;

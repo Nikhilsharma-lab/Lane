@@ -1,0 +1,65 @@
+/* The outer section animates its height to zero on dismiss, so whatever sits below eases up with it. */
+.collapse { overflow: hidden; container-type: inline-size; font-family: var(--font-body); letter-spacing: var(--tracking-body); }
+
+/* The side column mirrors the controls, so the message stays centered on the page rather than in the leftover space. */
+.bar { --icon: var(--space-8); --control-gap: calc(var(--space-1) / 2); --muted: var(--text-secondary); display: grid; grid-template-columns: calc(var(--controls, 0) * var(--icon) + max(var(--controls, 0) - 1, 0) * var(--control-gap)) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: calc(var(--space-1) * 1.5) var(--space-2) calc(var(--space-1) * 1.5) var(--space-4); border-bottom: var(--border-width) solid var(--border); background: var(--surface-muted); color: var(--foreground); }
+.bar[data-tone="inverted"] { --muted: var(--background); border-bottom-color: transparent; background: var(--foreground); color: var(--background); }
+
+.side { min-width: 0; }
+.viewport { position: relative; min-height: var(--icon); overflow: hidden; }
+
+/* Faces overlap in place; the entering one reports its height and the viewport springs to it. */
+.face { position: absolute; top: 0; right: 0; left: 0; display: flex; min-height: var(--icon); align-items: center; justify-content: center; }
+.message { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: calc(var(--space-1) / 2) var(--space-3); margin: 0; padding: calc(var(--space-1) * 1.5) 0; font-size: var(--text-sm); line-height: var(--leading-body); text-align: center; text-wrap: balance; }
+.text { min-width: 0; }
+
+/* The countdown is one run of text: every cell shares the line box, so digits, colons, and the day mark sit on the message baseline. */
+.countdown { display: inline-flex; align-items: baseline; gap: calc(var(--space-1) * 1.5); color: var(--muted); white-space: nowrap; }
+.countdownLabel { color: inherit; }
+.time { display: inline-flex; align-items: baseline; color: var(--foreground); font-variant-numeric: tabular-nums; font-weight: var(--weight-medium); line-height: inherit; }
+.time[data-pending] { opacity: 0; }
+.bar[data-tone="inverted"] .time { color: var(--background); }
+.digit { position: relative; display: inline-block; overflow: hidden; overflow: clip; text-align: center; }
+.digitSizer { visibility: hidden; }
+.digitFace { position: absolute; inset: 0; display: block; }
+.unit { display: inline-flex; align-items: baseline; }
+.unitMark { margin-left: calc(var(--space-1) / 4); color: var(--muted); font-weight: var(--weight-normal); }
+/* "case" lifts the colon to the middle of the figures, which it loses once the digits are split into cells. */
+.sep { display: inline-block; padding-inline: calc(var(--space-1) / 4); color: var(--muted); font-feature-settings: "case"; font-weight: var(--weight-normal); }
+.gap { display: inline-block; width: calc(var(--lane-character-width) * .8); }
+
+.cta { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; font-weight: var(--weight-medium); text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.cta svg { transition: transform var(--duration-fast) var(--ease-standard); }
+
+.controls { display: flex; align-items: center; gap: var(--control-gap); }
+.icon, .ring { position: relative; display: grid; width: var(--icon); height: var(--icon); flex: none; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+.icon:active, .ring:active { background: var(--interaction-pressed); color: inherit; }
+.ring svg { width: var(--icon-size-xl); height: var(--icon-size-xl); overflow: visible; transform: rotate(-90deg); }
+.ringTrack { fill: none; stroke: currentColor; stroke-opacity: var(--lane-opacity-faint); stroke-width: var(--lane-icon-stroke); }
+.ringFill { fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: var(--lane-icon-stroke); }
+.ringIcon { position: absolute; inset: 0; display: grid; place-items: center; }
+.ringIcon svg { width: calc(var(--icon-size-xs) * .75); height: calc(var(--icon-size-xs) * .75); transform: none; fill: currentColor; }
+.bar[data-tone="inverted"] .icon, .bar[data-tone="inverted"] .ring { color: var(--muted); }
+
+@media (hover: hover) and (pointer: fine) {
+  .icon:hover, .ring:hover { background: var(--interaction-hover); }
+  .bar .icon:hover, .bar .ring:hover { color: var(--foreground); }
+  .bar[data-tone="inverted"] .icon:hover, .bar[data-tone="inverted"] .ring:hover { color: var(--background); }
+  .cta:hover svg { transform: translateX(calc(var(--space-1) / 2)); }
+}
+
+/* Narrow bars drop the mirror column and read from the start edge. */
+@container (max-width: 560px) {
+  .bar { grid-template-columns: 0 minmax(0, 1fr) auto; gap: 0 var(--space-2); padding-left: calc(var(--space-1) * 3.5); }
+  .face { justify-content: flex-start; }
+  .message { justify-content: flex-start; column-gap: calc(var(--space-1) * 2.5); text-align: left; }
+}
+
+/* Press feedback: icon buttons squeeze slightly. */
+@media (prefers-reduced-motion: no-preference) {
+  .icon:active:not(:disabled), .ring:active:not(:disabled) { transform: scale(.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon, .ring, .cta svg { transition: none; }
+}

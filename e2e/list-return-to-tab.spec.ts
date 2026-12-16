@@ -60,6 +60,9 @@ test("the list reads fresh rows only on a return to a hidden tab, with one reque
 }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 900 });
+  // #636: the list's own reads, with its preview folded. The preview is the Request page's view and reads as the
+  // page does (its Journey and reviewers refresh on a window focus).
+  await page.addInitScript(() => window.localStorage.setItem("lane:request-preview", "folded"));
   let owner: TestUser | undefined;
   try {
     owner = await createTestUser("list-return-to-tab");

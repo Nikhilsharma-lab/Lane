@@ -118,7 +118,7 @@ export function SignUp({ email, returnTo, errorCode }: SignUpProps) {
 
   return shell(
     "Create your Lane account",
-    "Free during the pilot. You’ll confirm your email with a code.",
+    "Free during the beta. You’ll confirm your email with a code.",
     <div className={styles.stack}>
       <AuthAction
         type="button"

@@ -57,7 +57,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 - **Request page in the Inbox layout (#598, spec #631, approved 2026-12-14; built in #635):** a sticky bar holds
   Back to Requests, the stepper ("29 of 32", J/K, previous or next disabled at the ends), the one next action
   (Pick up, then Mark Done, then Record release, then Close Request; no single-key shortcut) and the side panel
-  toggle (]), with Copy link, Copy code, More actions, and Edit and Delete for the Requester or an Admin while Open.
+  toggle (]), with Copy link, Copy code, Subscribe or Unsubscribe (#621, every role), More actions, and Edit and
+  Delete for the Requester or an Admin while Open.
   Opened from a link or after a reload, the stepper steps through the list's default order (the Requests the reader
   may see, grouped by status, newest first). A blocked Pick up is greyed, with the "Can’t pick up yet" Alert under
   the title (#591). A person who can't take the step sees whose step it is ("Waiting on ‹name› to ‹step›"), a Guest
@@ -68,7 +69,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   profile label; no email; the submitting Guest, badged, until a Member takes it on; "Former member" once they've
   left), the properties (editable as today, read-only for Viewers), the follow-ups or "Follow-up of", and the
   Requester's five most recent other Requests the reader may see. It docks at a window of 1080px or more and opens in
-  Lane's popup below that. Its fold is remembered per browser and shared with the list. Esc goes back to the list
+  Lane's popup below that; on the list it docks only where the window also fits the list and the preview, and
+  otherwise opens in the popup while the preview stays (Nikhil, 2026-12-16). Its fold is remembered per browser and shared with the list. Esc goes back to the list
   after closing any open form. Nothing on today's page is dropped, and no route is added.
 - **Requests list in the Triage layout (#597, spec #631, approved 2026-12-14; built in #636):** each row shows the
   Requester's avatar, a top line with their name, LAN-n and the age, the title, and a quiet line with status,
@@ -76,7 +78,7 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   focused Request in the Request page's component, with the same side panel beside it: the first Request on arrival
   (or the one the person came back from), and the next one as J/K or ↓/↑ move. A click previews and Enter opens the
   page. The preview's bar carries the stepper (each Request counted once, in the current filters and order, over
-  the rows loaded so far), the one next action, Open full page and the panel toggle. Space folds the preview away,
+  the rows loaded so far), the one next action, Open full page, Subscribe or Unsubscribe and the panel toggle. Space folds the preview away,
   giving the list the full width with today's one-line rows and columns (the side panel folds with it, and a click
   opens the page); ] folds the side panel alone. Both folds are remembered per browser. Esc clears checked rows and no
   longer closes the preview. With the list's area at 680px or narrower, the list stands alone and opening goes to the
@@ -110,7 +112,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     the row and the bar's action are hidden (the bar keeps its beta note) and the server refuses, so a stale page files
     nothing. The privacy policy's lines about reports are live in production before the switch goes on there.
   - **Retention:** a report closes when its Lane fix merges. A script Nikhil runs monthly (no cron job) deletes closed
-    reports older than 90 days with their screenshots, and screenshot folders older than a day with no issue.
+    reports closed more than 60 days ago with their screenshots (so each goes within 90 days of closing, as the privacy
+    policy says), and screenshot folders older than a day with no issue.
     Deleting an account deletes the person's reports and screenshots.
   - No table, route, AI call or cron job is added; the two calls are Server Actions. A reporter's list of past reports
     and a "fixed" email are deferred (`DEFERRED.md`, REPORTER FOLLOW-UP).

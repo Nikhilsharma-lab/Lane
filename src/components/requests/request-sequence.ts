@@ -2,7 +2,7 @@
  * Plan item 2.5: Request detail's previous and next, as pure functions. The
  * list records the order it showed when a Request is opened from it; detail
  * reads its place in that order. Memory only, so a reload or a deep link has
- * no sequence.
+ * no list sequence: it steps through the list's default order instead (#635).
  */
 
 /** The list's filtered, sorted and grouped order, shown or not (every group's rows past its Show more too), and the Request opened from it. */
@@ -53,4 +53,18 @@ export function settleSequence(sequence: DetailSequence): DetailSequence;
 export function settleSequence(sequence: DetailSequence | null): DetailSequence | null;
 export function settleSequence(sequence: DetailSequence | null): DetailSequence | null {
   return sequence?.leavingId === undefined ? sequence : { ids: sequence.ids, openedId: sequence.openedId };
+}
+
+/**
+ * #635: the sequence the Request page steps through. The list's own, when the Request was opened from it (or J or K
+ * kept the chain); otherwise the list's default order, once it has streamed in (`defaultOrder` null until then).
+ * Null when neither holds the Request.
+ */
+export function pageSequence(
+  session: DetailSequence | null,
+  defaultOrder: readonly string[] | null,
+  currentId: string,
+): DetailSequence | null {
+  if (sequencePosition(session, currentId)) return session;
+  return defaultOrder?.includes(currentId) ? captureSequence(defaultOrder, currentId) : null;
 }

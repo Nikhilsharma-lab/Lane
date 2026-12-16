@@ -252,6 +252,13 @@
   --avatar-tone-coral: var(--lane-avatar-tone-coral);
   --avatar-tone-slate: var(--lane-avatar-tone-slate);
   --label-purple: var(--lane-label-purple);
+  --tone-teal: var(--lane-tone-teal);
+  --tone-sky: var(--lane-tone-sky);
+  --tone-orchid: var(--lane-tone-orchid);
+  --tone-violet: var(--lane-tone-violet);
+  --tone-rose: var(--lane-tone-rose);
+  --tone-amber: var(--lane-tone-amber);
+  --tone-green: var(--lane-tone-green);
   --neutral-0: var(--lane-neutral-0);
   --neutral-1: var(--lane-neutral-1);
   --neutral-2: var(--lane-neutral-2);
@@ -331,6 +338,8 @@
   --text-4xl--line-height: var(--lane-text-4xl--line-height);
   --text-5xl: var(--lane-text-5xl);
   --text-5xl--line-height: var(--lane-text-5xl--line-height);
+  --text-field: var(--lane-text-field);
+  --text-field-floor: var(--lane-text-field-floor);
   --tracking-display: var(--lane-tracking-display);
   --badge-sm-font: var(--lane-badge-sm-font);
   --space-1: var(--lane-space-1);
@@ -343,8 +352,6 @@
   --space-10: var(--lane-space-10);
   --space-12: var(--lane-space-12);
   --space-16: var(--lane-space-16);
-  --space-20: var(--lane-space-20);
-  --space-24: var(--lane-space-24);
   --button-padding-sm: var(--lane-button-padding-sm);
   --button-padding-md: var(--lane-button-padding-md);
   --button-padding-lg: var(--lane-button-padding-lg);
@@ -370,6 +377,8 @@
   --table-head-height: var(--lane-table-head-height);
   --popover-width: var(--lane-popover-width);
   --navigation-width: var(--lane-navigation-width);
+  --side-panel-width: var(--lane-side-panel-width);
+  --touch-target: var(--lane-touch-target);
   --checkbox-size: var(--lane-checkbox-size);
   --icon-size-xs: var(--lane-icon-size-xs);
   --icon-size-sm: var(--lane-icon-size-sm);

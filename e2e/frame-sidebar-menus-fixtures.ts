@@ -15,11 +15,15 @@ export const row = (page: Page, id: string) =>
   page.locator(`[role=row][data-request-id="${id}"]`).filter({ visible: true });
 const preview = (page: Page) => page.getByRole("region", { name: "Request preview" });
 
-/** Nothing under the press reacted: no page change, no preview, picker, menu or dialog. */
-export async function expectNothingOpened(page: Page, path: string) {
+/** The Request the list's preview shows, or null where there is none (#636: it shows from arrival where it fits). */
+export const previewedId = async (page: Page) =>
+  (await preview(page).count()) ? preview(page).getAttribute("data-request-id") : null;
+
+/** Nothing under the press reacted: no page change, the preview where it was (`previewed`), no picker, menu or dialog. */
+export async function expectNothingOpened(page: Page, path: string, previewed: string | null) {
   await page.waitForTimeout(800);
   expect(new URL(page.url()).pathname).toBe(path);
-  await expect(preview(page)).toHaveCount(0);
+  expect(await previewedId(page)).toBe(previewed);
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("listbox")).toHaveCount(0);

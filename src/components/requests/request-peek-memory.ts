@@ -1,8 +1,15 @@
+import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import type { RequestAttachment, RequestComment, RequestDetail } from "./detail-view";
 import { PREFETCH_INTENT_MS } from "./use-intent-prefetch";
 import { CHECK_CONNECTION, SESSION_CHANGED, SESSION_ENDED } from "@/lib/failure-messages";
 
-type Detail = { request: RequestDetail; comments: RequestComment[]; attachments: RequestAttachment[] };
+type Detail = {
+  request: RequestDetail;
+  comments: RequestComment[];
+  attachments: RequestAttachment[];
+  /** #635: the side panel's read, in the same payload. */
+  sidePanel: RequestSidePanelData | null;
+};
 /** `session`: a 401 or 403. The copy shown can no longer be trusted, so it is replaced, not kept. */
 type Entry =
   | { status: "ready"; detail: Detail }
@@ -61,6 +68,7 @@ type Wire = {
   request: Omit<RequestDetail, "createdAt"> & { createdAt: string };
   comments: (Omit<RequestComment, "createdAt"> & { createdAt: string })[];
   attachments: (Omit<RequestAttachment, "uploadedAt"> & { uploadedAt: string | null })[];
+  sidePanel?: RequestSidePanelData | null;
 };
 
 /** Reads one Request through the GET route (plan items 1.16 and 2.12), never a server action. */
@@ -88,6 +96,7 @@ async function fetchDetail(orgId: string, id: string, signal?: AbortSignal): Pro
         ...attachment,
         uploadedAt: attachment.uploadedAt ? new Date(attachment.uploadedAt) : null,
       })),
+      sidePanel: body.sidePanel ?? null,
     },
   };
 }
@@ -150,7 +159,9 @@ export function readForPreview(target: PeekTarget, signal: AbortSignal, { openin
       },
     );
   };
-  // Still on a timer behind a copy or a read ahead, so an effect that runs and is undone at once reads nothing.
-  const timer = setTimeout(read, memory.has(key) || (opening && inFlight.get(key)?.ahead) ? 0 : PREFETCH_INTENT_MS);
+  // Still on a timer behind a read ahead, so an effect that runs and is undone at once reads nothing. A stored copy
+  // shows at once, and its fresh read waits out the rest too (#636): the list's preview follows a held J over Requests
+  // read ahead, and reads only the one it stops on.
+  const timer = setTimeout(read, opening && inFlight.get(key)?.ahead ? 0 : PREFETCH_INTENT_MS);
   signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
@@ -8,7 +9,6 @@ import { Placeholder } from "@/components/loading/placeholder";
 import { KeyCap } from "@/components/keyboard/key-caps";
 import { PageStrip, PageStripProvider } from "@/components/shell/page-strip";
 import detailStyles from "./detail.module.css";
-import headerStyles from "./request-pane-header.module.css";
 import styles from "./request-peek.module.css";
 
 /** The shell's trail and sidebar control belong to the page's strip, not the preview's. */
@@ -44,14 +44,19 @@ export function PreviewClose({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The pane's boxes while its code or its Request loads. Close is there from the first frame.
- * #271 (A116): its own module, so the pane draws it before the content's code arrives, never a bare Close. */
-export function RequestPeekSkeleton({ onClose }: { onClose: () => void }) {
+/** The bar's start: the list's stepper (#636), else the Inbox's Close. */
+export function previewLeading(stepper: ReactNode, onClose?: () => void) {
+  return stepper ?? (onClose ? <PreviewClose onClose={onClose} /> : undefined);
+}
+
+/** The pane's boxes while its code or its Request loads. Close (the Inbox) or the stepper (the list) is there from the
+ * first frame. #271 (A116): its own module, so the pane draws it before the content's code arrives, never a bare Close. */
+export function RequestPeekSkeleton({ onClose, leading }: { onClose?: () => void; leading?: ReactNode }) {
   return (
     <section className={detailStyles.root} aria-busy="true" data-skeleton="request-preview">
       <PreviewFrame>
         <PageStrip
-          leading={<PreviewClose onClose={onClose} />}
+          leading={previewLeading(leading, onClose)}
           title={
             <span aria-hidden="true" className="block w-16">
               <Skeleton lines={1} />
@@ -61,19 +66,12 @@ export function RequestPeekSkeleton({ onClose }: { onClose: () => void }) {
       </PreviewFrame>
       <Placeholder>
         <div className={`${detailStyles.body} ${detailStyles.peekBody}`}>
-          <header className={headerStyles.header}>
-            <div className={headerStyles.introInner}>
-              <div className={styles.skeletonTitle}>
-                <Skeleton label="Loading Request preview" lines={1} />
-              </div>
-              <div aria-hidden="true" className={styles.skeletonStatus}>
-                <Skeleton lines={1} />
-              </div>
-              <div aria-hidden="true" className={styles.skeletonMeta}>
-                <Skeleton lines={1} avatar />
-              </div>
+          {/* #635: the preview's one reading column: its title and state line, then the record. */}
+          <header className={detailStyles.titleBlock}>
+            <div className={styles.skeletonTitle}>
+              <Skeleton label="Loading Request preview" lines={1} />
             </div>
-            <div className={styles.skeletonTabs} aria-hidden="true">
+            <div aria-hidden="true" className={styles.skeletonStatus}>
               <Skeleton lines={1} />
             </div>
           </header>

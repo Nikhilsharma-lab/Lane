@@ -41,10 +41,11 @@ export type RequestGridOptions = {
   setCollapsed: (group: string, collapsed: boolean) => void;
   /** Toggles a Request's selection (X). */
   toggleSelected: (id: string) => void;
-  /** Plan item 2.12: Space on a Request row previews it. Returns false when the preview is not available (phones). */
-  onPeek?: (id: string, key: GridKey) => boolean;
-  /** Keyboard movement follows an open preview; pointer focus on a control does not. */
-  onNavigate?: (id: string, key: GridKey) => void;
+  /** #636: Space on a Request row folds the preview away or brings it back. Returns false where no preview is
+   * offered (a narrow list). The preview follows the tab stop itself, so moves need no callback. */
+  onFoldPreview?: () => boolean;
+  /** #636: ] on a row folds the side panel beside the preview alone. Returns false where no preview shows. */
+  onPanel?: () => boolean;
   /** #564: an Original Request row's follow-ups, null when none show under it. → and ← unfold and fold them. */
   followUpsOf?: (key: GridKey) => { folded: boolean } | null;
   setFollowUpsFolded?: (key: GridKey, folded: boolean) => void;
@@ -67,12 +68,13 @@ export function useRequestGrid({
   isCollapsed,
   setCollapsed,
   toggleSelected,
-  onPeek,
-  onNavigate,
+  onFoldPreview,
+  onPanel,
   followUpsOf,
   setFollowUpsFolded,
 }: RequestGridOptions) {
-  const [active, setActiveState] = useState<{ key: GridKey; index: number } | null>(null);
+  // #636: `control`: the tab stop came with focus on a control inside the row (its checkbox, a pill), not the row.
+  const [active, setActiveState] = useState<{ key: GridKey; index: number; control?: boolean } | null>(null);
   const [focusTick, setFocusTick] = useState(0);
   const pendingFocus = useRef<GridKey | null>(null);
   const latestKeys = useRef(keys);
@@ -82,9 +84,11 @@ export function useRequestGrid({
   const tabbable = tabbableKey(keys, active);
 
   /** Moves the tab stop without moving focus (a click, a restored view). */
-  const setActive = useCallback((key: GridKey, index?: number) => {
+  const setActive = useCallback((key: GridKey, index?: number, control = false) => {
     setActiveState((current) =>
-      current?.key === key ? current : { key, index: index ?? Math.max(0, latestKeys.current.indexOf(key)) },
+      current?.key === key && Boolean(current.control) === control
+        ? current
+        : { key, index: index ?? Math.max(0, latestKeys.current.indexOf(key)), control },
     );
   }, []);
 
@@ -146,11 +150,9 @@ export function useRequestGrid({
     focusRow(target.key);
     return true;
   };
-  /** Focuses a row by key, and an open preview follows it to its Request. */
+  /** Focuses a row by key; the preview follows the tab stop (#636). */
   const focusRow = (key: GridKey) => {
     focusKey(key);
-    const id = requestIdOf(key);
-    if (id) onNavigate?.(id, key);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -162,7 +164,7 @@ export function useRequestGrid({
     const key = row?.dataset.gridRow;
     if (!row || !key || !grid.contains(row)) return;
     // A held Space repeats nothing, and must not scroll the list under the preview either.
-    if (event.key === " " && event.repeat && target === row && onPeek) {
+    if (event.key === " " && event.repeat && target === row && onFoldPreview) {
       event.preventDefault();
       return;
     }
@@ -232,15 +234,20 @@ export function useRequestGrid({
         if (!openFilter()) return;
         break;
       }
-      case "peek": {
+      case "panel": {
+        // #636: ] folds the side panel beside the preview, or opens it in the popup; false where no preview shows.
+        if (!onPanel?.()) return;
+        break;
+      }
+      case "fold-preview": {
         // Space on a Show more row shows more, as on a button.
         if (target === row && isMoreKey(key)) {
           row.querySelector<HTMLButtonElement>("button")?.click();
           break;
         }
-        // Space on a control inside the row is that control's own; a group header has nothing to preview.
+        // Space on a control inside the row is that control’s own; on a Request row it folds the preview (a header has none).
         const id = requestIdOf(key);
-        if (target !== row || !id || !onPeek?.(id, key)) return;
+        if (target !== row || !id || !onFoldPreview?.()) return;
         break;
       }
     }
@@ -253,7 +260,7 @@ export function useRequestGrid({
     if (!grid || !(target instanceof Element) || !grid.contains(target)) return;
     const row = target.closest<HTMLElement>("[data-grid-row]");
     const key = row?.dataset.gridRow;
-    if (key && grid.contains(row)) setActive(key);
+    if (key && grid.contains(row)) setActive(key, undefined, target !== row);
   };
 
   // J, K and F also work while focus is elsewhere on the list page: J and K
@@ -303,6 +310,8 @@ export function useRequestGrid({
   return {
     tabbable,
     activeKey: active?.key ?? null,
+    /** #636: the tab stop came with a click on a control inside its row; the preview stays where it is. */
+    activeFromControl: active?.control ?? false,
     setActive,
     focusKey,
     toggleGroup,

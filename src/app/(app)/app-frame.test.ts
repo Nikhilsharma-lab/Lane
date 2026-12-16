@@ -114,10 +114,13 @@ describe("(app) loading frames", () => {
     },
   );
 
-  it("draws the list from the loaded list's toolbar and 44px compact rows, with no data selectors", () => {
+  // #636: the list beside the preview's held place, with Inbox triage's rows.
+  it("draws the list from the loaded list's toolbar and Triage rows beside the preview's place, with no data selectors", () => {
     const html = inShell("/", createElement(ListLoading));
     expect(html).toContain("data-preview-table");
-    expect(html.match(/data-compact-row="true"/g)).toHaveLength(12);
+    expect(html).toContain("data-preview-pending");
+    expect(html.match(/data-triage-row=""/g)).toHaveLength(12);
+    expect(html).not.toContain("data-request-title");
     expect(html).not.toContain("data-request-id");
     expect(html).toContain('href="/intake"');
   });

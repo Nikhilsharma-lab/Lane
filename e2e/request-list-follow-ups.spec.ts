@@ -10,6 +10,7 @@ import { streamedIn } from "./helpers/streamed";
  * pill, under its Original Request. Each copy is its own row, at its own level; checking, previewing and acting on
  * either is the one Request. → and ← fold and unfold an original's follow-ups, and the fold travels in the address.
  * The pill, or Go to LAN-n in the row's menu (#562), jumps to the original without opening it.
+ * #636: the preview follows focus between the copies, and its stepper counts each Request once.
  *
  * Seeded straight into the workspace, grouped by Status:
  *   Open:  F2 (follow-up of O2), F (follow-up of O, with G nested under it)
@@ -102,6 +103,33 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await info.attach("nested", { body: await page.screenshot(), contentType: "image/png" });
     });
 
+    await test.step("the preview's stepper counts each Request once, and Show more raises the total (#636)", async () => {
+      const preview = page.locator("[data-request-peek]");
+      const stepper = preview.getByRole("group", { name: /^Request \d+ of \d+ in the list$/ });
+      // Drawn: Open's F2, F and F/G; Done's O, O/F, O/F/G and 24 more of its first 25. 31 rows, 28 Requests.
+      await expect(preview).toHaveAttribute("data-request-id", f2.id);
+      await expect(stepper).toContainText("1 of 28");
+      await row(page, `r:${f2.id}`).focus();
+      for (const [key, position] of [
+        [`r:${f.id}`, 2],
+        [`r:${f.id}/${g.id}`, 3],
+        [`r:${o.id}`, 4],
+        // F again, nested under O: still the second Request.
+        [`r:${o.id}/${f.id}`, 2],
+      ] as const) {
+        await page.keyboard.press("j");
+        await expect.poll(() => focusedRow(page)).toBe(key);
+        await expect(stepper).toContainText(`${position} of 28`);
+      }
+      // Show more under Done draws the rest of its Requests, O2 and its nested F2 among them.
+      await page.locator('[data-grid-row="m:status:done"]').getByRole("button", { name: "Show more" }).click();
+      // Focus goes to the first Request it drew (A212), and the preview with it.
+      await expect(stepper).toContainText("29 of 35");
+      await page.goto("/");
+      await streamedIn(page);
+      await expect(row(page, `r:${f.id}`)).toBeVisible();
+    });
+
     await test.step("← folds an original's follow-ups, the fold survives a reload, and → unfolds them", async () => {
       await row(page, `r:${o.id}`).focus();
       await page.keyboard.press("ArrowLeft");
@@ -142,7 +170,8 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await expect.poll(() => focusedRow(page)).toBe(`r:${o2.id}`);
       await expect(row(page, `r:${o2.id}`)).toBeInViewport();
       expect(new URL(page.url()).pathname).toBe("/");
-      await expect(page.locator("[data-request-peek]")).toHaveCount(0);
+      // Without opening it: the preview follows focus to the original (#636).
+      await expect(page.locator("[data-request-peek]")).toHaveAttribute("data-request-id", o2.id);
       await expect(page.locator('[data-grid-row="g:status:done"]')).toHaveAttribute("aria-expanded", "true");
     });
 
@@ -169,7 +198,7 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await expect.poll(() => focusedRow(page)).toBe(`r:${o.id}`);
       await expect(row(page, `r:${o.id}`)).toBeInViewport();
       expect(new URL(page.url()).pathname).toBe("/");
-      await expect(page.locator("[data-request-peek]")).toHaveCount(0);
+      await expect(page.locator("[data-request-peek]")).toHaveAttribute("data-request-id", o.id);
       // Back to the top for the next steps.
       await row(page, `r:${f.id}`).scrollIntoViewIfNeeded();
     });
@@ -184,21 +213,20 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await expect(page.getByText(/\d+ selected/)).toHaveCount(0);
     });
 
-    await test.step("the preview keeps its Request between copies and returns focus to the copy it was opened from", async () => {
+    await test.step("the preview keeps its Request between copies, and Esc leaves it and focus where they are", async () => {
       const preview = page.getByRole("region", { name: "Request preview" });
       const nested = `r:${o.id}/${f.id}/${g.id}`;
       await row(page, nested).locator("[data-request-code]").click();
-      await expect(preview).toBeVisible();
+      await expect(preview).toHaveAttribute("data-request-id", g.id);
       await expect(preview.getByRole("heading", { level: 2, name: TITLE, exact: true })).toBeVisible();
       await expect(row(page, nested)).toHaveAttribute("aria-controls", /.+/);
       // The other copy of G: the preview stays on G, and focus moves there.
       await row(page, `r:${f.id}/${g.id}`).locator("[data-request-code]").click();
       await expect.poll(() => focusedRow(page)).toBe(`r:${f.id}/${g.id}`);
-      await expect(preview).toBeVisible();
       await expect(page.locator(`[data-request-peek][data-request-id="${g.id}"]`)).toHaveCount(1);
       await page.keyboard.press("Escape");
-      await expect(preview).toHaveCount(0);
-      await expect.poll(() => focusedRow(page)).toBe(nested);
+      await expect(preview).toHaveAttribute("data-request-id", g.id);
+      await expect.poll(() => focusedRow(page)).toBe(`r:${f.id}/${g.id}`);
     });
   } finally {
     if (owner) {

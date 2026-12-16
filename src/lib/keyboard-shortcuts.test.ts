@@ -78,7 +78,7 @@ describe("keyboard shortcut map", () => {
     });
   });
   it("hints only the row menu's supported actions", () => {
-    expect(ROW_MENU_HINTS).toEqual({ select: "X", open: "Enter", peek: "Space" });
+    expect(ROW_MENU_HINTS).toEqual({ select: "X", open: "Enter" });
     expect(keysOf("list")).toEqual(expect.arrayContaining([ROW_MENU_HINTS.select, ROW_MENU_HINTS.open]));
   });
 });

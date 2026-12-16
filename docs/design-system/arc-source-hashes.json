@@ -14,11 +14,25 @@
     "localSha256": "6d143579f8da5da0c9bbcc72ef539ccc1874e552a7f080a4bfe0d9d136aa00f6"
   },
   {
+    "id": "announcement-bar",
+    "source": "https://uiarc.dev/r/announcement-bar.json",
+    "file": "src/components/arc/announcement-bar/announcement-bar.module.css",
+    "upstreamSha256": "ec7d91c1003bde390aa1d825da8887ee2c33e3b8ee0431162bf45ea7ef432310",
+    "localSha256": "d54e60d813e86631341510214692f245b66cead19bfd0e61af676edccbe115e7"
+  },
+  {
+    "id": "announcement-bar",
+    "source": "https://uiarc.dev/r/announcement-bar.json",
+    "file": "src/components/arc/announcement-bar/announcement-bar.tsx",
+    "upstreamSha256": "6e899a85b341fc3283caac486e462f263443711f8011c34b32993bafe1a273dc",
+    "localSha256": "b855c7e2d1d340bfe295b1278feea522b6ea1aa92d6e50f687ad1216a410d6f9"
+  },
+  {
     "id": "arc-foundation",
     "source": "https://uiarc.dev/r/arc-foundation.json",
     "file": "src/components/arc/foundation.css",
-    "upstreamSha256": "73535d61af5f35a3374a5242b8e53b1f5ac11a7454f7e37e38b57e76a51fd3ed",
-    "localSha256": "ddfdd4fa1d9a2f9cbba0bd02dc99f2bbd82011b305f841cef5d41173fe343f54"
+    "upstreamSha256": "2adb68a95015d72cecebb3e121a87dcf626bc17a729c5c3f8be9ab2e20846749",
+    "localSha256": "40c26450b1e868cbef3964917fe946989672980e0d7494a8123bdf5783ae1a6c"
   },
   {
     "id": "arc-foundation",
@@ -150,7 +164,7 @@
     "source": "https://uiarc.dev/r/filter-toolbar.json",
     "file": "src/components/arc/filter-toolbar/filter-toolbar.module.css",
     "upstreamSha256": "b24254c41e9113d0765773381a17c7eca246ed533bcb0c6e711d25e34746b250",
-    "localSha256": "0fa4b73788f9245b4cf90fc2febbc5d3362c4b00022f83a5aa1253f944d69fa0"
+    "localSha256": "8bcd9f210a33705a025c92c9640abd8d9f9d58cd335e9df868f57db8e43ae3e8"
   },
   {
     "id": "filter-toolbar",
@@ -164,7 +178,7 @@
     "source": "https://uiarc.dev/r/input.json",
     "file": "src/components/arc/input/input.module.css",
     "upstreamSha256": "ef6716aa7b9f45898859735f416ac932517b94e66bed6b3d23d7aed180529bdf",
-    "localSha256": "2583982cde249656d15462fcb7f2fe69f121f4b1b4343cdfd4088c4f6427a580"
+    "localSha256": "885c345a5531bba7a856eb417a6081a1da596631c3c33ee260a68f06b3cf0c5f"
   },
   {
     "id": "input",
@@ -199,7 +213,7 @@
     "source": "https://uiarc.dev/r/password-field.json",
     "file": "src/components/arc/password-field/password-field.module.css",
     "upstreamSha256": "75a61ff590b700812e5f62af47f7dc268b807e109ad570d4d990e7d62ed5204f",
-    "localSha256": "737e8765264899b4d5da0f5f30dc8dfa25df6bd9edadac7a9144ee0f9a255dfd"
+    "localSha256": "ab5a9f3c159e2085ddf301b0cd7646e51f7bff7fb9303309e0930841fc47aba2"
   },
   {
     "id": "password-field",
@@ -255,7 +269,7 @@
     "source": "https://uiarc.dev/r/search-field.json",
     "file": "src/components/arc/search-field/search-field.module.css",
     "upstreamSha256": "3b74ebb74a675ab8a0202d9234b8865fdd0d26033f056aa6e3de9bc9bffacce2",
-    "localSha256": "20bfc80562f438c84ee190fbf667d6e13dee8bb51d9bc37d21538a13bec69f74"
+    "localSha256": "2d9a8538f2fae6e4cecb11a938f13b5a2becc0c0ef7aee39b759b94e36644c8e"
   },
   {
     "id": "search-field",
@@ -311,7 +325,7 @@
     "source": "https://uiarc.dev/r/textarea.json",
     "file": "src/components/arc/textarea/textarea.module.css",
     "upstreamSha256": "57a9294f6f7eea903296334bf1203982b41736aa1082a83af4dc2e8bbc6a144c",
-    "localSha256": "9b4fcb521980e91d34c738e34c22e9484542ceb509b6827c02d85e2660604e76"
+    "localSha256": "d21c9185cbdf0c2f73268355c0de7ae05edb531e486c6f50edfabae4c72f30b7"
   },
   {
     "id": "textarea",
@@ -367,14 +381,14 @@
     "source": "https://uiarc.dev/r/pro/workspace-sidebar.json",
     "file": "src/components/arc/blocks/workspace-sidebar/workspace-sidebar.tsx",
     "upstreamSha256": "ba91e8b75357ada3b74dff408f3519671e6c582d702396bb3f76fdd0e35a5916",
-    "localSha256": "ad9c857b55a043650876bf1d4626e0d58d2c7a522bbe8e211ebf0f6b209eaa5a"
+    "localSha256": "a6b2a5cebd68a283f935671d4b65550083aab9e70497791a1bd578b4272b751c"
   },
   {
     "id": "workspace-sidebar",
     "source": "https://uiarc.dev/r/pro/workspace-sidebar.json",
     "file": "src/components/arc/blocks/workspace-sidebar/workspace-sidebar.module.css",
     "upstreamSha256": "0c80f65cc602adf3e78890d1045edd62201e279b78a104d63416a5594a702235",
-    "localSha256": "d0e3d38b92df1c8992b928aa9482fff966e76b9f920b7f26c549b7dabfbdc45a"
+    "localSha256": "355075df3386a247bcc49a56acc32be18f0c291fd456154ca6cde18481b47934"
   },
   {
     "id": "context-menu",
@@ -388,7 +402,7 @@
     "source": "https://uiarc.dev/r/context-menu.json",
     "file": "src/components/arc/context-menu/context-menu.module.css",
     "upstreamSha256": "bde4e0d0430b1f6ae812515d9a2964fcb39944f61fc3c7a9a58852cd38fa4238",
-    "localSha256": "32915373402fef77f13edd6f28a9b46496ca9a122a15ef1012deddbcbb506a8a"
+    "localSha256": "d302c69ae8e1a5a04bb7b9ec647403a1d4b2d3f66ad89ed2eaa389261ae5483b"
   },
   {
     "id": "checkbox",
@@ -403,6 +417,20 @@
     "file": "src/components/arc/checkbox/checkbox.module.css",
     "upstreamSha256": "6cc8ae35edbd99dac2ea3768a6db0932429ecb06febab06e048a4b94974251b6",
     "localSha256": "e3f2bf8e9b6861b5a0d3c1c1d810cae6c92f66a26762fe50b0a5ee0dc69c634b"
+  },
+  {
+    "id": "file-upload",
+    "source": "https://uiarc.dev/r/file-upload.json",
+    "file": "src/components/arc/file-upload/file-upload.tsx",
+    "upstreamSha256": "568d3932d11ee7bf261545e8d4f1cf7e4b0a2fc40f974d3baf381d1df28954a3",
+    "localSha256": "10dbc9a3ab4419fc375ef4bcdc8939f81d586a7d220039f35bf816fffd196621"
+  },
+  {
+    "id": "file-upload",
+    "source": "https://uiarc.dev/r/file-upload.json",
+    "file": "src/components/arc/file-upload/file-upload.module.css",
+    "upstreamSha256": "3a4ef30a0872ce36c9d0ed5cc792cdeb96349594d1a43b8f67fdd456f4c57153",
+    "localSha256": "7ec7111358c3a6f4b64ed9816ad9ad341f6804227a4894696f247b89e71e8a6e"
   },
   {
     "id": "floating-button-group",
@@ -464,7 +492,7 @@
     "source": "https://uiarc.dev/r/pro/settings-command.json",
     "file": "src/components/arc/blocks/settings-command/settings-command.module.css",
     "upstreamSha256": "c6cb16a1fee97ce2a8eb1662d5b100c32ac32fa0f23689dadd74319a56d3adc9",
-    "localSha256": "522faf0dc70df01aefe709e8284dc143baec74a6676ba6ae002e2387cde22baa"
+    "localSha256": "e4022d90c75efd89b19fe6cb6f7d53f99580155ade20a375c710d7a90a8883a0"
   },
   {
     "id": "shortcut-recorder",
@@ -506,7 +534,7 @@
     "source": "https://uiarc.dev/r/comment-thread.json",
     "file": "src/components/arc/comment-thread/comment-thread.module.css",
     "upstreamSha256": "5bdcb52d70d94d701d77d20fcb020020007061888277c604abcfbc8c334d0829",
-    "localSha256": "1de7aba58b7f5679b2c95a44287c0ba33ebde7599854be70ba30a7dca31f5007"
+    "localSha256": "8de7f74e0e2beea331842f22a07d0ef4799e691f4bfbef83ed3fe9d0ee0ac779"
   },
   {
     "id": "calendar",

@@ -80,7 +80,7 @@ export function RequestRowActions({
 }) {
   // Plan item 2.4: optimistic changes speak in the list's one region when the patch begins.
   const announce = useListAnnouncer();
-  const { deferFocus } = useRequestNavigation();
+  const { deferFocus, previewFollows } = useRequestNavigation();
   const { orgId } = context;
 
   // Codes and priorities read through the overlay, so a priority change shows at once.
@@ -90,16 +90,18 @@ export function RequestRowActions({
   // A status change regroups the row and can replace its DOM. Keep the person
   // on the moved Request's row, which follows it into its new group (plan
   // item 2.4). When the view no longer shows it (a status filter, another
-  // page), focus the row that took its place and say where it went.
+  // page), focus the row that took its place and say where it went. The preview follows focus (#636), and its
+  // following the moved row is the move's own doing, not the person going elsewhere (previewFollows).
   const restoreFocus = useCallback(
     (id: string, name: string) => {
       const index = rowIndexOf(id);
+      previewFollows(id);
       deferFocus(() => {
         const restored = restoreRequestFocus(id, { index });
         if (restored !== "row" && restored !== "none") announce(`${name} left this view.`, { key: "row-left" });
       });
     },
-    [announce, deferFocus],
+    [announce, deferFocus, previewFollows],
   );
 
   // Plan item 2.5: the moves, their toasts and their copy live in request-moves.ts, shared with Request detail.
@@ -108,12 +110,15 @@ export function RequestRowActions({
   const startMove = moves.move;
   const move = useCallback(
     (request: OverviewRequest, kind: Move) => {
+      // A row's menu acts on its row: closing, it hands focus back there and the preview follows, which is this
+      // move's own doing, so it doesn't cancel the move (request-navigation.ts).
+      previewFollows(request.id);
       void startMove(
         { id: request.id, name: identities[request.id]?.code || request.title, reviewState: request.reviewState },
         kind,
       );
     },
-    [identities, startMove],
+    [identities, previewFollows, startMove],
   );
   const setPriority = useCallback(
     (request: OverviewRequest, priority: RequestPriority) => {

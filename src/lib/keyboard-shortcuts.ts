@@ -38,18 +38,19 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["→"], label: "Expand a group, then go to its first Request" },
       { keys: ["←"], label: "Collapse a group, or go to the Request’s group" },
       { keys: ["Enter"], label: "Open the Request, or show or hide the group" },
-      { keys: ["Space"], label: "Preview the Request beside the list" },
+      { keys: ["Space"], label: "Show or hide the preview beside the list" },
+      { keys: ["]"], label: "Show or hide the details beside the preview" },
       { keys: ["X"], label: "Select or deselect the Request" },
       { keys: ["Esc"], label: "Clear the selection" },
       { keys: ["F"], label: "Add a filter" },
       { keys: ["Shift F10"], label: "Request actions" },
     ],
   },
-  // Plan item 2.12: the preview follows the list's focus (J and K above); Enter on the row still opens the page.
+  // Plan item 2.12, #636: the preview shows the focused row's Request (J and K above); Enter on the row opens the page.
   {
     scope: "preview",
     title: "Request preview",
-    shortcuts: [{ keys: ["Esc"], label: "Close the preview, back to its row" }],
+    shortcuts: [{ keys: ["Esc"], label: "Close a form in the preview (in the Inbox, the preview)" }],
   },
   // Plan item 2.5 (decision D1): the arrows move between Requests only from the previous and next buttons.
   {
@@ -58,6 +59,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     shortcuts: [
       { keys: ["J"], label: "Next Request" },
       { keys: ["K"], label: "Previous Request" },
+      { keys: ["]"], label: "Show or hide the details" },
       { keys: ["Esc"], label: "Close a form or menu, then back to Requests" },
     ],
   },
@@ -78,4 +80,5 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
 ];
 
 /** The hints the row menu shows. Only actions the menu itself can run carry one. */
-export const ROW_MENU_HINTS = { select: "X", open: "Enter", peek: "Space" } as const;
+// #636: Preview has none: Space folds the preview now, and the menu's Preview shows its own row in it.
+export const ROW_MENU_HINTS = { select: "X", open: "Enter" } as const;

@@ -141,6 +141,7 @@
   background: var(--surface);
   color: var(--foreground);
   font: inherit;
+  font-size: var(--text-field);
   resize: none;
   field-sizing: content;
   transition: border-color var(--duration-fast) var(--ease-standard);
@@ -204,6 +205,5 @@
   .composer > .avatar { display: none; }
 }
 @media (pointer: coarse) {
-  .field { font-size: var(--text-base); }
   .send, .ghost { min-height: var(--size-inner-xlarge); }
 }

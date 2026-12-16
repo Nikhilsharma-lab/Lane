@@ -1,5 +1,7 @@
 import { getMember, getWorkspace, sendAwayMemberless } from "@/lib/ensure-workspace";
 import { readRequestPage } from "@/lib/data/request-page";
+import { loadRequestSidePanel } from "@/lib/data/request-side-panel";
+import { loadDefaultRequestOrder } from "@/lib/data/request-default-order";
 import { requestListHref } from "@/lib/request-workspace";
 import { ListAnnouncerProvider } from "@/components/requests/list-announcer";
 import { RequestUnavailable } from "@/components/requests/request-unavailable";
@@ -23,8 +25,22 @@ export async function RequestDetailWorkspace({ selectedRequestId }: { selectedRe
   // in parallel with the profile/workspace join, so the page waits for one
   // round trip. It loads only that Request, its comments and its files, with
   // the workspace and guest guards (src/lib/data/requests.ts).
-  const [workspace, selected] = await Promise.all([getWorkspace(), readRequestPage(member, selectedRequestId)]);
+  // #635: the side panel's read runs beside it. The list's default order, for the stepper on a deep link or a
+  // reload, streams in its own Suspense slot, so the record never waits for it; a failed read leaves no stepper.
+  const [workspace, selected, sidePanel] = await Promise.all([
+    getWorkspace(),
+    readRequestPage(member, selectedRequestId),
+    loadRequestSidePanel(member, selectedRequestId),
+  ]);
   if (!workspace) return sendAwayMemberless();
+  const defaultOrder = selected
+    ? loadDefaultRequestOrder(member).catch((error: unknown) => {
+        console.error("[request-page] default order failed", {
+          kind: error instanceof Error ? error.name : "UnknownError",
+        });
+        return [];
+      })
+    : undefined;
 
   // The list context lives in the layout's list view state, so returning to
   // "/" restores the status view and Project filter.
@@ -49,6 +65,8 @@ export async function RequestDetailWorkspace({ selectedRequestId }: { selectedRe
             isAdmin={member.role === "admin"}
             isGuest={member.role === "guest"}
             readOnly={member.role === "viewer"}
+            sidePanel={sidePanel}
+            defaultOrder={defaultOrder}
           />
         </ListAnnouncerProvider>
       ) : (

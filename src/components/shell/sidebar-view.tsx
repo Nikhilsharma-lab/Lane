@@ -12,7 +12,10 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { Bookmark, ChartColumn, Rows3 } from "lucide-react";
+import { Bookmark, Bug, ChartColumn, Rows3 } from "lucide-react";
+import { Badge } from "@/components/arc/badge/badge";
+import { useReportBug } from "@/components/bug-report/report-bug";
+import { BUG_REPORT_COPY } from "@/lib/bug-report-rules";
 import type { UserMenuWorkspaces } from "@/components/arc/user-menu/user-menu";
 import { WorkspaceSidebar, type WorkspaceLinkProps } from "@/components/arc/blocks/workspace-sidebar/workspace-sidebar";
 import { isSameTabRequestLink, useRequestNavigation } from "@/components/requests/request-navigation";
@@ -31,6 +34,7 @@ import { PageStripProvider, type PageStripCrumb } from "./page-strip";
 import { useSidebarResize } from "./use-sidebar-resize";
 import { useSidebarPeek } from "./use-sidebar-peek";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
+import { BetaBar } from "./beta-bar";
 import { JumpBar } from "./jump-bar";
 import { openShellSurface, useShellOpener } from "./shell-openers";
 import { onOutsidePress, swallowPress } from "@/lib/outside-press";
@@ -75,6 +79,8 @@ const unavailableSearch = async (): Promise<WorkspaceSearchResponse> => ({
 const expandButton = <SidebarExpandButton />;
 // #268: the way into ⌘K for mouse users, under the account row.
 const jumpBar = <JumpBar />;
+// #639: Lane's one beta note, at the top of the page pane (Settings too), beside the sidebar rather than across it.
+const betaBar = <BetaBar />;
 
 /** Real Arc Pro workspace-sidebar, composed with Lane routes and authorized data. */
 export function SidebarView({
@@ -147,6 +153,20 @@ export function SidebarView({
     for (const href of ["/settings/profile", membersHref])
       if (href) router.prefetch(href, { kind: "full" as PrefetchKind });
   }, [router, membersHref]);
+  // #637: the foot's Report a bug row, for every role, only while Bug reports are on.
+  const reportBug = useReportBug();
+  const footAction = useMemo(
+    () =>
+      reportBug
+        ? {
+            label: BUG_REPORT_COPY.row,
+            icon: <Bug strokeWidth={1.75} />,
+            badge: <Badge size="sm">{BUG_REPORT_COPY.badge}</Badge>,
+            onSelect: reportBug,
+          }
+        : undefined,
+    [reportBug],
+  );
   const listContext = useRequestListContext();
   const { status: filter, project: projectFilter, savedView: openViewId } = listContext;
   // Already on "/", a plain click on a Requests list link (All Requests, a
@@ -259,7 +279,8 @@ export function SidebarView({
   if (pathname.startsWith("/settings/"))
     return (
       <PageStripProvider value={frame}>
-        <main id="lane-main" tabIndex={-1}>
+        <main id="lane-main" tabIndex={-1} className={styles.settingsMain}>
+          {betaBar}
           {children}
         </main>
         {palette}
@@ -374,6 +395,7 @@ export function SidebarView({
                 }}
                 renderLink={renderLink}
                 notifications={notifications}
+                footAction={footAction}
                 onMobileOpenChange={setMobileOpen}
               />
             </div>
@@ -387,6 +409,7 @@ export function SidebarView({
             inert={mobileOpen || switchingWorkspace}
             aria-busy={switchingWorkspace || undefined}
           >
+            {betaBar}
             <PageStripProvider value={frame}>
               <div className={styles.content} hidden={searchOpen}>
                 {children}

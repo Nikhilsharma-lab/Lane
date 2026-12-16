@@ -58,11 +58,15 @@ describe("Plan item L1: the Terms of service page", () => {
 // production goes live (Nikhil, 2026-12-03; first planned for Thursday 2026-12-03). If the day moves, the new date
 // is a new commit and the staging checks it affects are rerun.
 describe("#414: the legal pages' effective date is the production cutover day", () => {
-  it("Terms and Privacy both say they take effect on 4 December 2026, and give no other date", () => {
+  it("Terms say they take effect on 4 December 2026, and give no other date", () => {
+    expect(text.match(/Effective \d{1,2} [A-Z][a-z]+ \d{4}/g)).toEqual(["Effective 4 December 2026"]);
+  });
+
+  // #637 (#595 item 12): the Bug report lines are a change, so Privacy takes a new effective date. It must be live in
+  // production before Bug reports are switched on there (#641).
+  it("Privacy takes effect on 15 December 2026, with Bug reports, and gives no other date", () => {
     const privacyText = renderToStaticMarkup(createElement(PrivacyPage)).replace(/<[^>]+>/g, " ");
-    for (const page of [text, privacyText]) {
-      expect(page.match(/Effective \d{1,2} [A-Z][a-z]+ \d{4}/g)).toEqual(["Effective 4 December 2026"]);
-    }
+    expect(privacyText.match(/Effective \d{1,2} [A-Z][a-z]+ \d{4}/g)).toEqual(["Effective 15 December 2026"]);
   });
 });
 
@@ -106,6 +110,7 @@ describe("Plan item L1: the Privacy policy page", () => {
         "Have I Been Pwned",
         "Upstash",
         "Anthropic",
+        "GitHub",
       ]),
     );
     expect(privacy).not.toMatch(/clerk/i);
@@ -139,5 +144,19 @@ describe("Plan item L1: the Privacy policy page", () => {
     const termsText = renderToStaticMarkup(createElement(TermsPage)).replace(/<[^>]+>/g, "");
     expect(termsText).toContain("5. The Request AI check");
     expect(termsText).not.toContain("Intake AI check");
+  });
+
+  // #637 (#594 §5, #595 item 12): what a Bug report holds, where it goes, who reads it, and when it is deleted.
+  it("says what a Bug report holds, that it goes to Lane's operator in a private GitHub repository, and when it is deleted", () => {
+    expect(privacyText).toContain(
+      "Bug reports: what you write and any screenshots you add when you use Report a bug, with the page you were on, your workspace’s name, your name and email address, your browser and the version of Lane you were using.",
+    );
+    expect(privacyText).toContain(
+      "Bug reports go to Lane’s operator, not to your workspace. Lane files each one as an issue in a private GitHub repository that only Lane’s operator can read, and keeps screenshots in Lane’s private file storage. Lane’s operator uses AI coding tools to work on reported problems.",
+    );
+    expect(privacyText).toContain("GitHub: stores bug reports as issues in a private repository.");
+    expect(privacyText).toContain(
+      "Bug reports and their screenshots are deleted within 90 days of the reported problem being closed. Account deletion also deletes your bug reports and their screenshots.",
+    );
   });
 });

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack";
 import { AppProviders } from "@/test/app-providers";
-import type { RequestDetail } from "./detail-view";
+import type { PeekBarSlots, RequestDetail } from "./detail-view";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
@@ -22,8 +22,9 @@ vi.mock("@/app/(app)/requests/[id]/actions", () => ({
 vi.mock("@/app/(app)/requests/[id]/subscription-actions", () => ({ setRequestSubscription: vi.fn() }));
 
 import { RequestDetailPane } from "./request-detail-pane";
+import { PeekStrip } from "./request-peek-content";
 
-/** #621: a quiet Subscribe / Unsubscribe on the Request page and in the list's preview, for every role. */
+/** #621: a quiet Subscribe / Unsubscribe in the bar of the Request page and of the preview, for every role. */
 const request = (subscribed: boolean) =>
   ({
     id: "request-1",
@@ -71,14 +72,16 @@ const render = (role: Role, subscribed: boolean, preview: boolean) =>
           viewerName: "Robin",
           isAdmin: role === "admin",
           readOnly: role === "viewer",
-          ...(preview ? { peekStrip: () => createElement("div", { "data-peek-strip": "" }) } : {}),
+          ...(preview
+            ? { peekStrip: (slots: PeekBarSlots) => createElement(PeekStrip, { ...slots, onOpenFullPage: vi.fn() }) }
+            : {}),
         }),
       ),
     ),
   );
 const buttons = (html: string) =>
-  [...html.matchAll(/<button[^>]*data-subscription=""[^>]*>([\s\S]*?)<\/button>/g)].map((match) =>
-    match[1].replace(/<[^>]+>/g, "").trim(),
+  [...html.matchAll(/<button[^>]*data-subscription=""[^>]*>/g)].map(
+    (match) => /aria-label="([^"]*)"/.exec(match[0])?.[1],
   );
 
 describe("the Subscribe button", () => {
@@ -89,10 +92,14 @@ describe("the Subscribe button", () => {
         expect(buttons(render(role, true, preview))).toEqual(["Unsubscribe"]);
       });
 
-  it("sits in the conversation, where the activity it follows is", () => {
+  it("sits in the bar's tools (#631), not in the conversation", () => {
     for (const preview of [false, true]) {
-      const conversation = render("member", false, preview).match(/<section id="conversation"[\s\S]*?<\/section>/)?.[0];
-      expect(buttons(conversation ?? "")).toEqual(["Subscribe"]);
+      const html = render("member", false, preview);
+      const bar = html.match(/<header[^>]*data-slot="page-strip"[\s\S]*?<\/header>/)?.[0];
+      expect(buttons(bar ?? "")).toEqual(["Subscribe"]);
+      const conversation = html.match(/<section id="conversation"[\s\S]*?<\/section>/)?.[0];
+      expect(conversation).toBeDefined();
+      expect(buttons(conversation!)).toEqual([]);
     }
   });
 });

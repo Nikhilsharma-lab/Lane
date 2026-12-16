@@ -23,6 +23,10 @@ SPECS=(
   e2e/request-list-create-follow-up.spec.ts
   e2e/request-journey-current.spec.ts
   e2e/intake-unclear.spec.ts
+  # #637: with LANE_BUG_REPORTS off (below), the half that checks no role has the Report a bug row.
+  e2e/report-a-bug.spec.ts
+  # #639: the same off half for the beta bar: the note alone on four pages, and dismissal surviving a reload.
+  e2e/beta-bar.spec.ts
 )
 port="${E2E_PORT:-3100}"
 base="http://localhost:$port"
@@ -57,6 +61,8 @@ madeup=(
   DATABASE_SSL_CA=
   LANE_ALLOW_HOSTED_DB=
   LANE_BILLING_ENFORCED=
+  LANE_BUG_REPORTS=
+  LANE_GITHUB_ISSUES_TOKEN=
   LANE_EMAIL_DELIVERY=
   LANE_NOTIFICATIONS_CUTOFF=
   LANE_SERVER_TIMING_HEADER=

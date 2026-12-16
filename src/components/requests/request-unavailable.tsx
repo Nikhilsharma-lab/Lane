@@ -17,7 +17,7 @@ export function RequestUnavailable({ returnHref, requestId }: { returnHref: stri
   return (
     <section className="flex min-w-0 flex-1 flex-col">
       <DetailArrivalReset requestId={requestId} />
-      <PageStrip leading={<DetailBackLink href={returnHref} always />} title="Request unavailable" heading />
+      <PageStrip leading={<DetailBackLink href={returnHref} />} title="Request unavailable" heading />
       <div className="flex flex-1 items-center justify-center p-5">
         <EmptyState
           icon={<Inbox />}

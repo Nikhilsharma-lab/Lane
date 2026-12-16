@@ -132,12 +132,6 @@
 .footer {
   padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
 }
-@media (pointer: coarse), (max-width: 640px) {
-  .composer input,
-  .composer textarea {
-    font-size: var(--text-base);
-  }
-}
 /* #280 (B9): the footer names the review answers a save will clear, on its own line above the actions. */
 .resetNote {
   margin: 0;

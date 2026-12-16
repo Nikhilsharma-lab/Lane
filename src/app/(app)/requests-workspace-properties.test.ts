@@ -68,8 +68,14 @@ describe("Request property reads preserve workspace and guest boundaries", () =>
     expect(list.sql).toMatch(
       /\(select jsonb_build_object\('done', count\(\*\) filter \(where .*'measuring', count\(\*\) filter \(where .*'closed', count\(\*\) filter \(where .*\) from "requests" where "requests"\."org_id" = \$\d+\) from "requests"/,
     );
-    // Both halves join Projects within the workspace and filter by it; the counts filter by it too.
-    expect(orgParams(list)).toHaveLength(5);
+    // Both halves join Projects and the Requester's membership within the workspace and filter by it; the counts filter
+    // by it too.
+    expect(orgParams(list)).toHaveLength(7);
+    expect(
+      list.sql.match(
+        /left join "member" "request_list_requester_member" on \("request_list_requester_member"\."organization_id" = \$\d+/g,
+      ),
+    ).toHaveLength(2);
     expect(
       list.sql.match(
         /left join "projects" on \("requests"\."project_id" = "projects"\."id" and "projects"\."org_id" = \$\d+\)/g,
@@ -90,16 +96,20 @@ describe("Request property reads preserve workspace and guest boundaries", () =>
     expect(list.params.filter((value) => value === "person_current")).toHaveLength(5);
   });
 
-  it("loads only the Request, its comments and its files on a Request page, never the list (plan item 1.10)", async () => {
+  it("loads only the Request, its comments, its files and its side panel before the page draws (plan item 1.10; #635)", async () => {
     await RequestDetailWorkspace({ selectedRequestId: REQUEST_ID });
-    expect(recorded.queries).toHaveLength(3);
+    // #635: the side panel's first read (the Request's Requester) runs beside the detail's three. The list's default
+    // order, for the stepper, streams afterwards and only for a Request the reader may see (none here).
+    expect(recorded.queries).toHaveLength(4);
     for (const query of recorded.queries) {
       expect(query.sql).not.toContain("union all");
       expect(query.sql).toMatch(/where .*"requests"\."id" = \$\d+.*"requests"\."org_id" = \$\d+/);
       expect(query.params).toContain(REQUEST_ID);
       expect(query.params).toContain("org_visible");
     }
-    const [detail, commentRows, attachmentRows] = recorded.queries;
+    const [detail, commentRows, attachmentRows] = recorded.queries.filter((query) =>
+      /"requests"\."request_type"|from "comments"|from "request_attachments"/.test(query.sql),
+    );
     expect(detail.sql).toMatch(
       /left join "projects" on \("requests"\."project_id" = "projects"\."id" and "projects"\."org_id" = \$\d+\)/,
     );
@@ -118,7 +128,7 @@ describe("Request property reads preserve workspace and guest boundaries", () =>
   it("keeps the creator check on every guest detail statement, including comments and files", async () => {
     recorded.role = "guest";
     await RequestDetailWorkspace({ selectedRequestId: REQUEST_ID });
-    expect(recorded.queries).toHaveLength(3);
+    expect(recorded.queries).toHaveLength(4);
     for (const query of recorded.queries) {
       expect(query.sql).toMatch(
         /where .*"requests"\."id" = \$\d+.*"requests"\."org_id" = \$\d+.*"requests"\."created_by" = \$\d+/,

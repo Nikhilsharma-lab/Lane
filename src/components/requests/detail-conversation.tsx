@@ -11,7 +11,6 @@ import type { RequestComment } from "./detail-view";
 import { usePendingComments } from "./pending-mutations-provider";
 import styles from "./detail.module.css";
 import { SectionHeading } from "./section-heading";
-import { SubscribeButton } from "./subscribe-button";
 
 /** A server comment; its time is phrased in the browser by LocalTime, so hydration never disagrees about "3h ago". */
 export type ConversationComment = RequestComment;
@@ -63,12 +62,9 @@ export function DetailConversation({ comments, children }: { comments: Conversat
   );
   return (
     <section id="conversation" aria-labelledby="conversation-heading" className={styles.section}>
-      <div className={styles.conversationHeader}>
-        <SectionHeading level={2} id="conversation-heading" tabIndex={-1} className={styles.sectionHeading}>
-          Conversation
-        </SectionHeading>
-        <SubscribeButton />
-      </div>
+      <SectionHeading level={2} id="conversation-heading" tabIndex={-1} className={styles.sectionHeading}>
+        Conversation
+      </SectionHeading>
       <CommentThread
         comments={threadComments}
         currentUser={viewer}

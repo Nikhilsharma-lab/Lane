@@ -36,6 +36,8 @@
 .swapText { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .scroll { position: relative; min-height: 0; flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 0 calc(var(--space-1) * 3) calc(var(--space-1) * 3); scrollbar-width: thin; }
+/* Lane #637: the foot under the scrolling list holds one row (Report a bug), on the list's own row grid. */
+.foot { display: grid; flex: none; grid-template-columns: minmax(0, 1fr); border-top: var(--border-width) solid var(--border); padding: calc(var(--space-1) * 2) calc(var(--space-1) * 3); }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); }
 .panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; grid-area: 1 / 1; align-content: start; }
 .section { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
@@ -197,20 +199,21 @@
   .sidebar { height: calc(var(--space-1) * 165); border-radius: var(--radius-xl); }
 }
 
-/* Touch: every row, field, and toggle grows to a 44px target. The toggle stays centred on the rail's icon axis. */
-@media (pointer: coarse) {
-  .sidebar { --row: calc(var(--space-1) * 11); }
-  .headerAction { width: calc(var(--space-1) * 11); height: calc(var(--space-1) * 11); }
-  .createButton { width: calc(var(--space-1) * 11); height: calc(var(--space-1) * 11); }
-}
+/* Lane adaptation (#631 review, Nikhil 2026-12-15): touch keeps the theme's touch sizes (rows 36px, icon buttons 32px,
+   both from the device rule) and gives each a 44px tap target, an invisible extension read from --touch-target. Rows
+   in the sidebar sit that far apart, so neighbours share the gap instead of overlapping. With a mouse --touch-target is 0px:
+   nothing extends and no gap opens. Upstream grows every row and toggle to a visible 44px instead. */
+.panel, .section, .list { row-gap: max(0px, calc(var(--touch-target, 0px) - var(--row))); }
+.row::after, .projectFolder::after, .composerTrigger::after { position: absolute; inset: min(0px, calc((var(--row) - var(--touch-target, 0px)) / 2)) 0; content: ""; }
+.headerAction { position: relative; }
+.headerAction::before { position: absolute; inset: min(0px, calc((calc(var(--space-1) * 9) - var(--touch-target, 0px)) / 2)) min(0px, calc((calc(var(--space-1) * 8) - var(--touch-target, 0px)) / 2)); content: ""; }
+.createButton { --create-size: max(calc(var(--space-1) * 7), var(--toolbar-icon-size, 0px)); position: relative; width: var(--create-size); height: var(--create-size); }
+.createButton::before { position: absolute; inset: min(0px, calc((var(--create-size) - var(--touch-target, 0px)) / 2)); content: ""; }
 
 /* Phones: a compact bar holds the open page, and the sidebar becomes a drawer over the content. The inline column is hidden here even before hydration. */
 @media (max-width: 640px) {
   .sidebar[data-placement="inline"]:not([data-force-desktop]) { display: none; }
-  .sidebar { --row: calc(var(--space-1) * 11); }
-  .headerAction { width: calc(var(--space-1) * 11); height: calc(var(--space-1) * 11); }
   .accountTrigger { min-height: calc(var(--space-1) * 11); }
-  .createButton { width: calc(var(--space-1) * 11); height: calc(var(--space-1) * 11); }
 }
 .topbar { position: sticky; top: 0; z-index: var(--lane-layer-toolbar); display: grid; min-width: 0; min-height: calc(var(--space-1) * 14); grid-template-columns: calc(var(--space-1) * 11) calc(var(--space-1) * 7) minmax(0, 1fr); align-items: center; gap: calc(var(--space-1) * 2.5); border: var(--border-width) solid var(--border); border-radius: var(--radius-xl); padding: calc(var(--space-1) * 1.75) calc(var(--space-1) * 4) calc(var(--space-1) * 1.75) calc(var(--space-1) * 1.75); background: var(--navigation-background); color: var(--foreground); font-family: var(--font-body); font-size: var(--text-sm); letter-spacing: var(--tracking-body); line-height: var(--leading-body); }
 .opener { display: grid; width: calc(var(--space-1) * 11); height: calc(var(--space-1) * 11); place-items: center; border: 0; border-radius: var(--radius-surface); padding: 0; background: transparent; color: var(--text-secondary); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
