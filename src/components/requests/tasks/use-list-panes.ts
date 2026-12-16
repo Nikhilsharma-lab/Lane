@@ -3,7 +3,8 @@
 import { useCallback, type Dispatch, type RefObject, type SetStateAction } from "react";
 import type { Announce } from "../list-announcer";
 import { listPanes } from "../list-panes";
-import { usePanelDocks, usePreviewFolded, useSidePanelFolded } from "../side-panel-fold";
+import { usePanelDocks } from "../side-panel-dock";
+import { usePreviewFolded, useSidePanelFolded } from "../side-panel-fold";
 import { useElementWidth } from "./use-element-width";
 
 /**

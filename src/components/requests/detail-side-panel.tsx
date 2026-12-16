@@ -17,7 +17,8 @@ import { DetailProperties } from "./detail-properties";
 import { detailCommand } from "./request-detail-keys";
 import { SectionHeading } from "./section-heading";
 import { StatusGlyph } from "./status-glyph";
-import { PANEL_DOCKS, usePanelDocks, useSidePanelFolded } from "./side-panel-fold";
+import { PANEL_DOCKS, usePanelDocks } from "./side-panel-dock";
+import { useSidePanelFolded } from "./side-panel-fold";
 import styles from "./detail.module.css";
 
 /** The panel's name, Arc ScreenShell's default: its aside, its toggle and its popup say it. */

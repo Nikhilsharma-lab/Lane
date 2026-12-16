@@ -16,7 +16,7 @@ export const PREVIEW_BESIDE_ABOVE = 680;
 export type ListPanesInput = {
   /** Lane's main area, the list page's width; null before the browser has measured it. */
   width: number | null;
-  /** The window is 1080px or wider (side-panel-fold.ts, PANEL_DOCKS). */
+  /** The window is 1080px or wider (side-panel-dock.ts, PANEL_DOCKS). */
   windowDocks: boolean;
   /** The preview's fold, the list's own (Space). */
   previewFolded: boolean;
