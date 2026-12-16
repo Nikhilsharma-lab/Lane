@@ -184,9 +184,9 @@ export const RequestRow = memo(function RequestRow({
   // #77: open concerns from saved reviews, on Open rows only. The row's name already reads it, so the marker is not read twice.
   const concerns = concernMarker(request);
   const priorityLabel = identity ? REQUEST_PRIORITY_LABELS[identity.priority] : "";
-  // #636: the Triage row names who filed it (the row's "Submitted by").
+  // #636: the Triage row names the Requester, as the side panel's card does (a taken-on Guest submission's Member).
   const triage = layout === "triage";
-  const requester = request.creatorName?.trim() || "Unknown member";
+  const requester = (request.requesterName ?? request.creatorName)?.trim() || "Unknown member";
   // An open row menu keeps the row lit while the pointer is on the menu.
   const [menuOpen, setMenuOpen] = useState(false);
   // Compact rows carry only saved facts; an unset type or Project is not one.

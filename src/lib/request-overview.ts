@@ -34,6 +34,9 @@ export type OverviewRequest = {
   createdAt: string;
   canEdit?: boolean;
   creatorName: string | null;
+  /** #636: the Requester as the side panel's card names them (requesterOf's person, or "Former member"): the Member
+   * once a Guest submission is taken on. From the list read; absent on composer rows and older fixtures. */
+  requesterName?: string | null;
   assigneeName: string | null;
   assignedTo?: string | null;
   projectId?: string | null;

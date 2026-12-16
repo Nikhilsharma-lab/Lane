@@ -144,6 +144,18 @@ describe("the Request side panel (#635)", () => {
     expect(await loadRequestSidePanel(guest, current)).toBeNull();
   });
 
+  it("names the same Requester on the list's rows as on the card (#636)", async () => {
+    const { loadRequestList } = await import("./requests");
+    const rows = (await loadRequestList(member)).rows;
+    const named = (id: string) => rows.find((row) => row.id === id)?.requesterName;
+    for (const id of [current, ids.takenOn, ids.waiting, ids.leosRequest])
+      expect(named(id), id).toBe((await loadRequestSidePanel(member, id))!.requester.name);
+    // The Guest submission Mina took on names Mina, not the Guest who filed it; Leo, who left, is a Former member.
+    expect(named(ids.takenOn)).toBe("Mina Member");
+    expect(named(ids.waiting)).toBe("Gus Guest");
+    expect(named(ids.leosRequest)).toBe("Former member");
+  });
+
   it("reads nothing for a Request outside the workspace or a malformed id", async () => {
     expect(await loadRequestSidePanel({ ...member, orgId: "org_side_panel_elsewhere" }, current)).toBeNull();
     expect(await loadRequestSidePanel(member, "not-a-uuid")).toBeNull();

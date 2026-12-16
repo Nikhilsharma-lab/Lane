@@ -6,22 +6,27 @@ import { prdFileColumn, prdUpload } from "@/lib/request-prd-file";
 import { parentPrdColumn } from "@/lib/request-prd-reuse";
 import { alias } from "drizzle-orm/pg-core";
 
-import { db, comments, profiles, projects, requestAgreements, requestAttachments, requests } from "@/db";
+import { db, comments, member, profiles, projects, requestAttachments, requests } from "@/db";
 import type { MemberAuth } from "@/lib/auth-guard";
-import type { Reviewer, ReviewerOutline, ReviewState } from "@/lib/request-reviewer-rules";
+import type { ReviewState } from "@/lib/request-reviewer-rules";
 import { answeredReviewsOf } from "@/lib/review-reset";
 import { outstandingReviewers, reviewerStanding, reviewStateFrom, reviewStatesOf } from "@/lib/request-reviewers";
 import { currentMetricNames } from "@/lib/metrics-library-resolve";
-import { FORMER_MEMBER, journeyActions, journeyStatus } from "@/lib/request-journey";
-import { agreedAudience } from "@/lib/measurement-audience";
-import type { OutcomeClosure, OutcomeException } from "@/lib/request-outcome";
-import { journeyOutline } from "@/components/requests/request-timeline-model-outline";
-import { dueSoonOrOverdueCondition, journeyStatusCondition } from "@/lib/request-journey-sql";
+import { FORMER_MEMBER, journeyStatus } from "@/lib/request-journey";
+import { outlineFor } from "./request-detail-outline";
+import {
+  guestSubmissionState,
+  openReviewers,
+  pickupBlockedReason,
+  reviewerOutline,
+  withoutReviewers,
+} from "./request-read-columns";
+import { dueSoonOrOverdueCondition, journeyStatusCondition, requesterColumn } from "@/lib/request-journey-sql";
 import type { FinishedView } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
 import type { FinishedCounts } from "@/lib/request-overview";
-import type { GuestSubmissionState, PickupBlock } from "@/lib/guest-submission";
-import { missingPrd, pickupBlock, type PickupFacts } from "@/lib/request-pickup";
+import type { PickupBlock } from "@/lib/guest-submission";
+import { missingPrd } from "@/lib/request-pickup";
 import type { RequestAttachment, RequestComment, RequestDetail } from "@/components/requests/detail-view";
 
 // Plan item 1.9: the Requests workspace reads moved here from
@@ -63,71 +68,6 @@ export type RequestListRow = Omit<
   ListRowRecord,
   "expectedImpact" | "reviewers" | "noMeasurableImpactReason" | "finishedCounts" | "prdUrl" | "prdAttachmentId"
 > & { pickupBlockedReason: PickupBlock | null; reviewState: ReviewState | null; needsPrd: boolean };
-
-/** Each saved reviewer's shape, at any status, so the Request page holds their rows while they load (#295): whether
- * they were asked with a note, raised a concern (each a line under the row) and are the reader (who answers on the row). */
-const reviewerOutline = (userId: string) => sql<ReviewerOutline[]>`coalesce((select jsonb_agg(jsonb_build_object(
-  'note', coalesce(r->>'note', '') <> '', 'concern', coalesce(r->'decision'->>'kind' = 'concern', false), 'mine', r->'nominee'->>'userId' = ${userId}) order by o)
-  from ${requestAgreements}, jsonb_array_elements(${requestAgreements.reviewers}) with ordinality as e(r, o)
-  where ${requestAgreements.requestId} = ${requests.id} and ${requestAgreements.orgId} = ${requests.orgId}), '[]'::jsonb)`;
-
-/** An Open Request's saved reviewers; after pickup nothing is outstanding. */
-const openReviewers = sql<
-  Reviewer[] | null
->`case when ${requests.status} = 'open' then (select ${requestAgreements.reviewers} from ${requestAgreements} where ${requestAgreements.requestId} = ${requests.id} and ${requestAgreements.orgId} = ${requests.orgId}) end`;
-
-/** #212: a Guest submission still waiting to be taken on, one a Member took on, or not a Guest submission (null). */
-const guestSubmissionState = sql<GuestSubmissionState | null>`case when ${requests.guestSubmission} then case when ${requests.takenOnBy} is null then 'waiting' else 'taken_on' end end`;
-
-/** The pickup readiness every surface shows and the server enforces (request-pickup.ts); none once picked up. */
-const pickupBlockedReason = (request: PickupFacts & { status: string }): PickupBlock | null =>
-  request.status === "open" ? pickupBlock(request) : null;
-
-/** The saved reviewers stay on the server; screens get the review state. */
-function withoutReviewers<T extends { reviewers: unknown }>({ reviewers, ...rest }: T): Omit<T, "reviewers"> {
-  void reviewers;
-  return rest;
-}
-
-/**
- * #295: the journey as the saved Request and its reader draw it, for the Request page to show until the journey's
- * reads arrive. The roster isn't read here (one query fewer), so the reader counts as active and the Requester's name
- * is the saved creator's; both only size what is held.
- */
-function outlineFor(
-  auth: MemberAuth,
-  request: Parameters<typeof journeyActions>[0] & {
-    outcomeClosure: OutcomeClosure | null;
-    exceptionClosure: OutcomeException | null;
-    creatorName: string | null;
-    createdAt: Date;
-    assigneeName: string | null;
-    affectedPeople: string | null;
-    expectedImpact: unknown;
-  },
-) {
-  const requesterName = request.creatorName || FORMER_MEMBER;
-  return journeyOutline({
-    journey: journeyStatus(request),
-    workStatus: request.status,
-    isGuest: auth.role === "guest",
-    readOnly: auth.role === "viewer",
-    requestedBy: requesterName,
-    requestedAt: request.createdAt.toISOString(),
-    assigneeName: request.assigneeName,
-    audience: agreedAudience(request),
-    hasAgreedResult: Boolean(request.expectedImpact),
-    noMeasurableImpact: Boolean(request.noMeasurableImpactReason),
-    releaseState: request.releaseState,
-    closure: request.outcomeClosure ?? request.exceptionClosure,
-    actions: journeyActions(
-      request,
-      { id: auth.userId, role: auth.role, active: true },
-      { requesterName, requesterActive: true },
-      new Date(),
-    ),
-  });
-}
 
 /** Rows as the list shows them. Review state counts only reviewers still in
  * the workspace (reviewStatesOf), the same rule as the reviewers panel. */
@@ -177,6 +117,10 @@ function finishedCountsOf(auth: MemberAuth) {
  * carries the finished counts (finishedCountsOf); without, null. */
 function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = false) {
   const assignee = alias(profiles, "request_list_assignee");
+  // #636: the row names the Requester as the side panel's card does (request-side-panel.ts): requesterOf's person,
+  // so a Guest submission a Member took on names the Member, and "Former member" once they've left the workspace.
+  const requester = alias(profiles, "request_list_requester");
+  const requesterMember = alias(member, "request_list_requester_member");
   return db
     .select({
       id: requests.id,
@@ -195,6 +139,7 @@ function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = fa
       status: requests.status,
       createdAt: requests.createdAt,
       creatorName: profiles.fullName,
+      requesterName: sql<string>`case when ${requesterMember.userId} is null or ${requester.id} is null then ${FORMER_MEMBER}::text else ${requester.fullName} end`,
       canEdit: sql<boolean>`${requests.status} = 'open' and ${changeableColumn(auth)}`,
       assigneeName: assignee.fullName,
       assignedTo: requests.assignedTo,
@@ -213,6 +158,11 @@ function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = fa
     .from(requests)
     .leftJoin(profiles, eq(requests.createdBy, profiles.id))
     .leftJoin(assignee, eq(requests.assignedTo, assignee.id))
+    .leftJoin(requester, eq(requester.id, requesterColumn))
+    .leftJoin(
+      requesterMember,
+      and(eq(requesterMember.organizationId, auth.orgId), eq(requesterMember.userId, requesterColumn)),
+    )
     .leftJoin(projects, and(eq(requests.projectId, projects.id), eq(projects.orgId, auth.orgId)))
     .where(and(seeable(auth), statusWhere))
     .orderBy(desc(requests.createdAt), desc(requests.id))
