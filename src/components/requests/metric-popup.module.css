@@ -194,8 +194,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-1) var(--space-4) 0;
-  /* A field scrolled into view stops clear of the pinned actions. */
-  scroll-padding-bottom: var(--space-16);
+  /* A field scrolled into view stops clear of the pinned actions: their bar at its tallest (44px touch buttons, its
+     padding and rule) and a little air. #634's retired --space-24 became --space-16, now 56px, under the bar's 65px. */
+  scroll-padding-bottom: calc(var(--size-inner-xlarge) + var(--space-3) * 2 + var(--border-width) + var(--space-2));
 }
 .sheet .add form > :last-child {
   position: sticky;
