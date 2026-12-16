@@ -192,8 +192,8 @@ const lmsToOklab = [
   [0.0259040424655478, 0.7827717124575296, -0.8086757660377481],
 ];
 function displayP3ToOklch(channels) {
-  const linear = channels.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  const [L, a, b] = multiply(lmsToOklab, multiply(xyzToLms, multiply(p3ToXyz, linear)).map(Math.cbrt));
+  const decoded = channels.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const [L, a, b] = multiply(lmsToOklab, multiply(xyzToLms, multiply(p3ToXyz, decoded)).map(Math.cbrt));
   return { L, C: Math.hypot(a, b), h: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
 }
 
@@ -384,7 +384,16 @@ test("the theme sets every spacing step the provenance doc records, and --space-
     assert.match(words.replace(/\s+/g, " "), /the number is a position, not a size/i);
 });
 
+// The library's folder, as the provenance doc names it (or LANE_TOKEN_LIBRARY, a folder given to a run), so this
+// file names no source either. The source is the folder name's first word.
+const library = process.env.LANE_TOKEN_LIBRARY || provenance.match(/^The library is the folder `([^`/]+)`/m)?.[1];
+
 test("the theme names no source: the library is named only in the provenance doc", () => {
-  for (const file of [css, bridge]) assert.doesNotMatch(file, /linear(?!-gradient)/i);
-  assert.match(provenance, /`\/Users\/nikhilsharma\/Documents\/Work\/Linear-1\.32\.9-tokens`/);
+  assert.ok(library, "token-provenance.md says “The library is the folder `…`”");
+  const folder = library.replace(/\/+$/, "").split("/").at(-1);
+  const source = folder.split("-")[0];
+  assert.ok(source.length >= 3, `a source name in ${folder}`);
+  // A CSS gradient keyword that starts with the same letters isn't a name.
+  for (const file of [css, bridge]) assert.doesNotMatch(file, new RegExp(`${source}(?!-gradient)`, "i"));
+  assert.ok(provenance.includes(`/${folder}\``), `the provenance doc gives the full path of ${folder}`);
 });
