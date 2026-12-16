@@ -111,8 +111,8 @@ export async function fileBugReport(input: {
   const named = parseScreenshotFiles(input.screenshots);
   if (!named) return FAILED;
   const { auth, text } = checked;
-  const counted = await countBugReport(auth.userId);
-  if (!counted.allowed) return { error: bugReportLimitMessage(counted.retryAfterMs) };
+  const room = await roomForBugReport(auth.userId, { say: false });
+  if (!room.allowed) return { error: bugReportLimitMessage(room.retryAfterMs) };
 
   const storage = bugReportStorage();
   const folder = bugReportFolder(input.reportId);
@@ -143,7 +143,10 @@ export async function fileBugReport(input: {
     ),
     labels: place.staging ? ["bug-report", "staging"] : ["bug-report"],
   });
-  if (filed.ok) return { ok: true };
+  if (filed.ok) {
+    await countBugReport(auth.userId);
+    return { ok: true };
+  }
   console.error(`[bug-report] Filing failed (${filed.reason})`);
   return FAILED;
 }

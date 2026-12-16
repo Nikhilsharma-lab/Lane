@@ -199,6 +199,19 @@ describe("the flood limit: 5 reports an hour per person", () => {
     expect(filed).toHaveLength(5);
   });
 
+  it("counts only reports that filed, so failures and retries while GitHub is down use none of the 5", async () => {
+    github = () => new Response("{}", { status: 502 });
+    for (let n = 0; n < 7; n++) expect(await send(`Retry ${n}`)).toEqual({ error: SEND_FAILED });
+    github = () => Response.json({ number: 41 }, { status: 201 });
+    for (let n = 0; n < 5; n++) expect(await send(`Report ${n}`)).toEqual({ ok: true });
+    expect(await prepare("Sixth")).toEqual({
+      error: "You’ve sent 5 reports in the last hour. Try again in 60 minutes.",
+    });
+    expect(await file("abcdefgh23", "Sixth")).toEqual({
+      error: "You’ve sent 5 reports in the last hour. Try again in 60 minutes.",
+    });
+  });
+
   it("counts each person apart", async () => {
     for (let n = 0; n < 5; n++) await send(`Report ${n}`);
     Object.assign(session, { userId: "bug_reports_someone_else" });

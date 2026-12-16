@@ -8,8 +8,9 @@ import { describeKvError, upstashRedis } from "./upstash";
  * opposite of `checkAiRateLimit`: a report costs nothing, and an Upstash outage is itself worth reporting, so when
  * Upstash is missing or failing the report sends and the server logs one line.
  *
- * Prepare asks whether there is room (`roomForBugReport`) before anything uploads; File counts the report
- * (`countBugReport`), so a File call made without Prepare still counts.
+ * Prepare and File both ask whether there is room (`roomForBugReport`), so a File call made without Prepare is held to
+ * the limit too. Only a report that filed is counted (`countBugReport`): a failure, and the retries while GitHub or
+ * Storage is down, use none of the 5.
  */
 export type BugReportLimit = { allowed: true } | { allowed: false; retryAfterMs: number };
 
@@ -40,10 +41,10 @@ function failedOpen(error: unknown): BugReportLimit {
   return allowed;
 }
 
-/** Prepare: is there room for one more report this hour? Counts nothing. */
-export async function roomForBugReport(userId: string): Promise<BugReportLimit> {
+/** Is there room for one more report this hour? Counts nothing. Prepare logs a missing KV; File, the second call, doesn't. */
+export async function roomForBugReport(userId: string, { say = true } = {}): Promise<BugReportLimit> {
   try {
-    const limit = limiter({ say: true });
+    const limit = limiter({ say });
     if (!limit) return allowed;
     const { remaining, reset } = await limit.getRemaining(userId);
     return remaining > 0 ? allowed : { allowed: false, retryAfterMs: Math.max(0, reset - Date.now()) };
@@ -52,15 +53,11 @@ export async function roomForBugReport(userId: string): Promise<BugReportLimit> 
   }
 }
 
-/** File: count this report, refusing one past the limit. */
-export async function countBugReport(userId: string): Promise<BugReportLimit> {
+/** File, once the issue is filed: count the report. */
+export async function countBugReport(userId: string): Promise<void> {
   try {
-    const limit = limiter({ say: false });
-    if (!limit) return allowed;
-    // A timed-out check answers success, which here is what failing open wants.
-    const result = await limit.limit(userId);
-    return result.success ? allowed : { allowed: false, retryAfterMs: Math.max(0, result.reset - Date.now()) };
+    await limiter({ say: false })?.limit(userId);
   } catch (error) {
-    return failedOpen(error);
+    failedOpen(error);
   }
 }
