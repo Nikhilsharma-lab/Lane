@@ -5,7 +5,9 @@
 // with a lock timeout. 0057–0059 change no rows, so the build before #523 runs on them; 0060 archives rows, so the
 // export taken before it is its rollback. 0061 (#544 part 4), once #523 served production, drops the two-argument
 // function: it changes no rows, but the build before #523 can't pick up a Request on it, so it ends the deployment
-// rollback to that build.
+// rollback to that build. 0062–0064 (#630, spec #620) are Notifications': each Request's subscriber list, with its
+// one-time backfill and the filing trigger (0062), six new Inbox kinds (0063), and Settings → Notifications' columns on
+// delivery_preferences (0064). The build before #630 runs on all three: they add, and change nothing it reads.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { readOnly, rolledBack, type Sql } from "./database.mts";
@@ -13,7 +15,7 @@ import type { DatabaseTarget } from "./environments.mts";
 import { migrationSha256, runMigrationFile, SIGNS } from "./migrations.mts";
 
 /** The migrations after 0056, in the order `apply` and `rehearse` run them. */
-export const LATER_MIGRATIONS = ["0057", "0058", "0059", "0060", "0061"] as const;
+export const LATER_MIGRATIONS = ["0057", "0058", "0059", "0060", "0061", "0062", "0063", "0064"] as const;
 export type LaterMigration = (typeof LATER_MIGRATIONS)[number];
 
 const FILES: Readonly<Record<LaterMigration, string>> = {
@@ -22,6 +24,9 @@ const FILES: Readonly<Record<LaterMigration, string>> = {
   "0059": "0059_standard_metric_switches.sql",
   "0060": "0060_archive_unused_starter_metrics.sql",
   "0061": "0061_drop_two_argument_measurement_ready.sql",
+  "0062": "0062_request_subscriptions.sql",
+  "0063": "0063_new_inbox_kinds.sql",
+  "0064": "0064_notification_settings.sql",
 };
 
 export const laterMigrationFile = (migration: LaterMigration): string =>
@@ -94,11 +99,46 @@ const ROLLBACK_ENDS: PreCheck = {
   counts: {},
 };
 
-/** What `apply` reads and prints before each migration runs. 0058 and 0059 add only a function and an empty table. */
+/** 0062's backfill subscribes the people already on every Request, once, so it says how many Requests there are. */
+async function requestsToBackfill(target: DatabaseTarget): Promise<PreCheck> {
+  const rows = await readOnly(target, async (sql) => {
+    const [row] = await sql<{ rows: number }[]>`select count(*)::int as rows from public.requests`;
+    return row.rows;
+  });
+  return {
+    lines: [
+      `0062 subscribes, once, the people already on each of ${rows} Request(s): the Requester, a Guest submitter, whoever picked it up, member Reviewers and commenters.`,
+    ],
+    counts: { requests: rows },
+  };
+}
+
+/** 0064 keeps every saved Where, but Off stops letting Result due through (0041), so it says how many of each. */
+async function savedChannels(target: DatabaseTarget): Promise<PreCheck> {
+  const channels = await readOnly(target, async (sql) => {
+    const rows = await sql<{ channel: string; rows: number }[]>`
+      select channel, count(*)::int as rows from public.delivery_preferences group by channel`;
+    return Object.fromEntries(rows.map((row) => [row.channel, row.rows]));
+  });
+  const [email, slack, off] = [channels.email ?? 0, channels.slack ?? 0, channels.off ?? 0];
+  return {
+    lines: [
+      `0064 keeps each saved Where: ${email} Email, ${slack} Slack, ${off} Off. Off now sends nothing, Result due included, and returns to Email when switched back on.`,
+    ],
+    counts: { deliveryPreferences: { email, slack, off } },
+  };
+}
+
+/**
+ * What `apply` reads and prints before each migration runs. 0058, 0059 and 0063 add only a function, an empty table
+ * and enum values.
+ */
 export function preCheck(target: DatabaseTarget, migration: LaterMigration): Promise<PreCheck> {
   if (migration === "0057") return requestAttachments(target);
   if (migration === "0060") return startersLines(target);
   if (migration === "0061") return Promise.resolve(ROLLBACK_ENDS);
+  if (migration === "0062") return requestsToBackfill(target);
+  if (migration === "0064") return savedChannels(target);
   return Promise.resolve({ lines: [], counts: {} });
 }
 
