@@ -58,11 +58,11 @@ wait for the next deploy) and send one report on Lane Staging.
 
 ## Rotation
 
-| Token generated | Rotate by (366 days) | By     |
-| --------------- | -------------------- | ------ |
-| not yet         | not yet              | Nikhil |
+| Token                      | Added to                                                          | Expires                | Rotate by                                                                     | By     |
+| -------------------------- | ----------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------- | ------ |
+| `LANE_GITHUB_ISSUES_TOKEN` | 2026-12-15: Lane (Production), Lane Staging (Production, Preview) | about 16 December 2027 | 1 December 2027 ([#646](https://github.com/Nikhilsharma-lab/Lane/issues/646)) | Nikhil |
 
-Write the dates here when the script runs, in the same PR or a follow-up. An expired token is not an outage of Lane:
+Write the dates here each time the script runs, in the same PR or a follow-up. An expired token is not an outage of Lane:
 each report fails with "Couldn’t send your report. Try again, or email uselaneapp@gmail.com.", and the server logs
 `[bug-report] Filing failed (github_401)`. Rotate about two weeks early: generate a new token, run the script, redeploy,
 send a test report from Lane Staging, then delete the old token on GitHub.
