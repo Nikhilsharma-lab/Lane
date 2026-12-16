@@ -165,7 +165,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     the row and the bar's action are hidden (the bar keeps its beta note) and the server refuses, so a stale page files
     nothing. The privacy policy's lines about reports are live in production before the switch goes on there.
   - **Retention:** a report closes when its Lane fix merges. A script Nikhil runs monthly (no cron job) deletes closed
-    reports older than 90 days with their screenshots, and screenshot folders older than a day with no issue.
+    reports closed more than 60 days ago with their screenshots (so each goes within 90 days of closing, as the privacy
+    policy says), and screenshot folders older than a day with no issue.
     Deleting an account deletes the person's reports and screenshots.
   - No table, route, AI call or cron job is added; the two calls are Server Actions. A reporter's list of past reports
     and a "fixed" email are deferred (`DEFERRED.md`, REPORTER FOLLOW-UP).

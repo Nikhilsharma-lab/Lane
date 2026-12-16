@@ -113,7 +113,7 @@ is on `main`:
 The privacy policy promises that a report and its screenshots go within 90 days of its problem being closed, and with
 the reporter's account. `scripts/bug-reports/delete-reports.mts` does both; nothing runs it on a schedule.
 
-- **Monthly, per environment:** reports closed more than 90 days ago, issue and `bug-reports/<report-id>/` folder, and
+- **Monthly, per environment:** reports closed more than 60 days ago, issue and `bug-reports/<report-id>/` folder, and
   any folder no report names whose newest file is more than a day old. A run deletes only its own environment's
   reports, because each folder is in that environment's bucket.
 - **Account deletion:** `--email <address>` instead takes every report filed with that address, open or closed, of
@@ -133,9 +133,9 @@ The run, once a month:
    loads), run the same two commands with `--env .env.bug-reports-production.local`, then delete the file.
 3. Write a row in the table below.
 
-For Nikhil: a monthly run deletes a report between 90 and about 120 days after it closed, later than "within 90 days".
-Running it every two weeks, or deleting from 60 days (`CLOSED_DAYS` in `scripts/bug-reports/deletion.mts`), keeps the
-promise.
+Deleting from 60 days (`CLOSED_DAYS` in `scripts/bug-reports/deletion.mts`, Nikhil's call on 2026-12-15) means a
+monthly run deletes a report between 60 and about 90 days after it closed, so it always keeps the privacy policy's
+"within 90 days". The policy's words are unchanged.
 
 ### The staging test of a real run (Nikhil)
 
@@ -144,7 +144,7 @@ GitHub can't back-date a closing, so the test forces the date with `--as-of`, wh
 1. Send two reports from Lane Staging, `c` and `d`, each with a screenshot.
 2. `gh issue close c --repo Nikhilsharma-lab/lane-bug-reports`, then
    `gh issue delete d --repo Nikhilsharma-lab/lane-bug-reports --yes` (its folder now has no issue).
-3. `node scripts/bug-reports/delete-reports.mts --env .env.staging.local --as-of <a date 91 days on>`: the dry run
+3. `node scripts/bug-reports/delete-reports.mts --env .env.staging.local --as-of <a date 61 days on>`: the dry run
    lists `#c` with 1 screenshot and `d`'s folder.
 4. The same with `--delete`, typing `staging`. It ends "Deleted 1 of 1 report and 1 of 1 folder." (more, when Lane
    Staging held older test reports).

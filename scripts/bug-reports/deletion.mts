@@ -1,7 +1,8 @@
 // #640 (spec #631, #595 item 11): what the monthly deletion removes, and removing it. Nikhil runs it by hand
 // (scripts/bug-reports/delete-reports.mts); there is no cron job and no webhook.
 //
-// - A report closed more than 90 days ago goes, issue and `bug-reports/<report-id>/` folder.
+// - A report closed more than 60 days ago goes, issue and `bug-reports/<report-id>/` folder, so a monthly run always
+//   meets the privacy policy's "within 90 days" (Nikhil, 2026-12-15).
 // - A folder no report names goes once its newest file is more than a day old: the screenshots of a report whose
 //   filing failed after they uploaded (#638), or of an issue deleted by hand.
 // - For account deletion, `email` instead picks every report filed with that address, open or closed, of any age.
@@ -11,7 +12,7 @@
 // the repo, of either environment, open or closed, names it.
 
 export const REPORTS_REPO = "Nikhilsharma-lab/lane-bug-reports";
-export const CLOSED_DAYS = 90;
+export const CLOSED_DAYS = 60;
 export const STRAY_HOURS = 24;
 const FOLDERS = "bug-reports/";
 

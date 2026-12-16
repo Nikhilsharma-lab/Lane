@@ -64,10 +64,10 @@ async function run(
 }
 
 describe("closed reports", () => {
-  it("deletes a report closed more than 90 days ago with its folder, and keeps one closed 90 days ago or less", async () => {
+  it("deletes a report closed more than 60 days ago with its folder, and keeps one closed 60 days ago or less", async () => {
     const repo = fakeRepo([
-      report(1, "aaaaaaaaaa", ago({ days: 90, minutes: 1 })),
-      report(2, "bbbbbbbbbb", ago({ days: 90 })),
+      report(1, "aaaaaaaaaa", ago({ days: 60, minutes: 1 })),
+      report(2, "bbbbbbbbbb", ago({ days: 60 })),
       report(3, "cccccccccc", ago({ days: 3 })),
     ]);
     const storage = fakeStorage([
