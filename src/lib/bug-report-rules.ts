@@ -121,6 +121,23 @@ export function parseScreenshots(input: unknown): { images: Screenshot[] } | Bug
  */
 export const bugReportFolder = (reportId: string) => `bug-reports/${reportId}`;
 export const screenshotFile = (index: number, type: string) => `screenshot-${index + 1}.${SCREENSHOT_TYPES[type]}`;
+const SCREENSHOT_FILE = /^screenshot-[1-3]\.(?:png|jpg|webp)$/;
+
+/** The screenshots File looks for, or null for a list Prepare could not have named. */
+export function parseScreenshotFiles(input: unknown): string[] | null {
+  if (input === undefined) return [];
+  if (!Array.isArray(input) || input.length > MAX_SCREENSHOTS) return null;
+  if (!input.every((file) => typeof file === "string" && SCREENSHOT_FILE.test(file))) return null;
+  const places = input.map((file: string) => file.slice(0, file.indexOf(".")));
+  return new Set(places).size === input.length ? (input as string[]) : null;
+}
+
+/** A stored object File may list: Storage's own record says it is a PNG, JPEG or WebP of 10 MB at most. */
+export function storedScreenshotOk(stored: { size: number; contentType: string | null } | null): boolean {
+  return Boolean(
+    stored && stored.size <= MAX_SCREENSHOT_BYTES && stored.contentType && stored.contentType in SCREENSHOT_TYPES,
+  );
+}
 
 /** The Supabase project Lane runs on, from its storage address (`https://<ref>.supabase.co`), or null. */
 export function supabaseProject(env: Env = process.env): string | null {

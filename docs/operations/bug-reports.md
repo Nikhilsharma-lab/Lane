@@ -25,9 +25,9 @@ Lane Staging's reports carry the `staging` label: Lane tells the two apart by Ve
 ## Screenshots
 
 The popup holds a report's images (PNG, JPG or WebP, 10 MB each, three at most) until Send. Prepare signs one upload
-per image under the report's folder with `signUpload`; the browser puts each there; File takes the same images,
-names them as Prepare did, and lists only the ones that arrived (`storedObject`) with the size and type they were
-declared with, as Intake's finalize does. Each is in the issue as a link to its preview in Supabase's dashboard
+per image under the report's folder with `signUpload`; the browser puts each there; File looks for the names
+Prepare gave, under the report's own folder, and lists only those Storage's own record (`storedObject`) says are a PNG,
+JPEG or WebP of 10 MB at most; nothing the browser says about a file is trusted. Each is in the issue as a link to its preview in Supabase's dashboard
 (`…/storage/files/buckets/request-attachments?path=bug-reports/<report-id>&preview=<file>`, on the project
 `NEXT_PUBLIC_SUPABASE_URL` names), with the plain storage path under it. The link's form is Studio's own
 (`useStorageExplorerUrlState.ts`), not a documented one: if it stops opening the preview, the path still finds the

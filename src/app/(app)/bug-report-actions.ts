@@ -18,8 +18,10 @@ import {
   laneBuild,
   lanePlace,
   parseBugReportText,
+  parseScreenshotFiles,
   parseScreenshots,
   screenshotFile,
+  storedScreenshotOk,
   supabaseProject,
   type BugReportFailure,
   type Screenshot,
@@ -98,24 +100,23 @@ export async function prepareBugReport(input: {
 }
 
 /**
- * Files the report as an issue, labelled `bug-report` (and `staging` on Lane Staging). It takes the images Prepare was
- * given, checks them as Prepare does and names them as Prepare did, so it never trusts a name from the browser. It
- * lists each one that is in Storage now with the size and type it was declared with, as Intake's finalize does
- * (`intake/attachment-actions.ts`): one the browser didn't upload, or uploaded as something else, isn't listed.
+ * Files the report as an issue, labelled `bug-report` (and `staging` on Lane Staging). It looks for the screenshots
+ * Prepare named, only under the report's own folder, and lists each one Storage's own record says is a PNG, JPEG or
+ * WebP of 10 MB at most: one the browser didn't upload, or uploaded as something else, isn't listed. Nothing the
+ * browser says about a file is trusted.
  */
 export async function fileBugReport(input: {
   orgId: string;
   reportId: string;
   text: string;
   pagePath: string;
-  images?: Screenshot[];
+  screenshots?: string[];
 }): Promise<FiledBugReport> {
   const checked = await admitted(input?.orgId, input?.text);
   if ("error" in checked) return checked;
   if (typeof input.reportId !== "string" || !REPORT_ID.test(input.reportId)) return FAILED;
-  const declared = parseScreenshots(input.images);
-  if ("error" in declared) return declared;
-  const named = declared.images.map((image, index) => ({ ...image, file: screenshotFile(index, image.type) }));
+  const named = parseScreenshotFiles(input.screenshots);
+  if (!named) return FAILED;
   const { auth, text, token } = checked;
   const room = await roomForBugReport(auth.userId, { say: false });
   if (!room.allowed) return bugReportLimitFailure(room.retryAfterMs);
@@ -126,12 +127,10 @@ export async function fileBugReport(input: {
     db.select({ name: profiles.fullName, email: profiles.email }).from(profiles).where(eq(profiles.id, auth.userId)),
     db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, auth.orgId)),
     headers().then((all) => all.get("user-agent") ?? ""),
-    Promise.all(named.map(({ file }) => storage.storedObject(`${folder}/${file}`))),
+    Promise.all(named.map((file) => storage.storedObject(`${folder}/${file}`))),
   ]);
   const project = supabaseProject();
-  const arrived = named
-    .filter(({ size, type }, index) => stored[index]?.size === size && stored[index]?.contentType === type)
-    .map(({ file }) => file);
+  const arrived = named.filter((_, index) => storedScreenshotOk(stored[index])).sort();
   const place = lanePlace();
   const filed = await issueFiler(token).file({
     title: bugReportTitle(text),

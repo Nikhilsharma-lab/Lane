@@ -160,7 +160,13 @@ export function ReportBugPopup({
         prepared.uploads.map((upload, index) => uploadToSignedUrl(upload.signedUrl, going[index], () => {})),
       );
       const filed = await callAction(() =>
-        fileBugReport({ orgId, reportId: prepared.reportId, text, pagePath, images }),
+        fileBugReport({
+          orgId,
+          reportId: prepared.reportId,
+          text,
+          pagePath,
+          screenshots: prepared.uploads.map((upload) => upload.file),
+        }),
       );
       if (!("ok" in filed)) return failed(filed);
       close(false);

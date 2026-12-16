@@ -14,8 +14,8 @@ PR; one commit per fix. No new route, table, AI call or cron job.
 - **Offline regression.** Closing a row's menu hands focus back to its row and a move keeps focus there; the preview
   following it counted as navigation, so it cancelled the pick up and dropped its toast. The list now calls
   `previewFollows` (`request-navigation.ts`).
-- **Bug reports.** The flood limit counts only reports that filed; File compares each screenshot's stored size and type
-  with what was declared (it now takes Prepare's `images` and names them as Prepare did); the issue drops `User agent`;
+- **Bug reports.** The flood limit counts only reports that filed; File lists only screenshots whose stored record (not
+  the browser) says PNG, JPEG or WebP of 10 MB at most (coordinator, 2026-12-16); the issue drops `User agent`;
   the popup picks its Alert by the failure's `kind`; the switch is read once; deletion takes closed reports from 60
   days; `close-bug-reports.yml` skips quietly without its secret; the issues token's dates are in
   `docs/operations/bug-reports.md` (rotate by 1 December 2027, #646).
@@ -39,9 +39,7 @@ PR; one commit per fix. No new route, table, AI call or cron job.
   the list at 1440 (panel docked), 1256 and 1080 (preview, panel in the popup); coarse pointer at 1024 and 390
   (sidebar rows 36px, toolbar icons 32px, menu rows 36px, each reaching 44px; 1440 with a mouse unchanged).
 - **For Nikhil.** (1) Touch menu rows are 36px (the library has no touch menu row; they follow the sidebar's). (2) On
-  touch the sidebar opens an 8px gap between rows and section groups, so its rows don't overlap. (3) Item 5: File
-  takes the images again, so the declaration it checks is the browser's twice; binding Prepare's to File would need a
-  signed token. (4) The status views and other components' own visible 44px touch rules are left as they were.
+  touch the sidebar opens an 8px gap between rows and section groups, so its rows don't overlap. (3) The status views and other components' own visible 44px touch rules are left as they were.
 
 ## December 15: #636, the Requests list in the Triage layout (spec #631)
 
