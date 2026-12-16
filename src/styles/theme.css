@@ -415,6 +415,8 @@
   --lane-table-head-height: 36px;
   --lane-popover-width: 18rem;
   --lane-navigation-width: 16rem;
+  /* The Request side panel's docked width, Arc ScreenShell's default (#635); side-panel-dock.ts holds the same number. */
+  --lane-side-panel-width: 320px;
   --lane-checkbox-size: 14px;
   --lane-icon-size-xs: 12px;
   --lane-icon-size-sm: 14px;

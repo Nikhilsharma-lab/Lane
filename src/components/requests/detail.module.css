@@ -57,7 +57,7 @@
   .panel {
     display: block;
     flex: none;
-    width: calc(var(--space-1) * 80);
+    width: var(--side-panel-width);
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;

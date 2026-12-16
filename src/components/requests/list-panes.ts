@@ -8,8 +8,8 @@
  * gives a wide list today's one-line rows.
  */
 
-/** The docked side panel's width (detail.module.css, `--space-1` × 80). */
-export const SIDE_PANEL_WIDTH = 320;
+import { SIDE_PANEL_WIDTH } from "./side-panel-dock";
+
 /** The list's area must be wider than this for the preview to show beside it. */
 export const PREVIEW_BESIDE_ABOVE = 680;
 
