@@ -282,7 +282,6 @@ describe("the issue", () => {
         "- Name: `Ana Ruiz`",
         "- Email: `ana@bug-reports.test`",
         "- Browser: `Chrome 131 on macOS`",
-        `- User agent: \`${CHROME}\``,
         "- Lane build: `fa1eade`",
         "- Environment: `Lane, production`",
         "",

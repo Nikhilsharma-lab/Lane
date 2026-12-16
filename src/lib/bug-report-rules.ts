@@ -238,7 +238,6 @@ export function bugReportBody(facts: BugReportFacts, text: string, screenshots: 
     `- Name: ${code(facts.name)}`,
     `- Email: ${code(facts.email)}`,
     `- Browser: ${code(browserName(facts.userAgent))}`,
-    `- User agent: ${code(facts.userAgent.slice(0, PATH_LENGTH))}`,
     `- Lane build: ${code(facts.build)}`,
     `- Environment: ${code(facts.environment)}`,
     "",
