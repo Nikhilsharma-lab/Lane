@@ -10,7 +10,8 @@ const boundary = vi.hoisted(() => ({
 vi.mock("@/lib/session", () => ({
   readSession: async () => ({ userId: "user_member", orgId: "org_a", role: "member" }),
 }));
-vi.mock("@/db", () => ({ db: {}, requests: {} }));
+// The tables read as the intake action's modules load: delivery (#626) reaches the notification settings.
+vi.mock("@/db", () => ({ db: {}, requests: {}, deliveryPreferences: {} }));
 vi.mock("@/lib/ai/triage", () => ({
   triageRequest: async () => {
     boundary.aiCalls += 1;

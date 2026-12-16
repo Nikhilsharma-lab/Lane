@@ -13,6 +13,7 @@ import { useDetailRequest } from "./detail-context";
 import { DetailNextStep } from "./detail-next-step";
 import { DetailSequence, useDetailSequence } from "./detail-sequence";
 import { SidePanelToggle } from "./detail-side-panel";
+import { SubscribeButton, useSubscription, type Subscription } from "./subscribe-button";
 import { useRequestListContext } from "./list-view-state";
 import { useCopy } from "./use-copy";
 import styles from "./detail.module.css";
@@ -20,14 +21,19 @@ import styles from "./detail.module.css";
 /** The canonical link the row menu also copies, read at the press: the origin is a browser-only value. */
 const requestLink = (id: string) => new URL(`/requests/${id}`, window.location.origin).href;
 
-/** At 640px and below the copy and sequence tools fold into one menu. It renders only when it has items. */
-function PhoneOverflow() {
+/** At 640px and below Subscribe and the copy and sequence tools fold into one menu. */
+function PhoneOverflow({ subscription }: { subscription: Subscription }) {
   const { request, code } = useDetailRequest();
   const { position, go } = useDetailSequence(request.id);
   const copy = useCopy();
   const items: DropdownItem[] = [
     {
+      label: subscription.subscribed ? "Unsubscribe" : "Subscribe",
+      onSelect: subscription.toggle,
+    },
+    {
       label: "Copy link",
+      separatorBefore: true,
       onSelect: () => {
         void copy(requestLink(request.id), "Link copied.");
       },
@@ -99,9 +105,9 @@ export function useTitleOutOfView() {
 
 /**
  * #635: the Request page's bar, after Inbox triage's open item: Back to Requests and the stepper, the trail ending in
- * the Request's code (and its title once that scrolls away), Copy link and Copy code, Edit and Delete under today's
- * rule, the one next step (an action or who it's waiting on) and the side panel toggle. On phones the copy and stepper
- * tools fold into More actions, as before.
+ * the Request's code (and its title once that scrolls away), Copy link and Copy code, Subscribe (#621, every role),
+ * Edit and Delete under today's rule, the one next step (an action or who it's waiting on) and the side panel toggle.
+ * On phones the copy and stepper tools fold into More actions, as before, and Subscribe with them.
  */
 export function DetailStrip({
   returnHref,
@@ -117,6 +123,7 @@ export function DetailStrip({
   const { request, code, formsOpen } = useDetailRequest();
   const listContext = useRequestListContext();
   const titleOut = useTitleOutOfView();
+  const subscription = useSubscription();
   // The Request's own Project keeps the list's status view; no Project, or one this person cannot see, leaves only the workspace.
   const parent =
     request.projectId && request.projectName
@@ -159,6 +166,7 @@ export function DetailStrip({
                 icon={<Hash strokeWidth={1.75} aria-hidden="true" />}
               />
             )}
+            <SubscribeButton subscription={subscription} />
           </span>
           {editAction}
         </>
@@ -168,7 +176,7 @@ export function DetailStrip({
       overflow={
         <>
           <SidePanelToggle data={sidePanel} />
-          <PhoneOverflow />
+          <PhoneOverflow subscription={subscription} />
         </>
       }
     />

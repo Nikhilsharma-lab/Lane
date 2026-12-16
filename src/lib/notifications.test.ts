@@ -10,7 +10,7 @@ import { addMembers } from "@/test/member-fixtures";
  * Does NOT touch any row another test file uses.
  */
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
-import { db, workspaces, profiles, requests, notifications, comments } from "@/db";
+import { db, workspaces, profiles, requests, notifications, comments, requestSubscriptions } from "@/db";
 import { eq, and } from "drizzle-orm";
 import type { Session } from "@/lib/session";
 
@@ -97,6 +97,19 @@ beforeAll(async () => {
         createdBy: GUEST_ID,
       },
     ])
+    .onConflictDoNothing();
+  // #621: activity goes to each Request's subscribers. Filing subscribed the creator; the assignee is subscribed as
+  // picking the work up would have done (these rows are inserted as already in progress).
+  await db
+    .insert(requestSubscriptions)
+    .values(
+      [REQ_DONE, REQ_COMMENT, REQ_BOTH, REQ_GUEST].map((requestId) => ({
+        orgId: WS_ID,
+        requestId,
+        userId: PICKER_ID,
+        state: "subscribed" as const,
+      })),
+    )
     .onConflictDoNothing();
 });
 

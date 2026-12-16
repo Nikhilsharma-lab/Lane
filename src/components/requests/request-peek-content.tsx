@@ -16,6 +16,7 @@ import { useDetailRequest } from "./detail-context";
 import type { RequestDetail } from "./detail-view";
 import { usePendingMutations } from "./pending-mutations-provider";
 import { RequestDetailPane } from "./request-detail-pane";
+import { SubscribeButton, useSubscription } from "./subscribe-button";
 export { preloadSameProblemView } from "./same-problem-section";
 import { peekEntry, peekKey, readForPreview, subscribePeek } from "./request-peek-memory";
 import type { RequestPeekProps } from "./request-peek";
@@ -24,8 +25,11 @@ import styles from "./request-peek.module.css";
 import { PreviewFrame, RequestPeekSkeleton, previewLeading } from "./request-peek-skeleton";
 import { PreviewHeadings } from "./section-heading";
 
-/** The preview's bar (#635): its code, copy, Open full page, Edit Request, the one next step and the panel toggle. */
-function PeekStrip({
+/**
+ * The preview's bar (#635): its code, copy, Open full page, Subscribe (#621), Edit Request, the one next step and the
+ * panel toggle.
+ */
+export function PeekStrip({
   action,
   editAction,
   panelToggle,
@@ -42,6 +46,7 @@ function PeekStrip({
 }) {
   const { request, code, formsOpen } = useDetailRequest();
   const copy = useCopy();
+  const subscription = useSubscription();
   return (
     <PageStrip
       title={code ?? "Request"}
@@ -112,6 +117,7 @@ function PeekStrip({
                 <Maximize2 strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </Tooltip>
+            <SubscribeButton subscription={subscription} />
           </span>
           {editAction}
         </>

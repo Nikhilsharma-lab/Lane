@@ -7,7 +7,8 @@ const ROOT = join(process.cwd(), "src");
 /** Callers that hand the action to a component which sends it through callAction or the optimistic runner. */
 const PASSED_ON: Record<string, string> = {
   "app/(app)/settings/profile/profile-form.tsx": "ProfileRoleForm saves through callAction or useOptimisticAction",
-  "app/(app)/settings/profile/delivery-form.tsx": "InboxDeliveryForm saves through callAction",
+  "app/(app)/settings/profile/notifications-binding.tsx":
+    "NotificationSettingsForm saves each change through callAction (notification-settings-state.ts)",
   "app/(app)/settings/profile/slack-form.tsx": "SlackConnectionCard connects and disconnects through callAction",
   "app/(app)/settings/profile/billing-form.tsx": "BillingPlanCard starts checkout through callAction",
   "components/settings/workspace-members.tsx":

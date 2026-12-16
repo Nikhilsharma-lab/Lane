@@ -205,6 +205,10 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
 - Kept runs (logs, Playwright output, `error-context.md`) live in `~/Documents/Work/lane-build-notes/<build>/suites/`.
   An issue citing one gives its absolute path.
 
+**Scope locators to `getByRole("main")`.** While a page streams in, React keeps the finished page in a hidden
+`div#S:<n>` for a moment before swapping it in, so a page-wide `#id` or text locator can match twice and fail strict
+mode now and then (#624's `notification-settings.spec.ts`, 5 of 5 runs).
+
 **A spec that fails only on Lane Staging:** suspect its **speed** before its data. Every spec makes fresh
 workspaces, so staging's data rarely differs; its database is a cross-region round trip away, so its pages load
 seconds later (#552).

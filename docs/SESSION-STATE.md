@@ -1,5 +1,22 @@
 # Shared Claude / Codex handoff
 
+## December 16: `main` (#630 Notifications, #645 its retro) merged into spec #631's integration branch
+
+Merged into `feat/631-requests-redesign-bug-reports` so PR #656 stops conflicting. No new route, table, AI call or cron
+job beyond what #630 brought.
+
+- **Subscribe (#621)** leaves the Conversation's heading for the Request bar's tools, a bell named "Subscribe" or
+  "Unsubscribe" beside Copy link and Copy code, on the page and in the preview (`subscribe-button.tsx` is now a
+  `useSubscription` hook and the button). On phones it folds into More actions with the copy tools, so the bar still
+  fits at 390 and the trail at 1024. **Mentions (#623)** stay in the Conversation's comment box (now a combobox);
+  #631's specs that named it a textbox now name the combobox.
+- Conflicts: the Arc sources log (both sides' entries, by date) and `request-preview-load-ahead.spec.ts` (#631's one
+  reading column, with #630's combobox). `current-scope.md` names Subscribe in both bars.
+- **Checks.** `pnpm typecheck`, `design:check`, lint, `biome ci`, the full `pnpm test` (5,249 passed), `pnpm test:ui`
+  (1,812) and `bundle:check` pass. On a production build and the local database: every `request-*` spec,
+  `report-a-bug` and `beta-bar` (switch on and off), `offline-stays-in-lane`, the snapshot specs, `comment-mentions`,
+  `notification-settings`, `unsubscribe`, `inbox-polish` and the CI set pass. No snapshot was re-recorded.
+
 ## December 16: spec #631's code review fixes
 
 Branch `ticket/631-review-fixes`, from `feat/631-requests-redesign-bug-reports` at 95674428 (all nine tickets in). No

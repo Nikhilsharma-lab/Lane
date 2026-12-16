@@ -210,16 +210,20 @@ async function notificationsFor(id: string) {
   return connection`select user_id, type::text, actor_id, detail from notifications where request_id=${id} order by created_at, user_id`;
 }
 
-it("an answer tells whoever added that reviewer: looks good, or the concern with its reason", async () => {
+// #622: Looks good tells the Requester and whoever asked; a Concern is stored only for whoever asked when that isn't
+// the Requester, whose Concern is a Needs-you item worked out from the answer.
+it("an answer tells whoever added that reviewer, and Looks good tells the Requester too", async () => {
   const id = await freshRequest();
   await add(id, [member(developer)], designer);
   await add(id, [member(other)]);
   await connection`delete from notifications where request_id=${id}`;
   expect(await answer(id, developer, "looks_good")).toMatchObject({ success: true });
   expect(await answer(id, other, "concern", "The empty state is missing")).toMatchObject({ success: true });
+  expect(await answer(id, developer, "concern", "Copy is unclear")).toMatchObject({ success: true });
   expect(await notificationsFor(id)).toEqual([
     { user_id: designer, type: "review_looks_good", actor_id: developer, detail: null },
-    { user_id: owner, type: "review_concern", actor_id: other, detail: "The empty state is missing" },
+    { user_id: owner, type: "review_looks_good", actor_id: developer, detail: null },
+    { user_id: designer, type: "review_concern", actor_id: developer, detail: "Copy is unclear" },
   ]);
 });
 

@@ -50,15 +50,14 @@ export const settingsCatalog: SettingsEntry[] = [
     target: "theme",
     keywords: ["appearance", "dark mode", "light mode"],
   },
+  // #624 (spec #620): Settings → Notifications, for every role.
   {
-    id: "inbox-delivery",
-    section: "inbox-delivery",
+    id: "notifications",
+    section: "notifications",
     group: "Personal",
-    label: "Inbox delivery",
-    description: "How items that need you reach you outside Lane, in this workspace.",
-    membersOnly: true,
-    changersOnly: true,
-    keywords: ["inbox", "notifications", "email", "alerts", "needs you", "off"],
+    label: "Notifications",
+    description: "Email or Slack messages Lane sends you about Requests in this workspace.",
+    keywords: ["notifications", "email", "slack", "mentions", "unsubscribe", "off", "inbox", "all activity"],
   },
   {
     id: "account-security",
@@ -206,9 +205,9 @@ export const settingsCatalog: SettingsEntry[] = [
     section: "slack",
     group: "Workspace",
     label: "Slack",
-    description: "Connect Slack so people here can choose Slack DM for items that need them.",
+    description: "Connect Slack so people here can choose Slack DM for their notifications.",
     adminOnly: true,
-    keywords: ["slack", "slack dm", "direct message", "connect", "disconnect", "integrations", "inbox delivery"],
+    keywords: ["slack", "slack dm", "direct message", "connect", "disconnect", "integrations", "notifications"],
   },
   {
     id: "security",

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { InboxScreen } from "@/components/inbox/inbox-screen";
 import { RequestDetailLoading } from "@/components/requests/detail-skeleton";
 import { toInboxItem, toNeedsYouItem } from "@/components/inbox/inbox-item";
-import { inboxAllClear, inboxDeliveryLink } from "@/components/inbox/inbox-empty";
+import { inboxAllClear, notificationSettingsLink } from "@/components/inbox/inbox-empty";
 import { getMember, getWorkspace, sendAwayMemberless } from "@/lib/ensure-workspace";
 import { loadInbox } from "@/lib/data/inbox";
 import { getsNeedsYou } from "@/lib/inbox-read-model";
@@ -38,7 +38,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       initialNeedsYou={inbox.needsYou.map(toNeedsYouItem)}
       showNeedsYou={needsYou}
       allClear={inboxAllClear(needsYou)}
-      delivery={needsYou ? inboxDeliveryLink() : undefined}
+      delivery={notificationSettingsLink()}
       initialItems={items}
       initialUnread={Math.max(unread, items.filter((row) => row.readAt === null).length)}
       isGuest={member.role === "guest"}

@@ -57,7 +57,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 - **Request page in the Inbox layout (#598, spec #631, approved 2026-12-14; built in #635):** a sticky bar holds
   Back to Requests, the stepper ("29 of 32", J/K, previous or next disabled at the ends), the one next action
   (Pick up, then Mark Done, then Record release, then Close Request; no single-key shortcut) and the side panel
-  toggle (]), with Copy link, Copy code, More actions, and Edit and Delete for the Requester or an Admin while Open.
+  toggle (]), with Copy link, Copy code, Subscribe or Unsubscribe (#621, every role), More actions, and Edit and
+  Delete for the Requester or an Admin while Open.
   Opened from a link or after a reload, the stepper steps through the list's default order (the Requests the reader
   may see, grouped by status, newest first). A blocked Pick up is greyed, with the "Can’t pick up yet" Alert under
   the title (#591). A person who can't take the step sees whose step it is ("Waiting on ‹name› to ‹step›"), a Guest
@@ -77,68 +78,13 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   focused Request in the Request page's component, with the same side panel beside it: the first Request on arrival
   (or the one the person came back from), and the next one as J/K or ↓/↑ move. A click previews and Enter opens the
   page. The preview's bar carries the stepper (each Request counted once, in the current filters and order, over
-  the rows loaded so far), the one next action, Open full page and the panel toggle. Space folds the preview away,
+  the rows loaded so far), the one next action, Open full page, Subscribe or Unsubscribe and the panel toggle. Space folds the preview away,
   giving the list the full width with today's one-line rows and columns (the side panel folds with it, and a click
   opens the page); ] folds the side panel alone. Both folds are remembered per browser. Esc clears checked rows and no
   longer closes the preview. With the list's area at 680px or narrower, the list stands alone and opening goes to the
   page; at 440px rows hide secondary labels and the Project. Saved views, filters, Display, nesting, selection, bulk
   actions and the other list keys work as today, and the list summary takes the preview's place while open. The Inbox
   shows the same Request view beside its own list.
-
-### Membership and notifications
-
-- Workspace admin/member/guest/viewer permissions are distinct from functional labels.
-- Better Auth holds invitations and membership in Lane's Postgres (§2); Lane emails each invitation (#333; increment 5,
-  in production since 2026-12-04). An invitation is bound to its email and expires after 7 days; only a signed-in person
-  whose verified email matches can accept it. An address with a pending invitation can't be invited again: an Admin
-  revokes the pending one, then invites the address again. A workspace holds at most 100 people and 100 pending invitations.
-- Lane must recover routing/authorization failures without a second set of invitation tokens or a parallel mailer.
-- Older local-invite copy-link behaviour is historical, not a current requirement.
-- In-app notifications support the shipped Request loop without a subscriber/watch-all-activity system.
-- **Inbox (#195 item 2, #204, 2026-10-25, on the integration branch):** "Inbox" replaces "Notifications" in all copy.
-  The bell's popover is replaced by the `/inbox` page: the list on the left and the existing Request preview beside it
-  (below 1280px, on phones and on touch screens the Request's page opens instead). One read model (`src/lib/inbox-read-model.ts`) decides what it
-  holds. For-your-information items are the stored notifications for picked up, Done, comments, Looks good and invite
-  accepted; they clear when read (opening one reads it), and Mark all read clears everything. An item read during a
-  visit stays in place, read, until the next visit. Guests see only items about their own submissions. The bell stays
-  in the sidebar and leads to the Inbox. Comments notify the people on the Request as before, with no @mentions.
-  Review asks, Concerns and resets are not For your information.
-- **Needs you (#195 item 2, #205, 2026-10-25, on the integration branch):** the Inbox lists what needs the person
-  above For your information, and the bell counts only these ("Inbox, 2 need you"). They are worked out from Request
-  state at read time and never stored, so each clears itself and none repeats:
-  - a review waiting on you, while the Request is Open and you haven't answered (an edit that resets answers asks again);
-  - an open Concern on your Request, while it is Open; it clears when you edit (which resets the answer), the
-    Reviewer changes their answer, or the work is picked up;
-  - one "Record the release" exactly 3 days after Done (3 days after the latest void if a Release was voided),
-    until the Release is recorded or the Request is closed;
-  - one Result due from the measurement due date (UTC), until the Request is Closed.
-    "Your Request" means you are its current Requester, so a handover moves these items to the new Requester and out
-    of the former one's Inbox. Record the release now goes to the Requester, not whoever picked the work up. Only
-    Admins and Members get Needs-you items; Guests and Viewers get none. The repeated
-    reminders (#127: due soon, weekly overdue, weekly release reminder) are retired with the stored reminder types,
-    and the reminder writer that ran when the bell was checked is removed: checking the bell writes nothing
-    (migration 0040 deletes the stored reminder rows and refuses those types).
-- **Inbox delivery (#195 item 2, #206, 2026-10-25, on the integration branch):** Needs-you items reach people outside
-  Lane, one plain-text email per item with one link to the Request, never bundled, each at most once (the delivery
-  log, migration 0041, holds each person's item once). A review asked (on a Request, at Intake, carried to a
-  follow-up, or asked again by an edit that resets answers) and a Concern raised are sent right after the action; an
-  item that has already cleared is never sent. Record the release and Result due are sent by the one daily job
-  (`GET /api/inbox/daily`); running it twice sends nothing twice. Each Admin and Member chooses per workspace in
-  Settings → Inbox delivery: Email (the default) or Off; Slack DM is offered once Slack is connected (#207). Off holds
-  everything except Result due. For-your-information items are never emailed; Guests and Viewers get no Needs-you
-  email. The email service is Resend. **Nothing is sent until Nikhil switches it on:** while `LANE_EMAIL_DELIVERY`
-  is not `1` the messenger is a recording stand-in and the log records "would send"; while `CRON_SECRET` is unset
-  the daily job refuses every call, and its `vercel.json` cron entry is added only in the change that switches
-  email on. Items logged as "would send" before the switch are not sent again afterwards.
-- **Slack DM (#195 item 2, #207, 2026-10-25, on the integration branch):** an Admin connects Slack once per workspace
-  in Settings → Slack, through Slack's standard install flow, and can disconnect it; Members and Guests can't. The
-  bot token is stored encrypted (migration 0042, `slack_connections`). While Slack is connected, each Admin and
-  Member can choose Slack DM in Settings → Inbox delivery and gets one DM per Needs-you item, with one link to the
-  Request; Result due goes by Slack DM to people who chose it. When Slack is disconnected, or Slack can't find the
-  person by their Lane email address, those items go by Email; the saved Slack DM choice is kept, so it applies
-  again if Slack is reconnected. **Nothing reaches Slack until Nikhil approves the Slack app** (build plan, "The
-  Slack app") and sets `LANE_SLACK_DELIVERY`: until then Settings → Slack says Slack isn't available, there is no
-  connect button and nobody can choose Slack DM.
 
 ### Talking to Lane
 

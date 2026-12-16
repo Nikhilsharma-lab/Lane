@@ -14,8 +14,10 @@
  * future Viewer included) is never asked to act.
  *
  * For-your-information items come from the stored notifications with their read state: picked up, Done,
- * comments, Looks good and invite accepted. A read item has cleared and is not in the Inbox. A Guest gets only
- * items about their own submissions.
+ * comments, Looks good, invite accepted and, since #622, Release recorded, Closed, a handover to you, a Guest
+ * submission taken on, a Guest submission waiting for an Admin, a mention (#623), and a Concern for whoever asked
+ * for the review when that isn't the Requester (the Requester's Concern is Needs you). A read item has cleared and
+ * is not in the Inbox. A Guest gets only items about their own submissions.
  */
 import type { WorkspacePermission } from "./auth-guard";
 import { journeyStatus, requesterOf, type JourneyFacts } from "./request-journey";
@@ -30,8 +32,19 @@ export const FOR_YOUR_INFORMATION_KINDS = [
   "comment_added",
   "review_looks_good",
   "invite_accepted",
+  // #622
+  "review_concern",
+  "release_recorded",
+  "request_closed",
+  "handed_over",
+  "taken_on",
+  "guest_submitted",
+  "mentioned",
 ] as const;
 export type ForYourInformationKind = (typeof FOR_YOUR_INFORMATION_KINDS)[number];
+
+/** What a `request_closed` item's detail says: Closed with its result, or Closed without a result. */
+export const REQUEST_CLOSED_DETAIL = { measured: "measured", exception: "without_result" } as const;
 
 /** The stored notification kinds that date a review ask: the ask itself, and the reset an edit sends. */
 export const REVIEW_ASK_KINDS = ["review_requested", "review_reset"] as const;

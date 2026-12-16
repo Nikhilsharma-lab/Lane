@@ -20,6 +20,13 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "result_due_soon",
   "result_due",
   "result_overdue",
+  // #622 (0063): Release recorded, Closed, a handover, taken on and a waiting Guest submission; mentions (#623).
+  "mentioned",
+  "release_recorded",
+  "request_closed",
+  "handed_over",
+  "taken_on",
+  "guest_submitted",
 ]);
 
 export const notifications = pgTable(

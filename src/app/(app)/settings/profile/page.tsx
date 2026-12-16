@@ -21,7 +21,7 @@ export default async function ProfilePage({
   if (!workspace) return sendAwayMemberless();
 
   // Plan item 1.9: the profile role arrived with the shell join. The page's one
-  // reads of its own are the Inbox delivery choice (#206; none for a Guest) and,
+  // reads of its own are the Notifications settings (#624, every role) and,
   // for an Admin, the Slack connection (#207; `?slack=` is how Slack’s install flow ended) and Billing
   // (#213/#214; `?checkout=` is how the payment provider’s checkout page ended), and how they sign in (#394; `?error=`
   // is why connecting Google changed nothing). Their signed-in devices stream in after the page.

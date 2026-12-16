@@ -117,6 +117,7 @@ describe("deleting a workspace", () => {
     await sql`insert into same_problem_members (org_id, request_id, group_id, added_by) values (${orgId}, ${open}, ${group}, ${userId}), (${orgId}, ${released}, ${group}, ${userId})`;
     await sql`insert into same_problem_events (org_id, request_id, kind, other_request_id, other_request_number, actor_id) values (${orgId}, ${open}, 'linked', ${released}, 2, ${userId})`;
     await sql`insert into saved_views (org_id, owner_id, name, filters) values (${orgId}, ${memberId}, 'Mine', ${sql.json({ status: "done", project: "all" })})`;
+    await sql`insert into request_subscriptions (org_id, request_id, user_id, state) values (${orgId}, ${open}, ${memberId}, 'subscribed')`;
     await sql`insert into quarter_notes (org_id, year, quarter, body, edited_by) values (${orgId}, 2026, 4, 'Note', ${userId})`;
     await sql`insert into first_run_progress (org_id, user_id, guide) values (${orgId}, ${memberId}, 'joined')`;
     await sql`insert into standard_metrics_switched_off (org_id, user_id, metric_key) values (${orgId}, ${memberId}, 'csat')`;

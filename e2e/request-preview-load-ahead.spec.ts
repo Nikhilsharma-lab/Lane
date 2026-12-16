@@ -117,14 +117,14 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       expect(listBox!.x + listBox!.width).toBeLessThanOrEqual(paneBox!.x);
       // #635: one reading column; the Activity sits in it beside the comment box.
       await preview
-        .getByRole("textbox", { name: "Comment", exact: true })
+        .getByRole("combobox", { name: "Comment", exact: true })
         .fill("Keep this unsent draft while the preview moves.");
       await expect(preview.getByRole("region", { name: "Activity", exact: true })).toBeAttached();
       await other.locator("a[data-request-title]").click();
       await expect(preview).toHaveAttribute("data-request-id", (await other.getAttribute("data-request-id"))!);
       await row.click({ position: { x: 2, y: 22 } });
       await expect(preview).toHaveAttribute("data-request-id", (await row.getAttribute("data-request-id"))!);
-      await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue(
+      await expect(preview.getByRole("combobox", { name: "Comment", exact: true })).toHaveValue(
         "Keep this unsent draft while the preview moves.",
       );
       // #636: Space folds the preview and brings it back; the draft stays.
@@ -133,10 +133,10 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
       await expect(preview).toHaveCount(0);
       await expect(row).toBeFocused();
       await row.press("Space");
-      await expect(preview.getByRole("textbox", { name: "Comment", exact: true })).toHaveValue(
+      await expect(preview.getByRole("combobox", { name: "Comment", exact: true })).toHaveValue(
         "Keep this unsent draft while the preview moves.",
       );
-      await preview.getByRole("textbox", { name: "Comment", exact: true }).fill("");
+      await preview.getByRole("combobox", { name: "Comment", exact: true }).fill("");
     });
 
     await test.step("short windows keep the header in place when keyboard focus reaches the comment action", async () => {
@@ -147,7 +147,7 @@ test("the Request preview loads ahead on the Requests list and the Inbox", async
         const header = preview.locator("[data-detail-title]");
         await expect(header).toBeVisible();
         // #635: the comment box is further down the one reading column; once it has focus, Tab moves nothing.
-        const input = preview.getByRole("textbox", { name: "Comment", exact: true });
+        const input = preview.getByRole("combobox", { name: "Comment", exact: true });
         await input.fill("Unsent keyboard check");
         const before = await header.boundingBox();
         await input.press("Tab");

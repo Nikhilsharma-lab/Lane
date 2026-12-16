@@ -24,6 +24,7 @@ import {
 import { dueSoonOrOverdueCondition, journeyStatusCondition, requesterColumn } from "@/lib/request-journey-sql";
 import type { FinishedView } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
+import { mentionNames, subscribedColumn } from "@/lib/request-subscriptions";
 import type { FinishedCounts } from "@/lib/request-overview";
 import type { PickupBlock } from "@/lib/guest-submission";
 import { missingPrd } from "@/lib/request-pickup";
@@ -290,6 +291,8 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         projectName: projects.name,
         requestType: requests.requestType,
         labelKeys: requests.labelKeys,
+        // #621: the reader's own Subscribe or Unsubscribe.
+        subscribed: subscribedColumn(auth),
       })
       .from(requests)
       .leftJoin(creator, eq(requests.createdBy, creator.id))
@@ -303,6 +306,8 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         body: comments.body,
         createdAt: comments.createdAt,
         authorName: profiles.fullName,
+        // #623: the people it mentions, by their current names.
+        mentions: mentionNames(comments.body),
       })
       .from(comments)
       .innerJoin(requests, eq(comments.requestId, requests.id))

@@ -119,7 +119,7 @@ describe("Settings → Metrics", () => {
         "Custom metrics Metrics your workspace has added. Pick them on any Request.",
       );
       expect(html).not.toMatch(/Metric definitions|Pass\/fail checks|industry|Only you see/i);
-      expect(html).not.toContain('role="switch"');
+      expect(metrics).not.toContain('role="switch"');
     },
   );
 
@@ -247,7 +247,6 @@ describe("Settings → Metrics", () => {
     expect(html).not.toMatch(ADD_METRIC);
     expect(html).not.toContain("Add how it’s counted");
     expect(html).not.toContain('id="settings-members"');
-    expect(html).not.toContain('id="settings-inbox-delivery"');
   });
 
   it("keeps a guest out", async () => {

@@ -89,7 +89,7 @@ describe("Slack connection card", () => {
         },
         result: "connected",
       }),
-    ).toMatch(/role="status"[^>]*>Slack is connected\. People here can now choose Slack DM under Inbox delivery\.</);
+    ).toMatch(/role="status"[^>]*>Slack is connected\. People here can now choose Slack DM under Notifications\.</);
     for (const [result, copy] of [
       ["cancelled", "Slack wasn’t connected: the install was cancelled in Slack."],
       ["expired", "That Slack link expired. Connect Slack again."],
