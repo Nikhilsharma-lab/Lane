@@ -99,8 +99,12 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
           open.locator('[data-row-property="project"] button'),
           open.locator('[data-row-property="pickedUpBy"] button'),
         ];
-        const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
-        expect(boxes.every(Boolean), `every chip is laid out at ${width}`).toBe(true);
+        // The stored fold reaches the rows once the page hydrates, so wait for the chips to settle into their layout.
+        const laidOut = () => Promise.all(parts.map((part) => part.boundingBox()));
+        await expect
+          .poll(async () => (await laidOut()).every(Boolean), `every chip is laid out at ${width}`)
+          .toBe(true);
+        const boxes = await laidOut();
         for (let a = 0; a < boxes.length; a++)
           for (let b = a + 1; b < boxes.length; b++)
             expect(overlaps(boxes[a]!, boxes[b]!), `chips ${a} and ${b} overlap at ${width} ${colorScheme}`).toBe(
