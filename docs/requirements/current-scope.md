@@ -68,7 +68,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   profile label; no email; the submitting Guest, badged, until a Member takes it on; "Former member" once they've
   left), the properties (editable as today, read-only for Viewers), the follow-ups or "Follow-up of", and the
   Requester's five most recent other Requests the reader may see. It docks at a window of 1080px or more and opens in
-  Lane's popup below that. Its fold is remembered per browser and shared with the list. Esc goes back to the list
+  Lane's popup below that; on the list it docks only where the window also fits the list and the preview, and
+  otherwise opens in the popup while the preview stays (Nikhil, 2026-12-16). Its fold is remembered per browser and shared with the list. Esc goes back to the list
   after closing any open form. Nothing on today's page is dropped, and no route is added.
 - **Requests list in the Triage layout (#597, spec #631, approved 2026-12-14; built in #636):** each row shows the
   Requester's avatar, a top line with their name, LAN-n and the age, the title, and a quiet line with status,

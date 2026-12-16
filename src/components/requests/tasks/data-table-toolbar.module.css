@@ -234,26 +234,14 @@
   padding-inline: var(--space-3);
 }
 /* Before the browser measures the list (the server's paint), the open layout holds where the page is wide enough
-   for it, so the preview's arrival moves nothing: a 680px page without a docked panel, or 1000px with one. The
-   placeholder is the preview's own empty surface. */
+   for it, so the preview's arrival moves nothing: a page wider than 680px, whether or not its panel docks (where it
+   can't, it opens in the popup and the preview stays). The placeholder is the preview's own empty surface. */
 .previewPending {
   display: none;
   border-inline-start: var(--border-width) solid var(--border-subtle);
   background: var(--surface);
 }
 @container main (min-width: 681px) {
-  @media (max-width: 1079px) {
-    .listAndSummary[data-preview-pending] > .previewPending {
-      display: block;
-      flex: 1 1 0;
-    }
-    .listAndSummary[data-preview-pending] > .listPane {
-      flex: 0 1 var(--request-list-width);
-      min-width: var(--request-list-min-width);
-    }
-  }
-}
-@container main (min-width: 1001px) {
   .listAndSummary[data-preview-pending] > .previewPending {
     display: block;
     flex: 1 1 0;

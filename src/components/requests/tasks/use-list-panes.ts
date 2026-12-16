@@ -45,11 +45,11 @@ export function useListPanes({
     foldPreview();
     return true;
   };
-  /** ] on a row. Docked or folded, the fold flips here, even while the preview's content is still on its way; under
-   * 1080px the preview's toggle opens the popup (detail-side-panel.tsx), once it is there. */
+  /** ] on a row. Docked or folded, the fold flips here, even while the preview's content is still on its way; where
+   * the panel can't dock, the preview's toggle opens the popup (detail-side-panel.tsx), once it is there. */
   const onPanel = () => {
     if (!previewOffered) return false;
-    if (windowDocks) setSidePanelFolded(!panelFolded);
+    if (panes.panel !== "popup") setSidePanelFolded(!panelFolded);
     else layoutRef.current?.querySelector<HTMLButtonElement>("[data-request-peek] [data-detail-panel-toggle]")?.click();
     return true;
   };

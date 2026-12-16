@@ -417,7 +417,7 @@ export function DataTable({
                     isGuest={isGuest}
                     viewer={viewer}
                     stepper={stepper}
-                    dockPanel
+                    dockPanel={panes.panel !== "popup"}
                     onOpenFullPage={openPeekFullPage}
                   />
                 )}

@@ -8,8 +8,9 @@ import { streamedIn } from "./helpers/streamed";
  * #636 (spec #631, decision #597): the Requests list in the Triage layout. Focus drives the preview: on arrival it
  * shows the first Request, J and K move it, a click previews without navigating and Enter opens the page. Space folds
  * the preview to today's one-line rows and the side panel with it; ] folds the panel alone; both survive a reload and
- * the panel's fold is the Request page's. The panes switch at the 1080px window rule (the panel docks or opens in the
- * popup) and the 680px list-area rule (the list stands alone and opening goes to the page). The summary takes the
+ * the panel's fold is the Request page's. The panel docks from a 1080px window where the list keeps more than 680px
+ * beside it, and otherwise opens in the popup while the preview stays; at the 680px list-area rule the list stands
+ * alone and opening goes to the page. The summary takes the
  * preview's place, sits beside the list on desktop and is the phone's bottom panel. Before #636 (#273) the preview
  * opened with Space at 1280px and wider.
  */
@@ -216,27 +217,42 @@ test("the Requests list in the Triage layout (#636)", async ({ page, browser }, 
       await expect(panel).toBeVisible();
     });
 
-    await test.step("the panes switch at the 1080px window rule and the 680px list-area rule", async () => {
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await expect(panel).toBeVisible();
-      await besideList(page, preview);
+    await test.step("the panel docks only where all three panes fit, and the list stands alone at 680px", async () => {
+      // 1440 and 1280: the list's area keeps more than 680px beside the docked panel.
+      for (const width of [1440, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect((await listWidth(page)) - 320).toBeGreaterThan(680);
+        await expect(panel).toBeVisible();
+        await besideList(page, preview);
+      }
       await shot(page, info, "triage-1280");
-      // Under 1080px the panel opens in the popup, and the preview stays beside the list.
-      await page.setViewportSize({ width: 1079, height: 900 });
-      await expect(panel).toHaveCount(0);
-      await expect(preview).toBeVisible();
-      const show = preview.getByRole("button", { name: "Show details" });
-      await expect(show).toHaveAttribute("aria-haspopup", "dialog");
-      await show.click();
-      const dialog = page.getByRole("dialog", { name: "Details" });
-      await expect(dialog).toContainText("Beside Owner");
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
-      // At 1080px the panel docks, and the list's area (its width less the panel) is too narrow for the preview.
-      await page.setViewportSize({ width: 1080, height: 900 });
-      expect((await listWidth(page)) - 320).toBeLessThanOrEqual(680);
-      await expect(page.locator("[data-request-peek]")).toHaveCount(0);
-      await expect(row(0)).toHaveAttribute("data-triage-row", "");
+      // 1256, 1080 and 1079: the window can't fit all three, so the panel opens in the popup and the preview stays.
+      // From 1080 the panel would dock, but it never takes the preview's width.
+      for (const width of [1256, 1080, 1079]) {
+        await page.setViewportSize({ width, height: 900 });
+        if (width >= 1080) expect((await listWidth(page)) - 320).toBeLessThanOrEqual(680);
+        await expect(panel).toHaveCount(0);
+        await settled(preview);
+        await besideList(page, preview);
+        const show = preview.getByRole("button", { name: "Show details" });
+        await expect(show).toHaveAttribute("aria-haspopup", "dialog");
+        await show.click();
+        const dialog = page.getByRole("dialog", { name: "Details" });
+        await expect(dialog).toContainText("Beside Owner");
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        // ] from the row opens the same popup.
+        await row(0).focus();
+        await page.keyboard.press("]");
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+      }
+      await shot(page, info, "triage-1080");
+      // Back at a wide window the panel docks again, with its fold as it was.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await expect(panel).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Details" })).toHaveCount(0);
       // The 680px rule, without a docked panel: one pixel either side of it.
       await page.setViewportSize({ width: 1024, height: 800 });
       await expect(preview).toBeVisible();

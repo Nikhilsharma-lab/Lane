@@ -50,7 +50,9 @@ Headings: the title is the page's h1 and the preview's h2; sections and the pane
 ## Folding and widths
 
 - From a window of 1080px the panel docks beside the column (320px, its own scroll, one rule at its edge), on the page
-  and beside the Requests list's preview (`dockPanel`). ] and the toggle fold it. The fold is kept in `localStorage`
+  and beside the Requests list's preview (`dockPanel`), where the list's area keeps more than 680px beside it: on a
+  window that can't fit the list, the preview and the docked panel, the panel opens in the popup and the preview stays
+  (Nikhil, 2026-12-16). ] and the toggle fold it. The fold is kept in `localStorage`
   under `lane:request-side-panel` (`side-panel-fold.ts`, read through `useSyncExternalStore`, "open" on the server),
   shared by the page and the list. Nothing else goes in `localStorage` without a decision (the list's preview fold,
   below, is the spec's own).
@@ -68,7 +70,8 @@ status · priority · Project · pills · blocked … assignee
 ```
 
 - **Which panes show** is `list-panes.ts`: the preview shows beside the list while the list's area (its page width,
-  measured, less a docked panel) is wider than 680px; at 680px and below the list stands alone with Triage rows and a
+  measured) is wider than 680px, and the panel docks only where that area less the panel's 320px still is, so the
+  panel never takes the preview's width; at 680px and below the list stands alone with Triage rows and a
   click or Enter opens the page; at 440px rows drop the Project and the pills' words. The 1280px fine-pointer gate is
   gone from the list; the Inbox keeps it (`usePeekAvailable`).
 - **Focus drives the preview** (`usePreviewTarget`): the focused row's Request; on arrival the first Request, or the
