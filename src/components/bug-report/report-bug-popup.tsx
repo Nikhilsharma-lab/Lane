@@ -14,14 +14,16 @@ import { callAction } from "@/lib/action-call";
 import {
   BUG_REPORT_COPY,
   BUG_REPORT_EMAIL,
+  BUG_REPORT_FAILED,
   BUG_REPORT_MAX,
   MAX_SCREENSHOT_BYTES,
   SCREENSHOT_ACCEPT,
   browserName,
+  type BugReportFailure,
   screenshotRefusal,
 } from "@/lib/bug-report-rules";
 import { charactersLeftNote } from "@/lib/character-count";
-import { thrownMessage } from "@/lib/failure-messages";
+import { isOfflineError } from "@/lib/failure-messages";
 import type { BugReportFrame } from "./report-bug";
 import styles from "./report-bug.module.css";
 
@@ -69,7 +71,7 @@ export function ReportBugPopup({
   const { toast } = useToastStack();
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<BugReportFailure | null>(null);
   const [failedOnce, setFailedOnce] = useState(false);
   const [sending, setSending] = useState(false);
   const [screenshots, setScreenshots] = useState<FileUploadItem[]>([]);
@@ -134,8 +136,8 @@ export function ReportBugPopup({
     if (!sending) addToList(imagesIn(event.dataTransfer));
   }
 
-  function failed(words: string) {
-    setFailure(words);
+  function failed(why: BugReportFailure) {
+    setFailure(why);
     setFailedOnce(true);
   }
 
@@ -152,7 +154,7 @@ export function ReportBugPopup({
     const images = going.map(({ name, type, size }) => ({ name, type, size }));
     try {
       const prepared = await callAction(() => prepareBugReport({ orgId, text, images }));
-      if (!("ok" in prepared)) return failed(prepared.error);
+      if (!("ok" in prepared)) return failed(prepared);
       // Any upload failing is the one generic failure: nothing is filed, and the text and images stay for Try again.
       await Promise.all(
         prepared.uploads.map((upload, index) => uploadToSignedUrl(upload.signedUrl, going[index], () => {})),
@@ -160,11 +162,11 @@ export function ReportBugPopup({
       const filed = await callAction(() =>
         fileBugReport({ orgId, reportId: prepared.reportId, text, pagePath, images }),
       );
-      if (!("ok" in filed)) return failed(filed.error);
+      if (!("ok" in filed)) return failed(filed);
       close(false);
       toast({ id: "bug-report-sent", type: "success", title: COPY.sent });
     } catch (thrown) {
-      failed(thrownMessage(thrown, COPY.failed));
+      failed(isOfflineError(thrown) ? { kind: "offline", error: COPY.offline } : BUG_REPORT_FAILED);
     } finally {
       setSending(false);
     }
@@ -246,14 +248,14 @@ export function ReportBugPopup({
             </dl>
           </section>
           {failure &&
-            (failure === COPY.failed ? (
-              <Alert tone="danger" title="Couldn’t send your report.">
+            (failure.kind === "failed" ? (
+              <Alert tone="danger" title={COPY.failedTitle}>
                 <>
-                  Try again, or email <a href={`mailto:${BUG_REPORT_EMAIL}`}>{BUG_REPORT_EMAIL}</a>.
+                  {COPY.failedHint} <a href={`mailto:${BUG_REPORT_EMAIL}`}>{BUG_REPORT_EMAIL}</a>.
                 </>
               </Alert>
             ) : (
-              <Alert tone="danger" title={failure} />
+              <Alert tone="danger" title={failure.error} />
             ))}
           <div className={styles.actions}>
             <span className={styles.shortcut}>{mac ? COPY.shortcutMac : COPY.shortcutOther}</span>

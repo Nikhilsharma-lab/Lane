@@ -3,6 +3,7 @@
  * Bug report is a message to Lane's operator about Lane itself going wrong (GLOSSARY.md, "Talking to Lane"); it is
  * never a Request, and the reporter's workspace never sees it. The words are the ones Nikhil approved on PR #642.
  */
+import { OFFLINE_ANSWER } from "./failure-messages";
 
 type Env = Record<string, string | undefined>;
 
@@ -11,6 +12,9 @@ export const BUG_REPORT_MAX = 5_000;
 /** Reports per person in any hour (#606). */
 export const BUG_REPORTS_PER_HOUR = 5;
 export const BUG_REPORT_EMAIL = "uselaneapp@gmail.com";
+
+const FAILED_TITLE = "Couldn’t send your report.";
+const FAILED_HINT = "Try again, or email";
 
 export const BUG_REPORT_COPY = {
   row: "Report a bug",
@@ -42,20 +46,34 @@ export const BUG_REPORT_COPY = {
   tryAgain: "Try again",
   sent: "Report sent. Thanks for telling us.",
   /** The Alert for every failure but the limit: an expired token, GitHub down, a stale page. */
-  failed: `Couldn’t send your report. Try again, or email ${BUG_REPORT_EMAIL}.`,
+  failed: `${FAILED_TITLE} ${FAILED_HINT} ${BUG_REPORT_EMAIL}.`,
+  /** The same Alert, in parts: its title, then the hint with the address as a link and a full stop. */
+  failedTitle: FAILED_TITLE,
+  failedHint: FAILED_HINT,
+  /** Offline, nothing is sent: Lane's shared answer. */
+  offline: OFFLINE_ANSWER,
 } as const;
 
-/** The Alert for the flood limit, in the real minutes until a report leaves the hour. */
-export function bugReportLimitMessage(retryAfterMs: number): string {
+/**
+ * Why a report didn't send, which the popup picks its Alert by: the one generic failure, the flood limit, an empty
+ * note, an ended session, or (in the browser only) offline.
+ */
+export type BugReportFailureKind = "failed" | "limit" | "note" | "session" | "offline";
+export type BugReportFailure = { kind: BugReportFailureKind; error: string; sessionExpired?: true };
+export const BUG_REPORT_FAILED: BugReportFailure = { kind: "failed", error: BUG_REPORT_COPY.failed };
+
+/** The flood limit's refusal, in the real minutes until a report leaves the hour. */
+export function bugReportLimitFailure(retryAfterMs: number): BugReportFailure {
   const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
-  return `You’ve sent ${BUG_REPORTS_PER_HOUR} reports in the last hour. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+  const error = `You’ve sent ${BUG_REPORTS_PER_HOUR} reports in the last hour. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+  return { kind: "limit", error };
 }
 
 /** The note as it is filed, or the refusal: one non-space character at least, 5,000 characters at most. */
-export function parseBugReportText(text: unknown): { text: string } | { error: string } {
-  if (typeof text !== "string" || !text.trim()) return { error: BUG_REPORT_COPY.noteEmpty };
+export function parseBugReportText(text: unknown): { text: string } | BugReportFailure {
+  if (typeof text !== "string" || !text.trim()) return { kind: "note", error: BUG_REPORT_COPY.noteEmpty };
   // The field's maxLength stops the browser at 5,000, so only a crafted call gets here.
-  if (text.length > BUG_REPORT_MAX) return { error: BUG_REPORT_COPY.failed };
+  if (text.length > BUG_REPORT_MAX) return BUG_REPORT_FAILED;
   return { text };
 }
 
@@ -81,8 +99,8 @@ export function screenshotRefusal(image: Screenshot, before: number): string | u
  * The screenshots as Prepare takes them, or the refusal. The popup lets only what `screenshotRefusal` allows reach
  * Send, so a refusal here means a crafted call, and it gets the one generic failure.
  */
-export function parseScreenshots(input: unknown): { images: Screenshot[] } | { error: string } {
-  const refused = { error: BUG_REPORT_COPY.failed };
+export function parseScreenshots(input: unknown): { images: Screenshot[] } | BugReportFailure {
+  const refused = BUG_REPORT_FAILED;
   if (input === undefined) return { images: [] };
   if (!Array.isArray(input) || input.length > MAX_SCREENSHOTS) return refused;
   const images: Screenshot[] = [];

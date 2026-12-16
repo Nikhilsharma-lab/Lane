@@ -198,7 +198,7 @@ describe("screenshots (#638)", () => {
     ["a name of 256 characters", [png(`${"x".repeat(252)}.png`)]],
     ["a size that isn't a whole number", [png("half.png", 1.5)]],
   ])("refuses %s, and signs nothing", async (_, images) => {
-    expect(await prepare("The list is blank", ORG, images)).toEqual({ error: SEND_FAILED });
+    expect(await prepare("The list is blank", ORG, images)).toEqual({ kind: "failed", error: SEND_FAILED });
     expect(storage.signed).toEqual([]);
   });
 
@@ -206,16 +206,17 @@ describe("screenshots (#638)", () => {
     const answer = await call((loaded) =>
       loaded.prepareBugReport({ orgId: ORG, text: "The list is blank", images: "all of them" as never }),
     );
-    expect(answer).toEqual({ error: SEND_FAILED });
+    expect(answer).toEqual({ kind: "failed", error: SEND_FAILED });
     expect(storage.signed).toEqual([]);
   });
 
   it("signs nothing while Bug reports are off, or past the flood limit", async () => {
     vi.stubEnv("LANE_BUG_REPORTS", "");
-    expect(await prepare("The list is blank", ORG, [png()])).toEqual({ error: SEND_FAILED });
+    expect(await prepare("The list is blank", ORG, [png()])).toEqual({ kind: "failed", error: SEND_FAILED });
     vi.stubEnv("LANE_BUG_REPORTS", "1");
     for (let n = 0; n < 5; n++) await send(`Report ${n}`);
     expect(await prepare("The list is blank", ORG, [png()])).toEqual({
+      kind: "limit",
       error: "You’ve sent 5 reports in the last hour. Try again in 60 minutes.",
     });
     expect(storage.signed).toEqual([]);
@@ -223,7 +224,7 @@ describe("screenshots (#638)", () => {
 
   it("answers Storage failing to sign with the generic failure, and logs it", async () => {
     storage.signing = false;
-    expect(await prepare("The list is blank", ORG, [png()])).toEqual({ error: SEND_FAILED });
+    expect(await prepare("The list is blank", ORG, [png()])).toEqual({ kind: "failed", error: SEND_FAILED });
     expect(errors).toEqual(["[bug-report] Signing screenshot uploads failed"]);
   });
 
@@ -300,7 +301,7 @@ describe("screenshots (#638)", () => {
     ["images that aren't a list", "screenshot-1.png"],
   ])("refuses %s in File, as Prepare does, and files nothing", async (_, images) => {
     const answer = await file("abcdefgh23", "The list is blank", "/", ORG, images as Image[]);
-    expect(answer).toEqual({ error: SEND_FAILED });
+    expect(answer).toEqual({ kind: "failed", error: SEND_FAILED });
     expect(filed).toEqual([]);
   });
 });

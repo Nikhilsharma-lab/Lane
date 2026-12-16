@@ -127,8 +127,8 @@ describe("the switch", () => {
     ["on without the token", { LANE_GITHUB_ISSUES_TOKEN: "" }],
   ])("refuses both calls while Bug reports are %s, and files nothing", async (_, env) => {
     for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
-    expect(await prepare("The list is blank")).toEqual({ error: SEND_FAILED });
-    expect(await file("abcdefgh23", "The list is blank")).toEqual({ error: SEND_FAILED });
+    expect(await prepare("The list is blank")).toEqual({ kind: "failed", error: SEND_FAILED });
+    expect(await file("abcdefgh23", "The list is blank")).toEqual({ kind: "failed", error: SEND_FAILED });
     expect(filed).toEqual([]);
     expect(window.used.size).toBe(0);
   });
@@ -139,15 +139,15 @@ describe("what a report may say", () => {
     ["empty", ""],
     ["only spaces and new lines", "  \n\t \n"],
   ])("refuses a note that is %s", async (_, text) => {
-    expect(await prepare(text)).toEqual({ error: "Say what went wrong before sending." });
-    expect(await file("abcdefgh23", text)).toEqual({ error: "Say what went wrong before sending." });
+    expect(await prepare(text)).toEqual({ kind: "note", error: "Say what went wrong before sending." });
+    expect(await file("abcdefgh23", text)).toEqual({ kind: "note", error: "Say what went wrong before sending." });
     expect(filed).toEqual([]);
   });
 
   it("takes 5,000 characters and refuses 5,001", async () => {
     expect(await send("x".repeat(5_000))).toEqual({ ok: true });
-    expect(await prepare("x".repeat(5_001))).toEqual({ error: SEND_FAILED });
-    expect(await file("abcdefgh23", "x".repeat(5_001))).toEqual({ error: SEND_FAILED });
+    expect(await prepare("x".repeat(5_001))).toEqual({ kind: "failed", error: SEND_FAILED });
+    expect(await file("abcdefgh23", "x".repeat(5_001))).toEqual({ kind: "failed", error: SEND_FAILED });
     expect(filed).toHaveLength(1);
   });
 
@@ -161,7 +161,7 @@ describe("what a report may say", () => {
   });
 
   it("refuses a report ID Prepare could not have made", async () => {
-    expect(await file("../../etc", "The list is blank")).toEqual({ error: SEND_FAILED });
+    expect(await file("../../etc", "The list is blank")).toEqual({ kind: "failed", error: SEND_FAILED });
     expect(filed).toEqual([]);
   });
 });
@@ -176,10 +176,12 @@ describe("the flood limit: 5 reports an hour per person", () => {
       for (const text of ["Second", "Third", "Fourth", "Fifth"]) expect(await send(text)).toEqual({ ok: true });
       vi.setSystemTime(new Date("2026-12-15T10:48:00Z"));
       expect(await prepare("Sixth")).toEqual({
+        kind: "limit",
         error: "You’ve sent 5 reports in the last hour. Try again in 12 minutes.",
       });
       vi.setSystemTime(new Date("2026-12-15T10:59:10Z"));
       expect(await prepare("Sixth")).toEqual({
+        kind: "limit",
         error: "You’ve sent 5 reports in the last hour. Try again in 1 minute.",
       });
       expect(filed).toHaveLength(5);
@@ -194,6 +196,7 @@ describe("the flood limit: 5 reports an hour per person", () => {
   it("counts a File call that skipped Prepare, so going round Prepare files no more than 5", async () => {
     for (let n = 0; n < 5; n++) expect(await file("abcdefgh23", `Report ${n}`)).toEqual({ ok: true });
     expect(await file("abcdefgh23", "Report 6")).toEqual({
+      kind: "limit",
       error: "You’ve sent 5 reports in the last hour. Try again in 60 minutes.",
     });
     expect(filed).toHaveLength(5);
@@ -201,13 +204,15 @@ describe("the flood limit: 5 reports an hour per person", () => {
 
   it("counts only reports that filed, so failures and retries while GitHub is down use none of the 5", async () => {
     github = () => new Response("{}", { status: 502 });
-    for (let n = 0; n < 7; n++) expect(await send(`Retry ${n}`)).toEqual({ error: SEND_FAILED });
+    for (let n = 0; n < 7; n++) expect(await send(`Retry ${n}`)).toEqual({ kind: "failed", error: SEND_FAILED });
     github = () => Response.json({ number: 41 }, { status: 201 });
     for (let n = 0; n < 5; n++) expect(await send(`Report ${n}`)).toEqual({ ok: true });
     expect(await prepare("Sixth")).toEqual({
+      kind: "limit",
       error: "You’ve sent 5 reports in the last hour. Try again in 60 minutes.",
     });
     expect(await file("abcdefgh23", "Sixth")).toEqual({
+      kind: "limit",
       error: "You’ve sent 5 reports in the last hour. Try again in 60 minutes.",
     });
   });
@@ -316,7 +321,7 @@ describe("the issue", () => {
     "answers GitHub's %i with the generic failure, logging only the reason",
     async (status) => {
       github = () => new Response("{}", { status });
-      expect(await send("The list is blank")).toEqual({ error: SEND_FAILED });
+      expect(await send("The list is blank")).toEqual({ kind: "failed", error: SEND_FAILED });
       expect(errors).toEqual([`[bug-report] Filing failed (github_${status})`]);
     },
   );
@@ -325,7 +330,7 @@ describe("the issue", () => {
     vi.stubGlobal("fetch", async () => {
       throw new TypeError("fetch failed");
     });
-    expect(await send("The list is blank")).toEqual({ error: SEND_FAILED });
+    expect(await send("The list is blank")).toEqual({ kind: "failed", error: SEND_FAILED });
   });
 });
 
@@ -336,14 +341,14 @@ describe("who may report", () => {
   });
 
   it("refuses a forged workspace, and files nothing", async () => {
-    expect(await prepare("The list is blank", OTHER)).toEqual({ error: SEND_FAILED });
-    expect(await file("abcdefgh23", "The list is blank", "/", OTHER)).toEqual({ error: SEND_FAILED });
+    expect(await prepare("The list is blank", OTHER)).toEqual({ kind: "failed", error: SEND_FAILED });
+    expect(await file("abcdefgh23", "The list is blank", "/", OTHER)).toEqual({ kind: "failed", error: SEND_FAILED });
     expect(filed).toEqual([]);
   });
 
   it("says the session ended to someone signed out", async () => {
     Object.assign(session, { userId: null });
-    const ended = { error: "Your session ended. Sign in again to continue.", sessionExpired: true };
+    const ended = { kind: "session", error: "Your session ended. Sign in again to continue.", sessionExpired: true };
     expect(await prepare("The list is blank")).toEqual(ended);
     expect(await file("abcdefgh23", "The list is blank")).toEqual(ended);
     expect(filed).toEqual([]);

@@ -10,7 +10,8 @@ import {
   BUG_REPORT_COPY,
   bugReportBody,
   bugReportFolder,
-  bugReportLimitMessage,
+  BUG_REPORT_FAILED,
+  bugReportLimitFailure,
   bugReportPagePath,
   bugReportTitle,
   filedScreenshot,
@@ -20,6 +21,7 @@ import {
   parseScreenshots,
   screenshotFile,
   supabaseProject,
+  type BugReportFailure,
   type Screenshot,
 } from "@/lib/bug-report-rules";
 import { bugReportStorage } from "@/lib/bug-report-storage";
@@ -34,13 +36,13 @@ import { issueFiler } from "@/lib/github-issues";
  * private `lane-bug-reports` repo, never a Request, and the workspace never sees it. Its screenshots stay in the
  * private `request-attachments` bucket under `bug-reports/<report-id>/`.
  */
-export type BugReportFailure = { error: string; sessionExpired?: true };
+export type { BugReportFailure };
 /** One screenshot's upload: the name it is stored under, and the one-time address the browser puts it at. */
 export type ScreenshotUpload = { file: string; signedUrl: string };
 export type PreparedBugReport = { ok: true; reportId: string; uploads: ScreenshotUpload[] } | BugReportFailure;
 export type FiledBugReport = { ok: true } | BugReportFailure;
 
-const FAILED = { error: BUG_REPORT_COPY.failed };
+const FAILED = BUG_REPORT_FAILED;
 const REPORT_ID = /^[a-z0-9]{10}$/;
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -58,7 +60,7 @@ async function admitted(orgId: unknown, text: unknown): Promise<Admitted | BugRe
   if (!switched.on) return FAILED;
   if (typeof orgId !== "string") return FAILED;
   const auth = await guardActiveMember(orgId, BUG_REPORT_COPY.failed);
-  if ("error" in auth) return auth;
+  if ("error" in auth) return { kind: auth.sessionExpired ? "session" : "failed", ...auth };
   const parsed = parseBugReportText(text);
   return "error" in parsed ? parsed : { auth, text: parsed.text, token: switched.token };
 }
@@ -77,7 +79,7 @@ export async function prepareBugReport(input: {
   const screenshots = parseScreenshots(input.images);
   if ("error" in screenshots) return screenshots;
   const room = await roomForBugReport(checked.auth.userId);
-  if (!room.allowed) return { error: bugReportLimitMessage(room.retryAfterMs) };
+  if (!room.allowed) return bugReportLimitFailure(room.retryAfterMs);
   const reportId = newReportId();
   const storage = bugReportStorage();
   try {
@@ -116,7 +118,7 @@ export async function fileBugReport(input: {
   const named = declared.images.map((image, index) => ({ ...image, file: screenshotFile(index, image.type) }));
   const { auth, text, token } = checked;
   const room = await roomForBugReport(auth.userId, { say: false });
-  if (!room.allowed) return { error: bugReportLimitMessage(room.retryAfterMs) };
+  if (!room.allowed) return bugReportLimitFailure(room.retryAfterMs);
 
   const storage = bugReportStorage();
   const folder = bugReportFolder(input.reportId);
