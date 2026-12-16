@@ -83,7 +83,10 @@ async function shot(page: Page, info: TestInfo, name: string) {
 
 /** The list's own width: Lane's main area, whatever the sidebar takes. */
 const listWidth = (page: Page) =>
-  page.locator('[data-slot="requests-workspace"]').evaluate((element) => element.getBoundingClientRect().width);
+  page
+    .locator('[data-slot="requests-workspace"]')
+    .filter({ visible: true })
+    .evaluate((element) => element.getBoundingClientRect().width);
 
 test("the Requests list in the Triage layout (#636)", async ({ page, browser }, info) => {
   test.setTimeout(400_000);
