@@ -68,8 +68,14 @@ describe("Request property reads preserve workspace and guest boundaries", () =>
     expect(list.sql).toMatch(
       /\(select jsonb_build_object\('done', count\(\*\) filter \(where .*'measuring', count\(\*\) filter \(where .*'closed', count\(\*\) filter \(where .*\) from "requests" where "requests"\."org_id" = \$\d+\) from "requests"/,
     );
-    // Both halves join Projects within the workspace and filter by it; the counts filter by it too.
-    expect(orgParams(list)).toHaveLength(5);
+    // Both halves join Projects and the Requester's membership within the workspace and filter by it; the counts filter
+    // by it too.
+    expect(orgParams(list)).toHaveLength(7);
+    expect(
+      list.sql.match(
+        /left join "member" "request_list_requester_member" on \("request_list_requester_member"\."organization_id" = \$\d+/g,
+      ),
+    ).toHaveLength(2);
     expect(
       list.sql.match(
         /left join "projects" on \("requests"\."project_id" = "projects"\."id" and "projects"\."org_id" = \$\d+\)/g,
