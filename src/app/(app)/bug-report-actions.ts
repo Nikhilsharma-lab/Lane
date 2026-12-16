@@ -50,15 +50,18 @@ function newReportId(): string {
   return Array.from(randomBytes(10), (byte) => ALPHABET[byte % ALPHABET.length]).join("");
 }
 
-/** The switch, the person and the note, checked in that order by both calls. */
-async function admitted(orgId: unknown, text: unknown): Promise<{ auth: MemberAuth; text: string } | BugReportFailure> {
+type Admitted = { auth: MemberAuth; text: string; token: string };
+
+/** The switch, the person and the note, checked in that order by both calls. File files with the switch's token. */
+async function admitted(orgId: unknown, text: unknown): Promise<Admitted | BugReportFailure> {
   // A page loaded while reports were on files nothing once they are off.
-  if (!bugReports().on) return FAILED;
+  const switched = bugReports();
+  if (!switched.on) return FAILED;
   if (typeof orgId !== "string") return FAILED;
   const auth = await guardActiveMember(orgId, BUG_REPORT_COPY.failed);
   if ("error" in auth) return auth;
   const parsed = parseBugReportText(text);
-  return "error" in parsed ? parsed : { auth, text: parsed.text };
+  return "error" in parsed ? parsed : { auth, text: parsed.text, token: switched.token };
 }
 
 /**
@@ -106,11 +109,10 @@ export async function fileBugReport(input: {
 }): Promise<FiledBugReport> {
   const checked = await admitted(input?.orgId, input?.text);
   if ("error" in checked) return checked;
-  const switched = bugReports();
-  if (!switched.on || typeof input.reportId !== "string" || !REPORT_ID.test(input.reportId)) return FAILED;
+  if (typeof input.reportId !== "string" || !REPORT_ID.test(input.reportId)) return FAILED;
   const named = parseScreenshotFiles(input.screenshots);
   if (!named) return FAILED;
-  const { auth, text } = checked;
+  const { auth, text, token } = checked;
   const room = await roomForBugReport(auth.userId, { say: false });
   if (!room.allowed) return { error: bugReportLimitMessage(room.retryAfterMs) };
 
@@ -125,7 +127,7 @@ export async function fileBugReport(input: {
   const project = supabaseProject();
   const arrived = named.filter((_, index) => stored[index]).sort();
   const place = lanePlace();
-  const filed = await issueFiler(switched.token).file({
+  const filed = await issueFiler(token).file({
     title: bugReportTitle(text),
     body: bugReportBody(
       {
