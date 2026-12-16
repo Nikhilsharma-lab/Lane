@@ -156,10 +156,11 @@ test("each status pill has its own empty line; chips only for added filters (#27
     await shot(page, info, "status-more");
     await page.keyboard.press("Escape");
 
-    // Touch: a slow tap on a row shows it is pressed and, after 0.15s, a working line.
+    // Touch: a slow tap on a row shows it is pressed and, after 0.15s, a working line. At 320 no status pill fits (#634's
+    // compact sizes fit All and "6 more" at 390), so the current view opens the menu (A29).
     const phone = await browser.newContext({
       storageState: await page.context().storageState(),
-      viewport: { width: 390, height: 844 },
+      viewport: { width: 320, height: 844 },
       hasTouch: true,
       isMobile: true,
     });
@@ -174,7 +175,7 @@ test("each status pill has its own empty line; chips only for added filters (#27
       const tapped = row(tapPage, seeded.inProgress);
       await expect(tapped).toBeVisible();
       // A29: where no pill fits, the current view opens the menu and is checked there.
-      await tapPage.locator("[data-status-more] button").first().tap();
+      await tapPage.locator("[data-status-more] button").filter({ visible: true }).first().tap();
       const all = tapPage.getByRole("menuitemradio", { name: "All", exact: true });
       await expect(all.locator("svg.lucide-check")).toBeVisible();
       await expect(all).toHaveAttribute("aria-checked", "true");
