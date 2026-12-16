@@ -157,9 +157,8 @@ export function ReportBugPopup({
       await Promise.all(
         prepared.uploads.map((upload, index) => uploadToSignedUrl(upload.signedUrl, going[index], () => {})),
       );
-      const stored = prepared.uploads.map((upload) => upload.file);
       const filed = await callAction(() =>
-        fileBugReport({ orgId, reportId: prepared.reportId, text, pagePath, screenshots: stored }),
+        fileBugReport({ orgId, reportId: prepared.reportId, text, pagePath, images }),
       );
       if (!("ok" in filed)) return failed(filed.error);
       close(false);

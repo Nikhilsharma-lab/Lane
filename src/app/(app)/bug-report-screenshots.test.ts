@@ -1,8 +1,8 @@
 /**
  * #638 (spec #631, decisions #595 item 4 and #606 items 1 and 4): a Bug report's screenshots, through its two Server
  * Actions. Prepare checks the images' names, types and sizes (three at most; PNG, JPG or WebP; 10 MB each) and signs
- * one upload per image under `request-attachments/bug-reports/<report-id>/`; File lists only the ones that arrived,
- * each as a Supabase dashboard link with its storage path under it. The rest of the two calls is in
+ * one upload per image under `request-attachments/bug-reports/<report-id>/`; File lists only the ones that arrived as
+ * declared, each as a Supabase dashboard link with its storage path under it. The rest of the two calls is in
  * `bug-report-actions.test.ts`. Real database, faked session seam; GitHub's `fetch`, Upstash's limiter and Storage are
  * stand-ins at their boundary.
  */
@@ -137,23 +137,30 @@ const MB = 1024 * 1024;
 const png = (name = "blank list.png", size = 200_000): Image => ({ name, type: "image/png", size });
 const prepare = (text: string, orgId = ORG, images: Image[] = []) =>
   call((loaded) => loaded.prepareBugReport({ orgId, text, images }));
-const file = (reportId: string, text: string, pagePath = "/requests/12", orgId = ORG, screenshots: string[] = []) =>
-  call((loaded) => loaded.fileBugReport({ orgId, reportId, text, pagePath, screenshots }));
+const file = (reportId: string, text: string, pagePath = "/requests/12", orgId = ORG, images: Image[] = []) =>
+  call((loaded) => loaded.fileBugReport({ orgId, reportId, text, pagePath, images }));
 /** Both calls, as the popup's Send report makes them. */
 async function send(text: string, pagePath?: string) {
   const prepared = await prepare(text);
   if (!("ok" in prepared)) return prepared;
   return file(prepared.reportId, text, pagePath);
 }
-/** Prepare with screenshots, then the browser's uploads (only those `arriving` lets through land), then File. */
-async function sendWithScreenshots(images: Image[], arriving: (file: string) => boolean = () => true) {
+type Stored = { size: number; contentType: string | null };
+/**
+ * Prepare with screenshots, then the browser's uploads, then File with the images Prepare was given. Each upload lands
+ * as it was declared, unless `arriving` says it didn't arrive (null) or arrived as something else.
+ */
+async function sendWithScreenshots(
+  images: Image[],
+  arriving: (file: string, declared: Stored) => Stored | null = (_, declared) => declared,
+) {
   const prepared = await prepare("The list is blank", ORG, images);
   if (!("ok" in prepared)) throw new Error(`Prepare refused: ${prepared.error}`);
-  for (const upload of prepared.uploads)
-    if (arriving(upload.file))
-      storage.arrived.set(`bug-reports/${prepared.reportId}/${upload.file}`, { size: 1, contentType: "image/png" });
-  const screenshots = prepared.uploads.map((upload) => upload.file);
-  const answer = await file(prepared.reportId, "The list is blank", "/requests/12", ORG, screenshots);
+  prepared.uploads.forEach((upload, index) => {
+    const landed = arriving(upload.file, { size: images[index].size, contentType: images[index].type });
+    if (landed) storage.arrived.set(`bug-reports/${prepared.reportId}/${upload.file}`, landed);
+  });
+  const answer = await file(prepared.reportId, "The list is blank", "/requests/12", ORG, images);
   return { reportId: prepared.reportId, answer };
 }
 
@@ -243,9 +250,8 @@ describe("screenshots (#638)", () => {
   });
 
   it("lists only the screenshots that arrived", async () => {
-    const { reportId } = await sendWithScreenshots(
-      [png("a.png"), png("b.png"), png("c.png")],
-      (name) => name !== "screenshot-2.png",
+    const { reportId } = await sendWithScreenshots([png("a.png"), png("b.png"), png("c.png")], (name, declared) =>
+      name === "screenshot-2.png" ? null : declared,
     );
     const { body } = filed[0].issue;
     expect(body.match(/^- \[screenshot-\d\.png\]/gm)).toEqual(["- [screenshot-1.png]", "- [screenshot-3.png]"]);
@@ -254,7 +260,7 @@ describe("screenshots (#638)", () => {
   });
 
   it("says nothing of screenshots when none arrived", async () => {
-    await sendWithScreenshots([png()], () => false);
+    await sendWithScreenshots([png()], () => null);
     expect(filed[0].issue.body).not.toContain("Screenshots");
     expect(filed[0].issue.body).not.toContain("bug-reports/");
   });
@@ -273,13 +279,27 @@ describe("screenshots (#638)", () => {
   });
 
   it.each([
-    ["a path out of the folder", ["../other/screenshot-1.png"]],
-    ["a fourth screenshot", ["screenshot-4.png"]],
-    ["a type Prepare doesn't sign", ["screenshot-1.gif"]],
-    ["the same place twice", ["screenshot-1.png", "screenshot-1.jpg"]],
-    ["not a list", "screenshot-1.png"],
-  ])("refuses %s in File, and files nothing", async (_, screenshots) => {
-    const answer = await file("abcdefgh23", "The list is blank", "/", ORG, screenshots as string[]);
+    ["of a size it didn't declare", (declared: Stored) => ({ ...declared, size: declared.size + 1 })],
+    ["of a type it didn't declare", (declared: Stored) => ({ ...declared, contentType: "text/html" })],
+    ["with no type", (declared: Stored) => ({ ...declared, contentType: null })],
+  ])("drops a screenshot that arrived %s, as Intake drops a file that didn't arrive whole", async (_, swap) => {
+    const { reportId, answer } = await sendWithScreenshots(
+      [png("a.png"), { name: "b.jpg", type: "image/jpeg", size: 300_000 }],
+      (name, declared) => (name === "screenshot-1.png" ? swap(declared) : declared),
+    );
+    expect(answer).toEqual({ ok: true });
+    const { body } = filed[0].issue;
+    expect(body.match(/^- \[screenshot-\d\.\w+\]/gm)).toEqual(["- [screenshot-2.jpg]"]);
+    expect(body).not.toContain(`bug-reports/${reportId}/screenshot-1.png`);
+  });
+
+  it.each([
+    ["four images", [png("1.png"), png("2.png"), png("3.png"), png("4.png")]],
+    ["a GIF", [{ name: "loop.gif", type: "image/gif", size: 1_000 }]],
+    ["an image of 10 MB and a byte", [png("big.png", 10 * MB + 1)]],
+    ["images that aren't a list", "screenshot-1.png"],
+  ])("refuses %s in File, as Prepare does, and files nothing", async (_, images) => {
+    const answer = await file("abcdefgh23", "The list is blank", "/", ORG, images as Image[]);
     expect(answer).toEqual({ error: SEND_FAILED });
     expect(filed).toEqual([]);
   });
