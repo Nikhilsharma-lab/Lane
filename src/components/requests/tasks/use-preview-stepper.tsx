@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type { Announce } from "../list-announcer";
-import type { SequenceDirection } from "../detail-sequence";
+import type { SequenceDirection } from "../sequence-stepper";
 import { previewStep, type ListModel } from "../list-view-model";
 import { PreviewStepper } from "../preview-stepper";
 import { requestIdOf, type GridKey } from "../request-grid-keys";

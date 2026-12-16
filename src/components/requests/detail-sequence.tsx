@@ -12,9 +12,6 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { Button } from "@/components/arc/button/button";
-import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { isShown, overlayOpen } from "@/lib/keyboard-guards";
 import { requestDetailHref } from "@/lib/request-workspace";
 import { useListAnnouncer } from "./list-announcer";
@@ -24,10 +21,7 @@ import { useRequestNavigation } from "./request-navigation";
 import { advanceSequence, pageSequence, sequencePosition, type SequencePosition } from "./request-sequence";
 import { afterPageLoad } from "@/lib/after-page-load";
 import { FULL_PREFETCH, useIntentPrefetch } from "./use-intent-prefetch";
-import styles from "./detail.module.css";
-import { KeyCap } from "@/components/keyboard/key-caps";
-
-export type SequenceDirection = "previous" | "next";
+import { SequenceStepButton, SequenceStepper, type SequenceDirection } from "./sequence-stepper";
 
 /** #635: the list's default order, once the page's stream brings it; null until then and in the preview. */
 const DefaultOrder = createContext<readonly string[] | null>(null);
@@ -135,6 +129,7 @@ function useSequenceKeys(position: SequencePosition | null, go: ReturnType<typeo
   }, [announce, go, position]);
 }
 
+/** A page stepper button: the shared button, which also loads its neighbour ahead on intent. */
 function SequenceButton({
   direction,
   targetId,
@@ -146,44 +141,24 @@ function SequenceButton({
 }) {
   const href = targetId ? requestDetailHref(targetId, "all") : "";
   const prefetch = useIntentPrefetch(href);
-  const label = direction === "next" ? "Next Request" : "Previous Request";
-  const Icon = direction === "next" ? ChevronDown : ChevronUp;
   return (
-    <Tooltip
-      morph="plain"
-      side="bottom"
-      content={
-        <>
-          {label}
-          <KeyCap className={styles.kbd}>{direction === "next" ? "J" : "K"}</KeyCap>
-        </>
-      }
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        morph="plain"
-        className={styles.iconButton}
-        aria-label={label}
-        disabled={!targetId}
-        data-detail-sequence={direction}
-        data-href={href || undefined}
-        onPointerEnter={(event) => {
-          if (targetId && event.pointerType !== "touch") prefetch.schedule();
-        }}
-        onPointerLeave={() => prefetch.cancel()}
-        onPointerDown={() => {
-          if (targetId) prefetch.now();
-        }}
-        onFocus={() => {
-          if (targetId) prefetch.now();
-        }}
-        onClick={() => onGo(direction)}
-      >
-        <Icon strokeWidth={1.75} aria-hidden="true" />
-      </Button>
-    </Tooltip>
+    <SequenceStepButton
+      direction={direction}
+      target={targetId}
+      onStep={onGo}
+      data-detail-sequence={direction}
+      data-href={href || undefined}
+      onPointerEnter={(event) => {
+        if (targetId && event.pointerType !== "touch") prefetch.schedule();
+      }}
+      onPointerLeave={() => prefetch.cancel()}
+      onPointerDown={() => {
+        if (targetId) prefetch.now();
+      }}
+      onFocus={() => {
+        if (targetId) prefetch.now();
+      }}
+    />
   );
 }
 
@@ -193,19 +168,10 @@ export function DetailSequence({ requestId }: { requestId: string }) {
   useNeighbourPrefetch(position);
   useSequenceKeys(position, go);
   if (!position) return null;
-  const { index, total } = position;
   return (
-    <div
-      role="group"
-      aria-label={`Request ${index + 1} of ${total} in the list`}
-      className={styles.sequence}
-      data-detail-sequence-group=""
-    >
+    <SequenceStepper position={position} data-detail-sequence-group="">
       <SequenceButton direction="previous" targetId={position.previousId} onGo={(direction) => go(direction)} />
       <SequenceButton direction="next" targetId={position.nextId} onGo={(direction) => go(direction)} />
-      <span aria-hidden="true" className={styles.counter}>
-        {index + 1} of {total}
-      </span>
-    </div>
+    </SequenceStepper>
   );
 }
