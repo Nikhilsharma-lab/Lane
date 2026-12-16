@@ -1,5 +1,48 @@
 # Shared Claude / Codex handoff
 
+## December 16: spec #631's code review fixes
+
+Branch `ticket/631-review-fixes`, from `feat/631-requests-redesign-bug-reports` at 95674428 (all nine tickets in). No
+PR; one commit per fix. No new route, table, AI call or cron job.
+
+- **List panes.** The side panel docks beside the preview only where the list's area keeps more than 680px beside it
+  (Nikhil, 2026-12-16): at 1079, 1080 and 1256 the preview stays and the panel opens in the popup; 1280 and 1440 dock.
+  The panel never takes width when no preview shows. The 320px width is the theme's `--lane-side-panel-width`, and
+  the 1080px dock width `PANEL_DOCK_WIDTH` (`side-panel-dock.ts`, which now holds `usePanelDocks`).
+- **Rows** name the Requester as the side panel's card does (a taken-on Guest submission's Member, "Former member" once
+  they've left). `requests.ts`'s shared columns moved to `request-read-columns.ts` and `request-detail-outline.ts`.
+- **Offline regression.** Closing a row's menu hands focus back to its row and a move keeps focus there; the preview
+  following it counted as navigation, so it cancelled the pick up and dropped its toast. The list now calls
+  `previewFollows` (`request-navigation.ts`).
+- **Bug reports.** The flood limit counts only reports that filed; File compares each screenshot's stored size and type
+  with what was declared (it now takes Prepare's `images` and names them as Prepare did); the issue drops `User agent`;
+  the popup picks its Alert by the failure's `kind`; the switch is read once; deletion takes closed reports from 60
+  days; `close-bug-reports.yml` skips quietly without its secret; the issues token's dates are in
+  `docs/operations/bug-reports.md` (rotate by 1 December 2027, #646).
+- **Touch.** On a coarse pointer controls look 28/32/36px, sidebar and menu rows 36px, icon buttons 32px; each tap
+  target keeps 44px through an invisible extension (`--lane-touch-target`, `0px` with a mouse) and rows sit that far
+  apart. Sidebar rows, the filter icons and context menu rows lose their visible 44px rules
+  (`arc-sources/log-touch-targets.md`). Other components' own 44px touch rules (the Request bar's buttons, the
+  comment box, the Inbox toggle, the status views) are unchanged.
+- **Also:** one stepper component (`sequence-stepper.tsx`); one fold hook factory; three redundant page phone rules
+  removed (measured at 390 with touch: no visible field changed); `lane-theme.test.mjs` names no source; DESIGN.md's
+  localStorage line.
+- **Item 11.** `request-metric-popup-phone`: #634 swapped the retired `--space-24` (96px) for `--space-16`, now 56px,
+  under the Add view's 65px actions bar, so the Name field stopped behind it; fixed in `metric-popup.module.css`.
+  `request-rows-and-empty-lines-empty-lines`: #634's compact sizes fit All and "6 more" at 390, so the spec now taps at
+  320 (where no pill fits) and taps the trigger on screen.
+- **Checks.** `pnpm typecheck`, `pnpm design:check`, `pnpm lint` and the full `pnpm test` (5,018 passed) pass. On a
+  production build and the local database: every `request-*` spec, `offline-stays-in-lane`, `beta-bar` and
+  `report-a-bug` (switch on and off), `frame-sidebar-menus`, `row-identity-system`, `selection-controls` and
+  `theme-parity` pass. `request-preview-beside-list` now measures the list on screen (a streamed copy), and
+  `request-rows-and-empty-lines-rows` waits for its chips (it failed 1 run in 5). No snapshot was re-recorded. Walked:
+  the list at 1440 (panel docked), 1256 and 1080 (preview, panel in the popup); coarse pointer at 1024 and 390
+  (sidebar rows 36px, toolbar icons 32px, menu rows 36px, each reaching 44px; 1440 with a mouse unchanged).
+- **For Nikhil.** (1) Touch menu rows are 36px (the library has no touch menu row; they follow the sidebar's). (2) On
+  touch the sidebar opens an 8px gap between rows and section groups, so its rows don't overlap. (3) Item 5: File
+  takes the images again, so the declaration it checks is the browser's twice; binding Prepare's to File would need a
+  signed token. (4) The status views and other components' own visible 44px touch rules are left as they were.
+
 ## December 15: #636, the Requests list in the Triage layout (spec #631)
 
 Branch `ticket/636-requests-list`, from `feat/631-requests-redesign-bug-reports` (#635 in). No PR: the integration
