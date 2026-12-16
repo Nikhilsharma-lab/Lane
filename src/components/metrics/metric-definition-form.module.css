@@ -73,13 +73,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 640px), (pointer: coarse) {
-  .form input,
-  .form textarea,
-  .form [role="combobox"] {
-    font-size: var(--text-base);
-  }
-}
 
 .questions {
   display: grid;
