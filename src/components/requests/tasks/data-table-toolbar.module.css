@@ -329,14 +329,15 @@
   .summaryDimensions {
     --control-height-sm: var(--size-inner-xlarge);
   }
-  /* A27: every toolbar icon button is a 44px touch target, as Add filter already is. */
-  .iconButton {
-    width: var(--size-inner-xlarge);
-    min-width: var(--size-inner-xlarge);
-    min-height: var(--size-inner-xlarge);
-  }
   .summaryClose {
     width: var(--size-inner-xlarge);
     min-height: var(--size-inner-xlarge);
   }
+}
+/* A27, #631 review: every toolbar icon button keeps a 44px tap target on touch, as Add filter does: the theme's touch
+   size shows (32px) and an invisible extension reaches 44px (--touch-target, 0px with a mouse). */
+.iconButton::before {
+  position: absolute;
+  inset: min(0px, calc((var(--toolbar-icon-size) - var(--touch-target)) / 2));
+  content: "";
 }

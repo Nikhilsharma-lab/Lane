@@ -1,0 +1,22 @@
+# Change log: touch sizes and tap targets
+
+Part of [the Arc source ledger](../arc-sources.md), which lists every part.
+
+### Spec #631's review: touch keeps the theme's sizes and a 44px tap target (2026-12-16)
+
+Nikhil (2026-12-15, "do whatever is best for touch"): on a coarse pointer controls look 28 / 32 / 36px, rows 36px and
+icon buttons 32px, as #618's touch sizes in the theme's one device rule, and every tap target keeps a 44px hit area
+through an invisible extension; adjacent rows share the gap between them. The theme adds `--lane-touch-target` (`0px`
+with a mouse, `44px` in the device rule; bridged as `--touch-target`) and the touch menu row (`--lane-menu-row-height`
+36px). Upstream Arc instead grows each of these to a visible 44px with its own coarse-pointer rule; those rules are
+removed, and the components read the theme's values.
+
+- `src/components/arc/blocks/workspace-sidebar/workspace-sidebar.module.css`: rows (`.row`, `.projectFolder`, the New
+  Project trigger) keep the theme's `--sidebar-row-height` (36px on touch) and a `::after` reaching 44px; `.panel`,
+  `.section` and `.list` open a row gap of `--touch-target` less the row, so neighbours share it. `.headerAction` keeps its 32 × 36px and `.createButton` the
+  toolbar icon size (28px, 32px on touch), each with a `::before` reaching 44px. The phone rule keeps only the account
+  button's 44px. With a mouse nothing changes.
+- `src/components/arc/filter-toolbar/filter-toolbar.module.css`: the icon-only filter trigger and the popover trigger
+  keep the toolbar icon size (32px on touch) with a `::after` reaching 44px, in place of the visible 44px.
+- `src/components/arc/context-menu/context-menu.module.css`: menu rows keep `--menu-row-height` (36px on touch) with
+  a `::after` reaching 44px, and sit `--touch-target` less the row apart, in place of the visible 44px.

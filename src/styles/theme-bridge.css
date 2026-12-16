@@ -378,6 +378,7 @@
   --popover-width: var(--lane-popover-width);
   --navigation-width: var(--lane-navigation-width);
   --side-panel-width: var(--lane-side-panel-width);
+  --touch-target: var(--lane-touch-target);
   --checkbox-size: var(--lane-checkbox-size);
   --icon-size-xs: var(--lane-icon-size-xs);
   --icon-size-sm: var(--lane-icon-size-sm);

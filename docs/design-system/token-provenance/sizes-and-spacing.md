@@ -36,13 +36,21 @@ Phones and touch screens, in the one device rule `@media (max-width: 640px), (po
 `(pointer: coarse)` for these; they share the rule with the 16px fields, so a phone-width window with a mouse gets
 them too.
 
-| Lane name                   | Touch  | Library record                                                   |
-| --------------------------- | ------ | ---------------------------------------------------------------- |
-| `--lane-control-height-sm`  | `28px` | `component.button.small.touch.height` 28px                       |
-| `--lane-control-height-md`  | `32px` | `component.button.medium.touch.height` 32px                      |
-| `--lane-control-height-lg`  | `36px` | `component.button.normal.touch.height` 36px                      |
-| `--lane-sidebar-row-height` | `36px` | `layout.sidebar.pureTouchItemHeight` 36px                        |
-| `--lane-toolbar-icon-size`  | `32px` | `component.button.medium.touch.circle.width` 32px (icon buttons) |
+| Lane name                   | Touch  | Library record                                                                                       |
+| --------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| `--lane-control-height-sm`  | `28px` | `component.button.small.touch.height` 28px                                                           |
+| `--lane-control-height-md`  | `32px` | `component.button.medium.touch.height` 32px                                                          |
+| `--lane-control-height-lg`  | `36px` | `component.button.normal.touch.height` 36px                                                          |
+| `--lane-sidebar-row-height` | `36px` | `layout.sidebar.pureTouchItemHeight` 36px                                                            |
+| `--lane-toolbar-icon-size`  | `32px` | `component.button.medium.touch.circle.width` 32px (icon buttons)                                     |
+| `--lane-menu-row-height`    | `36px` | `layout.sidebar.pureTouchItemHeight` 36px (as the sidebar's rows; the library has no touch menu row) |
+| `--lane-touch-target`       | `44px` | `component.button.large.height` 44px: the tap target every touch control keeps (`0px` with a mouse)  |
+
+Nikhil (2026-12-15, "whatever is best for touch"): on touch, controls look 28 / 32 / 36px, rows 36px and icon buttons
+32px, and every tap target keeps a 44px hit area. The hit area is an invisible extension around the visible control,
+read from `--touch-target` by the components' own CSS; rows stacked in a list sit `--touch-target` less their height
+apart, so adjacent rows share the gap between them instead of overlapping. With a mouse `--touch-target` is `0px`, so
+nothing extends and no gap opens.
 
 ## Unchanged sizes
 

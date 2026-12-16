@@ -331,6 +331,8 @@ test("with a coarse pointer or a phone, the device rule sets the touch sizes the
       ["--lane-control-height-lg", "36px"],
       ["--lane-sidebar-row-height", "36px"],
       ["--lane-toolbar-icon-size", "32px"],
+      ["--lane-menu-row-height", "36px"],
+      ["--lane-touch-target", "44px"],
     ],
   );
   const device = [];
@@ -347,9 +349,13 @@ test("with a coarse pointer or a phone, the device rule sets the touch sizes the
       ["--control-height-lg", touch[2]],
       ["--sidebar-row-height", touch[3]],
       ["--toolbar-icon-size", touch[4]],
+      ["--menu-row-height", touch[5]],
+      ["--touch-target", touch[6]],
     ])
       assert.equal(pixels(resolve(values[bridged], values)), pixels(row.value), bridged);
   }
+  // With a mouse nothing extends: a control's hit area is the control.
+  assert.equal(desktopNames()("--touch-target"), "0px");
 });
 
 test("the theme sets every spacing step the provenance doc records, and --space-20 and --space-24 are retired", () => {

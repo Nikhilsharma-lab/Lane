@@ -24,5 +24,7 @@
 .destructive .icon { color: currentColor; }
 @keyframes context-item-in { from { opacity: 0; transform: translateY(calc(var(--space-1) * -0.5)); } }
 @media (prefers-reduced-motion: reduce) { .item, .highlight { animation: none; transition: none; } }
-/* Lane adaptation (plan item 2.4): keyboard hints hide on coarse pointers. */
-@media (pointer: coarse) { .item { min-height: calc(var(--space-1) * 11); } }
+/* Lane adaptation (#631 review): on touch a row keeps the theme's touch menu row (36px) and a 44px tap target, an invisible
+   extension read from --touch-target; rows sit that far apart, so neighbours share the gap. With a mouse it is 0px. */
+.item::after { position: absolute; inset: min(0px, calc((var(--menu-row-height, calc(var(--space-1) * 8.5)) - var(--touch-target, 0px)) / 2)) 0; content: ""; }
+.item + .item { margin-block-start: max(0px, calc(var(--touch-target, 0px) - var(--menu-row-height, calc(var(--space-1) * 8.5)))); }

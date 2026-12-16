@@ -23,8 +23,10 @@ values, on a desktop and in the device rule.
 - **Compact sizes:** controls 24 / 28 / 32px, button padding 8 / 10 / 12px, textarea padding 6px 12px, sidebar rows
   28px, the page strip 44px, table head 36px, menu rows 30px, menu padding 6px, menu item padding 0 18px 0 14px,
   toolbar icons 28px, checkbox 14px.
-- **Touch sizes** sit in the one device rule: controls 28 / 32 / 36px, sidebar rows 36px, icon buttons
-  (`--lane-toolbar-icon-size`) 32px.
+- **Touch sizes** sit in the one device rule: controls 28 / 32 / 36px, sidebar and menu rows 36px, icon buttons
+  (`--lane-toolbar-icon-size`) 32px, and the 44px tap target (`--lane-touch-target`, `0px` with a mouse) every touch
+  control keeps around what it shows, through an invisible extension; rows in a list sit that far apart, so neighbours
+  share the gap (Nikhil, 2026-12-15).
 - **Tight spacing:** `--space-1` stays 4px (a unit Lane multiplies); `-2` 6, `-3` 10, `-4` 14, `-5` 18, `-6` 20,
   `-8` 24, `-10` 32, `-12` 40, `-16` 56px. **The names stay, and the number is a position, not a size:** `--space-4`
   is 14px, not 16. `--space-20` and `--space-24` are retired; `pnpm design:check` fails if either is declared or read
@@ -58,7 +60,7 @@ values, on a desktop and in the device rule.
 - Type sizes and weights, spacing steps (Tight, `--lane-space-1` to `-16`), component sizes (Compact: buttons, rows, header, icons, badges) and motion.
 - Arc's seven tones (`--lane-tone-teal`, `-sky`, `-orchid`, `-violet`, `-rose`, `-amber`, `-green`), read by Arc's Pro screens, with #617's light and dark values, and the field text size `--lane-text-field` (14px) with its floor `--lane-text-field-floor` (0). The bridge renames them to Arc's `--tone-*`, `--text-field` and `--text-field-floor` (#600).
 
-**The one device rule (#600, 2026-12-15).** Lane additions hold exactly one media rule, `@media (max-width: 640px), (pointer: coarse)`, for values that change with the device. Phones and touch screens alike match it: touch tablets zoom into small fields too, so Lane keeps the wider test rather than upstream Arc's 640px alone. It sets `--lane-text-field` and `--lane-text-field-floor` to 16px, so every Arc field (Input, Textarea, PasswordField, SearchField, the comment composer and Settings Command) types at 16px there and iOS never zooms the page on focus; on a desktop with a mouse they stay at 14px. It also holds the touch sizes (#618, #634): controls 28 / 32 / 36px, sidebar rows 36px and icon buttons 32px. When a value must change with the device, add it to this rule. No other `@media` may appear anywhere in `theme.css`, in either half; `pnpm design:check` fails on a second one, on a different query and on this one placed in the tweakcn half. Page stylesheets don't restate the 16px field size: they read the field names.
+**The one device rule (#600, 2026-12-15).** Lane additions hold exactly one media rule, `@media (max-width: 640px), (pointer: coarse)`, for values that change with the device. Phones and touch screens alike match it: touch tablets zoom into small fields too, so Lane keeps the wider test rather than upstream Arc's 640px alone. It sets `--lane-text-field` and `--lane-text-field-floor` to 16px, so every Arc field (Input, Textarea, PasswordField, SearchField, the comment composer and Settings Command) types at 16px there and iOS never zooms the page on focus; on a desktop with a mouse they stay at 14px. It also holds the touch sizes (#618, #634): controls 28 / 32 / 36px, sidebar and menu rows 36px and icon buttons 32px, and the 44px tap target (`--lane-touch-target`). When a value must change with the device, add it to this rule. No other `@media` may appear anywhere in `theme.css`, in either half; `pnpm design:check` fails on a second one, on a different query and on this one placed in the tweakcn half. Page stylesheets don't restate the 16px field size: they read the field names.
 
 **Three tweakcn names Lane does not paint with.** The bridge points `--accent` and `--accent-foreground` at the `--accent-ink` additions (Arc's `--accent` is the control ink; tweakcn's is a grey hover read only by its preview) and `--border` at the `--hairline` addition. Their tweakcn values stay in the paste, recorded in the provenance doc's own table.
 

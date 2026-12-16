@@ -418,6 +418,8 @@
   /* The Request side panel's docked width, Arc ScreenShell's default (#635); side-panel-dock.ts holds the same number. */
   --lane-side-panel-width: 320px;
   --lane-checkbox-size: 14px;
+  /* The tap target a touch control keeps around what it shows: none with a mouse; 44px in the device rule below. */
+  --lane-touch-target: 0px;
   --lane-icon-size-xs: 12px;
   --lane-icon-size-sm: 14px;
   --lane-icon-size-md: 16px;
@@ -559,7 +561,8 @@
 }
 
 /* The one device rule (#600): values that change with the device, for phones and touch screens alike
-   (touch tablets zoom too): 16px fields, and the touch sizes (#618) for controls, sidebar rows and icon buttons.
+   (touch tablets zoom too): 16px fields, the touch sizes (#618) for controls, rows and icon buttons, and the 44px
+   tap target each touch control keeps around them.
    It is the theme file's only @media rule; design:check rejects any other. */
 @media (max-width: 640px), (pointer: coarse) {
   :root {
@@ -570,6 +573,8 @@
     --lane-control-height-lg: 36px;
     --lane-sidebar-row-height: 36px;
     --lane-toolbar-icon-size: 32px;
+    --lane-menu-row-height: 36px;
+    --lane-touch-target: 44px;
   }
 }
 
