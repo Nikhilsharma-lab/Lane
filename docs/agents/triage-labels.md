@@ -45,6 +45,6 @@ report with its fix"), and the result decides:
 - **It doesn't.** The FALLBACK workflow `.github/workflows/close-bug-reports.yml` stays. When a Lane issue closes, it
   closes each report the issue links (step 3), only when Nikhil wrote the links and Nikhil, or a pull request merged
   into `main`, closed the issue. Someone else closing it, or an issue whose description someone else wrote last,
-  closes nothing. It needs the repository secret `LANE_BUG_REPORTS_CLOSE_TOKEN`.
+  closes nothing. It needs the repository secret `LANE_BUG_REPORTS_CLOSE_TOKEN`; without it, every run skips quietly.
 
 Until that result is written here, the workflow is on trial, not decided.

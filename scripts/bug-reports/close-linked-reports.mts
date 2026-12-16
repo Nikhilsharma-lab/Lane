@@ -69,6 +69,11 @@ export async function closeLinkedReports({
   fetch?: typeof fetch;
   print: (line: string) => void;
 }): Promise<{ ok: boolean }> {
+  // On trial until Nikhil's keyword test decides: with no secret set, the workflow does nothing and fails nothing.
+  if (!reportsToken) {
+    print("LANE_BUG_REPORTS_CLOSE_TOKEN isn't set, so this fallback is off. Nothing closed.");
+    return { ok: true };
+  }
   const [owner, name] = laneRepo.split("/");
   const answer = await send("https://api.github.com/graphql", {
     method: "POST",
@@ -104,13 +109,6 @@ export async function closeLinkedReports({
     print(`${actor} closed #${issue} ${how}: only ${OWNER} or a pull request merged into main closes its reports.`);
     return { ok: true };
   }
-  if (!reportsToken) {
-    print(
-      `::error::The secret LANE_BUG_REPORTS_CLOSE_TOKEN is missing, so ${REPORTS}#${reports.join(", #")} stayed open.`,
-    );
-    return { ok: false };
-  }
-
   let ok = true;
   for (const report of reports) {
     const closed = await send(`https://api.github.com/repos/${OWNER}/${REPORTS}/issues/${report}`, {

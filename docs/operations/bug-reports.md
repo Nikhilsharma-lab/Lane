@@ -89,7 +89,8 @@ fallback workflow is on `feat/631-requests-redesign-bug-reports` until Nikhil's 
 
 ### The fallback workflow's token and test (only if the keyword failed)
 
-The workflow's secret is `LANE_BUG_REPORTS_CLOSE_TOKEN`, a Lane repository secret (Actions). Its value is a
+Until this secret is set, each run skips its steps and passes, so merging the workflow changes nothing. The workflow's
+secret is `LANE_BUG_REPORTS_CLOSE_TOKEN`, a Lane repository secret (Actions). Its value is a
 fine-grained personal access token Nikhil creates, named "Lane: close fixed Bug reports", owned by
 `Nikhilsharma-lab`, with Repository access: only `lane-bug-reports`, and Issues: read and write (GitHub adds Metadata:
 read), expiring after 366 days. It is a second token, not `LANE_GITHUB_ISSUES_TOKEN`, so the app and the workflow

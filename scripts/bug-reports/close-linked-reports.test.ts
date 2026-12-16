@@ -125,12 +125,30 @@ describe("closing the linked reports", () => {
     expect(output).toContain("links no Bug report");
   });
 
-  it("fails the run, closing nothing, when the token is missing", async () => {
-    const { ok, closed, output } = await closing({ actor: NIKHIL }, { reportsToken: "" });
-    expect(ok).toBe(false);
-    expect(closed).toEqual([]);
-    expect(output).toContain("LANE_BUG_REPORTS_CLOSE_TOKEN");
-  });
+  it.each([
+    ["empty", ""],
+    ["unset", undefined],
+  ])(
+    "skips quietly, reading and closing nothing, while the token is %s (the fallback is on trial)",
+    async (_, token) => {
+      let calls = 0;
+      const lines: string[] = [];
+      const { ok } = await closeLinkedReports({
+        laneRepo: "Nikhilsharma-lab/Lane",
+        issue: 700,
+        laneToken: "lane-token",
+        reportsToken: token,
+        fetch: (async () => {
+          calls++;
+          throw new Error("no call expected");
+        }) as typeof globalThis.fetch,
+        print: (line) => lines.push(line),
+      });
+      expect(ok).toBe(true);
+      expect(calls).toBe(0);
+      expect(lines).toEqual(["LANE_BUG_REPORTS_CLOSE_TOKEN isn't set, so this fallback is off. Nothing closed."]);
+    },
+  );
 
   it("fails the run when GitHub refuses to close a report, after trying each", async () => {
     const { ok, closed, output } = await closing({ actor: NIKHIL }, { reportStatus: 404 });
