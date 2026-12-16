@@ -63,6 +63,7 @@ export function createRequestNavigation(state: NavigationState) {
   let cancelFocus: (() => void) | null = null;
   let rememberHistoryReturn: (() => void) | null = null;
   let previewId: string | null = null;
+  let followedPreview: string | null = null;
   function invalidate() {
     // Presentation changes cancel stale work/focus, not an issued router push.
     generation += 1;
@@ -114,11 +115,19 @@ export function createRequestNavigation(state: NavigationState) {
     filterList(next: Partial<RequestListContext>, browser: NavigationBrowser) {
       selectList({ ...next, savedView: state.getView().savedView }, browser);
     },
-    /** Local preview replacement/close is navigation too; an unchanged render is not. */
+    /** Local preview replacement/close is navigation too; an unchanged render is not, and neither is the preview
+     * following a row a move focused itself (`previewFollows`). */
     previewChanged(id: string | null) {
       if (previewId === id) return;
       previewId = id;
-      invalidate();
+      const followed = id !== null && id === followedPreview;
+      followedPreview = null;
+      if (!followed) invalidate();
+    },
+    /** #636: a move keeps focus on its row, and the Requests list's preview follows focus. That change is the move's
+     * own, not the person going elsewhere, so it keeps the move's toasts and prompts. */
+    previewFollows(id: string) {
+      followedPreview = id;
     },
     planListUrl(input: Omit<ListUrlSyncInput, "current" | "localSelectionPending">) {
       // Settling a mutation must not restore the old list over a newer route
@@ -234,6 +243,7 @@ export function bindRequestNavigation(controller: RequestNavigation, browser: Na
     continuation: controller.continuation,
     deferFocus: controller.deferFocus,
     previewChanged: controller.previewChanged,
+    previewFollows: controller.previewFollows,
     onHistoryReturn: controller.onHistoryReturn,
     prepareDetail: controller.prepareDetail,
     arrive: controller.arrive,

@@ -187,3 +187,37 @@ it.each(["pick-up", "done"] as const)(
     expect(a.shown("r1", "in_progress").status).toBe(kind === "done" ? "done" : "in_progress");
   },
 );
+
+// #636: on the Requests list focus drives the preview, and a move keeps focus on its row (afterMove), so the preview
+// follows the moved Request. That is the move's own doing, not the person going somewhere else: it keeps the toasts.
+it("a move's own focus on its row, which the list's preview follows, keeps a pickup failure's toast", async () => {
+  const a = app();
+  a.navigation.previewChanged("r2");
+  a.afterMove.mockImplementation((id: string) => {
+    a.navigation.previewFollows(id);
+    a.navigation.previewChanged(id);
+  });
+  const move = a.moves.move({ id: "r1", name: "LAN-1" }, "pick-up");
+  (await a.sent()).response.reject(new Error("offline"));
+  expect(await move).toMatchObject({ status: "error", thrown: true });
+  expect(a.stack.toasts[0]).toMatchObject({ action: expect.objectContaining({ label: "Try again" }) });
+  // The person moving the preview on afterwards still counts as going elsewhere.
+  const later = a.moves.move({ id: "r1", name: "LAN-1" }, "pick-up");
+  const call = await a.sent(1);
+  a.navigation.previewChanged("r2");
+  call.response.reject(new Error("offline"));
+  await later;
+  expect(a.stack.toasts).toHaveLength(1);
+});
+
+it("a move from a row's menu isn't cancelled when the menu hands focus back to that row and the preview follows", async () => {
+  const a = app();
+  a.navigation.previewChanged("r2");
+  // The list says so before the move starts (request-row-actions.tsx): the row's menu acts on that row.
+  a.navigation.previewFollows("r1");
+  const move = a.moves.move(request, "pick-up");
+  a.navigation.previewChanged("r1");
+  a.confirmation.settle(true);
+  (await a.sent()).response.resolve({ success: true });
+  expect(await move).toMatchObject({ status: "success" });
+});
