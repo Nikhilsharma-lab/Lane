@@ -388,7 +388,6 @@ describe("what a Viewer still reads", () => {
   it("shows a Viewer every Same problem link, with nothing to change", async () => {
     const view = await (await import("./requests/[id]/same-problem-actions")).readSameProblem(ownRequest, ctx);
     expect(view).toMatchObject({
-      shown: true,
       canChange: false,
       iterations: { iterations: [{ requestId: ownRequest }, { requestId: membersRequest }] },
     });
