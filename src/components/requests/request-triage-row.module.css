@@ -84,10 +84,12 @@
 .row[data-triage-row][data-selected] :is([data-request-title], .name, .code, .age) {
   color: var(--selection-foreground);
 }
+/* As tall as a small badge: --space-6 is 20px since #634, and a 20px line with overflow hidden cut each pill's top
+   and bottom border off. */
 .meta {
   display: flex;
   min-width: 0;
-  height: var(--space-6);
+  height: max(var(--space-6), var(--badge-sm-height));
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-2);
