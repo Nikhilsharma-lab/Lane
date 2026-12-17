@@ -64,14 +64,14 @@ test("each status pill has its own empty line; chips only for added filters (#27
     }
     await scheme(page, "light");
 
-    // Waiting to be taken on is chosen from Add filter, joins the pill row and still makes no chip.
+    // A status chosen from Add filter presses its pill and still makes no chip.
     await page.locator('[data-slot="requests-toolbar"] [data-filter-trigger]').click();
     const addFilter = page.getByRole("dialog", { name: "Add filter" });
     await expect(addFilter.getByRole("menuitem", { name: /^Project/ })).toHaveCount(0);
     await addFilter.getByRole("menuitem", { name: /^Status/ }).click();
-    await addFilter.getByRole("menuitemradio", { name: /^Waiting to be taken on/ }).click();
-    await expect(line("No Guest submissions are waiting")).toBeVisible();
-    await expect(pill("Waiting to be taken on")).toHaveAttribute("aria-pressed", "true");
+    await addFilter.getByRole("menuitemradio", { name: /^Closed/ }).click();
+    await expect(line("Nothing is Closed yet")).toBeVisible();
+    await expect(pill("Closed")).toHaveAttribute("aria-pressed", "true");
     await expect(activeFilters(page)).toHaveCount(0);
 
     // An added filter brings the generic line, its chip and the match bar; Clear filters keeps the pill and the Project.

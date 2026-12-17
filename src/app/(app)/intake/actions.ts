@@ -17,7 +17,7 @@ import { TEXT_KEPT } from "@/lib/failure-messages";
 import { guardCanContribute } from "@/lib/auth-guard";
 import { checkAiRateLimit } from "@/lib/rate-limit";
 import {
-  newRequestSchemaFor,
+  requestSchema,
   sourceFieldOf,
   storedContext,
   type RequestInput,
@@ -29,7 +29,6 @@ import { createTriageToken, verifyTriageToken } from "@/lib/triage-token";
 import type { RequestTx } from "@/lib/request-change-store";
 import { notifyReviewers } from "@/lib/request-reviewers";
 import { subscribeAll } from "@/lib/request-subscriptions";
-import { notifyIn, workspaceAdmins } from "@/lib/notify";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { checkPredictionMetrics } from "@/lib/metrics-library-predictions";
 import { newRequestBlock } from "@/lib/billing";
@@ -111,9 +110,8 @@ export async function runTriage(
       error: auth.sessionExpired ? sessionFailure() : { code: "validation", message: auth.error },
     };
 
-  // #213: a workspace that needs to pay hears so before writing anything more or spending a review. A Guest's
-  // submission isn't a new Request until a Member takes it on, so a Guest can still file.
-  if (existingRequestId === undefined && auth.role !== "guest") {
+  // #213: a workspace that needs to pay hears so before writing anything more or spending a review.
+  if (existingRequestId === undefined) {
     try {
       const block = await newRequestBlock(auth);
       if (block) return { success: false, error: { code: "billing_blocked", message: block } };
@@ -147,10 +145,7 @@ export async function runTriage(
       return { success: false, error: { code: "network", message: `Couldn’t check this Request. ${TEXT_KEPT}` } };
     }
   }
-  // A Guest files without a prediction (#212); a Member who takes it on writes it.
-  const parsed = (existingRequestId ? requestEditSourceSchema : newRequestSchemaFor(auth.role === "guest")).safeParse(
-    formData,
-  );
+  const parsed = (existingRequestId ? requestEditSourceSchema : requestSchema).safeParse(formData);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const field = sourceFieldOf(issue.path);
@@ -194,8 +189,7 @@ export async function runTriage(
     };
   }
   // Every metric comes from this workspace's Metrics library, checked before any review is spent (#198).
-  // A Guest's Request has no prediction to check (#212).
-  let reviewed: RequestInput & z.output<typeof requestEditSourceSchema> = { expectedImpact: null, ...parsed.data };
+  let reviewed: RequestInput & z.output<typeof requestEditSourceSchema> = parsed.data;
   if (reviewed.expectedImpact?.kind === "measurement") {
     try {
       const checked = await checkPredictionMetrics(auth, reviewed.expectedImpact, storedImpact);
@@ -266,12 +260,7 @@ export async function saveRequest(
       error: auth.sessionExpired ? sessionFailure() : { code: "validation", message: auth.error },
     };
 
-  const guest = auth.role === "guest";
-  const verification = verifyTriageToken(data.token, {
-    orgId: auth.orgId,
-    userId: auth.userId,
-    withoutPrediction: guest,
-  });
+  const verification = verifyTriageToken(data.token, { orgId: auth.orgId, userId: auth.userId });
   if (!verification.valid) {
     if (verification.reason === "impact_required") {
       return {
@@ -365,19 +354,16 @@ export async function saveRequest(
           status: "open",
           assignedTo: null,
           createdBy: auth.userId,
-          // #212: a Guest's Request waits as a Guest submission until a Member takes it on.
-          guestSubmission: guest,
         })
         .onConflictDoNothing({ target: requests.id })
         .returning({ id: requests.id, requestNumber: requests.requestNumber, createdAt: requests.createdAt });
     // Reviewers and their notifications are written with the Request or not at all.
     // A retried save finds the Request already there and adds nobody twice.
     // While billing is enforced the Free Requests check shares the transaction; otherwise nothing is checked and a
-    // Member's Request with no Reviewers is one insert. A Guest submission tells every Admin it is waiting (#622),
-    // in the same transaction.
-    const checked = !guest && billingEnforced();
+    // Request with no Reviewers is one insert.
+    const checked = billingEnforced();
     const outcome =
-      !checked && !review.reviewers.length && !guest
+      !checked && !review.reviewers.length
         ? { rows: await insertRequest(db), block: null }
         : await db.transaction(
             async (tx): Promise<{ rows: Awaited<ReturnType<typeof insertRequest>>; block: string | null }> => {
@@ -398,14 +384,6 @@ export async function saveRequest(
                 return { rows: [], block: already ? null : block };
               }
               const rows = await insertRequest(tx);
-              if (rows[0] && guest)
-                await notifyIn(
-                  tx,
-                  workspaceAdmins(auth.orgId),
-                  { id: rows[0].id, orgId: auth.orgId },
-                  "guest_submitted",
-                  auth.userId,
-                );
               if (rows[0] && review.reviewers.length) {
                 const request = { id: rows[0].id, orgId: auth.orgId };
                 await tx
@@ -428,9 +406,8 @@ export async function saveRequest(
 
     if (created) {
       revalidateSavedRequest(created.id);
-      // #206, #627: the Reviewers asked on a new Request, and the Admins told of a Guest submission, hear about it by
-      // Slack DM after the response.
-      if (review.reviewers.length || guest) deliverAfterResponse({ orgId: auth.orgId, requestIds: [created.id] });
+      // #206, #627: the Reviewers asked on a new Request hear about it by Slack DM after the response.
+      if (review.reviewers.length) deliverAfterResponse({ orgId: auth.orgId, requestIds: [created.id] });
       return { success: true, requestId: created.id, created: savedListRow(created, payload, reframedProblem) };
     }
 

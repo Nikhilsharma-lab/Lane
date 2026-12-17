@@ -1,10 +1,9 @@
 /**
  * #213: the Free Requests rules, given a workspace's billing state. Four Free Requests, then creating a new Request
- * (or taking on a Guest submission) is blocked with "an Admin needs to pay", but only while billing is enforced.
+ * is blocked with "an Admin needs to pay", but only while billing is enforced.
  */
 import { describe, expect, it } from "vitest";
 import {
-  afterFreeRequestsLine,
   allowanceKeyOf,
   creationBlock,
   freeRequestsOf,
@@ -26,7 +25,7 @@ const state = (change: Partial<FreeRequestsState> = {}): FreeRequestsState => ({
   ...change,
 });
 const PAY =
-  "An Admin needs to pay for Lane before anyone here can create a new Request or take on a Guest submission. Everything already filed keeps working.";
+  "An Admin needs to pay for Lane before anyone here can create a new Request. Everything already filed keeps working.";
 
 describe("Free Requests left", () => {
   it("gives a new workspace 4", () => {
@@ -58,15 +57,6 @@ describe("Free Requests left", () => {
 
   it("gives 4 while the allowance isn't decided yet, so nobody is blocked on Lane's own uncertainty", () => {
     expect(freeRequestsOf(state({ allowance: null }))).toMatchObject({ total: 4, left: 4, usedElsewhere: null });
-  });
-});
-
-describe("what waits for payment after the Free Requests (#287)", () => {
-  it("names taking on Guest submissions only while billing is enforced and Guests still file them", () => {
-    expect(afterFreeRequestsLine({ enforced: true })).toBe(
-      "After these, only creating Requests and taking on Guest submissions wait for payment.",
-    );
-    expect(afterFreeRequestsLine({ enforced: false })).toBe("After these, only creating Requests waits for payment.");
   });
 });
 

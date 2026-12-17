@@ -23,7 +23,7 @@ vi.mock("@/lib/session", () => ({ readSession: async () => (session.userId ? { .
 let connection: ReturnType<typeof postgres>;
 let ownRequest: string,
   membersRequest: string,
-  guestSubmission: string,
+  otherMembersRequest: string,
   definitionId: string,
   otherDefinitionId: string,
   reviewerId: string;
@@ -40,7 +40,7 @@ const asViewer = () => {
 async function workspaceState() {
   return {
     requests:
-      await connection`select id, status::text, priority::text, title, agreement_revision, assigned_to, updated_at, release_state, outcome_closure, exception_closure, taken_on_by from requests where org_id = ${ORG} order by id`,
+      await connection`select id, status::text, priority::text, title, agreement_revision, assigned_to, updated_at, release_state, outcome_closure, exception_closure from requests where org_id = ${ORG} order by id`,
     comments:
       await connection`select count(*)::int as n from comments c join requests r on r.id = c.request_id where r.org_id = ${ORG}`,
     reviewers:
@@ -81,8 +81,8 @@ beforeAll(async () => {
     await connection`insert into requests (org_id,title,description,created_by,agreement_revision) values (${ORG},'Filed while a Member','Checkout fails on mobile',${VIEWER},1) returning id`;
   [{ id: membersRequest }] =
     await connection`insert into requests (org_id,title,description,created_by,agreement_revision) values (${ORG},'A Member''s Request','Search is slow',${MEMBER},1) returning id`;
-  [{ id: guestSubmission }] =
-    await connection`insert into requests (org_id,title,description,created_by,agreement_revision,guest_submission) values (${ORG},'A Guest submission','Exports are hard to find',${MEMBER},1,true) returning id`;
+  [{ id: otherMembersRequest }] =
+    await connection`insert into requests (org_id,title,description,created_by,agreement_revision) values (${ORG},'Another Member''s Request','Exports are hard to find',${MEMBER},1) returning id`;
   reviewerId = randomUUID();
   await connection`insert into request_agreements (org_id, request_id, reviewers) values (${ORG}, ${membersRequest}, ${connection.json(
     [
@@ -248,14 +248,10 @@ describe("every change is refused for a Viewer", () => {
         }),
     ],
     [
-      "take on a Guest submission",
-      async () => (await import("./requests/[id]/take-on-actions")).takeOnGuestSubmission(change(guestSubmission)),
-    ],
-    [
       "link Requests as Same problem",
       async () =>
         (await import("./requests/[id]/same-problem-actions")).linkSameProblem(
-          { requestId: guestSubmission, otherRequestId: ownRequest },
+          { requestId: otherMembersRequest, otherRequestId: ownRequest },
           ctx,
         ),
     ],

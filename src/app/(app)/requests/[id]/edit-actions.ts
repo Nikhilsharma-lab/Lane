@@ -113,9 +113,6 @@ export async function saveRequestEdits(
         impactColumnsOf(storedImpact),
         JSON.parse(JSON.stringify(impactColumnsOf(nextState))),
       );
-      // #212: a Guest files without a prediction; the Member who takes it on writes it.
-      if (auth.role === "guest" && (impactChanged || impactStorage.measurementDraft !== null))
-        return { error: "A Member sets the goal once they take this on." };
       // A changed description needs a fresh review of this Request, which sets the
       // classification and the suggested change; the review was run with the title
       // being saved. Anything else, a title-only change included (#280, B8), keeps the

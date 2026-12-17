@@ -34,7 +34,6 @@ function outline(facts: Facts, reader: { readOnly?: boolean; viewer?: JourneyVie
     outcomeClosure: facts.outcomeClosure ?? null,
     exceptionClosure: facts.exceptionClosure ?? null,
     createdBy: "ana",
-    takenOnBy: null,
     noMeasurableImpactReason: facts.noMeasurableImpactReason ?? null,
   };
   return {

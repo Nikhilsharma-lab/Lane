@@ -225,8 +225,8 @@ describe("a signed-out caller", () => {
 
 describe("the rules on a loaded row", () => {
   it("match the query rules", () => {
-    const own = { createdBy: MEMBER, takenOnBy: null },
-      other = { createdBy: ADMIN, takenOnBy: null };
+    const own = { createdBy: MEMBER },
+      other = { createdBy: ADMIN };
     expect(([MEMBER, ADMIN, VIEWER] as const).map((userId) => canSee({ userId, role: ROLES[userId] }, other))).toEqual([
       true,
       true,
@@ -236,10 +236,17 @@ describe("the rules on a loaded row", () => {
       canChange({ userId: MEMBER, role: "member" }, own),
       canChange({ userId: MEMBER, role: "member" }, other),
       canChange({ userId: ADMIN, role: "admin" }, own),
-      canChange({ userId: VIEWER, role: "viewer" }, { createdBy: VIEWER, takenOnBy: null }),
+      canChange({ userId: VIEWER, role: "viewer" }, { createdBy: VIEWER }),
     ]).toEqual([true, false, true, false]);
-    // #212: once a Member takes a Request on, they change it in its filer's place.
-    expect(canChange({ userId: MEMBER, role: "member" }, { createdBy: ADMIN, takenOnBy: MEMBER })).toBe(true);
+    // The Requester changes it: whoever an Admin handed it over to, else whoever filed it.
+    const handedOver = {
+      createdBy: ADMIN,
+      releaseState: { version: 1 as const, ownerId: MEMBER, release: null, history: [] },
+    };
+    expect([
+      canChange({ userId: MEMBER, role: "member" }, handedOver),
+      canChange({ userId: OUTSIDER, role: "member" }, { ...handedOver, createdBy: OUTSIDER }),
+    ]).toEqual([true, false]);
   });
 });
 

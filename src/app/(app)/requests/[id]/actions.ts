@@ -282,7 +282,7 @@ export async function deleteRequest(
 
   const result = await db.transaction(async (tx): Promise<{ error: string } | { files: string[] }> => {
     const [request] = await tx
-      .select({ status: requests.status, createdBy: requests.createdBy, takenOnBy: requests.takenOnBy })
+      .select({ status: requests.status, createdBy: requests.createdBy, releaseState: requests.releaseState })
       .from(requests)
       .where(and(eq(requests.id, requestId), seeable(auth)))
       .for("update");

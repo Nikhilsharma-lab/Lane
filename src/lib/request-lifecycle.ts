@@ -1,5 +1,6 @@
 import { canChange } from "./request-access-rules";
-import type { GuestSubmissionState, PickupBlock } from "./guest-submission";
+import type { ReleaseState } from "./request-release";
+import type { PickupBlock } from "./request-pickup";
 export type RequestStatus = "open" | "in_progress" | "done";
 export type LifecycleMove = "pick-up" | "done";
 export type AllowedMove = { move: LifecycleMove; to: "in_progress" | "done"; label: "Pick up" | "Mark Done" };
@@ -11,17 +12,17 @@ export type MoveViewer = { readOnly?: boolean };
 
 /**
  * The edit rule (priority and the Request's own fields): Open, and the viewer can change it
- * (`canChange`: an admin or its creator). The row menu, the detail panel
- * and the ⌘K palette share it; lib/data/requests.ts computes the same for list rows as `canEdit`.
+ * (`canChange`: an admin or its Requester). The row menu, the detail panel and the ⌘K palette share it;
+ * lib/data/requests.ts computes the same for list rows as `canEdit`.
  */
 export function canEditRequest(
-  request: { status: RequestStatus; createdBy: string | null; takenOnBy: string | null },
+  request: { status: RequestStatus; createdBy: string | null; releaseState?: ReleaseState | null },
   viewer: { id: string; isAdmin?: boolean; readOnly?: boolean },
 ): boolean {
   const role = viewer.readOnly ? "viewer" : viewer.isAdmin ? "admin" : "member";
   return (
     request.status === "open" &&
-    canChange({ userId: viewer.id, role }, { createdBy: request.createdBy ?? "", takenOnBy: request.takenOnBy })
+    canChange({ userId: viewer.id, role }, { createdBy: request.createdBy ?? "", releaseState: request.releaseState })
   );
 }
 
@@ -88,27 +89,16 @@ export function moveRefusal(
   return null;
 }
 
-/** A blocked pickup, said to this viewer: someone who can't edit the Request is told who can. A waiting Guest
- * submission's reason is said as it is, since any Member may take it on (#280). The same words on every way of picking
- * up; Nikhil approved them on #591. */
+/** A blocked pickup, said to this viewer: someone who can't edit the Request is told who can. The same words on every
+ * way of picking up; Nikhil approved them on #591. */
 export function pickupBlockedMessage({ code, reason }: PickupBlock, requester: string | null): string {
-  if (!requester || code === "take_on_first") return reason;
-  if (code === "set_the_goal") return `${requester} needs to set a goal before pickup.`;
+  if (!requester) return reason;
   if (code === "prd") return `${requester} needs to add a PRD or brief before pickup.`;
   return `${requester} needs to finish the goal before pickup.`;
 }
 
-/**
- * Who pickupBlockedMessage sends a viewer to, or null for a viewer who can change the Request (`changes`). A Guest
- * submission is never answered for by its Guest (#280): nobody while it waits, then whoever took it on. A list row
- * doesn't carry the taker's name (`takenOnByName` undefined), so its reason is said as it is.
- */
-export function pickupRequester(
-  request: { guestSubmission: GuestSubmissionState | null; creatorName: string | null; takenOnByName?: string | null },
-  changes: boolean,
-): string | null {
-  if (changes || request.guestSubmission === "waiting") return null;
-  if (request.guestSubmission === "taken_on")
-    return request.takenOnByName === undefined ? null : request.takenOnByName || "the Requester";
-  return request.creatorName || "the Requester";
+/** Who pickupBlockedMessage sends a viewer to: the Requester, or null for a viewer who can change the Request
+ * (`changes`). Nothing is handed over before pickup, so the Requester is whoever filed it. */
+export function pickupRequester(request: { creatorName: string | null }, changes: boolean): string | null {
+  return changes ? null : request.creatorName || "the Requester";
 }

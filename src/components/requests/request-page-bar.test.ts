@@ -43,7 +43,6 @@ const open = {
   status: "open",
   assignedTo: null,
   createdBy: "user_robin",
-  takenOnBy: null,
   createdAt: new Date("2026-10-20T10:00:00Z"),
   creatorName: "Robin Requester",
   assigneeName: null,

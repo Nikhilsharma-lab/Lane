@@ -44,11 +44,9 @@ describe("notificationRow", () => {
   });
 
   // #622 (spec #620): the new For-your-information kinds, in the same actor-first past tense.
-  it("says what happened for Release recorded, a handover, taken on, a Guest submission and a mention", () => {
+  it("says what happened for Release recorded, a handover and a mention", () => {
     expect(notificationEvent("release_recorded", "Aditi Rao")).toBe("Aditi Rao recorded the release");
     expect(notificationEvent("handed_over", "Aditi Rao")).toBe("Aditi Rao handed this Request to you");
-    expect(notificationEvent("taken_on", "Aditi Rao")).toBe("Aditi Rao took it on");
-    expect(notificationEvent("guest_submitted", "Aditi Rao")).toBe("A Guest submitted a Request");
     expect(notificationEvent("mentioned", "Aditi Rao")).toBe("Aditi Rao mentioned you");
   });
 

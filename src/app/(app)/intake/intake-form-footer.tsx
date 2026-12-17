@@ -21,7 +21,6 @@ export function IntakeFormComposeFooter({
   formId,
   projectBusy,
   metricBusy,
-  editing,
 }: {
   descriptionUnchanged: boolean;
   resetNote: string | null;
@@ -32,7 +31,6 @@ export function IntakeFormComposeFooter({
   formId: string;
   projectBusy: boolean;
   metricBusy: boolean;
-  editing: ComponentProps<typeof RequestEditor>["editing"];
 }) {
   return (
     <footer className={styles.footer}>
@@ -63,7 +61,7 @@ export function IntakeFormComposeFooter({
                 : undefined
           }
         >
-          {descriptionUnchanged ? (editing?.saveLabel ?? "Save changes") : "Review Request"}
+          {descriptionUnchanged ? "Save changes" : "Review Request"}
         </Button>
       </div>
     </footer>
@@ -126,7 +124,7 @@ export function IntakeFormReviewFooter({
           {failure?.code === "review_expired" && !creating
             ? "Review again"
             : editing
-              ? (editing.saveLabel ?? "Save changes")
+              ? "Save changes"
               : "Create Request"}
         </Button>
       </div>

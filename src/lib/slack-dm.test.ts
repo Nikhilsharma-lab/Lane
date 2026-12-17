@@ -324,8 +324,6 @@ describe("what each DM says", () => {
     ["request_closed", "without_result", "Sam Lee closed it without a result"],
     ["review_looks_good", null, "Sam Lee said it looks good"],
     ["handed_over", null, "Sam Lee handed this Request to you"],
-    ["taken_on", null, "Sam Lee took it on"],
-    ["guest_submitted", null, "A Guest submitted a Request"],
   ])("%s (%s) reads exactly: what happened, the Request, its link and the footer", async (kind, detail, event) => {
     const { text, line, link } = await dmOf(ADMIN, kind, detail);
     expect(text).toBe([`${event}: ${line}`, "", `Open the Request: ${link}`, "", FOOTER].join("\n"));

@@ -43,7 +43,6 @@ const request = (subscribed: boolean) =>
     status: "open",
     assignedTo: null,
     createdBy: "user_reader",
-    takenOnBy: null,
     createdAt: new Date("2026-10-20T10:00:00Z"),
     creatorName: "Robin",
     assigneeName: null,

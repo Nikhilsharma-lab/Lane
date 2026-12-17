@@ -10,10 +10,9 @@ export { canChange, canSee } from "./request-access-rules";
  *
  * - **See:** everyone in the Request's workspace, a Viewer included (#665).
  *   A Request in another workspace reads as missing.
- * - **Change:** its creator or a workspace admin, never a
- *   Viewer (#210). Once a Member takes a Guest submission on (#212), that Member
- *   changes it in the Guest's place. Which status allows which change stays
- *   with each change.
+ * - **Change:** its Requester (whoever an Admin handed it over to, else whoever
+ *   filed it) or a workspace admin, never a Viewer (#210). Which status allows
+ *   which change stays with each change.
  *
  * Each rule comes as a Drizzle condition (`seeable`, `changeable`), a raw SQL
  * fragment for hand-written statements (`seeableSql`), and a check on a row
@@ -22,7 +21,10 @@ export { canChange, canSee } from "./request-access-rules";
 
 type Access = Pick<MemberAuth, "orgId" | "userId" | "role">;
 /** The `requests` table or an alias of it. */
-type RequestColumns = { orgId: AnyColumn; createdBy: AnyColumn; takenOnBy: AnyColumn };
+type RequestColumns = { orgId: AnyColumn; createdBy: AnyColumn; releaseState: AnyColumn };
+
+/** The Requester as SQL on `table`: the twin of `requesterOf`. */
+const requesterOn = (table: RequestColumns) => sql`coalesce(${table.releaseState}->>'ownerId', ${table.createdBy})`;
 
 /** Requests `auth` can see, as a condition on `table` (the requests table or an alias). */
 export function seeable(auth: Pick<Access, "orgId">, table: Pick<RequestColumns, "orgId"> = requests): SQL {
@@ -39,12 +41,12 @@ export function changeable(auth: Access, table: RequestColumns = requests): SQL 
   if (auth.role === "viewer") return sql`false`;
   return and(
     eq(table.orgId, auth.orgId),
-    auth.role === "admin" ? undefined : sql`coalesce(${table.takenOnBy}, ${table.createdBy}) = ${auth.userId}`,
+    auth.role === "admin" ? undefined : sql`${requesterOn(table)} = ${auth.userId}`,
   )!;
 }
 
 /** `changeable` as a boolean column, for a list or detail query to offer edits. */
 export function changeableColumn(auth: Access, table: RequestColumns = requests): SQL<boolean> {
   if (auth.role === "viewer") return sql<boolean>`false`;
-  return sql<boolean>`(${auth.role === "admin"} or coalesce(${table.takenOnBy}, ${table.createdBy}) = ${auth.userId})`;
+  return sql<boolean>`(${auth.role === "admin"} or ${requesterOn(table)} = ${auth.userId})`;
 }

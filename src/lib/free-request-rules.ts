@@ -7,8 +7,6 @@
  * left (the first used 1: the second gets 3).
  */
 
-import { canCreateRequests } from "./role-rules";
-
 export const FREE_REQUESTS = 4;
 
 export type PlanState = "free" | "paying" | "lapsed";
@@ -45,7 +43,7 @@ export function freeRequestsOf(state: FreeRequestsState): FreeRequests {
 }
 
 export const ADMIN_NEEDS_TO_PAY =
-  "An Admin needs to pay for Lane before anyone here can create a new Request or take on a Guest submission. Everything already filed keeps working.";
+  "An Admin needs to pay for Lane before anyone here can create a new Request. Everything already filed keeps working.";
 
 /** Why the 5th Request is refused, in the words of the person who gets refused. */
 export function freeRequestsUsedReason(free: FreeRequests): string {
@@ -73,24 +71,16 @@ export function freeRequestsSharedNote(free: FreeRequests): string | null {
 }
 
 /**
- * The only thing billing blocks: creating a new Request, or taking on a Guest submission, once the Free Requests
- * are used without a paid plan, or when the plan has lapsed. Null means go ahead. Nothing is ever blocked while
+ * The only thing billing blocks: creating a new Request, once the Free Requests are used without a paid plan, or
+ * when the plan has lapsed. Null means go ahead. Nothing is ever blocked while
  * billing isn't enforced (`LANE_BILLING_ENFORCED`, off by default).
  */
 export function creationBlock(state: FreeRequestsState, { enforced }: { enforced: boolean }): string | null {
   return freeRequestsBlock(state.planState, freeRequestsOf(state), { enforced });
 }
 
-/**
- * #287: Free Requests' one short line, on what waits for payment once they're used. While billing is enforced,
- * taking on a Guest submission waits too, for as long as Guests file Requests (`canCreateRequests`, until #314 and
- * #316 end Guest submissions); otherwise only creating Requests is named.
- */
-export function afterFreeRequestsLine({ enforced }: { enforced: boolean }): string {
-  return enforced && canCreateRequests("guest")
-    ? "After these, only creating Requests and taking on Guest submissions wait for payment."
-    : "After these, only creating Requests waits for payment.";
-}
+/** #287: Free Requests' one short line, on what waits for payment once they're used. */
+export const AFTER_FREE_REQUESTS_LINE = "After these, only creating Requests waits for payment.";
 
 /** `creationBlock` for a workspace's plan state and Free Requests, as Settings → Billing reads them. */
 export function freeRequestsBlock(

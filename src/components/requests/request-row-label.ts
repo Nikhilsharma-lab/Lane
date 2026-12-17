@@ -27,7 +27,7 @@ export function requestRowLabel(
   const facts = [
     rowJourney(request).label,
     ...(due.kind === "none" ? [] : [due.label]),
-    // #212, #534: "Waiting to be taken on" or "Needs a PRD or brief", as the row's tag shows.
+    // #534: "Needs a PRD or brief", as the row's tag shows.
     ...(blocked ? [blocked.label] : []),
     priority === "none" ? REQUEST_PRIORITY_LABELS.none : `${REQUEST_PRIORITY_LABELS[priority]} priority`,
     request.projectName ?? (request.projectId ? "Unavailable Project" : "No Project"),

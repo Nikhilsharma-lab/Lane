@@ -48,9 +48,9 @@ export const closedWithoutResultCondition: SQL = and(
   isNotNull(requests.exceptionClosure),
 )!;
 
-/** Each Request's current Requester as a column: the database twin of `requesterOf` (the release record's, else the
- * Member who took a Guest submission on, else the creator). */
-export const requesterColumn = sql<string>`coalesce(${requests.releaseState}->>'ownerId', ${requests.takenOnBy}, ${requests.createdBy})`;
+/** Each Request's current Requester as a column: the database twin of `requesterOf` (the release record's, after a
+ * handover, else whoever filed it). */
+export const requesterColumn = sql<string>`coalesce(${requests.releaseState}->>'ownerId', ${requests.createdBy})`;
 
 /** Measuring Requests due within `DUE_SOON_DAYS`, due today or overdue, on `now`'s UTC date (the row tag's rule). */
 export function dueSoonOrOverdueCondition(now: Date): SQL {

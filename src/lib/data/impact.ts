@@ -102,7 +102,6 @@ export async function loadImpactRows(auth: MemberAuth, where?: SQL): Promise<Imp
       description: requests.description,
       reframedProblem: requests.reframedProblem,
       createdBy: requests.createdBy,
-      takenOnBy: requests.takenOnBy,
       assignedTo: requests.assignedTo,
       projectId: requests.projectId,
       projectName: projects.name,

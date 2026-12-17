@@ -16,12 +16,8 @@ import styles from "./data-table-toolbar.module.css";
 type StatusView = { value: RequestStatusFilter; label: string };
 const viewOf = (value: RequestStatusFilter): StatusView => ({ value, label: REQUEST_STATUS_FILTER_LABELS[value] });
 
-/** All, the five journey statuses and Due soon or overdue (#133). Waiting to be taken on is chosen from the filter menu. */
-export const statusViews: StatusView[] = REQUEST_STATUS_FILTERS.filter((value) => value !== "waiting").map(viewOf);
-
-/** The status row for the chosen view: Waiting to be taken on joins it only while it is the one chosen. */
-export const statusViewsFor = (filter: RequestStatusFilter): StatusView[] =>
-  filter === "waiting" ? [...statusViews, viewOf("waiting")] : statusViews;
+/** All, the five journey statuses and Due soon or overdue (#133). */
+export const statusViews: StatusView[] = REQUEST_STATUS_FILTERS.map(viewOf);
 
 const GAP = 8; // the chip group's --space-2 gap
 const noop = () => {};
@@ -65,7 +61,7 @@ export function StatusPills({
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const measure = useRef<HTMLDivElement>(null);
-  const views = statusViewsFor(filter);
+  const views = statusViews;
   // #296: the copy's check moves a frame after the click, so a click renders and measures one chip row, not two.
   const measuredSelection = useDeferredValue(filter);
   const [fit, setFit] = useState(views.length);

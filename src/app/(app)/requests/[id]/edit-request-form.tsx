@@ -12,9 +12,6 @@ export default function EditRequestForm({
   onSaved,
   onBusyChange,
   registerCloseAttempt,
-  withoutPrediction = false,
-  saveLabel,
-  setsGoal = false,
   saveInBackground,
   refused,
 }: {
@@ -23,13 +20,7 @@ export default function EditRequestForm({
   draftOwnerId: string;
   onSaved: () => void;
   onBusyChange: (busy: boolean) => void;
-  /** #212: a Guest edits their waiting submission without a prediction. */
-  withoutPrediction?: boolean;
   registerCloseAttempt?: RegisterIntakeCloseAttempt;
-  /** The save button's name when the edit has one purpose, e.g. "Save goal" (#261). */
-  saveLabel?: string;
-  /** "Set the goal" (#212): a Goal card must be chosen before it is sent (#525). */
-  setsGoal?: boolean;
   /** #280: the dialog runs the save once it has closed, and reopens with `refused` if the server says no. */
   saveInBackground: (save: BackgroundSave) => void;
   refused: RefusedSave | null;
@@ -38,10 +29,9 @@ export default function EditRequestForm({
     <RequestEditor
       context={{ orgId }}
       draftOwnerId={draftOwnerId}
-      editing={{ request, onSaved, saveLabel, setsGoal, backLabel: "Back to editing", saveInBackground, refused }}
+      editing={{ request, onSaved, backLabel: "Back to editing", saveInBackground, refused }}
       onBusyChange={onBusyChange}
       registerCloseAttempt={registerCloseAttempt}
-      withoutPrediction={withoutPrediction}
     />
   );
 }

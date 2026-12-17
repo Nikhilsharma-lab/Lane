@@ -4,7 +4,7 @@ import type { RequestPriority } from "@/lib/request-constants";
 import type { RequestStatus } from "@/lib/request-lifecycle";
 import type { OverviewRequest } from "@/lib/request-overview";
 import type { ReviewState } from "@/lib/request-reviewer-rules";
-import type { PickupBlock } from "@/lib/guest-submission";
+import type { PickupBlock } from "@/lib/request-pickup";
 
 /**
  * #103: the one Request the app shell acts on (the ⌘K palette, #101). The

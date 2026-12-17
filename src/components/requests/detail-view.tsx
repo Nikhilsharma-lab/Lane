@@ -20,7 +20,7 @@ import styles from "./requests.module.css";
 import { SectionHeading } from "./section-heading";
 import { FoldedText } from "./folded-text";
 import { LinkedText } from "@/components/linked-text";
-import type { PickupBlock } from "@/lib/guest-submission";
+import type { PickupBlock } from "@/lib/request-pickup";
 import type { AnsweredReviews } from "@/lib/review-reset";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 
@@ -77,10 +77,6 @@ export type RequestDetail = {
   status: RequestStatus;
   assignedTo: string | null;
   createdBy: string;
-  /** The Member who took a Guest submission on (#212): its Requester. Null otherwise. */
-  takenOnBy: string | null;
-  /** A Guest submission's state and people (#212); null for any other Request. Optional only for older fixtures. */
-  guestSubmission?: import("@/lib/guest-submission").GuestSubmissionView | null;
   createdAt: Date;
   creatorName: string | null;
   assigneeName: string | null;
@@ -139,7 +135,6 @@ export function RequestDetailView({
   editRequest,
   requestPanels,
   relatedRequests,
-  guestSubmission,
   prd,
   sidePanel,
   defaultOrder,
@@ -162,8 +157,6 @@ export function RequestDetailView({
   editRequest?: ReactNode;
   requestPanels?: ReactNode;
   relatedRequests?: ReactNode;
-  /** #212: the Guest submission notice, after the problem. */
-  guestSubmission?: ReactNode;
   /** #532: the "PRD or brief" section, under the goal summary. */
   prd?: ReactNode;
   /** #635: the side panel's read: the Requester's card, follow-ups and their other Requests. */
@@ -290,7 +283,6 @@ export function RequestDetailView({
                     <p className="whitespace-pre-wrap break-words">{request.noMeasurableImpactReason}</p>
                   </section>
                 )}
-                {guestSubmission}
                 {prd}
                 {currentValues}
                 {requestPanels}

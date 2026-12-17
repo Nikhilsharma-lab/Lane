@@ -27,9 +27,9 @@ export const VIEWER_LINE = "You can comment but not change this Request.";
 
 /**
  * #635: the bar's one next step, following the journey: Pick up, then Mark Done (the assignee's), then Record release
- * (the assignee's), then Close Request (the Requester's). Whoever isn't the one to take it reads who it's waiting on; a
- * Viewer reads that they can't change it. Nobody's permissions change: Status in the side panel and the Journey still
- * offer what they did.
+ * (the assignee's), then Close Request (the Requester's). Whoever isn't the one to take it reads who it's waiting on;
+ * a Viewer reads that they can't change it. Nobody's permissions change: Status in the side panel and the Journey
+ * still offer what they did.
  */
 export function nextStep(request: RequestDetail, reader: Reader, people: People): NextStep | null {
   if (reader.readOnly) return { kind: "waiting", line: VIEWER_LINE };
@@ -38,7 +38,7 @@ export function nextStep(request: RequestDetail, reader: Reader, people: People)
   const assignee = request.assignedTo && !people?.assigneeLeft ? request.assigneeName?.trim() || null : null;
   const isAssignee = request.assignedTo === reader.id;
   const requester = people?.requester.former ? null : (people?.requester.name ?? request.creatorName);
-  const isRequester = requesterOf({ ...request, takenOnBy: request.takenOnBy ?? null }) === reader.id;
+  const isRequester = requesterOf(request) === reader.id;
   if (status === "in_progress")
     return isAssignee ? { kind: "slot" } : { kind: "waiting", line: waitingOn(assignee, "mark it Done") };
   if (status === "done" && request.noMeasurableImpactReason)

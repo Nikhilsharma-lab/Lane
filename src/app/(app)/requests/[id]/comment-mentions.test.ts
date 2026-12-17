@@ -69,8 +69,8 @@ function as(userId: string) {
   session.orgId = ORG;
   session.role = ROLES[userId];
 }
-/** A Request `createdBy` filed (which subscribes them), optionally as a Guest submission. */
-async function file(createdBy: string, guestSubmission = false) {
+/** A Request `createdBy` filed (which subscribes them). */
+async function file(createdBy: string) {
   const id = randomUUID();
   await db.insert(requests).values({
     id,
@@ -79,7 +79,6 @@ async function file(createdBy: string, guestSubmission = false) {
     description: "Customers can't find where to export their invoices.",
     status: "open",
     createdBy,
-    guestSubmission,
   });
   return id;
 }
@@ -144,7 +143,7 @@ describe("a mention", () => {
   });
 
   it("reaches a Viewer, and a Guest on their own submission", async () => {
-    const id = await file(GUEST, true);
+    const id = await file(GUEST);
     await comment(MEMBER, id, `${mentionToken(GUEST)} and ${mentionToken(VIEWER)}, one question`);
     expect(await inbox(GUEST, id)).toEqual([`mentioned by ${MEMBER}`]);
     expect(await inbox(VIEWER, id)).toEqual([`mentioned by ${MEMBER}`]);
@@ -220,7 +219,7 @@ describe("the Request page", () => {
   });
 
   it("names no one a forged token carries, so it shows as text", async () => {
-    const id = await file(GUEST, true);
+    const id = await file(GUEST);
     const body = [GUEST, OTHER_GUEST, OUTSIDER, "cm_nobody"].map(mentionToken).join(" ");
     await comment(MEMBER, id, body);
     expect(await shownMentions(GUEST, id)).toEqual([{ [GUEST]: "Gita Guest" }]);
@@ -241,7 +240,7 @@ describe("the @ picker's people", () => {
   ];
 
   it("are exactly the people who can see the Request, by name, the Guest only on their own submission", async () => {
-    const theirs = await file(GUEST, true);
+    const theirs = await file(GUEST);
     const withGuest = [everyone[0], { id: GUEST, name: "Gita Guest" }, ...everyone.slice(1)];
     expect(await people(MEMBER, theirs)).toEqual({ people: withGuest });
     expect(await people(GUEST, theirs)).toEqual({ people: withGuest });

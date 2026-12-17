@@ -1,7 +1,6 @@
 /**
  * #532 (spec #523, #496): who may set, replace or remove a Request's PRD link, and when. Seam: the PRD action on the
- * real test database, with the session faked. The Requester (the creator, or the Member who took a Guest submission
- * on) and an Admin may while the Request is Open; a Guest may on their own submission until it is taken on.
+ * real test database, with the session faked. The Requester and an Admin may while the Request is Open.
  */
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,12 +10,11 @@ import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_prd_actions";
 const OTHER_ORG = "org_prd_actions_other";
-const [REQUESTER, ADMIN, MEMBER, VIEWER, GUEST, OUTSIDER] = [
+const [REQUESTER, ADMIN, MEMBER, VIEWER, OUTSIDER] = [
   "prd_requester",
   "prd_admin",
   "prd_member",
   "prd_viewer",
-  "prd_guest",
   "prd_outsider",
 ];
 const ROLES: Record<string, NonNullable<Session["role"]>> = {
@@ -24,7 +22,6 @@ const ROLES: Record<string, NonNullable<Session["role"]>> = {
   [ADMIN]: "admin",
   [MEMBER]: "member",
   [VIEWER]: "viewer",
-  [GUEST]: "guest",
 };
 const PEOPLE = [...Object.keys(ROLES), OUTSIDER];
 const LINK = "https://docs.example.test/prd";
@@ -71,8 +68,8 @@ const signOut = () => {
 };
 
 async function measuredRequest(createdBy = REQUESTER) {
-  const [row] = await sql`insert into requests(org_id,title,description,created_by,expected_impact,guest_submission)
-    values (${ORG},'Invoices are hard to find','Customers can’t find their invoices.',${createdBy},${createdBy === GUEST ? null : sql.json(metric)}::jsonb,${createdBy === GUEST})
+  const [row] = await sql`insert into requests(org_id,title,description,created_by,expected_impact)
+    values (${ORG},'Invoices are hard to find','Customers can’t find their invoices.',${createdBy},${sql.json(metric)}::jsonb)
     returning id`;
   return row.id as string;
 }
@@ -125,20 +122,6 @@ describe("Setting a Request's PRD link", () => {
       expect(await prdOf(id)).toBeNull();
     },
   );
-
-  it("lets a Guest change their own until it is taken on, then the Member who took it on", async () => {
-    const id = await measuredRequest(GUEST);
-    as(GUEST);
-    expect(await setLink(id, LINK)).toEqual({ success: true });
-    expect(await setLink(id, OTHER_LINK)).toEqual({ success: true });
-    await sql`update requests set taken_on_by = ${MEMBER}, taken_on_at = now() where id = ${id}`;
-    expect(await setLink(id, LINK)).toEqual({ error: "Request unavailable." });
-    as(REQUESTER);
-    expect(await setLink(id, LINK)).toEqual({ error: "Request unavailable." });
-    as(MEMBER);
-    expect(await setLink(id, LINK)).toEqual({ success: true });
-    expect(await prdOf(id)).toBe(LINK);
-  });
 
   it("refuses everyone after pickup, including after the goal changes to No measurable impact", async () => {
     const id = await measuredRequest();

@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { Alert } from "@/components/arc/alert/alert";
 import {
-  afterFreeRequestsLine,
+  AFTER_FREE_REQUESTS_LINE,
   FREE_REQUESTS,
   freeRequestsBlock,
   freeRequestsSharedNote,
@@ -45,7 +45,7 @@ export function FreeRequestsCard({ planState, free, enforced }: FreeRequestsCard
     <SettingsGroup label="Free Requests" labelId="free-requests-title">
       <SettingsRow
         label="Free Requests left"
-        hint={afterFreeRequestsLine({ enforced })}
+        hint={AFTER_FREE_REQUESTS_LINE}
         control={`${free.left} of ${FREE_REQUESTS}`}
       />
       {note && (

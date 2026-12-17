@@ -21,13 +21,9 @@ describe("a saved view's filters", () => {
     expect(savedViewFilters({ status: "all", project: "none" })).toEqual({ status: "all", project: "none" });
   });
 
-  it("keeps the list of Guest submissions waiting to be taken on", () => {
-    expect(savedViewFilters({ status: "waiting", project: "all" })).toEqual({ status: "waiting", project: "all" });
-    expect(readSavedViewFilters({ status: "waiting", project: WEBSITE })).toEqual({
-      status: "waiting",
-      project: WEBSITE,
-    });
-    expect(savedViewHref({ status: "waiting", project: "all" })).toBe("/?status=waiting");
+  it("reads a view saved on the retired Waiting to be taken on list as every Request, and saves none", () => {
+    expect(readSavedViewFilters({ status: "waiting", project: WEBSITE })).toEqual({ status: "all", project: "all" });
+    expect(savedViewFilters({ status: "waiting", project: "all" })).toBeNull();
   });
 
   it("reads back what was saved", () => {

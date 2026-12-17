@@ -43,20 +43,18 @@ describe("Inbox read model: For your information", () => {
     expect(ids(MEMBER, rows)).toEqual(["comment", "invite", "good", "done", "picked"]);
   });
 
-  it("holds the kinds #622 adds: Release recorded, Closed, a handover, taken on, a Guest submission, a mention and a Concern for whoever asked", () => {
+  it("holds the kinds #622 adds: Release recorded, Closed, a handover, a mention and a Concern for whoever asked", () => {
     const rows = [
       stored({ id: "release", type: "release_recorded", createdAt: AT(1) }),
       stored({ id: "closed", type: "request_closed", detail: "without_result", createdAt: AT(2) }),
       stored({ id: "handover", type: "handed_over", createdAt: AT(3) }),
-      stored({ id: "taken", type: "taken_on", createdAt: AT(4) }),
-      stored({ id: "guest", type: "guest_submitted", createdAt: AT(5) }),
       stored({ id: "mention", type: "mentioned", createdAt: AT(6) }),
       stored({ id: "concern", type: "review_concern", detail: "Too risky", createdAt: AT(7) }),
     ];
-    expect(ids(MEMBER, rows)).toEqual(["concern", "mention", "guest", "taken", "handover", "closed", "release"]);
+    expect(ids(MEMBER, rows)).toEqual(["concern", "mention", "handover", "closed", "release"]);
   });
 
-  it("leaves out what is not For your information: review asks, resets and reminders", () => {
+  it("leaves out what is not For your information: review asks, resets, reminders and the retired take-on kinds", () => {
     const rows = [
       "review_requested",
       "review_reset",
@@ -65,6 +63,8 @@ describe("Inbox read model: For your information", () => {
       "result_due_soon",
       "result_due",
       "result_overdue",
+      "taken_on",
+      "guest_submitted",
     ].map((type) => stored({ type }));
     expect(ids(MEMBER, rows)).toEqual([]);
   });
@@ -145,15 +145,6 @@ describe("Inbox read model: Guests", () => {
       forGuest({ id: "invite", type: "invite_accepted", requestId: null, requestCreatedBy: null }),
     ];
     expect(ids(GUEST, rows)).toEqual([]);
-  });
-
-  it("shows a Guest that their submission was taken on and Closed, and nothing about anyone else's", () => {
-    const rows = [
-      forGuest({ id: "taken", type: "taken_on", requestCreatedBy: GUEST.userId, createdAt: AT(1) }),
-      forGuest({ id: "closed", type: "request_closed", requestCreatedBy: GUEST.userId, createdAt: AT(2) }),
-      forGuest({ id: "other", type: "release_recorded", requestCreatedBy: "user_requester", createdAt: AT(3) }),
-    ];
-    expect(ids(GUEST, rows)).toEqual(["closed", "taken"]);
   });
 
   it("shows a Guest a mention on their own submission, and none on anyone else's", () => {

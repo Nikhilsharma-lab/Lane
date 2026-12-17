@@ -53,6 +53,7 @@ const toRef = ({ id, requestNumber, title, ...facts }: RefRow): RequestRef => ({
 
 /**
  * #635: the Request side panel, read under the reader's `seeable` rule. Null for a Request the reader may not see.
+ * The Requester is requesterOf's: whoever it was handed over to, else whoever filed it.
  */
 export async function loadRequestSidePanel(auth: MemberAuth, requestId: string): Promise<RequestSidePanelData | null> {
   if (!isUuid(requestId)) return null;
@@ -60,7 +61,6 @@ export async function loadRequestSidePanel(auth: MemberAuth, requestId: string):
     .select({
       id: requests.id,
       createdBy: requests.createdBy,
-      takenOnBy: requests.takenOnBy,
       releaseState: requests.releaseState,
       assignedTo: requests.assignedTo,
       followUpOf: requests.followUpOf,

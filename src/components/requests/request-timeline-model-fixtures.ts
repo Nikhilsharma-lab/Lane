@@ -60,7 +60,6 @@ function input(
     outcomeClosure: facts.outcomeClosure ?? null,
     exceptionClosure: facts.exceptionClosure ?? null,
     createdBy: "ana",
-    takenOnBy: null,
     noMeasurableImpactReason: facts.noMeasurableImpactReason ?? null,
   };
   const closure = facts.outcomeClosure ?? facts.exceptionClosure ?? null;

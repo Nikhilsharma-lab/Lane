@@ -6,7 +6,7 @@ import type { MemberAuth } from "@/lib/auth-guard";
 import { reviewerPickRefusal, type Reviewer } from "@/lib/request-reviewer-rules";
 import { createReviewersSchema } from "@/lib/request-reviewer-schemas";
 import { workspaceRoster } from "@/lib/workspace-roster";
-import { RequestChangeError, insist } from "@/lib/request-change-store";
+import { RequestChangeError } from "@/lib/request-change-store";
 import { appendReviewers, type ReviewNotification } from "@/lib/request-reviewers";
 import type { IntakeFailure } from "./actions";
 
@@ -73,7 +73,6 @@ export async function reviewersForNewRequest(
   const { nominees, note } = parsed.data ?? { nominees: [], note: "" };
   if (!nominees.length) return { reviewers: [], asked: [] };
   try {
-    insist(auth.role !== "guest", "Guests can’t add reviewers.");
     return await appendReviewers({
       existing: [],
       nominees,

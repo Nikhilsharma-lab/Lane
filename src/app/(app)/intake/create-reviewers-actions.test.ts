@@ -138,13 +138,6 @@ it("an invalid reviewer is rejected and the Request is not created", async () =>
   }
 });
 
-it("a guest can create a Request but can't add reviewers", async () => {
-  const { result, requestId } = await create([member(designer)], guest, "guest");
-  expect(result).toMatchObject({ success: false, error: { code: "validation", field: "reviewers" } });
-  expect(await requestExists(requestId)).toBe(false);
-  expect(await create([], guest, "guest")).toMatchObject({ result: { success: true } });
-});
-
 it("only Admins and Members can be Reviewers: Guests, Viewers, email addresses and invitations are refused and nothing is created", async () => {
   await addMembers(orgId, { [developer]: "admin" });
   for (const role of ["member", "admin"] as const)

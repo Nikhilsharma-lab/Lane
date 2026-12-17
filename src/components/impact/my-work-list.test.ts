@@ -123,7 +123,6 @@ function row(over: Partial<ImpactRow> & Pick<ImpactRow, "id" | "requestNumber" |
     noMeasurableImpactReason: null,
     followUpOf: null,
     definitions: [],
-    takenOnBy: null,
     createdAt: new Date(Date.UTC(2026, 0, over.requestNumber)),
     sameProblemGroup: null,
     ...over,

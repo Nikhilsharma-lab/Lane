@@ -359,7 +359,7 @@
   color: var(--request-property-foreground);
   font-size: var(--text-xs);
 }
-/* Warning words on a row's chips (Waiting to be taken on, concerns, due) pass contrast on their wash in light and dark. */
+/* Warning words on a row's chips (Needs a PRD or brief, concerns, due) pass contrast on their wash in light and dark. */
 .properties {
   --state-warning-text: var(--request-warning-ink);
 }
@@ -382,9 +382,9 @@
 .row[data-compact-row] .properties :is(.propertyBadge, [data-label-tag]) > span > span {
   width: auto;
 }
-/* Follow-up to Build 5 of #256 (decision 4b): beside the preview or the summary the Guest "Waiting to be taken on" tag,
-   and "Needs a PRD or brief" (#534), give way the same way, ending in "…" inside their own column, so they never
-   reach into the avatar or the date. Their words stay whole on hover (the column's title) and in the row's name. */
+/* Follow-up to Build 5 of #256 (decision 4b): beside the preview or the summary "Needs a PRD or brief" (#534) gives
+   way the same way, ending in "…" inside its own column, so it never reaches into the avatar or the date. Its words
+   stay whole on hover (the column's title) and in the row's name. */
 .row[data-compact-row] .properties :is(.blockedBadge, .blockedBadge > span, .blockedBadge > span > span) {
   min-width: 0;
   max-width: 100%;
@@ -493,17 +493,10 @@
   }
 }
 @media (max-width: 640px) {
-  /* Phones keep the assignee, the due tag (#133) and a Guest submission's
-     "Waiting to be taken on" tag (review of #195: none are forgotten) and "Needs a PRD or brief" (#534); every other
-     property is hidden. */
+  /* Phones keep the assignee, the due tag (#133) and "Needs a PRD or brief" (#534); every other property is hidden. */
   .row[data-compact-row]
     .properties
-    > span:not(
-      [data-row-property="pickedUpBy"],
-      [data-row-property="due"],
-      [data-row-property="waiting"],
-      [data-row-property="needs-prd"]
-    ) {
+    > span:not([data-row-property="pickedUpBy"], [data-row-property="due"], [data-row-property="needs-prd"]) {
     display: none;
   }
   .row[data-compact-row] .properties {

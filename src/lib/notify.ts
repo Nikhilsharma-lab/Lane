@@ -39,10 +39,3 @@ export async function notifyIn(
 ) {
   await tx.execute(sql`select ${notify(recipients, request.orgId, kind, request.id, actorId, detail)}`);
 }
-
-/** The workspace's Admins now, as a text[] for public.notify: who hears that a Guest submission is waiting (#622). */
-export function workspaceAdmins(orgId: string): SQL<string[]> {
-  return sql<
-    string[]
-  >`array(select m.user_id from public.member m where m.organization_id = ${orgId} and m.role = 'admin')`;
-}
