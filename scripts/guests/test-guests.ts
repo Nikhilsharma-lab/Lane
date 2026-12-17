@@ -30,7 +30,7 @@ export const db = () => current().scratch.sql;
 /** The scratch database's connection string as its owner, as the script connects. */
 export const ownerUrl = () => current().owner.url;
 /** The Guest deletion's database end, connected as the owner. */
-export const guestsDatabase = () => postgresGuests(current().owner.sql);
+export const guestsDatabase = () => postgresGuests(current().owner.sql, "a scratch database");
 export const deleteGuests = () => guestsDatabase().deleteRows();
 
 const AT = "2026-11-24T00:00:00.000Z";

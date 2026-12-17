@@ -66,8 +66,9 @@ const PATHS = `${GOING}
   SELECT a.storage_path AS path FROM public.request_attachments a JOIN chain ON chain.id = a.request_id
   ORDER BY a.storage_path`;
 
-export function postgresGuests(sql: Sql): GuestDatabase {
+export function postgresGuests(sql: Sql, description: string): GuestDatabase {
   return {
+    description,
     async counts() {
       return [...(await sql.unsafe<WorkspaceCounts[]>(COUNTS))];
     },
