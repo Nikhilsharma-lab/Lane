@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Sql } from "../cutover/database.mts";
-import type { GuestDatabase, WorkspaceCounts } from "./deletion.mts";
+import type { AttachmentStorage, GuestDatabase, WorkspaceCounts } from "./deletion.mts";
 
 /** The deletion itself: one plain SQL file, which the test setup also loads before the Guest-only schema goes. */
 export const DELETION_SQL = path.join(import.meta.dirname, "delete-guests.sql");
@@ -82,6 +82,27 @@ export function postgresGuests(sql: Sql, description: string): GuestDatabase {
         // An error leaves the file's transaction open and failed; nothing it did is kept.
         await sql.unsafe("rollback").catch(() => {});
         throw error;
+      }
+    },
+  };
+}
+
+/** The one call of supabase-js's bucket API (`createClient(…).storage.from(bucket)`) the deletion uses. */
+export type RemoveApi = {
+  remove(paths: string[]): Promise<{ data: unknown; error: { message: string } | null }>;
+};
+
+/** Storage takes at most this many paths in one call. */
+const REMOVE_AT_ONCE = 1000;
+
+export function storageAttachments(api: RemoveApi, description: string): AttachmentStorage {
+  return {
+    description,
+    // Storage answers a path it doesn't hold with no error, so a file a stopped run already removed is no error.
+    async remove(paths) {
+      for (let start = 0; start < paths.length; start += REMOVE_AT_ONCE) {
+        const { error } = await api.remove(paths.slice(start, start + REMOVE_AT_ONCE));
+        if (error) throw new Error(error.message);
       }
     },
   };
