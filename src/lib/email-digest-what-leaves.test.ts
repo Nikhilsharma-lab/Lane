@@ -51,8 +51,7 @@ describe("what may leave Lane", () => {
       else await item(userId, kind, id, minutes(from + n));
     return id;
   }
-  const events = (text: string) =>
-    text.split("\n").filter((line) => line.startsWith("Sam Lee") || line.startsWith("A Guest"));
+  const events = (text: string) => text.split("\n").filter((line) => line.startsWith("Sam Lee"));
 
   it("sends things for you only by default: Needs you and mentions", async () => {
     await everyKind(MEMBER);
@@ -113,13 +112,12 @@ describe("what may leave Lane", () => {
     expect(to((await run(minutes(60))).messages, MEMBER)).toEqual([]);
   });
 
-  it("never asks a Viewer or a Guest to act, even on Requests they filed or were asked to review", async () => {
+  it("never asks a Viewer to act, even on Requests they filed or were asked to review", async () => {
     await request("Viewer's ask", MEMBER, { reviewers: [review(VIEWER)] });
-    await request("Guest's ask", GUEST, { reviewers: [review(GUEST)] });
     await connection`insert into requests(org_id,title,description,created_by,status,done_at,created_at)
       values (${ORG},'Viewer filed this','Fixture',${VIEWER},'done',${JOINED},${JOINED})`;
     const { messages } = await run(minutes(60));
-    expect([...to(messages, VIEWER), ...to(messages, GUEST)]).toEqual([]);
+    expect(to(messages, VIEWER)).toEqual([]);
   });
 
   it("gives a Viewer a mention", async () => {

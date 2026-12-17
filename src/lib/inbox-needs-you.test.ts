@@ -24,7 +24,7 @@ const otherOrg = "org_inbox_needs_you_other";
 const requester = "needs_you_requester";
 const reviewer = "needs_you_reviewer";
 const former = "needs_you_former";
-const guest = "needs_you_guest";
+const viewer = "needs_you_viewer";
 const fingerprint = "c".repeat(64);
 
 const fact = (dueDate: string): ReleaseFact => ({
@@ -97,7 +97,7 @@ beforeAll(async () => {
     [otherOrg, "Needs you other"],
   ])
     await connection`insert into organizations(id,name,slug) values (${id},${name},${id.replaceAll("_", "-")})`;
-  for (const id of [requester, reviewer, former, guest])
+  for (const id of [requester, reviewer, former, viewer])
     await connection`insert into profiles(id,full_name,email) values (${id},${id},${id + "@example.test"})`;
   askedId = await request({ title: "Asked to review" });
   await connection`insert into request_agreements(request_id,org_id,reviewers) values (${askedId},${orgId},${connection.json([review(reviewer, null, "Is the copy right?")])})`;
@@ -115,8 +115,8 @@ beforeAll(async () => {
   });
   await request({ title: "In progress", status: "in_progress" });
   await request({
-    title: "Guest's own, Done long ago",
-    createdBy: guest,
+    title: "Filed before they became a Viewer, Done long ago",
+    createdBy: viewer,
     status: "done",
     doneAt: "2026-10-01T09:00:00Z",
   });
@@ -198,9 +198,9 @@ describe("Needs you, through the Inbox's reads", () => {
     expect((await counts()).count).toBe(0);
   });
 
-  it("gives a Guest no Needs-you items, even on their own submission", async () => {
+  it("gives a Viewer no Needs-you items, even on a Request they filed as a Member", async () => {
     at(today);
-    as(guest, "guest");
+    as(viewer, "viewer");
     expect(await needsYou()).toEqual([]);
     expect((await counts()).count).toBe(0);
   });

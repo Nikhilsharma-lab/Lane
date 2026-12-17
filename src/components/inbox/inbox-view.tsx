@@ -24,7 +24,7 @@ import styles from "./inbox.module.css";
 export type InboxViewProps = {
   /** What needs the person, worked out from Request state; it clears itself, so it has no read state. */
   needsYou?: NeedsYouInboxItem[];
-  /** False for someone who is never asked to act (a Guest): the Needs-you section is left out. */
+  /** False for someone who is never asked to act (a Viewer): the Needs-you section is left out. */
   showNeedsYou?: boolean;
   items: InboxItem[];
   /** Unread items, Mark all read's own count included; may exceed the rows shown. */

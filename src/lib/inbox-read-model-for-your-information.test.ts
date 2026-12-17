@@ -5,7 +5,7 @@ import { buildInbox, type InboxViewer, type StoredNotification } from "./inbox-r
 // Seam 3 (spec #195): the Inbox read model, pure, given the workspace's records and the person: its
 // For-your-information items. Needs-you items are in inbox-read-model.test.ts.
 const MEMBER: InboxViewer = { userId: "user_member", role: "member" };
-const GUEST: InboxViewer = { userId: "user_guest", role: "guest" };
+const VIEWER: InboxViewer = { userId: "user_viewer", role: "viewer" };
 const AT = (minute: number) => new Date(Date.UTC(2026, 9, 25, 9, minute));
 
 let next = 0;
@@ -16,7 +16,6 @@ function stored(over: Partial<StoredNotification> = {}): StoredNotification {
     userId: MEMBER.userId,
     type: "comment_added",
     requestId: "req_a",
-    requestCreatedBy: "user_requester",
     readAt: null,
     createdAt: AT(next),
     actorName: "Priya",
@@ -38,7 +37,7 @@ describe("Inbox read model: For your information", () => {
       stored({ id: "done", type: "request_done", createdAt: AT(2) }),
       stored({ id: "comment", type: "comment_added", createdAt: AT(5) }),
       stored({ id: "good", type: "review_looks_good", createdAt: AT(3) }),
-      stored({ id: "invite", type: "invite_accepted", requestId: null, requestCreatedBy: null, createdAt: AT(4) }),
+      stored({ id: "invite", type: "invite_accepted", requestId: null, createdAt: AT(4) }),
     ];
     expect(ids(MEMBER, rows)).toEqual(["comment", "invite", "good", "done", "picked"]);
   });
@@ -87,8 +86,13 @@ describe("Inbox read model: For your information", () => {
     expect(ids(MEMBER, rows)).toEqual(["mine"]);
   });
 
-  it("shows a Member items about Requests someone else submitted", () => {
-    expect(ids(MEMBER, [stored({ id: "assigned", requestCreatedBy: "user_requester" })])).toEqual(["assigned"]);
+  // #666 (spec #660): everyone sees every Request, so nobody's items are narrowed to Requests they filed.
+  it("shows a Viewer every item addressed to them, about any Request or none", () => {
+    const rows = [
+      stored({ id: "comment", userId: VIEWER.userId }),
+      stored({ id: "invite", type: "invite_accepted", requestId: null, userId: VIEWER.userId }),
+    ];
+    expect(ids(VIEWER, rows)).toEqual(["invite", "comment"]);
   });
 
   it("carries what the row needs to say what happened, and nothing about who the reader is", () => {
@@ -113,49 +117,13 @@ describe("Inbox read model: For your information", () => {
 });
 
 describe("Inbox read model: a mention (#623)", () => {
-  it.each(["admin", "member", "viewer", "guest"] as const)("reads “mentioned you” for a %s", (role) => {
+  it.each(["admin", "member", "viewer"] as const)("reads “mentioned you” for a %s", (role) => {
     const viewer: InboxViewer = { userId: `user_${role}`, role };
     const row = stored({ id: "mention", type: "mentioned", userId: viewer.userId, actorName: "Sam Lee" });
-    const [item] = buildInbox(
-      viewer,
-      { notifications: [{ ...row, requestCreatedBy: viewer.userId }], requests: [] },
-      NOW,
-    ).forYourInformation;
+    const [item] = buildInbox(viewer, { notifications: [row], requests: [] }, NOW).forYourInformation;
     expect(notificationRow({ ...item, readAt: null })).toMatchObject({
       primary: "LAN-12 · Checkout copy",
       secondary: "Sam Lee mentioned you",
     });
-  });
-});
-
-describe("Inbox read model: Guests", () => {
-  const forGuest = (over: Partial<StoredNotification>) => stored({ userId: GUEST.userId, ...over });
-
-  it("shows a Guest items about their own submissions", () => {
-    const rows = [
-      forGuest({ id: "picked", type: "request_picked_up", requestCreatedBy: GUEST.userId }),
-      forGuest({ id: "comment", type: "comment_added", requestCreatedBy: GUEST.userId }),
-    ];
-    expect(ids(GUEST, rows)).toEqual(["comment", "picked"]);
-  });
-
-  it("hides items about other people's Requests and workspace-wide events from a Guest", () => {
-    const rows = [
-      forGuest({ id: "other", requestCreatedBy: "user_requester" }),
-      forGuest({ id: "invite", type: "invite_accepted", requestId: null, requestCreatedBy: null }),
-    ];
-    expect(ids(GUEST, rows)).toEqual([]);
-  });
-
-  it("shows a Guest a mention on their own submission, and none on anyone else's", () => {
-    const rows = [
-      forGuest({ id: "own", type: "mentioned", requestCreatedBy: GUEST.userId }),
-      forGuest({ id: "other", type: "mentioned", requestCreatedBy: "user_requester" }),
-    ];
-    expect(ids(GUEST, rows)).toEqual(["own"]);
-  });
-
-  it("clears a Guest's read items too", () => {
-    expect(ids(GUEST, [forGuest({ requestCreatedBy: GUEST.userId, readAt: AT(40) })])).toEqual([]);
   });
 });

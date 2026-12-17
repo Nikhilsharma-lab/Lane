@@ -353,10 +353,6 @@ describe("Inbox read model: who gets Needs-you items", () => {
     expect(kinds({ userId: "user_x", role: "member" }, records)).toHaveLength(2);
   });
 
-  it("gives a Guest none, even on their own submission", () => {
-    expect(kinds({ userId: "user_x", role: "guest" }, records)).toEqual([]);
-  });
-
   it("gives a Viewer none", () => {
     expect(kinds({ userId: "user_x", role: "viewer" }, records)).toEqual([]);
   });

@@ -23,9 +23,9 @@ export function notificationVisibility(auth: MemberAuth) {
   return and(
     eq(notifications.userId, auth.userId),
     eq(notifications.orgId, auth.orgId),
-    // Historical delivery never grants access after a role change. Guests have
-    // no workspace-wide notification surface, so non-Request events stay hidden.
-    auth.role === "guest" ? visibleRequest : or(isNull(notifications.requestId), visibleRequest),
+    // Historical delivery never grants access to a Request out of sight; items about no Request (an invite accepted)
+    // are the person's own.
+    or(isNull(notifications.requestId), visibleRequest),
   );
 }
 

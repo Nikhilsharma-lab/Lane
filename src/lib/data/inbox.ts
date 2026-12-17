@@ -26,7 +26,7 @@ const toDate = (value: string | Date | null) => (value === null ? null : new Dat
  * #205: the Requests that can owe this person a Needs-you item, with what the rules read. One statement: the
  * Requests they can see that are Open, Done or Measuring, where they are the current Requester or a member
  * Reviewer, with the Reviewers and when the latest review ask (or reset) reached them. The read model decides
- * the rest at `now`. A Guest or anyone else who is never asked to act gets no read at all.
+ * the rest at `now`. A Viewer, who is never asked to act, gets no read at all.
  */
 async function loadNeedsYouRequests(auth: MemberAuth, only?: { requestId: string }): Promise<InboxRequest[]> {
   if (!getsNeedsYou(auth)) return [];
@@ -83,7 +83,6 @@ async function loadForYourInformation(auth: MemberAuth, keep?: string) {
       userId: notifications.userId,
       type: notifications.type,
       requestId: notifications.requestId,
-      requestCreatedBy: requests.createdBy,
       readAt: notifications.readAt,
       createdAt: notifications.createdAt,
       actorName: profiles.fullName,
