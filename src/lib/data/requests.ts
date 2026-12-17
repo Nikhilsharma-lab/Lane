@@ -201,7 +201,7 @@ export async function loadRequestList(auth: MemberAuth): Promise<RequestList> {
  * The next page of finished Requests in `view` older than `beforeId`, newest
  * first, in one statement. The view's condition is the journey module's own
  * (request-journey-sql.ts); "due" is read on `now`'s UTC date. The cursor row is read back
- * under the same workspace and guest visibility rules, so its database
+ * under the same workspace visibility rule, so its database
  * timestamp is compared at full precision and an invisible id yields no rows.
  */
 export async function loadOlderFinishedRequests(
@@ -232,8 +232,8 @@ export async function loadOlderFinishedRequests(
 /**
  * One Request with its comments and uploaded attachments (plan item 1.10).
  * The three statements run together in one round trip. Comments and
- * attachments join back to `requests` with the same workspace and (for a
- * guest) creator check as the Request itself, so nothing is read for a
+ * attachments join back to `requests` with the same workspace check as
+ * the Request itself, so nothing is read for a
  * Request the member may not see. Returns null for a malformed id or a
  * Request the member may not see.
  */

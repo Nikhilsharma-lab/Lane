@@ -14,7 +14,7 @@ import type { ShellSurface } from "./shell-openers";
 
 /**
  * Spec #101 ("One entry list"): the ⌘K palette's entries, built from data only
- * so guest filtering and ordering stay unit-testable. Each entry carries an
+ * so role filtering and ordering stay unit-testable. Each entry carries an
  * action descriptor; the palette maps it to the same handler as its button.
  */
 export type PaletteRole = WorkspacePermission;

@@ -11,7 +11,7 @@ export type MoveViewer = { readOnly?: boolean };
 
 /**
  * The edit rule (priority and the Request's own fields): Open, and the viewer can change it
- * (`canChange`: an admin or its creator, a guest's own Request included). The row menu, the detail panel
+ * (`canChange`: an admin or its creator). The row menu, the detail panel
  * and the ⌘K palette share it; lib/data/requests.ts computes the same for list rows as `canEdit`.
  */
 export function canEditRequest(

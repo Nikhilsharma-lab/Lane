@@ -80,7 +80,7 @@ function Row({
   );
 }
 
-/** Read-only value with its glyph, for a guest or a Request with no move left. The text wraps; the glyph stays on its first line. */
+/** Read-only value with its glyph, for a Viewer or a Request with no move left. The text wraps; the glyph stays on its first line. */
 function Value({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <span className={styles.propertyValue}>
@@ -143,7 +143,7 @@ function usePropertyControls(inSheet = false) {
     </>
   );
 
-  // Whoever can change the Request sets its priority, a guest on their own Request included.
+  // Whoever can change the Request sets its priority.
   const priorityControl = !canEditRequest(request, viewer) ? (
     <Value icon={priorityGlyph}>{priorityText}</Value>
   ) : (

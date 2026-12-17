@@ -121,7 +121,7 @@ export async function undoMarkDone(requestId: string, context: { orgId: string }
 /** Adds a comment and its notifications in ONE statement (plan item 2.5).
  * Any active member comments on a Request they can see, Viewers included
  * (#661, `guardCanComment`). A data-modifying CTE reads the Request under the
- * workspace guard (and, for a guest, the creator guard), inserts the comment
+ * workspace guard, inserts the comment
  * from that row, writes a
  * comment_added notification for each of the Request's subscribers who can
  * see it (#621), never the author, and subscribes the author.

@@ -12,7 +12,7 @@ import { pickupBlock } from "@/lib/request-pickup";
 import { workspaceRoster } from "@/lib/workspace-roster";
 import { isUuid } from "@/lib/uuid";
 
-/** Members and admins change Requests; guests and anyone outside the
+/** Members and admins change Requests; Viewers and anyone outside the
  * workspace get this instead of "Not found", which is kept for a Request that
  * is missing or belongs to another workspace. */
 export const CANNOT_CHANGE_REQUESTS = "You can’t change Requests in this workspace.";
