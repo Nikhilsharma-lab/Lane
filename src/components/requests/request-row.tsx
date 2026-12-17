@@ -377,7 +377,7 @@ export const RequestRow = memo(function RequestRow({
               <LocalTime className={triageStyles.age} iso={request.createdAt} year={false} />
             </span>
             {columns[0].render(request, isHomeCopy ? undefined : rowKey)}
-            <span className={triageStyles.meta}>
+            <span data-row-meta="" className={triageStyles.meta}>
               {statusControl}
               {priorityControl}
               {property("project")}

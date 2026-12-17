@@ -131,6 +131,39 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
       }
     }
 
+    // Inbox triage's meta line hides what spills out of it, so each pill on it must fit its height whole: a 20px line
+    // once cut every pill's top and bottom border off. Triage rows show beside an open preview, so this tab, in the
+    // same session, doesn't take the folded preview this test's own tab is given.
+    const triageTab = await page.context().newPage();
+    await triageTab.addInitScript(() => window.localStorage.removeItem("lane:request-preview"));
+    await triageTab.setViewportSize({ width: 1440, height: 900 });
+    for (const colorScheme of SCHEMES) {
+      await triageTab.goto("/");
+      await scheme(triageTab, colorScheme);
+      const triageRow = row(triageTab, seeded.open);
+      await expect(triageRow).toHaveAttribute("data-triage-row", "");
+      // Every bordered box on the line (the pills' outlines), as [its text, how far its top and bottom pass the line's].
+      const outlines = await triageRow.locator("[data-row-meta]").evaluate((line) => {
+        const bounds = line.getBoundingClientRect();
+        return [...line.querySelectorAll("*")]
+          .filter((element) => {
+            const style = getComputedStyle(element);
+            return style.borderTopStyle !== "none" && Number.parseFloat(style.borderTopWidth) > 0;
+          })
+          .map((element) => {
+            const box = element.getBoundingClientRect();
+            return [element.textContent, Math.max(0, bounds.top - box.top, box.bottom - bounds.bottom)] as const;
+          });
+      });
+      expect(outlines.length, "the meta line shows the Project's pill").toBeGreaterThanOrEqual(1);
+      expect(
+        outlines.filter(([, cut]) => cut > 0.5),
+        `pills cut off by the meta line in ${colorScheme}`,
+      ).toEqual([]);
+      await shot(triageTab, info, `triage-1440-${colorScheme}`);
+    }
+    await triageTab.close();
+
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await scheme(page, "light");
