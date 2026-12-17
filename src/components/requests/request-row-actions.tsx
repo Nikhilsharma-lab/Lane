@@ -216,10 +216,7 @@ export function RequestRowActions({
       const reason = next?.blockedReason
         ? pickupBlockedMessage(
             next.blockedReason,
-            pickupRequester(
-              { guestSubmission: request.guestSubmission ?? null, creatorName: request.creatorName },
-              Boolean(request.canEdit),
-            ),
+            pickupRequester({ creatorName: request.creatorName }, Boolean(request.canEdit)),
           )
         : undefined;
       return [

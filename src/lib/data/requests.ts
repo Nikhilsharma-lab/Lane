@@ -14,20 +14,13 @@ import { outstandingReviewers, reviewerStanding, reviewStateFrom, reviewStatesOf
 import { currentMetricNames } from "@/lib/metrics-library-resolve";
 import { FORMER_MEMBER, journeyStatus } from "@/lib/request-journey";
 import { outlineFor } from "./request-detail-outline";
-import {
-  guestSubmissionState,
-  openReviewers,
-  pickupBlockedReason,
-  reviewerOutline,
-  withoutReviewers,
-} from "./request-read-columns";
+import { openReviewers, pickupBlockedReason, reviewerOutline, withoutReviewers } from "./request-read-columns";
 import { dueSoonOrOverdueCondition, journeyStatusCondition, requesterColumn } from "@/lib/request-journey-sql";
 import type { FinishedView } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
 import { mentionNames, subscribedColumn } from "@/lib/request-subscriptions";
 import type { FinishedCounts } from "@/lib/request-overview";
-import type { PickupBlock } from "@/lib/guest-submission";
-import { missingPrd } from "@/lib/request-pickup";
+import { missingPrd, type PickupBlock } from "@/lib/request-pickup";
 import type { RequestAttachment, RequestComment, RequestDetail } from "@/components/requests/detail-view";
 
 // Plan item 1.9: the Requests workspace reads moved here from
@@ -80,8 +73,8 @@ async function toListRows(auth: MemberAuth, rows: ListRowRecord[]): Promise<Requ
     return {
       ...withoutReviewers(row),
       pickupBlockedReason: pickupBlockedReason(facts),
-      // #534: the badge; a waiting Guest submission shows "Waiting to be taken on" instead.
-      needsPrd: row.status === "open" && row.guestSubmission !== "waiting" && missingPrd(facts),
+      // #534: the badge.
+      needsPrd: row.status === "open" && missingPrd(facts),
       reviewState: states.get(row.id) ?? null,
     };
   });
@@ -119,7 +112,7 @@ function finishedCountsOf(auth: MemberAuth) {
 function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = false) {
   const assignee = alias(profiles, "request_list_assignee");
   // #636: the row names the Requester as the side panel's card does (request-side-panel.ts): requesterOf's person,
-  // so a Guest submission a Member took on names the Member, and "Former member" once they've left the workspace.
+  // so a handed-over Request names whoever has it now, and "Former member" once they've left the workspace.
   const requester = alias(profiles, "request_list_requester");
   const requesterMember = alias(member, "request_list_requester_member");
   return db
@@ -151,7 +144,6 @@ function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = fa
       priority: requests.priority,
       expectedImpact: requests.expectedImpact,
       noMeasurableImpactReason: requests.noMeasurableImpactReason,
-      guestSubmission: guestSubmissionState,
       prdUrl: requests.prdUrl,
       prdAttachmentId: requests.prdAttachmentId,
       finishedCounts: counts ? finishedCountsOf(auth) : sql<FinishedCounts | null>`null::jsonb`,
@@ -241,7 +233,6 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
   if (!isUuid(requestId)) return null;
   const creator = alias(profiles, "request_detail_creator");
   const selectedAssignee = alias(profiles, "request_detail_assignee");
-  const taker = alias(profiles, "request_detail_taker");
   const visible = and(eq(requests.id, requestId), seeable(auth));
   const [[request], requestComments, attachments] = await Promise.all([
     db
@@ -283,9 +274,6 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         createdBy: requests.createdBy,
         createdAt: requests.createdAt,
         creatorName: creator.fullName,
-        guestSubmissionState,
-        takenOnBy: requests.takenOnBy,
-        takenOnByName: taker.fullName,
         assigneeName: selectedAssignee.fullName,
         projectId: requests.projectId,
         projectName: projects.name,
@@ -296,7 +284,6 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
       })
       .from(requests)
       .leftJoin(creator, eq(requests.createdBy, creator.id))
-      .leftJoin(taker, eq(requests.takenOnBy, taker.id))
       .leftJoin(selectedAssignee, eq(requests.assignedTo, selectedAssignee.id))
       .leftJoin(projects, and(eq(requests.projectId, projects.id), eq(projects.orgId, auth.orgId)))
       .where(visible),
@@ -343,22 +330,17 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
     currentMetricNames({ orgId: auth.orgId }, [request.expectedImpact]),
   ]);
   const reviewState = reviewStateFrom(request.reviewers, standing);
-  const { guestSubmissionState: state, takenOnByName, ...saved } = withoutReviewers(request);
-  // #212: who filed it and who took it on, for the Request's Guest submission notice.
-  const guestSubmission = state
-    ? { state, submitterName: request.creatorName, takenOnBy: request.takenOnBy, takenOnByName }
-    : null;
+  const saved = withoutReviewers(request);
   // #280 (B9): the answers an edit would clear, for the Edit dialog's warning.
   const answeredReviews = answeredReviewsOf(request.reviewers, standing.name);
   return {
     request: {
       ...saved,
-      guestSubmission,
       reviewState,
       answeredReviews,
       metricNames,
       journeyOutline: outlineFor(auth, request),
-      pickupBlockedReason: pickupBlockedReason({ ...request, guestSubmission: state }),
+      pickupBlockedReason: pickupBlockedReason(request),
     },
     comments: requestComments,
     attachments,

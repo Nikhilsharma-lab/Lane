@@ -1,6 +1,6 @@
 /**
- * #635: the Request side panel's server read. The Requester's card (name and profile label, a waiting Guest
- * submission's Guest, "Former member" once they've left), the follow-ups or the Request it follows up, and the
+ * #635: the Request side panel's server read. The Requester's card (name and profile label of whoever an Admin
+ * handed it over to, else whoever filed it; "Former member" once they've left), the follow-ups or the Request it follows up, and the
  * Requester's five most recent other Requests, all under `seeable`: a Guest never sees another person's Request there.
  *
  * ISOLATION: its own workspace, which the test database reset removes; every Request id is fresh, so a rerun adds
@@ -13,6 +13,7 @@ vi.mock("server-only", () => ({}));
 
 import { db, organizations, profiles, requests } from "@/db";
 import type { MemberAuth } from "@/lib/auth-guard";
+import type { ReleaseState } from "@/lib/request-release";
 import { addMembers } from "@/test/member-fixtures";
 import { loadRequestSidePanel } from "./request-side-panel";
 
@@ -33,9 +34,9 @@ const admin = as(ANA, "admin"),
 const mina = Array.from({ length: 7 }, () => randomUUID());
 const current = mina[4];
 const ids = {
-  waiting: randomUUID(),
-  waitingToo: randomUUID(),
-  takenOn: randomUUID(),
+  gusFiled: randomUUID(),
+  gusFiledToo: randomUUID(),
+  handedOver: randomUUID(),
   leosRequest: randomUUID(),
   followUp: randomUUID(),
   closedFollowUp: randomUUID(),
@@ -68,10 +69,16 @@ beforeAll(async () => {
     ...mina.map((id, index) =>
       row(id, 10 + index, index === 6 ? { status: "in_progress", assignedTo: LEO, pickedUpAt: new Date() } : {}),
     ),
-    row(ids.waiting, 20, { createdBy: GUS, guestSubmission: true }),
-    row(ids.waitingToo, 21, { createdBy: GUS, guestSubmission: true }),
-    // A Guest submission Mina took on: Mina is its Requester.
-    row(ids.takenOn, 22, { createdBy: GUS, guestSubmission: true, takenOnBy: MINA, takenOnAt: new Date() }),
+    row(ids.gusFiled, 20, { createdBy: GUS }),
+    row(ids.gusFiledToo, 21, { createdBy: GUS }),
+    // Gus filed it and an Admin handed it over to Mina: Mina is its Requester.
+    row(ids.handedOver, 22, {
+      createdBy: GUS,
+      status: "in_progress",
+      assignedTo: ANA,
+      pickedUpAt: new Date(),
+      releaseState: handedOverTo(MINA),
+    }),
     row(ids.leosRequest, 23, { createdBy: LEO }),
   ]);
   await db
@@ -84,6 +91,29 @@ beforeAll(async () => {
 
 const codesOf = (refs: { id: string }[]) => refs.map((ref) => ref.id);
 
+/** A release record holding only an Admin's handover to `ownerId`, before any release. */
+function handedOverTo(ownerId: string): ReleaseState {
+  return {
+    version: 1,
+    ownerId,
+    release: null,
+    history: [
+      {
+        operationId: randomUUID(),
+        fingerprint: "a".repeat(64),
+        actorId: ANA,
+        at: "2097-02-22T00:00:00Z",
+        input: { kind: "transfer", recipientId: ownerId, reason: "Gus left the work to Mina" },
+        previousRelease: null,
+        release: null,
+        previousOwnerId: GUS,
+        ownerId,
+        revision: 1,
+      },
+    ],
+  };
+}
+
 describe("the Request side panel (#635)", () => {
   it("shows the Requester's card with their profile label, and no email", async () => {
     const panel = await loadRequestSidePanel(member, current);
@@ -93,8 +123,8 @@ describe("the Request side panel (#635)", () => {
 
   it("lists the Requester's five most recent other Requests, newest first, with code, title and status", async () => {
     const panel = await loadRequestSidePanel(member, current);
-    // Mina's own five newest others: the taken-on Guest submission, then her own Requests, without the one read.
-    expect(codesOf(panel!.others)).toEqual([ids.takenOn, mina[6], mina[5], mina[3], mina[2]]);
+    // Mina's own five newest others: the one handed over to her, then her own Requests, without the one read.
+    expect(codesOf(panel!.others)).toEqual([ids.handedOver, mina[6], mina[5], mina[3], mina[2]]);
     expect(panel!.others[1]).toMatchObject({ title: "Request 16", status: "in_progress" });
     expect(panel!.others[1].requestNumber).toEqual(expect.any(Number));
   });
@@ -117,10 +147,10 @@ describe("the Request side panel (#635)", () => {
     expect(followUp!.followUps).toEqual([]);
   });
 
-  it("shows a waiting Guest submission's Guest, marked as a Guest, with their other submissions", async () => {
-    const panel = await loadRequestSidePanel(member, ids.waiting);
-    expect(panel!.requester).toEqual({ name: "Gus Guest", label: "Developer", guest: true, former: false });
-    expect(codesOf(panel!.others)).toEqual([ids.waitingToo]);
+  it("shows whoever filed it when nothing was handed over, with the other Requests they're the Requester of", async () => {
+    const panel = await loadRequestSidePanel(member, ids.gusFiled);
+    expect(panel!.requester).toEqual({ name: "Gus Guest", label: "Developer", guest: false, former: false });
+    expect(codesOf(panel!.others)).toEqual([ids.gusFiledToo]);
   });
 
   it("says Former member for a Requester who has left, with no profile label", async () => {
@@ -134,12 +164,12 @@ describe("the Request side panel (#635)", () => {
   });
 
   it("never shows a Guest another person's Request", async () => {
-    // The submission Mina took on: Mina is its Requester, and the Guest sees none of Mina's own Requests.
-    const takenOn = await loadRequestSidePanel(guest, ids.takenOn);
-    expect(takenOn!.requester).toMatchObject({ name: "Mina Member", guest: false });
-    expect(takenOn!.others).toEqual([]);
-    // Their own waiting submission: only their own other submissions.
-    expect(codesOf((await loadRequestSidePanel(guest, ids.waiting))!.others)).toEqual([ids.waitingToo]);
+    // The one handed over to Mina: Mina is its Requester, and the Guest sees none of Mina's own Requests.
+    const handedOver = await loadRequestSidePanel(guest, ids.handedOver);
+    expect(handedOver!.requester).toMatchObject({ name: "Mina Member", guest: false });
+    expect(handedOver!.others).toEqual([]);
+    // Their own Request: only their own other Requests.
+    expect(codesOf((await loadRequestSidePanel(guest, ids.gusFiled))!.others)).toEqual([ids.gusFiledToo]);
     // A Request they can't see reads as missing.
     expect(await loadRequestSidePanel(guest, current)).toBeNull();
   });
@@ -148,11 +178,11 @@ describe("the Request side panel (#635)", () => {
     const { loadRequestList } = await import("./requests");
     const rows = (await loadRequestList(member)).rows;
     const named = (id: string) => rows.find((row) => row.id === id)?.requesterName;
-    for (const id of [current, ids.takenOn, ids.waiting, ids.leosRequest])
+    for (const id of [current, ids.handedOver, ids.gusFiled, ids.leosRequest])
       expect(named(id), id).toBe((await loadRequestSidePanel(member, id))!.requester.name);
-    // The Guest submission Mina took on names Mina, not the Guest who filed it; Leo, who left, is a Former member.
-    expect(named(ids.takenOn)).toBe("Mina Member");
-    expect(named(ids.waiting)).toBe("Gus Guest");
+    // The one handed over to Mina names Mina, not Gus who filed it; Leo, who left, is a Former member.
+    expect(named(ids.handedOver)).toBe("Mina Member");
+    expect(named(ids.gusFiled)).toBe("Gus Guest");
     expect(named(ids.leosRequest)).toBe("Former member");
   });
 

@@ -120,12 +120,12 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
             Number.parseFloat(await chip.evaluate((element) => getComputedStyle(element).fontSize)),
           ).toBeGreaterThanOrEqual(11);
 
-        // The Guest "Waiting to be taken on" badge passes AA for its small text, in both themes.
-        const waitingBadge = row(page, seeded.waiting).locator('[data-row-property="waiting"] > *');
-        await expect(waitingBadge).toHaveText("Waiting to be taken on");
+        // The "Needs a PRD or brief" badge passes AA for its small text, in both themes.
+        const needsPrdBadge = row(page, seeded.needsPrd).locator('[data-row-property="needs-prd"] > *');
+        await expect(needsPrdBadge).toHaveText("Needs a PRD or brief");
         expect(
-          await textContrast(waitingBadge),
-          `Waiting badge contrast at ${width} ${colorScheme}`,
+          await textContrast(needsPrdBadge),
+          `Needs a PRD badge contrast at ${width} ${colorScheme}`,
         ).toBeGreaterThanOrEqual(4.5);
         await shot(page, info, `list-${width}-${colorScheme}`);
       }
@@ -247,10 +247,10 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     await page.locator('[data-slot="requests-toolbar"] [data-filter-trigger]').filter({ visible: true }).click();
     const addFilter = page.getByRole("dialog", { name: "Add filter" });
     await addFilter.getByRole("menuitem", { name: /^Status/ }).click();
-    const waitingOption = addFilter.getByRole("menuitemradio", { name: /^Waiting to be taken on/ });
-    await expect(waitingOption).toBeVisible();
+    const longestOption = addFilter.getByRole("menuitemradio", { name: /^Due soon or overdue/ });
+    await expect(longestOption).toBeVisible();
     expect(
-      await waitingOption.evaluate((item) =>
+      await longestOption.evaluate((item) =>
         Array.from(item.querySelectorAll("span")).every((span) => span.scrollWidth <= span.clientWidth + 0.5),
       ),
     ).toBe(true);

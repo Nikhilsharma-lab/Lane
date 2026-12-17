@@ -12,8 +12,8 @@ import type { RequestTx } from "./request-change-store";
  * The rules live here and in the two database functions this module calls (migrations 0062 and 0065):
  *
  * - **An action subscribes the person it's about**, in the action's own statement or transaction (`subscribe`):
- *   filing and a Guest submission (migration 0062's subscribe_filer trigger, so every way of filing does it),
- *   picking up, being asked to review, commenting, and becoming the Requester by handover or take-on. These are the
+ *   filing (migration 0062's subscribe_filer trigger, reason `filed`, so every way of filing does it), picking up,
+ *   being asked to review, commenting, and becoming the Requester by handover. These are the
  *   person's own, so they subscribe again after Unsubscribe. Being mentioned subscribes only someone with no row yet,
  *   so it never undoes Unsubscribe. Other people's activity never touches anyone else's row.
  * - **A Viewer is subscribed by their own comments and by mentions** (#661, spec #660; migration 0065), under the same
@@ -23,7 +23,6 @@ import type { RequestTx } from "./request-change-store";
  */
 export type SubscriptionReason =
   | "filed"
-  | "guest_submitted"
   | "picked_up"
   | "asked_to_review"
   | "commented"

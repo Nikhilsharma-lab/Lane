@@ -25,7 +25,6 @@ describe("the list's empty line (#240 decision 8)", () => {
     ["measuring", "Nothing is Measuring", "Requests move here once their work is released."],
     ["closed", "Nothing is Closed yet", "Requests close when the result is recorded."],
     ["due", "No results are due soon", ""],
-    ["waiting", "No Guest submissions are waiting", ""],
   ] as const)("gives the %s pill its own line, with no Clear filters", (status, title, description) => {
     const line = listEmptyLine(view({ status }), person);
     expect(line).toMatchObject({ kind: "status", title, description, clearFilters: false });
@@ -34,7 +33,7 @@ describe("the list's empty line (#240 decision 8)", () => {
   it("offers New Request only on Open's line, and never to a Viewer", () => {
     expect(listEmptyLine(view({ status: "open" }), person)).toMatchObject({ newRequest: true });
     expect(listEmptyLine(view({ status: "open" }), { ...person, readOnly: true })).toMatchObject({ newRequest: false });
-    for (const status of ["in_progress", "done", "measuring", "closed", "due", "waiting"] as const)
+    for (const status of ["in_progress", "done", "measuring", "closed", "due"] as const)
       expect(listEmptyLine(view({ status }), person)).toMatchObject({ newRequest: false });
   });
 

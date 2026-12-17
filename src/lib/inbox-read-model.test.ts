@@ -64,7 +64,6 @@ function request(over: Partial<InboxRequest> = {}): InboxRequest {
     doneAt: null,
     reviewers: [],
     reviewAskedAt: null,
-    takenOnBy: null,
     ...over,
   };
 }

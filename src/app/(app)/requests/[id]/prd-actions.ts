@@ -8,9 +8,8 @@ type PrdResult = { success: true } | { error: string; sessionExpired?: true };
 
 /**
  * Sets, replaces or removes (an empty link) a Request's PRD link (#532). A link replaces a PRD file, which is then
- * removed, and an empty link removes the PRD whichever it is (#533). The Requester (its creator, or the Member who
- * took a Guest submission on) or an Admin may, only while the Request is Open; a Guest may on their own submission
- * until it is taken on (`changeable`). Identity comes from the session; the workspace from the page. The database's
+ * removed, and an empty link removes the PRD whichever it is (#533). The Requester or an Admin may, only while the
+ * Request is Open (`changeable`). Identity comes from the session; the workspace from the page. The database's
  * lock_request_prd trigger refuses the same change once the Request leaves Open.
  */
 export async function setRequestPrdLink(

@@ -123,7 +123,6 @@ describe("journeyActions", () => {
   const people = { requesterName: "Asha", requesterActive: true };
   const base = {
     createdBy: "requester",
-    takenOnBy: null,
     releaseState: null,
     outcomeClosure: null,
     exceptionClosure: null,

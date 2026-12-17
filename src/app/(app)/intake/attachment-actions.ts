@@ -213,7 +213,7 @@ export async function prepareAttachmentUpload(
 
   const prd = parsed.data.prd === true;
   if (prd) {
-    // The PRD follows the link's rules (#533): the Requester, the Member who took it on, or an Admin, while Open.
+    // The PRD follows the link's rules (#533): the Requester or an Admin, while Open.
     const allowed = await db.transaction((tx) => lockPrdRequest(tx, parsed.data.requestId, auth));
     if ("error" in allowed) return { success: false, error: { code: "request_unavailable", message: allowed.error } };
   } else if (!(await canManageRequest(parsed.data.requestId, auth.orgId, auth.userId))) {
@@ -365,7 +365,7 @@ export async function finalizeAttachmentUpload(
         };
       if (current.uploadedAt) return { success: true as const, replaced: [] };
       // #533: a PRD upload becomes the Request's PRD as it lands, in place of a link or an earlier file, under the
-      // link's rules. One that may no longer be the PRD (picked up meanwhile, or taken on) is cancelled.
+      // link's rules. One that may no longer be the PRD (picked up meanwhile) is cancelled.
       const prd = isPrdUploadPath(current.storagePath) ? await lockPrdRequest(tx, parsed.data.requestId, auth) : null;
       if (prd && "error" in prd) return { refused: prd.error };
       await tx.update(requestAttachments).set({ uploadedAt: new Date() }).where(eq(requestAttachments.id, current.id));

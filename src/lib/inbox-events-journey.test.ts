@@ -7,16 +7,11 @@
  * |---|---|
  * | Release recorded, Closed, Closed without a result | subscribers |
  * | Handover | the new Requester only |
- * | Guest submission taken on | the Guest submitter |
- * | Guest submission waiting to be taken on | every Admin |
  */
 import { describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/session";
 import {
-  ORG,
-  connection,
   ADMIN,
-  OTHER_ADMIN,
   REQUESTER,
   PICKER,
   TEAMMATE,
@@ -31,7 +26,6 @@ import {
   close,
   closeWithoutResult,
   handOver,
-  takeOn,
   inboxOf,
   fyi,
   whoGets,
@@ -72,17 +66,14 @@ describe("Closed", () => {
     expect(item).toMatchObject({ type: "request_closed", detail: "measured" });
   });
 
-  it("says when it closed without a result, and reaches the Guest whose submission it was", async () => {
-    // A Guest submission the picker took on and is working on (filing subscribes the Guest).
-    const [{ id }] = await connection<{ id: string }[]>`
-      insert into requests(org_id,title,description,created_by,guest_submission,taken_on_by,taken_on_at,status,assigned_to)
-      values (${ORG},'Invoices','Guest asks for invoices',${GUEST},true,${PICKER},now(),'in_progress',${PICKER})
-      returning id`;
+  it("says when it closed without a result", async () => {
+    const id = await file(REQUESTER);
+    await pickUp(PICKER, id);
     for (const person of [TEAMMATE, VIEWER]) await choose(person, id, true);
-    expect(await closeWithoutResult(PICKER, id)).toMatchObject({ success: true });
-    expect(await whoGets(id, "request_closed")).toEqual([GUEST, TEAMMATE, VIEWER].sort());
-    const [item] = (await inboxOf(GUEST)).forYourInformation.filter((i) => i.type === "request_closed");
-    expect(item).toMatchObject({ requestId: id, detail: "without_result" });
+    expect(await closeWithoutResult(REQUESTER, id)).toMatchObject({ success: true });
+    expect(await whoGets(id, "request_closed")).toEqual([PICKER, TEAMMATE, VIEWER].sort());
+    const [item] = (await inboxOf(VIEWER)).forYourInformation.filter((i) => i.requestId === id);
+    expect(item).toMatchObject({ type: "request_closed", detail: "without_result" });
   });
 });
 
@@ -95,25 +86,5 @@ describe("handover", () => {
     expect(await handOver(ADMIN, id, TEAMMATE)).toMatchObject({ success: true });
     expect(await whoGets(id, "handed_over")).toEqual([TEAMMATE]);
     expect(await fyi(TEAMMATE, id)).toEqual([`handed_over by ${ADMIN}`]);
-  });
-});
-
-describe("Guest submissions", () => {
-  it("tell every Admin that a Guest submission is waiting, and nobody else", async () => {
-    const id = await file(GUEST);
-    expect(await whoGets(id, "guest_submitted")).toEqual([ADMIN, OTHER_ADMIN].sort());
-    expect(await fyi(ADMIN, id)).toEqual([`guest_submitted by ${GUEST}`]);
-  });
-
-  it("tell the Guest who took their submission on, and nobody else", async () => {
-    const id = await file(GUEST);
-    expect(await takeOn(PICKER, id)).toMatchObject({ success: true });
-    expect(await whoGets(id, "taken_on")).toEqual([GUEST]);
-    expect(await fyi(GUEST, id)).toEqual([`taken_on by ${PICKER}`]);
-  });
-
-  it("a Member's Request doesn't tell the Admins anything", async () => {
-    const id = await file(REQUESTER);
-    expect(await whoGets(id, "guest_submitted")).toEqual([]);
   });
 });

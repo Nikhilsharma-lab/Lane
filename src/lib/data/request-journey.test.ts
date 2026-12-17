@@ -301,11 +301,10 @@ it("the production refresh mechanism discards an older actual combined read", as
   expect(shown).toEqual([42]);
 });
 
-it("keeps a taken-on Guest submission's Requester and saved correction facts in the combined Viewer journey", async () => {
+it("keeps the Requester who filed it and saved correction facts in the combined Viewer journey", async () => {
   boundary.session.role = "viewer";
   boundary.row = {
-    guest_submission: true,
-    taken_on_by: "viewer",
+    created_by: "viewer",
     release_state: null,
     exception_closure: {
       kind: "exception",

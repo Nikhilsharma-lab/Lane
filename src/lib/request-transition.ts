@@ -7,7 +7,6 @@ import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { subscribe, subscribers } from "@/lib/request-subscriptions";
 import { guardCanChange } from "@/lib/auth-guard";
 import { MOVES, moveRefusal, type LifecycleMove } from "@/lib/request-lifecycle";
-import { guestSubmissionOf } from "@/lib/guest-submission";
 import { pickupBlock } from "@/lib/request-pickup";
 import { workspaceRoster } from "@/lib/workspace-roster";
 import { isUuid } from "@/lib/uuid";
@@ -86,8 +85,6 @@ export async function transitionRequests(
         expectedImpact: requests.expectedImpact,
         requestType: requests.requestType,
         noMeasurableImpactReason: requests.noMeasurableImpactReason,
-        guestSubmission: requests.guestSubmission,
-        takenOnBy: requests.takenOnBy,
         prdUrl: requests.prdUrl,
         prdAttachmentId: requests.prdAttachmentId,
       })
@@ -103,10 +100,8 @@ export async function transitionRequests(
         ? "Not found"
         : (moveRefusal({ ...row, pickupBlockedReason: null }, move) ??
           (isMember ? null : MEMBERSHIP_UNVERIFIED) ??
-          // #212, #534: a Guest submission is taken on, its goal and plan written, and a measured goal given a PRD first.
-          (move === "pick-up"
-            ? (pickupBlock({ ...row, guestSubmission: guestSubmissionOf(row) })?.reason ?? null)
-            : null));
+          // #153, #534: the goal and plan written, and a measured goal given a PRD first.
+          (move === "pick-up" ? (pickupBlock(row)?.reason ?? null) : null));
       if (error) failed.push({ id, error });
       else eligible.push(id);
     }

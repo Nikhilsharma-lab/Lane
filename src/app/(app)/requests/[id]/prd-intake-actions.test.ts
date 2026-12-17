@@ -1,9 +1,8 @@
 /**
- * #532 (spec #523): the PRD link rides along with the Request form. New Request, Edit Request and "Set the goal"
+ * #532 (spec #523): the PRD link rides along with the Request form. New Request and Edit Request
  * save it through the Intake and edit actions, under the PRD's rules. Seam: those actions on the real test database,
  * with the session and the AI review faked, as goal-cards-actions.test.ts does.
  */
-import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/session";
@@ -12,8 +11,8 @@ import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_prd_intake";
-const [GUEST, MEMBER, OTHER] = ["prd_intake_guest", "prd_intake_member", "prd_intake_other"];
-const ROLES: Record<string, NonNullable<Session["role"]>> = { [GUEST]: "guest", [MEMBER]: "member", [OTHER]: "member" };
+const [MEMBER, OTHER] = ["prd_intake_member", "prd_intake_other"];
+const ROLES: Record<string, NonNullable<Session["role"]>> = { [MEMBER]: "member", [OTHER]: "member" };
 const session = vi.hoisted((): Session => ({ userId: "prd_intake_member", orgId: "org_prd_intake", role: "member" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
@@ -132,13 +131,6 @@ describe("New Request", () => {
       error: { code: "validation", field: "prdUrl", message: "Enter a complete link, including https://" },
     });
   });
-
-  it("saves a Guest's PRD link with their submission", async () => {
-    as(GUEST);
-    const { id } = await file({ prdUrl: LINK });
-    if (!id) throw new Error("Guest submission not saved");
-    expect(await prdOf(id)).toBe(LINK);
-  });
 });
 
 describe("Edit Request", () => {
@@ -169,29 +161,5 @@ describe("Edit Request", () => {
     as(OTHER);
     expect(await edit(id, { prdUrl: LINK })).toEqual({ error: "Request unavailable." });
     expect(await prdOf(id)).toBeNull();
-  });
-});
-
-describe("Set the goal", () => {
-  it("the Member who took on a Guest submission sets the goal and replaces the Guest's link", async () => {
-    as(GUEST);
-    const { id } = await file({ prdUrl: LINK });
-    if (!id) throw new Error("Guest submission not saved");
-    as(MEMBER);
-    const { takeOnGuestSubmission } = await import("./take-on-actions");
-    const [{ agreement_revision }] = await sql`select agreement_revision from requests where id=${id}`;
-    expect(
-      await takeOnGuestSubmission({
-        orgId: ORG,
-        requestId: id,
-        expectedRevision: agreement_revision,
-        operationId: randomUUID(),
-      }),
-    ).toMatchObject({ success: true });
-    expect(await edit(id, { expectedImpact: check, prdUrl: OTHER_LINK })).toEqual({ success: true });
-    expect(await prdOf(id)).toBe(OTHER_LINK);
-    as(GUEST);
-    expect(await edit(id, { prdUrl: "" })).toEqual({ error: "Request unavailable." });
-    expect(await prdOf(id)).toBe(OTHER_LINK);
   });
 });

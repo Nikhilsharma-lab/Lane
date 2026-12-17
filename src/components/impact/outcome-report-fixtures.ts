@@ -109,7 +109,6 @@ function row(over: Partial<ImpactRow> & Pick<ImpactRow, "id" | "requestNumber">)
     title: `Request ${over.requestNumber}`,
     problem: `Problem ${over.requestNumber}`,
     createdBy: MEMBER_ID,
-    takenOnBy: null,
     assignedTo: null,
     projectId: null,
     projectName: null,

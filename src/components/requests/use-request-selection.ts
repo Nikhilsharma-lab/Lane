@@ -174,10 +174,7 @@ export function useRequestSelection(
           status: row.status,
           agreementBlocked: row.agreementBlocked,
           pickupBlockedReason: row.pickupBlockedReason,
-          requester: pickupRequester(
-            { guestSubmission: row.guestSubmission ?? null, creatorName: row.creatorName },
-            Boolean(row.canEdit),
-          ),
+          requester: pickupRequester({ creatorName: row.creatorName }, Boolean(row.canEdit)),
         })),
         availableAction,
         {

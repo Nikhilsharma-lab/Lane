@@ -14,7 +14,6 @@ import { PrdLinkControl, PrdRemoveControl } from "@/app/(app)/requests/[id]/prd-
 import { ParentPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
 import { RequestPrdSection } from "./request-prd-section";
 import { RequestTimeline } from "./request-timeline";
-import { GuestSubmissionNotice } from "./guest-submission-notice";
 import { SameProblemSection } from "./same-problem-section";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import {
@@ -72,7 +71,6 @@ export function RequestDetailPane({
     { userId: currentUserId, role: readOnly ? "viewer" : isAdmin ? "admin" : "member" },
     request,
   );
-  // #212: who filed a Guest submission and who took it on; the Member who took it on is asked for its prediction.
   const reader = {
     userId: currentUserId,
     role: readOnly
@@ -83,48 +81,7 @@ export function RequestDetailPane({
           ? ("admin" as const)
           : ("member" as const),
   };
-  const guestSubmission = request.guestSubmission ? (
-    <GuestSubmissionNotice
-      requestId={request.id}
-      orgId={orgId}
-      revision={request.agreementRevision ?? 0}
-      view={request.guestSubmission}
-      reader={reader}
-      hasPrediction={Boolean(request.expectedImpact || request.noMeasurableImpactReason)}
-      writePrediction={
-        request.status === "open" && changes
-          ? {
-              offered: (
-                <EditRequest
-                  key="offered"
-                  request={request}
-                  orgId={orgId}
-                  draftOwnerId={currentUserId}
-                  writePrediction={{ open: false }}
-                />
-              ),
-              asked: (
-                <EditRequest
-                  key="asked"
-                  request={request}
-                  orgId={orgId}
-                  draftOwnerId={currentUserId}
-                  writePrediction={{ open: true }}
-                />
-              ),
-            }
-          : null
-      }
-    />
-  ) : undefined;
-  const requester = pickupRequester(
-    {
-      guestSubmission: request.guestSubmission?.state ?? null,
-      creatorName: request.creatorName,
-      takenOnByName: request.guestSubmission?.takenOnByName ?? null,
-    },
-    changes,
-  );
+  const requester = pickupRequester(request, changes);
   const closure = closureLabel(request);
   // #532: the PRD is the Requester's or an Admin's to change, only while Open (the database refuses a closure before
   // pickup); Open measured Requests need one.
@@ -227,12 +184,11 @@ export function RequestDetailPane({
           />
         )
       }
-      guestSubmission={guestSubmission}
       prd={prd}
       editRequest={
         request.status === "open" && changes ? (
           <>
-            <EditRequest request={request} orgId={orgId} draftOwnerId={currentUserId} withoutPrediction={isGuest} />
+            <EditRequest request={request} orgId={orgId} draftOwnerId={currentUserId} />
             <DeleteRequest requestId={request.id} title={request.title} orgId={orgId} />
           </>
         ) : undefined

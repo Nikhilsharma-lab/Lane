@@ -105,7 +105,7 @@ beforeAll(async () => {
       row(ids.done, 4, { status: "done" }),
       row(ids.working, 5, { status: "in_progress", assignedTo: MINA }),
       row(ids.newOpen, 6),
-      row(ids.guestOpen, 7, { createdBy: GUS, guestSubmission: true }),
+      row(ids.guestOpen, 7, { createdBy: GUS }),
     ]);
   await db.insert(requests).values(row(ids.followUpOfOldOpen, 8, { followUpOf: ids.oldOpen }));
 });

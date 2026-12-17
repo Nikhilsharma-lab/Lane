@@ -1,9 +1,8 @@
 /**
- * #525 (spec #523): the Goal section's three cards. Each card's goal, saved through New Request, Edit Request and
- * "Set the goal", is stored in the existing format and reopens with its own card selected. Seam: the Intake and edit
+ * #525 (spec #523): the Goal section's three cards. Each card's goal, saved through New Request and Edit Request,
+ * is stored in the existing format and reopens with its own card selected. Seam: the Intake and edit
  * actions on the real test database, with the session and the AI review faked.
  */
-import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/session";
@@ -13,8 +12,8 @@ import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_goal_cards";
-const [GUEST, MEMBER] = ["goal_cards_guest", "goal_cards_member"];
-const ROLES: Record<string, NonNullable<Session["role"]>> = { [GUEST]: "guest", [MEMBER]: "member" };
+const MEMBER = "goal_cards_member";
+const ROLES: Record<string, NonNullable<Session["role"]>> = { [MEMBER]: "member" };
 const session = vi.hoisted((): Session => ({ userId: "goal_cards_member", orgId: "org_goal_cards", role: "member" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
@@ -178,32 +177,6 @@ describe("Edit Request", () => {
       expect(await saveGoal(id, goals[to]())).toEqual({ success: true });
       expect(await stored(id)).toEqual(columns(to));
       expect((await reopened(id)).card).toBe(to);
-    },
-  );
-});
-
-describe("Set the goal", () => {
-  it.each(CARDS)(
-    "the Member who took on a Guest submission sets a %s goal, which reopens on its card",
-    async (card) => {
-      as(GUEST);
-      const { id } = await file(null);
-      if (!id) throw new Error("Guest submission not saved");
-      as(MEMBER);
-      const { takeOnGuestSubmission } = await import("./take-on-actions");
-      const [{ agreement_revision }] = await sql`select agreement_revision from requests where id=${id}`;
-      expect(
-        await takeOnGuestSubmission({
-          orgId: ORG,
-          requestId: id,
-          expectedRevision: agreement_revision,
-          operationId: randomUUID(),
-        }),
-      ).toMatchObject({ success: true });
-      expect((await reopened(id)).card).toBeNull();
-      expect(await saveGoal(id, goals[card]())).toEqual({ success: true });
-      expect(await stored(id)).toEqual(columns(card));
-      expect(await reopened(id)).toEqual({ card, expectedImpact: goals[card]() });
     },
   );
 });

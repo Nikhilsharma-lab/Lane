@@ -43,7 +43,6 @@ const open = {
   status: "open",
   assignedTo: null,
   createdBy: "user_robin",
-  takenOnBy: null,
   createdAt: new Date("2026-10-20T10:00:00Z"),
   creatorName: "Robin Requester",
   assigneeName: null,
@@ -148,17 +147,6 @@ describe("the Request page's bar (#635)", () => {
     expect(text(bar(render(at("measuring"))))).toContain("Waiting on Robin Requester to record the result");
     const former = { ...panel, requester: { name: "Former member", label: null, guest: false, former: true } };
     expect(text(bar(render(at("measuring"), {}, former)))).toContain("Waiting for someone to record the result");
-  });
-
-  it("tells a Guest what their Request is waiting for, with no action", () => {
-    const guest = (request: RequestDetail) => bar(render(request, { role: "guest" }));
-    const waiting = { ...open, guestSubmission: { state: "waiting" } } as unknown as RequestDetail;
-    expect(text(guest(waiting))).toContain("Waiting for a Member to take this on");
-    expect(text(guest(open))).toContain("Waiting for someone to pick this up");
-    expect(text(guest(at("in_progress")))).toContain("Waiting for the work to be marked Done");
-    expect(text(guest(at("done")))).toContain("Waiting for the release to be recorded");
-    expect(text(guest(at("measuring")))).toContain("Waiting for the result to be recorded");
-    expect(buttons(guest(open))).not.toContain("Pick up");
   });
 
   it("gives a Viewer their line and the comment box, with no action (#661)", () => {

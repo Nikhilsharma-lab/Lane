@@ -90,10 +90,7 @@ export const prediction = { kind: "no_measurable_impact" as const, reason: "Keep
 export async function file(userId: string) {
   const intake = await import("@/app/(app)/intake/actions");
   as(userId);
-  const reviewed = await intake.runTriage(
-    roles[userId] === "guest" ? draft : { ...draft, expectedImpact: prediction },
-    { orgId: ORG },
-  );
+  const reviewed = await intake.runTriage({ ...draft, expectedImpact: prediction }, { orgId: ORG });
   if (!reviewed.success) throw new Error(JSON.stringify(reviewed));
   const saved = await intake.saveRequest({ token: reviewed.token, editedProblemText: null }, { orgId: ORG });
   if (!saved.success) throw new Error(JSON.stringify(saved));
@@ -182,11 +179,6 @@ export async function handOver(userId: string, requestId: string, recipient: str
     recipientId: recipient,
     reason: "The Requester moved on",
   });
-}
-export async function takeOn(userId: string, requestId: string) {
-  const { takeOnGuestSubmission } = await import("@/app/(app)/requests/[id]/take-on-actions");
-  as(userId);
-  return takeOnGuestSubmission(await changeContext(requestId));
 }
 export async function askToReview(userId: string, requestId: string, reviewer: string) {
   const { addReviewers } = await import("@/app/(app)/requests/[id]/reviewer-actions");

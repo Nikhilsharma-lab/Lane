@@ -37,7 +37,6 @@ function outline(
     outcomeClosure: facts.outcomeClosure ?? null,
     exceptionClosure: facts.exceptionClosure ?? null,
     createdBy: "ana",
-    takenOnBy: null,
     noMeasurableImpactReason: facts.noMeasurableImpactReason ?? null,
   };
   return {

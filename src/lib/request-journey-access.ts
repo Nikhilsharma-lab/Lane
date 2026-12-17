@@ -40,8 +40,7 @@ export function journeyViewer(auth: MemberAuth, roster: readonly RosterPerson[] 
  * and the reads (to show) make, so they always agree. `requesterName` names the Requester in reasons.
  */
 export function journeyActionsFor(
-  request: JourneyFacts &
-    JourneyGoal & { createdBy: string; takenOnBy: string | null; releaseState: ReleaseState | null },
+  request: JourneyFacts & JourneyGoal & { createdBy: string; releaseState: ReleaseState | null },
   auth: MemberAuth,
   roster: readonly RosterPerson[] | null,
   requesterName: string,

@@ -10,7 +10,6 @@ import {
   integer,
   check,
   unique,
-  boolean,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { organizations, profiles } from "./users";
@@ -74,11 +73,6 @@ export const requests = pgTable(
     doneAt: timestamp("done_at", { withTimezone: true }),
     /** When the work was picked up; set and cleared by the stamp_picked_up_at trigger (0034). Unknown (null) for work picked up before it. */
     pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
-    /** Filed by a Guest, without a prediction (#212, migration 0045). Set when filed; never changes. */
-    guestSubmission: boolean("guest_submission").notNull().default(false),
-    /** The Member who took the Guest submission on and became its Requester; set once. Null while it waits. */
-    takenOnBy: text("taken_on_by").references(() => profiles.id),
-    takenOnAt: timestamp("taken_on_at", { withTimezone: true }),
     /** The PRD ("PRD or brief", #532, migration 0057): one https link or one file, never both; fixed once the Request
      * leaves Open (the lock_request_prd trigger). The file is a request_attachments row on this Request (#533). */
     prdUrl: text("prd_url"),
@@ -90,14 +84,6 @@ export const requests = pgTable(
     pickedUpAtCheck: check(
       "requests_picked_up_at_check",
       sql`${table.status} <> 'open' OR ${table.pickedUpAt} IS NULL`,
-    ),
-    takenOnCheck: check(
-      "requests_taken_on_check",
-      sql`(${table.takenOnBy} IS NULL) = (${table.takenOnAt} IS NULL) AND (${table.takenOnBy} IS NULL OR (${table.guestSubmission} AND ${table.takenOnBy} <> ${table.createdBy}))`,
-    ),
-    guestWaitingCheck: check(
-      "requests_guest_submission_waiting_check",
-      sql`NOT ${table.guestSubmission} OR ${table.takenOnBy} IS NOT NULL OR ${table.status} = 'open'`,
     ),
     prdOneCheck: check("requests_prd_one_check", sql`${table.prdUrl} IS NULL OR ${table.prdAttachmentId} IS NULL`),
     prdUrlCheck: check(

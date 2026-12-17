@@ -1,6 +1,6 @@
 /**
  * #621 (spec #620): each Request's subscribers, and the activity that reaches them. Driven through the actions people
- * use (filing, commenting, pick up, Done, asking for review, taking a Guest submission on, handover, Subscribe and
+ * use (filing, commenting, pick up, Done, asking for review, handover, Subscribe and
  * Unsubscribe) against the real test database. What's asserted is what a person can observe: what their Inbox holds and
  * whether the Request page shows them subscribed.
  */
@@ -86,10 +86,7 @@ const prediction = { kind: "no_measurable_impact" as const, reason: "Keeps invoi
 async function file(userId: string, reviewers: string[] = []) {
   const intake = await import("@/app/(app)/intake/actions");
   as(userId);
-  const reviewed = await intake.runTriage(
-    roles[userId] === "guest" ? draft : { ...draft, expectedImpact: prediction },
-    { orgId: ORG },
-  );
+  const reviewed = await intake.runTriage({ ...draft, expectedImpact: prediction }, { orgId: ORG });
   if (!reviewed.success) throw new Error(JSON.stringify(reviewed));
   const saved = await intake.saveRequest(
     { token: reviewed.token, editedProblemText: null },
@@ -131,11 +128,6 @@ async function askToReview(userId: string, requestId: string, reviewer: string) 
     nominees: [{ kind: "member", userId: reviewer }],
     note: "",
   });
-}
-async function takeOn(userId: string, requestId: string) {
-  const { takeOnGuestSubmission } = await import("@/app/(app)/requests/[id]/take-on-actions");
-  as(userId);
-  return takeOnGuestSubmission(await changeContext(requestId));
 }
 /** An Admin hands the Request to `recipient` (the Requester has lost their paid seat). */
 async function handOver(userId: string, requestId: string, recipient: string) {
@@ -285,15 +277,6 @@ describe("Viewers", () => {
 });
 
 describe("Guests", () => {
-  it("are subscribed to their own submission and hear about it, as does the Member who takes it on", async () => {
-    const id = await file(GUEST);
-    expect(await subscribed(GUEST, id)).toBe(true);
-    expect(await takeOn(PICKER, id)).toMatchObject({ success: true });
-    expect(await subscribed(PICKER, id)).toBe(true);
-    await comment(TEAMMATE, id);
-    expect(await recipients(id, "comment_added")).toEqual([GUEST, PICKER]);
-  });
-
   it("can't subscribe to a Request that isn't theirs", async () => {
     const id = await file(REQUESTER);
     expect(await choose(GUEST, id, true)).toEqual({ error: "Request not found." });

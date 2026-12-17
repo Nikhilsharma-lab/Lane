@@ -69,7 +69,6 @@ describe("what may leave Lane", () => {
     const [digest] = to((await run(minutes(90))).messages, MEMBER);
     expect(events(digest.text).sort()).toEqual(
       [
-        "A Guest submitted a Request",
         "Sam Lee closed it",
         "Sam Lee commented",
         "Sam Lee handed this Request to you",
@@ -79,7 +78,6 @@ describe("what may leave Lane", () => {
         "Sam Lee picked it up",
         "Sam Lee recorded the release",
         "Sam Lee said it looks good",
-        "Sam Lee took it on",
       ].sort(),
     );
     expect(digest.text).not.toContain("accepted your invite");
@@ -136,7 +134,7 @@ describe("what may leave Lane", () => {
   // #663 (spec #660): Guest left Lane's roles, so a leftover Guest holds a role Lane doesn't know and gets nothing.
   it("sends a leftover Guest nothing, even about their own submission", async () => {
     const own = await request("Dark mode for the dashboard", GUEST);
-    await item(GUEST, "taken_on", own, T0);
+    await item(GUEST, "comment_added", own, T0);
     await item(GUEST, "request_closed", own, minutes(1), SAM, "without_result");
     expect(to((await run(minutes(31))).messages, GUEST)).toEqual([]);
   });

@@ -214,7 +214,7 @@ export function followUpAction(
 }
 
 export function journeyActions(
-  facts: JourneyFacts & JourneyGoal & { createdBy: string; takenOnBy: string | null },
+  facts: JourneyFacts & JourneyGoal & { createdBy: string },
   viewer: JourneyViewer,
   people: JourneyPeople,
   now: Date,

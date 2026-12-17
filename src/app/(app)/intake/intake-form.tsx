@@ -59,7 +59,6 @@ export default function RequestEditor({
   initialProjectId = null,
   editing,
   canAddReviewers = false,
-  withoutPrediction = false,
   guided = false,
   keepsBackup = false,
 }: {
@@ -78,23 +77,17 @@ export default function RequestEditor({
   onCancelCheckChange?: (cancel: (() => void) | null) => void;
   registerCloseAttempt?: RegisterIntakeCloseAttempt;
   initialProjectId?: string | null;
-  /** `saveLabel` names the save button when the edit has one purpose ("Save goal", #261); else "Save changes".
-   * `backLabel` names the review step's way back ("Back to editing", #280). With `saveInBackground` a save with no
+  /** `backLabel` names the review step's way back ("Back to editing", #280). With `saveInBackground` a save with no
    * files to upload is handed to the dialog, which closes at once; `refused` is that save's refusal on reopening. */
   editing?: {
     request: RequestDetail;
     onSaved: () => void;
-    saveLabel?: string;
     backLabel?: string;
     saveInBackground?: (save: BackgroundSave) => void;
     refused?: RefusedSave | null;
-    /** "Set the goal": it can't be sent until a Goal card is chosen (#525). */
-    setsGoal?: boolean;
   };
   /** #78: non-guests can ask people to review while creating. Not offered when editing. */
   canAddReviewers?: boolean;
-  /** #212: a Guest's Request has no prediction (Expected impact); the Member who takes it on writes it. */
-  withoutPrediction?: boolean;
 }) {
   // The closed composer stays mounted: a URL change must not re-render it (#296).
   const router = useStableRouter();
@@ -225,7 +218,6 @@ export default function RequestEditor({
     finishLink,
   } = useIntakeFormFields({
     editing,
-    withoutPrediction,
     initialValues,
     original,
     draftEditedRef: draftEdited,
@@ -547,7 +539,6 @@ export default function RequestEditor({
             finishLink={finishLink}
             attachFilesButtonRef={attachFilesButtonRef}
             fileInputRef={fileInputRef}
-            withoutPrediction={withoutPrediction}
             editing={editing}
             chooseGoal={chooseGoal}
             isSubmitted={isSubmitted}
@@ -646,7 +637,6 @@ export default function RequestEditor({
           formId={formId}
           projectBusy={projectBusy}
           metricBusy={metricBusy}
-          editing={editing}
         />
       )}
       {reviewing && triage && source && (

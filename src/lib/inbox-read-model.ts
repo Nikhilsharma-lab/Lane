@@ -14,8 +14,8 @@
  * future Viewer included) is never asked to act.
  *
  * For-your-information items come from the stored notifications with their read state: picked up, Done,
- * comments, Looks good, invite accepted and, since #622, Release recorded, Closed, a handover to you, a Guest
- * submission taken on, a Guest submission waiting for an Admin, a mention (#623), and a Concern for whoever asked
+ * comments, Looks good, invite accepted and, since #622, Release recorded, Closed, a handover to you, a mention
+ * (#623), and a Concern for whoever asked
  * for the review when that isn't the Requester (the Requester's Concern is Needs you). A read item has cleared and
  * is not in the Inbox. A Guest gets only items about their own submissions.
  */
@@ -37,8 +37,6 @@ export const FOR_YOUR_INFORMATION_KINDS = [
   "release_recorded",
   "request_closed",
   "handed_over",
-  "taken_on",
-  "guest_submitted",
   "mentioned",
 ] as const;
 export type ForYourInformationKind = (typeof FOR_YOUR_INFORMATION_KINDS)[number];
@@ -81,8 +79,6 @@ export type InboxRequest = JourneyFacts & {
   title: string | null;
   reframedProblem: string | null;
   createdBy: string;
-  /** The Member who took a Guest submission on (#212); the Requester unless it was handed over since. */
-  takenOnBy: string | null;
   createdAt: Date;
   /** When the work was last marked Done (null unless Done). */
   doneAt: Date | null;

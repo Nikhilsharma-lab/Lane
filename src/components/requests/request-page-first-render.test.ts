@@ -56,7 +56,6 @@ function withOutline(request: RequestDetail, reader: { readOnly?: boolean; isGue
   const facts = {
     ...journeyFactsOf(request),
     createdBy: request.createdBy,
-    takenOnBy: request.takenOnBy ?? null,
     noMeasurableImpactReason: request.noMeasurableImpactReason ?? null,
   };
   const role = reader.readOnly ? "viewer" : reader.isGuest ? "guest" : "member";
