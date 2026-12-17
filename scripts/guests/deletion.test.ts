@@ -151,4 +151,67 @@ describe("--delete", () => {
     expect(output).toContain("Deleting for good.");
     expect(output).toContain("Deleted. A second run finds nothing.");
   });
+
+  it("deletes no row when the files weren't all removed, so the next run finds the same files", async () => {
+    const database = fakeDatabase([acme], FILES);
+    const storage = fakeStorage(FILES);
+    storage.remove = async () => {
+      throw new Error("Storage said no");
+    };
+
+    const { outcome, output } = await run(database, storage, { delete: true, typed: "staging" });
+
+    expect(outcome).toBe("failed");
+    expect(database.deleted()).toBe(false);
+    expect(output).toContain(
+      "Stopped: the attachment files weren't removed (Storage said no). No row was deleted; run it again.",
+    );
+  });
+
+  it("says the rows stay when their transaction failed, after the files went, so a second run finishes", async () => {
+    const database = fakeDatabase([acme], FILES);
+    database.deleteRows = async () => {
+      throw new Error("canceling statement due to lock timeout");
+    };
+    const storage = fakeStorage(FILES);
+
+    const { outcome, output } = await run(database, storage, { delete: true, typed: "staging" });
+
+    expect(outcome).toBe("failed");
+    expect(storage.left()).toEqual([]);
+    expect(output).toContain(
+      "Stopped: no row was deleted (canceling statement due to lock timeout). The files are gone; run it again to finish.",
+    );
+  });
+
+  it("says what is left when something appeared while it ran, such as a Guest invited meanwhile", async () => {
+    const database = fakeDatabase([acme], FILES);
+    database.deleteRows = async () => {
+      database.counts = async () => [globex];
+    };
+
+    const { outcome, output } = await run(database, fakeStorage(FILES), { delete: true, typed: "staging" });
+
+    expect(outcome).toBe("failed");
+    expect(output).toContain(
+      "Still left, so run it again:\n\nGlobex (org_globex):\n  Guests: 0\n  Guest invitations: 1",
+    );
+  });
+});
+
+describe("a run with nothing to delete", () => {
+  it("says so and asks nothing, with or without --delete", async () => {
+    for (const really of [false, true]) {
+      const removed: string[] = [];
+      const { outcome, output, asked } = await run(fakeDatabase([], []), fakeStorage([], removed), {
+        delete: really,
+        typed: "staging",
+      });
+
+      expect(outcome).toBe("done");
+      expect(asked).toEqual([]);
+      expect(removed).toEqual([]);
+      expect(output).toContain("Nothing to delete: no Guest, Guest invitation or Guest submission is left.");
+    }
+  });
 });

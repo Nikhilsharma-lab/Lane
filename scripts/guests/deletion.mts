@@ -85,12 +85,13 @@ export async function deleteGuests({
   print: (line: string) => void;
 }): Promise<Outcome> {
   print(`Database: ${database.description}. Files: ${storage.description}.`);
-  print("Dry run: nothing is deleted.");
-  for (const workspace of await database.counts()) {
-    print("");
-    for (const line of workspaceLines(workspace)) print(line);
+  print(really ? "What --delete deletes, once you type the environment's name:" : "Dry run: nothing is deleted.");
+  const found = await database.counts();
+  if (found.length === 0) {
+    print("Nothing to delete: no Guest, Guest invitation or Guest submission is left.");
+    return "done";
   }
-  print("");
+  printCounts(found, print);
   if (!really) {
     print("To delete these, run the same command again with --delete.");
     return "done";
@@ -102,9 +103,38 @@ export async function deleteGuests({
     return "refused";
   }
   print("Deleting for good.");
-  // The files first, by the paths the rows store: once the rows go, nothing names the files.
-  await storage.remove(await database.attachmentPaths());
-  await database.deleteRows();
+  // The files first, by the paths the rows store: once the rows go, nothing names the files. A run stopped here
+  // keeps every row, so the next run finds the same files again; one already removed is no error.
+  try {
+    await storage.remove(await database.attachmentPaths());
+  } catch (error) {
+    print(
+      `Stopped: the attachment files weren't removed (${(error as Error).message}). No row was deleted; run it again.`,
+    );
+    return "failed";
+  }
+  try {
+    await database.deleteRows();
+  } catch (error) {
+    print(`Stopped: no row was deleted (${(error as Error).message}). The files are gone; run it again to finish.`);
+    return "failed";
+  }
+
+  // Anything left appeared while it ran, such as a Guest invited meanwhile.
+  const left = await database.counts();
+  if (left.length > 0) {
+    print("Still left, so run it again:");
+    printCounts(left, print);
+    return "failed";
+  }
   print("Deleted. A second run finds nothing.");
   return "done";
+}
+
+function printCounts(found: readonly WorkspaceCounts[], print: (line: string) => void) {
+  for (const workspace of found) {
+    print("");
+    for (const line of workspaceLines(workspace)) print(line);
+  }
+  print("");
 }
