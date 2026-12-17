@@ -31,7 +31,7 @@ export type FirstRunGuideViewProps = {
   free: WorkspaceFreeRequests | null;
   /** The invite form, for an Admin only. */
   inviteForm?: ReactNode;
-  /** Admins and Members get Needs-you items; Guests and Viewers only updates. */
+  /** Admins and Members get Needs-you items; Viewers only updates. */
   readsNeedsYou: boolean;
   /** On New Request the page's own button files the Request, so the guide offers none. */
   placement: "list" | "intake";
