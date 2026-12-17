@@ -9,7 +9,7 @@ const FAILED = "Couldn’t load people. Try again.";
 
 /**
  * #623: the people the comment box's @ picker offers, for anyone who can comment on the Request (#661: Viewers
- * included). Everyone who can see it, by name: Admins, Members and Viewers, and the Guest on their own submission.
+ * included). Everyone who can see it, by name: every active member of the workspace (#666).
  * A Request the person can't see answers the same as a failed read.
  */
 export async function loadMentionPeople(

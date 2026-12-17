@@ -6,6 +6,7 @@ import { MENTION_TOKEN_PATTERN, type MentionPerson } from "./comment-mentions";
 import { value } from "./notify";
 import { seeable } from "./request-access";
 import type { RequestTx } from "./request-change-store";
+import { WORKSPACE_ROLES } from "./role-rules";
 
 /**
  * Each Request's subscribers (#621, spec #620, approved in #611): the people who get its For-your-information items.
@@ -58,11 +59,17 @@ export function subscribers(orgId: SQL | string, requestId: SQL | string): SQL<s
 /** Profile row `p`'s name: their full name, or their email when they gave none. */
 const personName = sql`coalesce(nullif(trim(p.full_name), ''), p.email)`;
 
-/** Whether member row `m` can see Request `r`: Admins, Members and Viewers, and a Guest only on their own submission. */
-const seesRequest = sql`(m.role in ('admin', 'member', 'viewer') or (m.role = 'guest' and r.created_by = m.user_id))`;
+/**
+ * Whether member row `m` is an active member, who sees every Request in the workspace (#666, spec #660): a role in
+ * Lane's list. A role Lane doesn't know, such as a leftover `guest`, grants nothing.
+ */
+const activeMember = sql`m.role in (${sql.join(
+  WORKSPACE_ROLES.map((role) => sql`${role}`),
+  sql`, `,
+)})`;
 
 /**
- * Which of `people` can see the Request now, as a text[]. The rule request_subscribers applies, for people who aren't
+ * Which of `people` can see the Request now, as a text[]: the workspace's active members, for people who aren't
  * subscribers, such as the ones a comment mentions (#623). Anyone else, a made-up id included, drops out.
  */
 export function whoCanSee(orgId: SQL | string, requestId: SQL | string, people: string[]): SQL<string[]> {
@@ -71,7 +78,7 @@ export function whoCanSee(orgId: SQL | string, requestId: SQL | string, people: 
     join public.requests r on r.org_id = m.organization_id and r.id = ${value(requestId)}::uuid
     where m.organization_id = ${value(orgId)}
       and m.user_id in (select jsonb_array_elements_text(${JSON.stringify(people)}::jsonb))
-      and ${seesRequest}
+      and ${activeMember}
   )`;
 }
 
@@ -87,23 +94,23 @@ export function mentionNames(body: AnyColumn, request: typeof requests = request
     join public.requests r on r.org_id = m.organization_id and r.id = ${request.id}
     where m.organization_id = ${request.orgId}
       and m.user_id in (select (regexp_matches(${body}, ${MENTION_TOKEN_PATTERN}, 'g'))[1])
-      and ${seesRequest}
+      and ${activeMember}
   )`;
 }
 
 /**
- * Everyone who can see the Request, by name, for the @ picker (#623): only the workspace's members, so the picker never
- * offers anyone else's address. Null when `auth` can't see it themselves.
+ * Everyone who can see the Request, by name, for the @ picker (#623): every active member of its workspace (#666), so
+ * the picker never offers anyone else's address. Null when `auth` can't see it themselves.
  */
 export async function peopleWhoCanSee(auth: MemberAuth, requestId: string): Promise<MentionPerson[] | null> {
   const rows = await db.execute<{ id: string | null; name: string | null }>(sql`
     with r as (
-      select ${requests.orgId} as org_id, ${requests.createdBy} as created_by from ${requests}
+      select ${requests.orgId} as org_id from ${requests}
       where ${and(eq(requests.id, requestId), seeable(auth))}
     )
     select m.user_id as id, ${personName} as name
     from r
-    left join public.member m on m.organization_id = r.org_id and ${seesRequest}
+    left join public.member m on m.organization_id = r.org_id and ${activeMember}
     left join public.profiles p on p.id = m.user_id
     order by lower(${personName}), m.user_id`);
   if (!rows.length) return null;
