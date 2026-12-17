@@ -6,7 +6,7 @@ import { authorizeReadRoute, json } from "../../_lib/read-route";
  * finished Requests. The list page loads the latest finished ones (Done,
  * Measuring, Closed); this pages further back from a cursor, in one status
  * view (`status`: done, measuring, closed or due; absent for all of them),
- * filtered in the database by the journey module's conditions. A guest still reads only Requests they created (the loader
+ * filtered in the database by the journey module's conditions, inside the reader's workspace (the loader
  * carries the guard). Dates serialise as ISO strings.
  */
 export async function GET(request: Request) {

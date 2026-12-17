@@ -44,14 +44,14 @@ async function fixture(fixed = false) {
   await connection`update requests set expected_impact=${connection.json(impact)} where id=${row.id}`;
   return row.id as string;
 }
-it("blocks wrong lifecycle, guests and foreign workspace reads/writes", async () => {
+it("blocks wrong lifecycle, Viewers' writes and foreign workspace reads/writes", async () => {
   const api = await import("./release-actions");
   const id = await fixture();
-  session.role = "guest";
+  session.role = "viewer";
   expect(await api.readRequestRelease(id, { orgId })).toHaveProperty("release", null);
   expect(await api.changeRequestRelease(context(id), release)).toHaveProperty("error");
   session.userId = "release_next";
-  expect(await api.readRequestRelease(id, { orgId })).toHaveProperty("error");
+  expect(await api.readRequestRelease(id, { orgId })).toHaveProperty("release", null);
   session.role = "member";
   session.orgId = "org_foreign";
   expect(await api.readRequestRelease(id, { orgId: session.orgId })).toHaveProperty("error");
@@ -88,7 +88,7 @@ it("lets the Requester correct and void a release after another member departs",
     }),
   ).toHaveProperty("success", true);
 });
-it("any active member records, corrects and voids a release, each attributed to them; a guest cannot", async () => {
+it("any active member records, corrects and voids a release, each attributed to them; a Viewer cannot", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-25T00:00:00Z"));
   const api = await import("./release-actions");
@@ -134,12 +134,13 @@ it("any active member records, corrects and voids a release, each attributed to 
     }),
   ).toHaveProperty("success", true);
   session.userId = "release_designer";
-  session.role = "guest";
-  expect(await api.readRequestRelease(id, { orgId })).toHaveProperty("error");
-  session.userId = "release_owner";
+  session.role = "viewer";
   expect(await api.readRequestRelease(id, { orgId })).toMatchObject({
-    actions: { release: { allowed: false, reason: "Guests can follow this Request but can’t change it." } },
+    actions: {
+      release: { allowed: false, reason: "Viewers can read and comment on this Request but can’t change it." },
+    },
   });
+  session.userId = "release_owner";
   expect(await api.changeRequestRelease(context(id, 3), release)).toHaveProperty("error");
   const [row] = await connection`select release_state from requests where id=${id}`;
   expect(row.release_state.ownerId).toBe("release_owner");

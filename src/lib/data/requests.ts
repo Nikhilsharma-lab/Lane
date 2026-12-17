@@ -32,8 +32,8 @@ import type { RequestAttachment, RequestComment, RequestDetail } from "@/compone
 
 // Plan item 1.9: the Requests workspace reads moved here from
 // src/app/(app)/requests-workspace.tsx without changing the SQL or the
-// workspace and guest guards. Every statement is scoped by auth.orgId, and a
-// Guest only ever reads Requests they created.
+// workspace guard. Every statement is scoped by auth.orgId, and everyone in the
+// workspace reads every Request in it (#665).
 
 /**
  * Plan item 1.7: the list loads every Open and In progress Request under a hard
@@ -114,7 +114,7 @@ function finishedCountsOf(auth: MemberAuth) {
   return sql<FinishedCounts>`(select jsonb_build_object('done', ${count("done")}, 'measuring', ${count("measuring")}, 'closed', ${count("closed")}) from ${requests} where ${seeable(auth)})`;
 }
 
-/** The list select, scoped to the workspace and (for a guest) to Requests they created. With `counts`, each row also
+/** The list select, scoped to the workspace. With `counts`, each row also
  * carries the finished counts (finishedCountsOf); without, null. */
 function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = false) {
   const assignee = alias(profiles, "request_list_assignee");

@@ -119,7 +119,7 @@ describe("journeyActions", () => {
   const requester: JourneyViewer = { id: "requester", role: "member", active: true };
   const teammate: JourneyViewer = { id: "teammate", role: "member", active: true };
   const admin: JourneyViewer = { id: "admin", role: "admin", active: true };
-  const guest: JourneyViewer = { id: "guest", role: "guest", active: true };
+  const reader: JourneyViewer = { id: "viewer", role: "viewer", active: true };
   const people = { requesterName: "Asha", requesterActive: true };
   const base = {
     createdBy: "requester",
@@ -138,7 +138,7 @@ describe("journeyActions", () => {
   const beforeDue = new Date("2026-10-27T23:59:59Z");
   const dueDay = new Date("2026-10-28T00:00:00Z");
 
-  it("lets any active non-guest member record, correct and void a release while Done or Measuring", () => {
+  it("lets any active Admin or Member record, correct and void a release while Done or Measuring", () => {
     for (const viewer of [requester, teammate, admin]) {
       expect(journeyActions(done, viewer, people, beforeDue)).toMatchObject({
         release: ok,
@@ -188,8 +188,8 @@ describe("journeyActions", () => {
     expect(journeyActions({ ...closedEarly, ...operational }, requester, people, dueDay).release).toEqual(
       no("This Request is closed."),
     );
-    expect(journeyActions({ ...done, ...operational }, guest, people, dueDay).release).toEqual(
-      no("Guests can follow this Request but can’t change it."),
+    expect(journeyActions({ ...done, ...operational }, reader, people, dueDay).release).toEqual(
+      no("Viewers can read and comment on this Request but can’t change it."),
     );
   });
   it("lets only the Requester close, naming them to everyone else", () => {
@@ -275,9 +275,6 @@ describe("journeyActions", () => {
     }
     for (const facts of [open, inProgress, done, closedEarly])
       expect(followUpAction(facts, { role: "member", active: true })).toEqual(no("Opens once the work is released."));
-    expect(followUpAction(measuring, { role: "guest", active: true })).toEqual(
-      no("Guests can follow this Request but can’t change it."),
-    );
     expect(followUpAction(measuring, { role: "viewer", active: true })).toEqual(
       no("Viewers can read and comment on this Request but can’t change it."),
     );
@@ -285,11 +282,11 @@ describe("journeyActions", () => {
       no("Your workspace membership is no longer active."),
     );
   });
-  it("gives a guest, even the Requester, no actions", () => {
-    const guestRequester = { ...measuring, createdBy: "guest" };
-    const actions = journeyActions(guestRequester, guest, people, dueDay);
+  it("gives a Viewer, even the Requester, no actions", () => {
+    const viewerRequester = { ...measuring, createdBy: "viewer" };
+    const actions = journeyActions(viewerRequester, reader, people, dueDay);
     for (const action of Object.values(actions))
-      expect(action).toEqual(no("Guests can follow this Request but can’t change it."));
+      expect(action).toEqual(no("Viewers can read and comment on this Request but can’t change it."));
   });
   it("gives someone whose workspace access has ended no actions", () => {
     const actions = journeyActions(measuring, { ...requester, active: false }, people, dueDay);
