@@ -28,6 +28,22 @@ BEGIN
   END LOOP;
 END $$;
 
+-- 2. Each Guest's own rows in the workspace they are a Guest of. Their rows in other workspaces, and their profile and
+--    account, stay.
+DELETE FROM public.saved_views x USING public.member m
+WHERE m.role = 'guest' AND x.org_id = m.organization_id AND x.owner_id = m.user_id;
+DELETE FROM public.delivery_preferences x USING public.member m
+WHERE m.role = 'guest' AND x.org_id = m.organization_id AND x.user_id = m.user_id;
+DELETE FROM public.first_run_progress x USING public.member m
+WHERE m.role = 'guest' AND x.org_id = m.organization_id AND x.user_id = m.user_id;
+DELETE FROM public.request_subscriptions x USING public.member m
+WHERE m.role = 'guest' AND x.org_id = m.organization_id AND x.user_id = m.user_id;
+DELETE FROM public.notifications x USING public.member m
+WHERE m.role = 'guest' AND x.org_id = m.organization_id AND x.user_id = m.user_id;
+
+-- 3. Their memberships.
+DELETE FROM public.member WHERE role = 'guest';
+
 ALTER TABLE public.requests ENABLE TRIGGER protect_request_release, ENABLE TRIGGER protect_request_closure;
 DO $$
 BEGIN

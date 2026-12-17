@@ -140,3 +140,62 @@ describe("Guest submissions", () => {
     expect(await guardsOn()).toHaveLength(2);
   });
 });
+
+/** Gives `userId` one of each personal row in the workspace: about `requestId` where a row names a Request. */
+async function personalRows(orgId: string, userId: string, requestId: string) {
+  const { sql } = scratch;
+  await sql`insert into saved_views (org_id, owner_id, name, filters) values (${orgId}, ${userId}, 'Mine', ${sql.json({ status: "open" })})`;
+  await sql`insert into delivery_preferences (org_id, user_id, channel) values (${orgId}, ${userId}, 'email')`;
+  await sql`insert into first_run_progress (org_id, user_id, guide) values (${orgId}, ${userId}, 'joined')`;
+  await sql`insert into request_subscriptions (org_id, request_id, user_id, state) values (${orgId}, ${requestId}, ${userId}, 'subscribed')
+    on conflict do nothing`;
+  await sql`insert into notifications (user_id, org_id, type, request_id, actor_id) values (${userId}, ${orgId}, 'comment_added', ${requestId}, ${userId})`;
+}
+
+/** Which personal rows `userId` has in the workspace, by table. */
+async function personalRowsOf(orgId: string, userId: string) {
+  const { sql } = scratch;
+  const [counts] = await sql`select
+    (select count(*)::int from saved_views where org_id = ${orgId} and owner_id = ${userId}) as saved_views,
+    (select count(*)::int from delivery_preferences where org_id = ${orgId} and user_id = ${userId}) as delivery_preferences,
+    (select count(*)::int from first_run_progress where org_id = ${orgId} and user_id = ${userId}) as first_run_progress,
+    (select count(*)::int from request_subscriptions where org_id = ${orgId} and user_id = ${userId}) as request_subscriptions,
+    (select count(*)::int from notifications where org_id = ${orgId} and user_id = ${userId}) as notifications`;
+  return Object.keys(counts).filter((table) => counts[table] > 0);
+}
+
+const ALL_PERSONAL = [
+  "saved_views",
+  "delivery_preferences",
+  "first_run_progress",
+  "request_subscriptions",
+  "notifications",
+];
+
+const rolesOf = async (userId: string) =>
+  (await scratch.sql`select organization_id, role from member where user_id = ${userId} order by organization_id`).map(
+    (row) => `${row.organization_id}: ${row.role}`,
+  );
+
+describe("Guests", () => {
+  it("removes a Guest's membership and their personal rows in that workspace, and keeps them as a Member elsewhere", async () => {
+    const [guesting, membering] = ["org_guest_here", "org_member_there"];
+    await workspace(guesting, { both_person: "guest", here_member: "member" });
+    await workspace(membering, { both_person: "member" });
+    const here = await file(guesting, "here_member", "Member's Request here");
+    const there = await file(membering, "both_person", "Their own Request there");
+    await personalRows(guesting, "both_person", here);
+    await personalRows(guesting, "here_member", here);
+    await personalRows(membering, "both_person", there);
+
+    await deleteGuests();
+
+    expect(await rolesOf("both_person")).toEqual([`${membering}: member`]);
+    expect(await personalRowsOf(guesting, "both_person")).toEqual([]);
+    expect(await personalRowsOf(guesting, "here_member")).toEqual(ALL_PERSONAL);
+    expect(await personalRowsOf(membering, "both_person")).toEqual(ALL_PERSONAL);
+    expect(await titles(guesting)).toEqual(["Member's Request here"]);
+    expect(await titles(membering)).toEqual(["Their own Request there"]);
+    expect(await scratch.sql`select id from profiles where id = 'both_person'`).toHaveLength(1);
+  });
+});
