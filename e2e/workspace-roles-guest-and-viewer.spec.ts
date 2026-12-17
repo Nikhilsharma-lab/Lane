@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "./helpers/test";
 
-import { seedComment } from "./helpers/role-workspace";
+import { hydrated, seedComment } from "./helpers/role-workspace";
 import { streamedIn } from "./helpers/streamed";
 import {
   button,
@@ -26,6 +26,20 @@ import {
  */
 
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Workspace sidebar" });
+
+/** Writes a comment that @mentions `name`, picked from the comment box's picker by keyboard, and posts it. */
+async function commentMentioning(page: Page, name: string, text: string) {
+  const box = commentBox(page);
+  await hydrated(box);
+  await box.click();
+  await box.pressSequentially(`@${name.slice(0, 3)}`);
+  await expect(page.getByRole("listbox", { name: "People" }).getByRole("option")).toHaveText([new RegExp(`${name}$`)]);
+  await page.keyboard.press("Enter");
+  await box.pressSequentially(text);
+  await expect(box).toHaveValue(`@${name} ${text}`);
+  await button(page, "Post comment").click();
+  await expect(page.getByRole("status").filter({ hasText: "Comment posted." })).toBeAttached();
+}
 
 /** What Lane answers when this person's browser asks for a Request. */
 const readStatus = async (page: Page, orgId: string, id: string) =>
@@ -99,7 +113,9 @@ test("a Guest sees and comments on only their own Requests, and invites no one",
   }
 });
 
-test("a Viewer reads what a Member reads except Members, and finds nothing to change", async ({ browser }) => {
+test("a Viewer reads what a Member reads except Members, comments, and finds nothing else to change", async ({
+  browser,
+}) => {
   test.setTimeout(240_000);
   const team = await teamWithRequests(browser);
   try {
@@ -129,7 +145,7 @@ test("a Viewer reads what a Member reads except Members, and finds nothing to ch
       expect(new URL(page.url()).pathname).toBe("/");
     });
 
-    await test.step("has no controls on a Request, not even one they filed before becoming a Viewer", async () => {
+    await test.step("has only the comment box on a Request, even one they filed before becoming a Viewer", async () => {
       for (const [author, title] of [
         ["admin", "Ada's request"],
         ["guest", "Gita's request"],
@@ -137,7 +153,8 @@ test("a Viewer reads what a Member reads except Members, and finds nothing to ch
       ] as const) {
         await openRequest(page, team.requests[author], title);
         await expect(page.getByRole("region", { name: "Journey" })).toContainText("Open");
-        await expect(commentBox(page)).toHaveCount(0);
+        await expect(main(page)).toContainText("You can read and comment on this Request but not change it.");
+        await expect(commentBox(page)).toBeVisible();
         await expect(priorityPicker(page)).toHaveCount(0);
         for (const name of [
           "Pick up",
@@ -146,10 +163,37 @@ test("a Viewer reads what a Member reads except Members, and finds nothing to ch
           "Delete Request",
           "Add reviewer",
           "Link a Request",
-          "Post comment",
         ])
           await expect(button(page, name)).toHaveCount(0);
       }
+    });
+
+    // #661 (spec #660): a Viewer answers in the conversation, brings people in, and hears the replies.
+    await test.step("comments with a mention, which reaches the Member and subscribes the Viewer", async () => {
+      await openRequest(page, team.requests.member, "Mina's request");
+      await expect(button(page, "Subscribe")).toBeVisible();
+      await commentMentioning(page, "Mina Member", "is this the export on the invoices page?");
+      await page.reload();
+      await expect(commentBy(page, "Vera Viewer")).toContainText("is this the export on the invoices page?");
+      await expect(button(page, "Unsubscribe")).toBeVisible();
+
+      const member = team.people.member.page;
+      await member.goto("/inbox");
+      await expect(
+        member
+          .getByRole("region", { name: "For your information" })
+          .locator("[data-inbox-item]")
+          .filter({ hasText: "Vera Viewer mentioned you" })
+          .filter({ hasText: "Mina's request" }),
+      ).toBeVisible({ timeout: 30_000 });
+    });
+
+    await test.step("is subscribed by a first mention", async () => {
+      const member = team.people.member.page;
+      await openRequest(member, team.requests.admin, "Ada's request");
+      await commentMentioning(member, "Vera Viewer", "you asked about this one");
+      await openRequest(page, team.requests.admin, "Ada's request");
+      await expect(button(page, "Unsubscribe")).toBeVisible();
     });
 
     await test.step("can't open Members, and invites no one", async () => {
