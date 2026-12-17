@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "./helpers/test";
 
 import { captureAction, sendAs, type ActionAnswer, type CapturedAction } from "./helpers/captured-action";
+import { withE2EDatabase } from "./helpers/database";
 import { testEmail } from "./helpers/fixtures";
+import { createTestUser, deleteTestUser } from "./helpers/test-user";
+import { addTestMember } from "./helpers/workspaces";
 import {
   button,
   commentBy,
@@ -21,7 +24,7 @@ import {
 } from "./workspace-roles-fixtures";
 
 /**
- * #402 (#383 stories 57–60, 68–72): what an Admin, a Member, a Guest and a Viewer read, change and invite, as
+ * #402 (#383 stories 57–60, 68–72): what an Admin, a Member and a Viewer read, change and invite, as
  * REQUIREMENTS.md §2 says and their own screens show; then the same writes sent straight to the server, where only
  * the role stands in their way.
  */
@@ -32,8 +35,12 @@ const VIEWER_REFUSED =
 test("writes a role may not make are refused by the server itself, and change nothing", async ({ browser }) => {
   test.setTimeout(420_000);
   const team = await teamWithRequests(browser);
+  // #663: the person whose role is changed and who is removed, a second Viewer, so no one acts on themselves.
+  const target = await createTestUser("role-target");
   try {
-    const { admin, member, guest, viewer } = team.people;
+    await addTestMember(team.orgId, target.id, "viewer");
+    await withE2EDatabase((sql) => sql`update profiles set full_name = 'Tara Viewer' where id = ${target.id}`);
+    const { admin, member, viewer } = team.people;
     const { page } = admin;
     const invited = testEmail("invited-directly");
     const adas = team.requests.admin;
@@ -60,24 +67,24 @@ test("writes a role may not make are refused by the server itself, and change no
       invite: await (async () => {
         await openMembers(page);
         return captureAction(page, invited, async () => {
-          const dialog = await openInvite(page, invited, "Guest");
+          const dialog = await openInvite(page, invited, "Viewer");
           await dialog.getByRole("button", { name: "Send invitation", exact: true }).click();
         });
       })(),
       changeRole: await (async () => {
         await openMembers(page);
-        return captureAction(page, guest.id, async () => {
-          await roleOf(page, "Gita Guest", "Guest").click();
+        return captureAction(page, target.id, async () => {
+          await roleOf(page, "Tara Viewer", "Viewer").click();
           await page.getByRole("option", { name: /^Admin/ }).click();
         });
       })(),
       remove: await (async () => {
         await openMembers(page);
-        return captureAction(page, guest.id, async () => {
-          await people(page).getByRole("button", { name: "Remove Gita Guest", exact: true }).click();
+        return captureAction(page, target.id, async () => {
+          await people(page).getByRole("button", { name: "Remove Tara Viewer", exact: true }).click();
           await page
-            .getByRole("dialog", { name: "Remove Gita Guest?" })
-            .getByRole("button", { name: "Remove Gita", exact: true })
+            .getByRole("dialog", { name: "Remove Tara Viewer?" })
+            .getByRole("button", { name: "Remove Tara", exact: true })
             .click();
         });
       })(),
@@ -98,14 +105,6 @@ test("writes a role may not make are refused by the server itself, and change no
         ...notAnAdmin,
         priority: { error: "Request not found" },
       }));
-    await test.step("a Guest", () =>
-      refused(guest.page, {
-        ...notAnAdmin,
-        comment: { error: "Not found" },
-        priority: { error: "Request not found" },
-        pickUp: { error: "You can’t change Requests in this workspace." },
-        delete: { error: "Not found" },
-      }));
     await test.step("a Viewer, on anyone's Request and on their own from before", async () => {
       const viewerRefusal = { error: VIEWER_REFUSED };
       await refused(viewer.page, {
@@ -124,10 +123,10 @@ test("writes a role may not make are refused by the server itself, and change no
       );
     });
     await test.step("an Admin, about themselves", async () => {
-      expect(await sendAs(page, writes.changeRole, { [guest.id]: admin.id })).toEqual({
+      expect(await sendAs(page, writes.changeRole, { [target.id]: admin.id })).toEqual({
         error: "You can’t change your own role. Ask another Admin to do it.",
       });
-      expect(await sendAs(page, writes.remove, { [guest.id]: admin.id })).toEqual({
+      expect(await sendAs(page, writes.remove, { [target.id]: admin.id })).toEqual({
         ok: false,
         code: "CANNOT_REMOVE_YOURSELF",
       });
@@ -154,8 +153,8 @@ test("writes a role may not make are refused by the server itself, and change no
       for (const [name, role] of [
         ["Ada Admin", "Admin"],
         ["Mina Member", "Member"],
-        ["Gita Guest", "Guest"],
         ["Vera Viewer", "Viewer"],
+        ["Tara Viewer", "Viewer"],
       ])
         await expect(roleOf(page, name, role)).toBeVisible();
       await expect(invitations(page)).toHaveCount(0);
@@ -168,7 +167,7 @@ test("writes a role may not make are refused by the server itself, and change no
       await expect(commentBy(page, "Ada Admin")).toContainText("Sent straight to the server.");
       await expect(main(page).getByRole("heading", { name: "In progress (current step)" })).toBeVisible();
       await openMembers(page);
-      await expect(roleOf(page, "Gita Guest", "Admin")).toBeVisible();
+      await expect(roleOf(page, "Tara Viewer", "Admin")).toBeVisible();
       await expect(invitations(page)).toContainText(invited);
     });
 
@@ -184,14 +183,12 @@ test("writes a role may not make are refused by the server itself, and change no
       await expect(invitations(page)).toContainText(invited);
       expect(await sendAs(page, revoke)).toEqual({ success: true });
       expect(await sendAs(page, writes.remove)).toEqual({ ok: true });
-      expect(await sendAs(guest.page, writes.pickUp), "removed, with no workspace").toEqual({
-        error: "You can’t change Requests in this workspace.",
-      });
       await openMembers(page);
       await expect(people(page).getByRole("listitem")).toHaveCount(3);
       await expect(invitations(page)).toHaveCount(0);
     });
   } finally {
     await team.close();
+    await deleteTestUser(target.id);
   }
 });

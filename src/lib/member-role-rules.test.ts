@@ -53,9 +53,9 @@ describe("Inviting", () => {
     );
   });
 
-  it("calls Guests and Viewers free, for Billing's seats too, in every workspace (#393)", () => {
-    expect(FREE_ROLES_NOTE).toBe("Guests and Viewers are free.");
-    expect(INVITE_SEAT_NOTE).toBe("Admins and Members are paid seats. Guests and Viewers are free.");
+  it("calls Viewers free, for Billing's seats too, in every workspace (#393, #663)", () => {
+    expect(FREE_ROLES_NOTE).toBe("Viewers are free.");
+    expect(INVITE_SEAT_NOTE).toBe("Admins and Members are paid seats. Viewers are free.");
   });
 });
 

@@ -3,9 +3,9 @@ import { expect, test, type Page } from "./helpers/test";
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace, seedRoleRequest } from "./helpers/role-workspace";
 
-// #534 (#497): a measured Open Request without a PRD wears "Needs a PRD or brief" on the list (a waiting Guest
-// submission wears "Waiting to be taken on" instead), its Pick up is greyed and the Alert under the title says
-// "Add a PRD or brief before pickup." (#591), and adding a PRD on the Request page lets it be picked up.
+// #534 (#497): a measured Open Request without a PRD wears "Needs a PRD or brief" on the list, its Pick up is greyed
+// and the Alert under the title says "Add a PRD or brief before pickup." (#591), and adding a PRD on the Request page
+// lets it be picked up.
 
 const LINK = "https://docs.google.com/document/d/checkout-prd";
 const NEEDS = "Needs a PRD or brief";
@@ -20,15 +20,12 @@ test("#534: the list badge, the greyed Pick up and its reason, and a PRD that le
   browser,
 }) => {
   test.setTimeout(300_000);
-  const workspace = await createRoleWorkspace(browser, "PRD pickup", ["admin", "guest"]);
+  const workspace = await createRoleWorkspace(browser, "PRD pickup", ["admin"]);
   try {
-    const { admin, guest } = workspace.people;
+    const { admin } = workspace.people;
     const page = admin.page;
     const needs = await seedRoleRequest(workspace.orgId, admin, "Checkout asks for the card again");
     const withPrd = await seedRoleRequest(workspace.orgId, admin, "Saved cards survive a failed payment");
-    const waiting = await seedRoleRequest(workspace.orgId, guest, "Invoices need a PDF download", {
-      guestSubmission: true,
-    });
     const [noMeasure, pickedUp] = await withE2EDatabase(async (sql) => {
       await sql`update requests set prd_url = ${LINK} where id = ${withPrd}`;
       const [{ id: copy }] = await sql<{ id: string }[]>`
@@ -48,8 +45,6 @@ test("#534: the list badge, the greyed Pick up and its reason, and a PRD that le
         await expect(row(page, id)).toBeVisible();
         await expect(badge(page, id)).toHaveCount(0);
       }
-      await expect(row(page, waiting).locator('[data-row-property="waiting"]')).toHaveText("Waiting to be taken on");
-      await expect(badge(page, waiting)).toHaveCount(0);
     });
 
     await test.step("its Pick up is greyed and says why", async () => {

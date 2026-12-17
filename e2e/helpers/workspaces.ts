@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { isWorkspacePermission, type WORKSPACE_ROLES } from "../../src/lib/role-rules";
+import { isWorkspacePermission, type WorkspaceRole } from "../../src/lib/role-rules";
 import { testAuth } from "./better-auth";
 import { withE2EDatabase } from "./database";
 import { assertOwnedOrganization, assertOwnedUser, assertReservedEmail, recordCreatedOrganization } from "./fixtures";
 
-/** Lane's four roles, and no other. */
-export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
+/** Lane's three roles, and no other. */
+export type { WorkspaceRole };
 
 /** testUtils skips Lane's role allow-list, so the fixtures hold it. */
 function assertLaneRole(role: string) {
-  if (!isWorkspacePermission(role)) throw new Error("[e2e] A workspace role is admin, member, guest or viewer.");
+  if (!isWorkspacePermission(role)) throw new Error("[e2e] A workspace role is admin, member or viewer.");
 }
 
 /**

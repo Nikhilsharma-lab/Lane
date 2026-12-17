@@ -1,6 +1,6 @@
 /**
  * #210, #396 (spec #383 "Settings", Members; stories 57–65): Admins invite people as, and change people to, Admin,
- * Member, Guest or Viewer, in every workspace (#393), cancel invitations and remove people. The actions run as the
+ * Member or Viewer, in every workspace (#393), cancel invitations and remove people. The actions run as the
  * person whose browser calls them, through Lane's server door and the session seam, on a local lane_test database.
  * Only outbound HTTP and the payment provider are faked.
  */
@@ -87,7 +87,7 @@ describe("the lists after a change", () => {
       await admin.browser.action(act);
       return vi.mocked(revalidatePath).mock.calls.length > 0;
     };
-    const invite = () => inviteToWorkspace({ email, role: "guest" }, admin.ctx);
+    const invite = () => inviteToWorkspace({ email, role: "viewer" }, admin.ctx);
     outbound.resend = () => Response.json({ name: "application_error" }, { status: 500 });
     expect(await readAgain(invite)).toBe(true);
     expect(await readAgain(invite)).toBe(false);
@@ -105,11 +105,11 @@ describe("changing someone's role", () => {
   const change = (admin: Caller, userId: string, role: string) =>
     admin.browser.action(() => changeMemberRole({ userId, role }, admin.ctx));
 
-  it("applies on that person's next read, for each of the four roles, and keeps their Requests and comments", async () => {
+  it("applies on that person's next read, for each of the three roles, and keeps their Requests and comments", async () => {
     const admin = await adminWithWorkspace();
     const teammate = await join(outbound, admin.browser, "member");
     const history = await requestAndComment(admin.orgId, teammate.userId);
-    for (const role of ["viewer", "guest", "admin", "member"]) {
+    for (const role of ["viewer", "admin", "member"]) {
       expect(await change(admin, teammate.userId, role)).toEqual({ success: true });
       expect(await teammate.browser.action(() => readSession())).toEqual({
         userId: teammate.userId,
@@ -120,11 +120,11 @@ describe("changing someone's role", () => {
     expect(await history()).toEqual({ requests: 1, comments: 1 });
   });
 
-  it("refuses a role that isn't one of the four, and changes nothing", async () => {
+  it("refuses a role that isn't one of the three, Guest included, and changes nothing", async () => {
     const admin = await adminWithWorkspace();
     const userId = await seated(admin.orgId, "member");
-    for (const role of ["owner", "org:viewer", "Viewer", "admin,member", ""])
-      expect(await change(admin, userId, role)).toEqual({ error: "Choose Admin, Member, Guest or Viewer." });
+    for (const role of ["owner", "guest", "org:viewer", "Viewer", "admin,member", ""])
+      expect(await change(admin, userId, role)).toEqual({ error: "Choose Admin, Member or Viewer." });
     expect(await roleOf(admin.orgId, userId)).toBe("member");
   });
 
@@ -171,7 +171,7 @@ describe("changing someone's role", () => {
 
 /**
  * #215: Admins and Members are paid seats. While billing is enforced, adding one (inviting someone as a Member or
- * Admin, or making a Guest or Viewer one) needs the Admin's "This adds a paid seat" confirmation, and the server
+ * Admin, or making a Viewer one) needs the Admin's "This adds a paid seat" confirmation, and the server
  * refuses it without. A paying workspace's billed seats then follow the change (the payment provider is the
  * recording stand-in).
  */
@@ -193,17 +193,17 @@ describe("paid seats", () => {
     expect(await invitations(admin.orgId)).toHaveLength(1);
   });
 
-  it("needs no confirmation to invite a Guest or Viewer, or while billing isn't enforced", async () => {
+  it("needs no confirmation to invite a Viewer, or while billing isn't enforced", async () => {
     const admin = await adminWithWorkspace();
     const invite = (role: string) =>
       admin.browser.action(() => inviteToWorkspace({ email: newAddress(), role }, admin.ctx));
     expect(await invite("member")).toEqual({ success: true });
     enforce();
-    for (const role of ["guest", "viewer"]) expect(await invite(role)).toEqual({ success: true });
-    expect(await invitations(admin.orgId)).toHaveLength(3);
+    expect(await invite("viewer")).toEqual({ success: true });
+    expect(await invitations(admin.orgId)).toHaveLength(2);
   });
 
-  it("asks for the confirmation before making a Guest or Viewer a Member or Admin, but not between paid seats", async () => {
+  it("asks for the confirmation before making a Viewer a Member or Admin, but not between paid seats", async () => {
     const admin = await adminWithWorkspace();
     const viewer = await seated(admin.orgId, "viewer");
     const teammate = await seated(admin.orgId, "member");

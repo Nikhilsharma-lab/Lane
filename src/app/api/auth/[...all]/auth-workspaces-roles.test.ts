@@ -1,5 +1,5 @@
 /**
- * #373 (spec #369): workspaces, Lane's four roles and invitations on Better Auth's organization plugin, with no Owner.
+ * #373 (spec #369): workspaces, Lane's three roles (#663: Guest left them) and invitations on Better Auth's organization plugin, with no Owner.
  * A browser's own calls go to `/api/auth/[...all]` as it sends them; the ones it can't make there (auth-routes.test.ts)
  * go through Lane's server door, as Lane's Server Actions make them. On a local lane_test database, with only outbound
  * HTTP faked.
@@ -78,10 +78,10 @@ describe("workspaces on Better Auth", () => {
         );
     });
 
-    it("tells a Member, a Guest and a Viewer they can't remove an Admin, though the workspace has two", async () => {
+    it("tells a Member and a Viewer they can't remove an Admin, though the workspace has two", async () => {
       const admin = await adminWithWorkspace("removable-admin");
       await join(outbound, admin.browser, "admin", "other-admin");
-      for (const role of ["member", "guest", "viewer"]) {
+      for (const role of ["member", "viewer"]) {
         const { browser } = await join(outbound, admin.browser, role);
         const answer = await remove(browser, admin.memberId);
         expect([role, doorCodeOf(answer)]).toEqual([role, "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER"]);
@@ -105,9 +105,11 @@ describe("workspaces on Better Auth", () => {
     });
   });
 
-  describe("Lane's four roles, and nothing else", () => {
+  describe("Lane's three roles, and nothing else", () => {
     const NOT_LANE_ROLES: [string, unknown][] = [
       ["owner", "owner"],
+      // #663 (spec #660): Guest left Lane's roles, so nobody is invited as one or changed to one.
+      ["guest", "guest"],
       ["a comma list", "admin,member"],
       ["an empty role", ""],
       ["an unknown name", "superuser"],
@@ -126,9 +128,9 @@ describe("workspaces on Better Auth", () => {
       expect(outbound.emails().filter((email) => email.subject.includes("invited"))).toEqual([]);
     });
 
-    it("accepts an invitation as each of admin, member, guest and viewer", async () => {
+    it("accepts an invitation as each of admin, member and viewer", async () => {
       const admin = await adminWithWorkspace("invite-lane-roles");
-      for (const role of ["admin", "member", "guest", "viewer"]) {
+      for (const role of ["admin", "member", "viewer"]) {
         const answer = await invite(admin.browser, person(`as-${role}`).email, role);
         expect(doorData(answer).role).toBe(role);
       }
@@ -142,7 +144,7 @@ describe("workspaces on Better Auth", () => {
         expect([label, doorCodeOf(answer)]).toEqual([label, "ROLE_NOT_IN_LANE"]);
       }
       expect(await memberRows(admin.workspaceId)).toContainEqual({ email: target.person.email, role: "member" });
-      for (const role of ["guest", "viewer", "member", "admin"]) {
+      for (const role of ["viewer", "member", "admin"]) {
         const answer = await changeRole(admin.browser, target.memberId, role);
         expect([role, answer.ok]).toEqual([role, true]);
         expect(await memberRows(admin.workspaceId)).toContainEqual({ email: target.person.email, role });
@@ -151,16 +153,15 @@ describe("workspaces on Better Auth", () => {
   });
 
   describe("workspace management is the Admin's", () => {
-    it("refuses a Member, a Guest and a Viewer inviting, changing a role, removing someone and renaming the workspace", async () => {
+    it("refuses a Member and a Viewer inviting, changing a role, removing someone and renaming the workspace", async () => {
       const admin = await adminWithWorkspace("rights-admin");
       const people = {
         member: await join(outbound, admin.browser, "member"),
-        guest: await join(outbound, admin.browser, "guest"),
         viewer: await join(outbound, admin.browser, "viewer"),
       };
-      // Each one tries on the next, so the target is never an Admin.
-      const targets = { member: people.guest, guest: people.viewer, viewer: people.member };
-      for (const role of ["member", "guest", "viewer"] as const) {
+      // Each one tries on the other, so the target is never an Admin.
+      const targets = { member: people.viewer, viewer: people.member };
+      for (const role of ["member", "viewer"] as const) {
         const { browser } = people[role];
         const target = targets[role];
         const answers = {
@@ -182,7 +183,6 @@ describe("workspaces on Better Auth", () => {
         [
           { email: admin.person.email, role: "admin" },
           { email: people.member.person.email, role: "member" },
-          { email: people.guest.person.email, role: "guest" },
           { email: people.viewer.person.email, role: "viewer" },
         ].sort((a, b) => a.email.localeCompare(b.email)),
       );

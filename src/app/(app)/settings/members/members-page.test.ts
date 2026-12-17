@@ -56,7 +56,7 @@ async function twoWorkspaces() {
     const orgId = await createWorkspace(admin.browser);
     await connection`update organizations set name = ${`${label}'s workspace`} where id = ${orgId}`;
     const waiting = `waiting-${randomUUID()}@${domain}`;
-    doorData(await doorInvite(admin.browser, { email: waiting, role: "guest", organizationId: orgId }));
+    doorData(await doorInvite(admin.browser, { email: waiting, role: "viewer", organizationId: orgId }));
     return { ...admin, orgId, waiting };
   };
   return { here: await make("here"), elsewhere: await make("elsewhere") };
@@ -91,7 +91,13 @@ describe("Settings → Members", () => {
     const { here, elsewhere } = await twoWorkspaces();
     const teammate = await join(outbound, here.browser, "viewer", "teammate");
     const html = (await section(here.browser))!;
-    for (const shown of [here.person.email, teammate.person.email, here.waiting, "Wren teammate", "Invited as a Guest"])
+    for (const shown of [
+      here.person.email,
+      teammate.person.email,
+      here.waiting,
+      "Wren teammate",
+      "Invited as a Viewer",
+    ])
       expect(html).toContain(shown);
     for (const other of [elsewhere.person.email, elsewhere.waiting]) expect(html).not.toContain(other);
     expect(removeButtons(html)).toEqual(["Remove Wren teammate"]);
@@ -109,14 +115,11 @@ describe("Settings → Members", () => {
     expect(removeButtons(html)).toEqual([]);
   });
 
-  it.each([
-    ["guest", "/"],
-    ["viewer", "/settings/profile?section=members"],
-  ])("gives a %s no Members section, and sends them from the page to %s", async (role, to) => {
+  it("gives a Viewer no Members section, and sends them from the page to Profile's members section", async () => {
     const { here } = await twoWorkspaces();
-    const { browser } = await join(outbound, here.browser, role);
+    const { browser } = await join(outbound, here.browser, "viewer");
     expect(await section(browser)).toBeNull();
-    expect(await redirected(browser)).toBe(to);
+    expect(await redirected(browser)).toBe("/settings/profile?section=members");
   });
 
   it("says when the people couldn't be read, with Try again", async () => {
@@ -140,7 +143,7 @@ describe("the members read", () => {
     await invite("accepted", "1 day");
     await invite("pending", "-1 second");
     expect((await loadMembers(here, "admin")).invitations).toEqual([
-      { id: expect.any(String), email: here.waiting, role: "guest" },
+      { id: expect.any(String), email: here.waiting, role: "viewer" },
     ]);
     for (const role of ["member", "guest", "viewer"] as const)
       expect((await loadMembers(here, role)).invitations).toEqual([]);
@@ -155,9 +158,12 @@ describe("the members read", () => {
       return id;
     };
     const unknown = await add("Olive Owner", "owner");
+    // #663 (spec #660): a leftover Guest reads as a role Lane doesn't know.
+    const leftover = await add("Gita Guest", "guest");
     const nameless = await add("", "viewer");
     expect((await loadMembers(here, "member")).people).toEqual([
       { userId: nameless, name: `${nameless}@${domain}`, email: `${nameless}@${domain}`, role: "viewer" },
+      { userId: leftover, name: "Gita Guest", email: `${leftover}@${domain}`, role: null },
       { userId: unknown, name: "Olive Owner", email: `${unknown}@${domain}`, role: null },
       { userId: here.userId, name: here.person.name, email: here.person.email, role: "admin" },
     ]);

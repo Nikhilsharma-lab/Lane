@@ -86,7 +86,7 @@ describe("the session read", () => {
     const setLastUsed = async (userId: string, workspaceId: string | null) => {
       await connection`update profiles set last_workspace_id = ${workspaceId} where id = ${userId}`;
     };
-    /** A person in three workspaces: Guest in the oldest, Viewer in the next, Admin in the newest; none active or last used. */
+    /** A person in three workspaces: Member in the oldest, Viewer in the next, Admin in the newest; none active or last used. */
     async function inThreeWorkspaces(label: string) {
       const person = await signedIn(outbound, label);
       // Created newest first, so the order of the rows is not the order of the memberships.
@@ -97,7 +97,7 @@ describe("the session read", () => {
       ];
       const joined = (workspaceId: string, role: string, at: string) =>
         connection`update member set role = ${role}, created_at = ${at} where user_id = ${person.userId} and organization_id = ${workspaceId}`;
-      await joined(oldest, "guest", "2026-01-01T00:00:00Z");
+      await joined(oldest, "member", "2026-01-01T00:00:00Z");
       await joined(middle, "viewer", "2026-02-01T00:00:00Z");
       await joined(newest, "admin", "2026-03-01T00:00:00Z");
       await setActive(person.userId, null);
@@ -122,7 +122,7 @@ describe("the session read", () => {
 
     it("is the oldest membership when none is active or last used", async () => {
       const { browser, userId, oldest } = await inThreeWorkspaces("oldest");
-      expect(await read(browser)).toEqual({ userId, orgId: oldest, role: "guest" });
+      expect(await read(browser)).toEqual({ userId, orgId: oldest, role: "member" });
     });
 
     it("is none, with no role, without a membership", async () => {
@@ -144,7 +144,7 @@ describe("the session read", () => {
       await setLastUsed(userId, middle);
       await leave(newest);
       await leave(middle);
-      expect(await read(browser)).toEqual({ userId, orgId: oldest, role: "guest" });
+      expect(await read(browser)).toEqual({ userId, orgId: oldest, role: "member" });
     });
 
     it("never uses someone else's membership in the active or last-used workspace", async () => {
@@ -185,21 +185,22 @@ describe("the session read", () => {
     expect(await read(removed.browser)).toEqual({ userId: removed.userId, orgId: null, role: null });
   });
 
-  it("has no role for a member row whose role Lane doesn't know", async () => {
-    const admin = await signedIn(outbound, "unknown-role");
+  // #663 (spec #660): a leftover Guest is one of these, as Guest left Lane's roles.
+  it.each(["owner", "guest"])("has no role for a member row whose role Lane doesn't know: %s", async (role) => {
+    const admin = await signedIn(outbound, `unknown-role-${role}`);
     const workspaceId = await createWorkspace(admin.browser);
-    await connection`update member set role = 'owner' where user_id = ${admin.userId}`;
+    await connection`update member set role = ${role} where user_id = ${admin.userId}`;
     expect(await read(admin.browser)).toEqual({ userId: admin.userId, orgId: workspaceId, role: null });
   });
 
   it("shows a role change on the next read", async () => {
     const admin = await signedIn(outbound, "changer");
     const workspaceId = await createWorkspace(admin.browser);
-    const guest = await join(outbound, admin.browser, "guest");
-    expect(await read(guest.browser)).toEqual({ userId: guest.userId, orgId: workspaceId, role: "guest" });
+    const member = await join(outbound, admin.browser, "member");
+    expect(await read(member.browser)).toEqual({ userId: member.userId, orgId: workspaceId, role: "member" });
 
-    doorData(await doorChangeRole(admin.browser, { memberId: guest.memberId, role: "viewer" }));
-    expect(await read(guest.browser)).toEqual({ userId: guest.userId, orgId: workspaceId, role: "viewer" });
+    doorData(await doorChangeRole(admin.browser, { memberId: member.memberId, role: "viewer" }));
+    expect(await read(member.browser)).toEqual({ userId: member.userId, orgId: workspaceId, role: "viewer" });
   });
 
   it("doesn't renew the session, even one old enough for Better Auth to renew", async () => {

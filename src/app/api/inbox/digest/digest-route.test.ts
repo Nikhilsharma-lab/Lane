@@ -78,15 +78,16 @@ describe("the email digest job", () => {
     expect(first.headers.get("cache-control")).toContain("no-store");
     const body = await first.json();
     expect(Object.keys(body).sort()).toEqual(["failed", "sent", "skipped"]);
-    expect(body.sent).toBeGreaterThanOrEqual(4);
+    expect(body.sent).toBeGreaterThanOrEqual(3);
     const once = await logged();
     await call("Bearer digest-secret");
     expect(await logged()).toEqual(once);
   });
 
-  it("reaches all four roles, never a role Lane doesn't know or someone who isn't a member", async () => {
+  // #663 (spec #660): the fixtures' leftover Guest holds a role Lane doesn't know now, so it gets nothing.
+  it("reaches all three roles, never a role Lane doesn't know, a leftover Guest included, or someone who isn't a member", async () => {
     expect(await logged()).toEqual(
-      ["digest_route_admin", "digest_route_guest", "digest_route_member", "digest_route_viewer"].map((user_id) => ({
+      ["digest_route_admin", "digest_route_member", "digest_route_viewer"].map((user_id) => ({
         user_id,
         outcome: "would_send",
       })),

@@ -9,16 +9,22 @@ import type { WorkspacePermission } from "./auth-guard";
  * - Viewer is free: they read what a Member reads, except Members management, and comment, but change no Request.
  */
 
-/** Every Lane role, in the order Settings lists them. */
-export const WORKSPACE_ROLES = ["admin", "member", "guest", "viewer"] as const satisfies readonly WorkspacePermission[];
+/**
+ * Every Lane role, in the order Settings lists them. #663 (spec #660): Guest left the list, so nobody is invited as
+ * one or changed to one, and a stored `guest` role reads as no role and grants nothing. The role type keeps `guest`
+ * until #667 takes it out.
+ */
+export const WORKSPACE_ROLES = ["admin", "member", "viewer"] as const satisfies readonly WorkspacePermission[];
+/** A role in Lane's list: what invitations, role changes and anything that names a role to someone may use (#663). */
+export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
 
 /** A Lane role, for a value that arrives as a string (a picker's value, a role prop). */
-export function isWorkspacePermission(value: string): value is WorkspacePermission {
+export function isWorkspacePermission(value: string): value is WorkspaceRole {
   return (WORKSPACE_ROLES as readonly string[]).includes(value);
 }
 
 /** The Lane role a stored role names; null for none, or one Lane doesn't know, which grants nothing. */
-export const laneRole = (stored: string | null | undefined): WorkspacePermission | null =>
+export const laneRole = (stored: string | null | undefined): WorkspaceRole | null =>
   stored && isWorkspacePermission(stored) ? stored : null;
 
 /** Admin or Member. */
@@ -54,8 +60,8 @@ export function canContribute(role: WorkspacePermission): boolean {
  * can see it. Which Requests a person sees is request-access's rule. Commenting changes no Request, so it is its own
  * rule rather than canContribute, which also opens filing, uploads and edits.
  */
-export function canComment(role: WorkspacePermission): boolean {
-  return WORKSPACE_ROLES.includes(role);
+export function canComment(_role: WorkspacePermission): boolean {
+  return true;
 }
 
 /**

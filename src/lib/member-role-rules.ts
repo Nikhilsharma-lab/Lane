@@ -88,7 +88,7 @@ export const ROLE_GUIDE: { label: string; answer: (role: WorkspacePermission) =>
   { label: "Invite people and change roles", answer: (role) => yesNo(managesWorkspace(role)) },
 ];
 
-const roleSchema = z.enum(WORKSPACE_ROLES, { error: "Choose Admin, Member, Guest or Viewer." });
+const roleSchema = z.enum(WORKSPACE_ROLES, { error: "Choose Admin, Member or Viewer." });
 
 export const inviteInputSchema = z
   .object({

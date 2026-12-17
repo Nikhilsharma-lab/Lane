@@ -17,7 +17,7 @@ export async function inviteFieldSaysWhatsWrong(page: Page) {
   await field.fill("not-an-email");
   await dialog.getByRole("button", { name: "Send invitation" }).click();
   await expect(field).toHaveAccessibleDescription(/Enter a valid email address\./);
-  await expect(dialog).toContainText("Guests and Viewers are free.");
+  await expect(dialog).toContainText("Viewers are free.");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();

@@ -133,15 +133,12 @@ describe("what may leave Lane", () => {
     expect(digest.text).toContain(`Sam Lee mentioned you\nLAN-${await code(id)} · Search filters keep resetting`);
   });
 
-  it("gives a Guest on the default taken on and Closed for their own submission, and nothing about anyone else's", async () => {
+  // #663 (spec #660): Guest left Lane's roles, so a leftover Guest holds a role Lane doesn't know and gets nothing.
+  it("sends a leftover Guest nothing, even about their own submission", async () => {
     const own = await request("Dark mode for the dashboard", GUEST);
-    const theirs = await request("Someone else's Request", MEMBER);
     await item(GUEST, "taken_on", own, T0);
     await item(GUEST, "request_closed", own, minutes(1), SAM, "without_result");
-    await item(GUEST, "comment_added", theirs, minutes(2));
-    const [digest] = to((await run(minutes(31))).messages, GUEST);
-    expect(events(digest.text)).toEqual(["Sam Lee closed it without a result", "Sam Lee took it on"]);
-    expect(digest.text).not.toContain("Someone else's Request");
+    expect(to((await run(minutes(31))).messages, GUEST)).toEqual([]);
   });
 
   it("sends nothing to someone who left the workspace or holds a role Lane doesn't know", async () => {

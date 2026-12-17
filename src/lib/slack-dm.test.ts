@@ -142,20 +142,17 @@ describe("each item as its own DM right after the action", () => {
     ]);
   });
 
-  it("gives a Viewer and a Guest their mentions by DM, the Guest only on their own submission", async () => {
+  // #663 (spec #660): Guest left Lane's roles, so a leftover Guest holds a role Lane doesn't know and gets nothing.
+  it("gives a Viewer their mention by DM, and a leftover Guest nothing, even on their own submission", async () => {
     await connectSlack();
     await onSlack(VIEWER);
     await onSlack(GUEST);
     const own = await request("Guest's own", GUEST);
-    const theirs = await request("Someone else's", MEMBER);
     await commented([VIEWER, GUEST], "mentioned", own, T0, "Both of you");
-    await commented(GUEST, "mentioned", theirs, minutes(1), "Not yours");
     const s = standIns();
-    await afterAction(s, [own, theirs], minutes(1));
+    await afterAction(s, [own], minutes(1));
     expect(slackTo(s, VIEWER)).toHaveLength(1);
-    expect(slackTo(s, GUEST).map((dm) => dm.text.split("\n")[0])).toEqual([
-      `Sam Lee mentioned you: LAN-${await code(own)} · Guest's own`,
-    ]);
+    expect(slackTo(s, GUEST)).toEqual([]);
   });
 
   it("sends Off nothing, by DM or email", async () => {

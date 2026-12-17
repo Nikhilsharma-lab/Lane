@@ -47,7 +47,7 @@ it("answers the person and their role in the frame's workspace, with the session
 it("says the same workspace, person and role as the frame a full load draws, so a full load never meets a mismatch", async () => {
   const admin = await signedIn(outbound, "admin");
   const orgId = await createWorkspace(admin.browser);
-  for (const role of ["admin", "member", "guest", "viewer"]) {
+  for (const role of ["admin", "member", "viewer"]) {
     const person = await join(outbound, admin.browser, role);
     const loaded = await person.browser.action(async () => loadWorkspaceFrame((await getMember())!));
     await loaded!.frame.needsYouCount;

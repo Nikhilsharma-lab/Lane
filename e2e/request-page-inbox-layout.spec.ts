@@ -27,21 +27,21 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
   test.setTimeout(300_000);
   const team = await createRoleWorkspace(browser, "Inbox Layout");
   try {
-    const { admin, member, guest, viewer } = team.people;
+    const { admin, member, viewer } = team.people;
     const orgId = team.orgId;
     const older = await seedRoleRequest(orgId, admin, "Saved cards vanish after an update");
     const newer = await seedRoleRequest(orgId, admin, "Checkout asks for the card again");
     const working = await seedRoleRequest(orgId, admin, "Receipts arrive twice");
-    const guestOlder = await seedRoleRequest(orgId, guest, "The invoice page is blank", { guestSubmission: true });
-    const guestNewer = await seedRoleRequest(orgId, guest, "Export drops the last row", { guestSubmission: true });
-    await shape(guestOlder, 6);
+    const memberOlder = await seedRoleRequest(orgId, member, "The invoice page is blank");
+    const memberNewer = await seedRoleRequest(orgId, member, "Export drops the last row");
+    await shape(memberOlder, 6);
     await shape(older, 5);
     await shape(newer, 4);
-    await shape(guestNewer, 3);
+    await shape(memberNewer, 3);
     await shape(working, 2, admin.id);
     await seedComment(newer, member, "Seen on iOS too.");
     await seedComment(newer, admin, "Thanks, looking.");
-    // The list's default order: Open newest first (guestNewer, newer, older, guestOlder), then In progress (working).
+    // The list's default order: Open newest first (memberNewer, newer, older, memberOlder), then In progress (working).
 
     // Admin, from a link: Back, the stepper in the default order, the next step and the toggle.
     const page = admin.page;
@@ -90,14 +90,14 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await expect(page).toHaveURL(new RegExp(`/requests/${older}$`));
     await expect(stepper(page)).toContainText("3 of 5");
     await page.keyboard.press("j");
-    await expect(page).toHaveURL(new RegExp(`/requests/${guestOlder}$`));
+    await expect(page).toHaveURL(new RegExp(`/requests/${memberOlder}$`));
     await expect(stepper(page)).toContainText("4 of 5");
     await page.keyboard.press("j");
     await expect(page).toHaveURL(new RegExp(`/requests/${working}$`));
     await expect(stepper(page).getByRole("button", { name: "Next Request" })).toBeDisabled();
     // Admin has the work in progress: Mark Done is theirs.
     await expect(bar(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
-    await page.goto(`/requests/${guestNewer}`);
+    await page.goto(`/requests/${memberNewer}`);
     await expect(stepper(page)).toContainText("1 of 5");
     await expect(stepper(page).getByRole("button", { name: "Previous Request" })).toBeDisabled();
 
@@ -156,19 +156,6 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await expect(viewer.page.getByRole("combobox", { name: "Comment" })).toBeVisible();
     await expect(panel(viewer.page).getByRole("combobox", { name: /^Priority: / })).toHaveCount(0);
     await viewer.page.screenshot({ path: info.outputPath("viewer-1440.png") });
-
-    // A Guest: what their submission waits for, their own card with its Guest badge, and only their own Requests.
-    await guest.page.setViewportSize({ width: 1440, height: 900 });
-    await guest.page.goto(`/requests/${guestNewer}`);
-    await expect(bar(guest.page)).toContainText("Waiting for a Member to take this on");
-    await expect(panel(guest.page)).toContainText("Gita Guest");
-    await expect(panel(guest.page)).toContainText("Guest");
-    await expect(panel(guest.page).getByRole("region", { name: "Other Requests" }).getByRole("link")).toHaveText([
-      /The invoice page is blank/,
-    ]);
-    await expect(panel(guest.page)).not.toContainText("Saved cards vanish");
-    await expect(stepper(guest.page)).toContainText("1 of 2");
-    await guest.page.screenshot({ path: info.outputPath("guest-1440.png") });
   } finally {
     await team.close();
   }

@@ -1,6 +1,6 @@
 /**
  * #210, #396 (spec #383 "Settings", Members; stories 57–65): Admins invite people as, and change people to, Admin,
- * Member, Guest or Viewer, in every workspace (#393), cancel invitations and remove people. The actions run as the
+ * Member or Viewer, in every workspace (#393), cancel invitations and remove people. The actions run as the
  * person whose browser calls them, through Lane's server door and the session seam, on a local lane_test database.
  * Only outbound HTTP and the payment provider are faked.
  */
@@ -76,10 +76,10 @@ describe("inviting someone", () => {
     expect(outbound.emails().map((sent) => sent.to)).toEqual([[email]]);
   });
 
-  it("refuses a role that isn't one of the four, and a bad address, and sends nothing", async () => {
+  it("refuses a role that isn't one of the three, Guest included, and a bad address, and sends nothing", async () => {
     const admin = await adminWithWorkspace();
-    for (const role of ["owner", "org:guest", "Guest", "admin,member", ""])
-      expect(await invite(admin, newAddress(), role)).toEqual({ error: "Choose Admin, Member, Guest or Viewer." });
+    for (const role of ["owner", "guest", "org:guest", "Guest", "admin,member", ""])
+      expect(await invite(admin, newAddress(), role)).toEqual({ error: "Choose Admin, Member or Viewer." });
     // #288 (D27): the same two messages the invite field shows.
     expect(await invite(admin, "  ", "member")).toEqual({ error: "Enter an email address.", field: "email" });
     expect(await invite(admin, "not-an-address", "member")).toEqual({
@@ -118,7 +118,7 @@ describe("inviting someone", () => {
   it("says on the field when the address is already invited or already here", async () => {
     const admin = await adminWithWorkspace();
     const email = newAddress();
-    await invite(admin, email, "guest");
+    await invite(admin, email, "viewer");
     const line = (address: string) => ({
       error: `${address} already has an invitation or is already in this workspace.`,
       field: "email",
@@ -126,14 +126,14 @@ describe("inviting someone", () => {
     expect(await invite(admin, email.toUpperCase(), "member")).toEqual(line(email));
     const memberEmail = `${await seated(admin.orgId, "member")}@${domain}`;
     expect(await invite(admin, memberEmail, "member")).toEqual(line(memberEmail));
-    expect(await invitations(admin.orgId)).toEqual([{ email, role: "guest", status: "pending" }]);
+    expect(await invitations(admin.orgId)).toEqual([{ email, role: "viewer", status: "pending" }]);
     expect(outbound.emails()).toHaveLength(1);
   });
 
   it("sends a new invitation to an address whose last one expired", async () => {
     const admin = await adminWithWorkspace();
     const email = newAddress();
-    await invite(admin, email, "guest");
+    await invite(admin, email, "viewer");
     await connection`update invitation set expires_at = now() - interval '1 minute' where email = ${email}`;
     expect(await invite(admin, email, "member")).toEqual({ success: true });
     expect(outbound.emailsTo(email)).toHaveLength(2);
@@ -143,7 +143,7 @@ describe("inviting someone", () => {
     const admin = await adminWithWorkspace();
     await connection`
       insert into invitation (id, organization_id, email, role, status, created_at, expires_at, inviter_id)
-      select gen_random_uuid()::text, ${admin.orgId}, 'waiting-' || n || '@' || ${domain}, 'guest', 'pending', now() - interval '2 days', now() + interval '5 days', ${admin.userId} from generate_series(1, 100) n`;
+      select gen_random_uuid()::text, ${admin.orgId}, 'waiting-' || n || '@' || ${domain}, 'viewer', 'pending', now() - interval '2 days', now() + interval '5 days', ${admin.userId} from generate_series(1, 100) n`;
     expect(await invite(admin, newAddress(), "member")).toEqual({
       error:
         "This workspace already has 100 invitations waiting. Cancel some on the Members page in Settings, then invite again.",
@@ -160,7 +160,7 @@ describe("inviting someone", () => {
       select gen_random_uuid()::text, 'Filler ' || n, 'filler-' || n || '-' || ${admin.orgId} || '@' || ${domain} from generate_series(1, 98) n returning id`;
     await connection`insert into member ${connection(others.map(({ id }) => ({ id: randomUUID(), organization_id: admin.orgId, user_id: id, role: "viewer", created_at: new Date() })))}`;
     for (const { person } of [last, late])
-      expect(await invite(admin, person.email, "guest")).toEqual({ success: true });
+      expect(await invite(admin, person.email, "viewer")).toEqual({ success: true });
     const join = async ({ browser, person }: typeof last) =>
       browser.post("/organization/accept-invitation", { invitationId: await invitationTo(person.email) });
     expect((await join(last)).status).toBe(200);
@@ -177,7 +177,7 @@ describe("inviting someone", () => {
     /** Invitations this person sent so long ago, pending unless cancelled. */
     const sent = (admin: Admin, count: number, ago: string, orgId = admin.orgId, status = "pending") => connection`
       insert into invitation (id, organization_id, email, role, status, created_at, expires_at, inviter_id)
-      select gen_random_uuid()::text, ${orgId}, gen_random_uuid()::text || '@' || ${domain}, 'guest', ${status}, now() - ${ago}::interval, now() + interval '6 days', ${admin.userId} from generate_series(1, ${count}) n`;
+      select gen_random_uuid()::text, ${orgId}, gen_random_uuid()::text || '@' || ${domain}, 'viewer', ${status}, now() - ${ago}::interval, now() + interval '6 days', ${admin.userId} from generate_series(1, ${count}) n`;
     const sentBy = async (admin: Admin) =>
       (await connection`select count(*)::int as n from invitation where inviter_id = ${admin.userId}`)[0].n as number;
     // Proposed for Nikhil.
@@ -192,44 +192,44 @@ describe("inviting someone", () => {
       await sent(admin, 5, "25 hours");
       await sent(admin, 10, "19 hours 30 minutes", admin.orgId, "canceled");
       await sent(admin, 19, "1 hour");
-      expect(await invite({ browser: admin.browser, ctx }, newAddress(), "guest")).toEqual({ success: true });
+      expect(await invite({ browser: admin.browser, ctx }, newAddress(), "viewer")).toEqual({ success: true });
       outbound.calls.length = 0;
-      expect(await invite({ browser: admin.browser, ctx }, newAddress(), "guest")).toEqual(limit("5 hours"));
+      expect(await invite({ browser: admin.browser, ctx }, newAddress(), "viewer")).toEqual(limit("5 hours"));
       expect(await invitations(elsewhere)).toHaveLength(1);
       expect(outbound.emails()).toEqual([]);
 
       await connection`update invitation set created_at = now() - interval '23 hours 47 minutes 30 seconds' where inviter_id = ${admin.userId} and status = 'canceled'`;
-      expect(await invite({ browser: admin.browser, ctx }, newAddress(), "guest")).toEqual(limit("13 minutes"));
+      expect(await invite({ browser: admin.browser, ctx }, newAddress(), "viewer")).toEqual(limit("13 minutes"));
       await connection`update invitation set created_at = now() - interval '24 hours 1 second' where inviter_id = ${admin.userId} and status = 'canceled'`;
-      expect(await invite({ browser: admin.browser, ctx }, newAddress(), "guest")).toEqual({ success: true });
+      expect(await invite({ browser: admin.browser, ctx }, newAddress(), "viewer")).toEqual({ success: true });
     });
 
     it("leaves another Admin of the workspace their own 30, and counts no refused invitation", async () => {
       const admin = await adminWithWorkspace();
       const other = { ...(await join(outbound, admin.browser, "admin")), ...admin.ctx, ctx: admin.ctx };
       const taken = newAddress();
-      expect(await invite(other, taken, "guest")).toEqual({ success: true });
+      expect(await invite(other, taken, "viewer")).toEqual({ success: true });
       await sent(admin, 28, "1 hour");
       // `join` sent one of the Admin's, so this is their 30th; the refusals before it made none.
       for (const refused of [taken, "not-an-address"])
-        expect(await invite(admin, refused, "guest")).toMatchObject({ field: "email" });
-      expect(await invite(admin, newAddress(), "guest")).toEqual({ success: true });
-      expect(await invite(admin, newAddress(), "guest")).toEqual(limit("23 hours"));
-      expect(await invite(other, newAddress(), "guest")).toEqual({ success: true });
+        expect(await invite(admin, refused, "viewer")).toMatchObject({ field: "email" });
+      expect(await invite(admin, newAddress(), "viewer")).toEqual({ success: true });
+      expect(await invite(admin, newAddress(), "viewer")).toEqual(limit("23 hours"));
+      expect(await invite(other, newAddress(), "viewer")).toEqual({ success: true });
     });
 
     it("holds for invitations sent at the same moment, and lets the rest of the 30 through after", async () => {
       const admin = await adminWithWorkspace();
       await sent(admin, 25, "1 hour");
-      const answers = await Promise.all(Array.from({ length: 20 }, () => invite(admin, newAddress(), "guest")));
+      const answers = await Promise.all(Array.from({ length: 20 }, () => invite(admin, newAddress(), "viewer")));
       const through = answers.filter((answer) => "success" in answer).length;
       expect(through).toBeGreaterThanOrEqual(1);
       expect(await sentBy(admin)).toBe(25 + through);
       expect(await sentBy(admin)).toBeLessThanOrEqual(30);
 
       for (let left = 30 - (await sentBy(admin)); left > 0; left--)
-        expect(await invite(admin, newAddress(), "guest")).toEqual({ success: true });
-      expect(await invite(admin, newAddress(), "guest")).toEqual(limit("23 hours"));
+        expect(await invite(admin, newAddress(), "viewer")).toEqual({ success: true });
+      expect(await invite(admin, newAddress(), "viewer")).toEqual(limit("23 hours"));
     });
 
     it("holds for invitations at the same moment however long Lane's invitation history is (#543)", async () => {
@@ -239,7 +239,7 @@ describe("inviting someone", () => {
       for (let round = 0; round < 8; round++) {
         const admin = await adminWithWorkspace();
         await sent(admin, 25, "1 hour");
-        await Promise.all(Array.from({ length: 20 }, () => invite(admin, newAddress(), "guest")));
+        await Promise.all(Array.from({ length: 20 }, () => invite(admin, newAddress(), "viewer")));
         expect(await sentBy(admin)).toBeLessThanOrEqual(30);
       }
     });

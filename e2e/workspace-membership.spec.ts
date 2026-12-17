@@ -83,18 +83,18 @@ test("a removal applies on the next page: the person's other workspace opens, or
   browser,
 }) => {
   test.setTimeout(240_000);
-  const team = await teamWithMinaInTwo(browser, ["admin", "member", "guest"]);
+  const team = await teamWithMinaInTwo(browser, ["admin", "member", "viewer"]);
   try {
-    const { admin, member, guest } = team.people;
+    const { admin, member, viewer } = team.people;
     await seedComment(team.harbourRequest, member, "Written before the removal.");
-    for (const { page } of [member, guest]) {
+    for (const { page } of [member, viewer]) {
       await page.goto("/");
       await expect(inWorkspace(page, "Harbour")).toBeVisible();
     }
     await expect(requestLink(member.page, "Harbour request")).toBeVisible();
 
     await removeFromWorkspace(admin.page, member.name, "Harbour");
-    await removeFromWorkspace(admin.page, guest.name, "Harbour");
+    await removeFromWorkspace(admin.page, viewer.name, "Harbour");
 
     await test.step("with another workspace, the next page load opens it, and nothing of this one", async () => {
       await member.page.reload();
@@ -108,13 +108,13 @@ test("a removal applies on the next page: the person's other workspace opens, or
     });
 
     await test.step("with none, the next click is Onboarding's notice", async () => {
-      await sidebar(guest.page).getByRole("link", { name: "Impact", exact: true }).click();
-      await expect(guest.page).toHaveURL(/\/onboarding$/);
-      await expect(guest.page.getByText("You’re no longer in Harbour", { exact: true })).toBeVisible();
+      await sidebar(viewer.page).getByRole("link", { name: "Impact", exact: true }).click();
+      await expect(viewer.page).toHaveURL(/\/onboarding$/);
+      await expect(viewer.page.getByText("You’re no longer in Harbour", { exact: true })).toBeVisible();
       await expect(
-        guest.page.getByText("Your Requests and comments stay in that workspace.", { exact: true }),
+        viewer.page.getByText("Your Requests and comments stay in that workspace.", { exact: true }),
       ).toBeVisible();
-      await expect(guest.page.getByRole("button", { name: "Create workspace", exact: true })).toBeVisible();
+      await expect(viewer.page.getByRole("button", { name: "Create workspace", exact: true })).toBeVisible();
     });
 
     await test.step("an Admin still sees the removed person's Request and comment, under their name", async () => {
@@ -176,14 +176,14 @@ test("the only Admin can't leave, not even by asking the server; with a second A
   browser,
 }) => {
   test.setTimeout(240_000);
-  const team = await createRoleWorkspace(browser, "Harbour", ["admin", "member", "guest"]);
+  const team = await createRoleWorkspace(browser, "Harbour", ["admin", "member", "viewer"]);
   try {
-    const { admin, member, guest } = team.people;
-    // The Guest's own Leave, kept back: the only Admin's button sends none.
-    await openWorkspaceDetails(guest.page);
-    const leave = await captureAction(guest.page, team.orgId, async () => {
-      await leaveButton(guest.page).click();
-      await confirmation(guest.page, "Leave Harbour?")
+    const { admin, member, viewer } = team.people;
+    // The Viewer's own Leave, kept back: the only Admin's button sends none.
+    await openWorkspaceDetails(viewer.page);
+    const leave = await captureAction(viewer.page, team.orgId, async () => {
+      await leaveButton(viewer.page).click();
+      await confirmation(viewer.page, "Leave Harbour?")
         .getByRole("button", { name: "Leave workspace", exact: true })
         .click();
     });
@@ -201,11 +201,11 @@ test("the only Admin can't leave, not even by asking the server; with a second A
       people(admin.page).getByRole("combobox", { name: "Role for Ada Admin: Admin", exact: true }),
     ).toBeVisible();
 
-    await test.step("the kept-back Leave is a real one: it takes the Guest out", async () => {
-      expect(await sendAs(guest.page, leave)).toEqual({ ok: true });
-      await guest.page.goto("/");
-      await expect(guest.page).toHaveURL(/\/onboarding$/);
-      await expect(guest.page.getByText("You’re no longer in Harbour", { exact: true })).toBeVisible();
+    await test.step("the kept-back Leave is a real one: it takes the Viewer out", async () => {
+      expect(await sendAs(viewer.page, leave)).toEqual({ ok: true });
+      await viewer.page.goto("/");
+      await expect(viewer.page).toHaveURL(/\/onboarding$/);
+      await expect(viewer.page.getByText("You’re no longer in Harbour", { exact: true })).toBeVisible();
     });
 
     await test.step("Make someone an Admin leads to the People list", async () => {
@@ -263,7 +263,7 @@ test("an Admin renames the workspace and everyone in it sees the new name; no on
   test.setTimeout(240_000);
   const team = await createRoleWorkspace(browser, "Harbour");
   try {
-    const { admin, member, guest, viewer } = team.people;
+    const { admin, member, viewer } = team.people;
     const name = details(admin.page).getByRole("textbox", { name: "Workspace name" });
     const save = details(admin.page)
       .getByRole("form", { name: "Workspace name" })
@@ -273,7 +273,7 @@ test("an Admin renames the workspace and everyone in it sees the new name; no on
     await name.fill("Harbour North");
     const rename = await captureAction(admin.page, "Harbour North", () => save.click());
 
-    for (const { page } of [member, guest, viewer]) {
+    for (const { page } of [member, viewer]) {
       expect(await sendAs(page, rename)).toEqual({
         ok: false,
         code: "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION",
@@ -288,7 +288,7 @@ test("an Admin renames the workspace and everyone in it sees the new name; no on
     await expect(details(admin.page).getByText("Leave Harbour North", { exact: true })).toBeVisible();
     await admin.page.getByRole("link", { name: "Back to Requests", exact: true }).click();
     await expect(inWorkspace(admin.page, "Harbour North")).toBeVisible();
-    for (const { page } of [member, guest, viewer]) {
+    for (const { page } of [member, viewer]) {
       await page.goto("/");
       await expect(inWorkspace(page, "Harbour North")).toBeVisible();
       await openWorkspaceDetails(page);

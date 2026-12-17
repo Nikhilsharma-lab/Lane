@@ -1,17 +1,14 @@
 import { expect, test, type Page } from "./helpers/test";
 
 import { hydrated, seedComment } from "./helpers/role-workspace";
-import { streamedIn } from "./helpers/streamed";
 import {
   button,
-  comment,
   commentBox,
   commentBy,
   expectReads,
   main,
   openRequest,
   people,
-  pickPriority,
   priorityPicker,
   requestLink,
   settingsLink,
@@ -20,9 +17,8 @@ import {
 } from "./workspace-roles-fixtures";
 
 /**
- * #402 (#383 stories 57–60, 68–72): what an Admin, a Member, a Guest and a Viewer read, change and invite, as
- * REQUIREMENTS.md §2 says and their own screens show; then the same writes sent straight to the server, where only
- * the role stands in their way.
+ * #402 (#383 stories 57–60, 68–72): what a Viewer reads, changes and invites, as REQUIREMENTS.md §2 says and their own
+ * screens show. #663 (spec #660): the Guest half went with the Guest role.
  */
 
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Workspace sidebar" });
@@ -40,78 +36,6 @@ async function commentMentioning(page: Page, name: string, text: string) {
   await button(page, "Post comment").click();
   await expect(page.getByRole("status").filter({ hasText: "Comment posted." })).toBeAttached();
 }
-
-/** What Lane answers when this person's browser asks for a Request. */
-const readStatus = async (page: Page, orgId: string, id: string) =>
-  (await page.request.get(`/api/requests/${id}?org=${orgId}`)).status();
-
-test("a Guest sees and comments on only their own Requests, and invites no one", async ({ browser }) => {
-  test.setTimeout(240_000);
-  const team = await teamWithRequests(browser);
-  try {
-    const { page } = team.people.guest;
-
-    await test.step("reads only their own, on every screen and from the server", async () => {
-      await expectReads(page, team.orgId, ["Gita's request"]);
-      await expect(page.getByRole("heading", { name: "My Requests", level: 1 })).toBeVisible();
-      await page.goto("/impact");
-      await expect(main(page).getByText("Gita's request")).toBeVisible();
-      for (const title of TITLES.filter((each) => each !== "Gita's request"))
-        await expect(page.getByText(title)).toHaveCount(0);
-
-      expect(await readStatus(page, team.orgId, team.requests.guest)).toBe(200);
-      for (const [author, title] of [
-        ["admin", "Ada's request"],
-        ["member", "Mina's request"],
-        ["viewer", "Vera's request"],
-      ] as const) {
-        expect(await readStatus(page, team.orgId, team.requests[author])).toBe(404);
-        await page.goto(`/requests/${team.requests[author]}`);
-        await expect(page.getByRole("heading", { name: "This Request can’t be opened" })).toBeVisible();
-        await expect(page.getByText(title)).toHaveCount(0);
-      }
-    });
-
-    await test.step("changes their own while it waits, and can't pick it up or set its goal", async () => {
-      await openRequest(page, team.requests.guest, "Gita's request");
-      await comment(page, "From the Guest.");
-      await expect(commentBy(page, "Gita Guest")).toContainText("From the Guest.");
-      await pickPriority(page, "High");
-      await expect(priorityPicker(page)).toHaveAccessibleName("Priority: High");
-      await expect(button(page, "Edit Request")).toBeVisible();
-      for (const name of ["Pick up", "Take this on", "Add reviewer", "Link a Request"])
-        await expect(button(page, name)).toHaveCount(0);
-      await expect(main(page).getByRole("region", { name: "Goal", exact: true })).toHaveCount(0);
-    });
-
-    await test.step("a Member sees the Guest's Request and answers on it", async () => {
-      const member = team.people.member.page;
-      await openRequest(member, team.requests.guest, "Gita's request");
-      await expect(commentBy(member, "Gita Guest")).toContainText("From the Guest.");
-      await comment(member, "To the Guest.");
-      await expect(commentBy(member, "Mina Member")).toContainText("To the Guest.");
-      await page.reload();
-      await expect(commentBy(page, "Mina Member")).toContainText("To the Guest.");
-    });
-
-    await test.step("can't open Members or Metrics", async () => {
-      for (const path of ["/settings/members", "/settings/metrics"]) {
-        await page.goto(path);
-        await expect(page.getByRole("heading", { name: "My Requests", level: 1 })).toBeVisible();
-        expect(new URL(page.url()).pathname).toBe("/");
-      }
-      await page.goto("/settings/profile?section=members");
-      await streamedIn(page);
-      await expect(
-        page.getByText("Members is for Admins and Members of this workspace.", { exact: true }),
-      ).toBeVisible();
-      await expect(people(page)).toHaveCount(0);
-      for (const section of ["Members", "Metrics", "Billing"]) await expect(settingsLink(page, section)).toHaveCount(0);
-    });
-  } finally {
-    await team.close();
-  }
-});
 
 test("a Viewer reads what a Member reads except Members, comments, and finds nothing else to change", async ({
   browser,
@@ -148,7 +72,7 @@ test("a Viewer reads what a Member reads except Members, comments, and finds not
     await test.step("has only the comment box on a Request, even one they filed before becoming a Viewer", async () => {
       for (const [author, title] of [
         ["admin", "Ada's request"],
-        ["guest", "Gita's request"],
+        ["member", "Mina's request"],
         ["viewer", "Vera's request"],
       ] as const) {
         await openRequest(page, team.requests[author], title);

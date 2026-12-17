@@ -89,7 +89,8 @@ describe("the workspace's roster", () => {
     expect(await rolesById(ORG)).toEqual({});
   });
 
-  it.each(["owner", "org:admin", "admin,member", "Admin", ""])(
+  // #663 (spec #660): `guest` is one of these, as Guest left Lane's roles.
+  it.each(["owner", "guest", "org:admin", "admin,member", "Admin", ""])(
     "gives a member row with the role %j no access",
     async (role) => {
       await addMembers(ORG, { [id("admin")]: role });
@@ -117,17 +118,14 @@ describe("the workspace's roster", () => {
 });
 
 describe("one person's membership", () => {
-  it.each(["admin", "member", "guest", "viewer"])(
-    "is their Lane role here and their email, in one query (%s)",
-    async (role) => {
-      const { result, statements } = await queryCounter.measure(() => workspaceMember(ORG, id(role)));
-      expect(result).toEqual({ role, email: `${id(role)}@example.test` });
-      expect(statements).toBe(1);
-    },
-  );
+  it.each(["admin", "member", "viewer"])("is their Lane role here and their email, in one query (%s)", async (role) => {
+    const { result, statements } = await queryCounter.measure(() => workspaceMember(ORG, id(role)));
+    expect(result).toEqual({ role, email: `${id(role)}@example.test` });
+    expect(statements).toBe(1);
+  });
 
-  it("is the role in the asked workspace, for someone in two", async () => {
-    expect(await workspaceMember(ORG, id("guest"))).toMatchObject({ role: "guest" });
+  it("is the role in the asked workspace, for someone in two: none for a leftover Guest here, Admin there", async () => {
+    expect(await workspaceMember(ORG, id("guest"))).toBeNull();
     expect(await workspaceMember(OTHER, id("guest"))).toMatchObject({ role: "admin" });
   });
 

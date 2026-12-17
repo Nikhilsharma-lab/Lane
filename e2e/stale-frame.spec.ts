@@ -171,13 +171,6 @@ for (const [to, changed] of [
       await expect(newRequest(page)).toHaveCount(0);
     },
   ],
-  [
-    "guest",
-    async (page: Page) => {
-      await expect(page.getByRole("heading", { name: "My Requests", level: 1 })).toBeVisible();
-      await expect(page.getByText("Harbour request")).toHaveCount(0);
-    },
-  ],
 ] as const) {
   test(`a Member made a ${to} has that role's app from their next in-app click`, async ({ browser }) => {
     test.setTimeout(180_000);
@@ -200,7 +193,7 @@ for (const [to, changed] of [
         await changed(page);
         await sidebarLink(page, "Impact").click();
         await expect(page).toHaveURL(/\/impact$/);
-        await sidebarLink(page, to === "guest" ? "My Requests" : "All Requests").click();
+        await sidebarLink(page, "All Requests").click();
         await changed(page);
         expect(seen.loads, "no other full load").toBe(1);
       });
