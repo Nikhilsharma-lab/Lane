@@ -117,7 +117,7 @@ async function file(expectedImpact: unknown) {
   const saved = await intake.saveRequest({ token: reviewed.token, editedProblemText: null }, { orgId: ORG });
   return { reviewed, id: (saved as { requestId?: string }).requestId ?? null };
 }
-/** Saves a new goal through Edit Request (and "Set the goal", which is the same form), from the stored values. */
+/** Saves a new goal through Edit Request, from the stored values. */
 async function saveGoal(id: string, expectedImpact: unknown) {
   const { saveRequestEdits } = await import("./edit-actions");
   const current = requestEditValues((await detail(id)).request as never);

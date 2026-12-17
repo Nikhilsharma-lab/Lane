@@ -100,7 +100,7 @@ async function detail(id: string) {
   if (!loaded) throw new Error("Request not found");
   return loaded.request;
 }
-/** Saves Edit Request (and "Set the goal", the same form) from the values it opens with, with `changes` on top. */
+/** Saves Edit Request from the values it opens with, with `changes` on top. */
 async function edit(id: string, changes: Record<string, unknown>) {
   const { saveRequestEdits } = await import("./edit-actions");
   const request = (await detail(id)) as never;
