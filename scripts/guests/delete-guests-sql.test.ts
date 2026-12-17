@@ -1,10 +1,11 @@
 // #662 (spec #660, "The delete script"): the deletion SQL, run as the script runs it, on a scratch copy of lane_test
 // owned by a role that isn't a superuser, as Supabase's postgres isn't. Each test arranges its own workspaces, runs
 // the deletion and checks which rows are left, and that both guards on Requests are on again.
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { handToOwner, makeScratch, type Owner, type Scratch } from "../cutover/test-kit";
-import { postgresGuests } from "./clients.mts";
+import { DELETION_SQL, postgresGuests } from "./clients.mts";
 
 let scratch: Scratch;
 let owner: Owner;
@@ -332,6 +333,27 @@ describe("a failure part way", () => {
     await expect(deleteGuests()).rejects.toThrow("Refused for the test");
 
     expect(await everything()).toEqual(before);
+    expect(await guardsOn()).toHaveLength(2);
+  });
+});
+
+describe("as a test fixture", () => {
+  it("runs under psql, as the test setup loads a fixture, and leaves no Guest row anywhere in the database", async () => {
+    // lane_test's own fixtures already hold Guests and Guest submissions (request-subscriptions-fixtures.sql, say).
+    const org = "org_guest_fixture";
+    await workspace(org, { fixture_guest: "guest", fixture_member: "member" });
+    await file(org, "fixture_guest", "Guest submission", { guest: true, takenOnBy: "fixture_member", state: "closed" });
+
+    execFileSync("psql", [owner.url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", DELETION_SQL], {
+      env: { PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV },
+      stdio: "pipe",
+    });
+
+    const [left] = await scratch.sql`select
+      (select count(*)::int from requests where guest_submission) as guest_submissions,
+      (select count(*)::int from member where role = 'guest') as guest_members,
+      (select count(*)::int from invitation where role = 'guest') as guest_invitations`;
+    expect(left).toEqual({ guest_submissions: 0, guest_members: 0, guest_invitations: 0 });
     expect(await guardsOn()).toHaveLength(2);
   });
 });
