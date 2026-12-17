@@ -29,7 +29,7 @@ const {
 } = digestWorkspace("leaves");
 
 describe("what may leave Lane", () => {
-  /** Every kind of item for `userId` on one Request, from T0 on, a minute apart. */
+  /** Every kind of item Lane stores for `userId` on one Request, from T0 on, a minute apart (0066 refuses Guest kinds). */
   async function everyKind(userId: string, from = 0) {
     const id = await request("Every kind");
     const kinds = [
@@ -40,8 +40,6 @@ describe("what may leave Lane", () => {
       "request_closed",
       "review_looks_good",
       "handed_over",
-      "taken_on",
-      "guest_submitted",
       "invite_accepted",
       "mentioned",
     ];
