@@ -1,0 +1,343 @@
+// Copperline's finished work: Closed, Measuring, and Done but not released yet.
+
+import { metricGoal, checkGoal, type Seed } from "./demo-request-shape";
+
+export const FINISHED: Seed[] = [
+  // ----- Closed --------------------------------------------------------------------------------------------------
+  {
+    key: "approve-from-email",
+    title: "Approvers can't act on an invoice from the email",
+    description:
+      'Every approval email says "Log in to review". Approvers on the road open it on their phone, hit the login screen, and leave it for later. Half of them never come back that week. Suppliers then chase our customers\' AP teams, who chase the approvers, who blame us.',
+    by: "hannah",
+    created: 102,
+    project: "approvals",
+    type: "new_feature",
+    labels: ["escalation"],
+    priority: "high",
+    gate: {
+      classification: "hybrid",
+      problem:
+        "Approvers who read approval emails away from their desk put invoices off, and many never return to them that week.",
+      solution: "Approve and reject buttons in the email.",
+    },
+    goal: metricGoal("waiting", 52, 40, { guardrails: [["tickets", "at_most", 60, 51]] }),
+    prd: true,
+    affected: "Approvers at mid-size customers, mostly department heads who approve on their phones.",
+    evidence: "Help desk: 31 tickets in September mentioning chasing approvers. 52% of invoices wait more than 3 days.",
+    assignee: "mei",
+    pickedUp: 95,
+    done: 74,
+    release: {
+      days: 71,
+      evidence: "Shipped to all workspaces in release 24.18; rollout log in #releases.",
+      before: 51,
+    },
+    closure: {
+      days: 36,
+      actual: 38,
+      guardrails: [47],
+      evidence:
+        "Approvals dashboard, weekly waiting share for the 30 days after release. Help desk export for tickets.",
+      learned: "Approvers will act straight away if the action comes to them. The login screen was the real blocker.",
+    },
+    comments: [
+      ["daniel", 100, "Signed links in emails need a short expiry. Lucas, can we do 72 hours without a login?"],
+      [
+        "lucas",
+        99,
+        "72 hours is fine if the link only works for that one invoice and that one person. I'll write it up in the PRD.",
+      ],
+      [
+        "mei",
+        80,
+        "First version of the email is in Figma. Approve is the primary button; Reject asks for a reason on the web, since a reason is required.",
+      ],
+      ["hannah", 36, "Closed with 38%, under the 40% goal. Thanks all. Opening the reminders work next."],
+    ],
+  },
+  {
+    key: "trial-reporting",
+    title: "Trial users never see the reporting features",
+    description:
+      "Trials land on the card list and stay there. Reporting is what our paying customers say they bought us for, but only 14% of trial workspaces open a report before the trial ends. Sales calls go much better when the prospect has already seen their own spend broken down.",
+    by: "priya",
+    created: 91,
+    project: "onboarding",
+    type: "improvement",
+    priority: "high",
+    goal: metricGoal("trial", 10, 12, { guardrails: [["tickets", "at_most", 55, 48]] }),
+    prd: true,
+    evidence: "Product analytics: 14% of trials open a report. Of those, 31% convert, against 7% of the rest.",
+    assignee: "daniel",
+    pickedUp: 86,
+    done: 63,
+    release: {
+      days: 61,
+      evidence: "Sample report on day one, live for every new trial from release 24.17.",
+      before: 10,
+    },
+    closure: {
+      days: 26,
+      actual: 13,
+      guardrails: [44],
+      evidence: "Billing data: trials that ended in the 30 days after release, against the 30 days before.",
+      learned: "Showing a sample report on day one did more than the product tour ever did.",
+    },
+    comments: [
+      [
+        "daniel",
+        84,
+        "Two options: a sample report built from their own first week of data, or a guided tour of an empty one. I'd go with the sample.",
+      ],
+      ["priya", 84, "Agree, sample report. Empty states don't sell anything."],
+      [
+        "ana",
+        70,
+        "Sample data needs at least 20 transactions to look real. Below that we fall back to the demo dataset with a note.",
+      ],
+      ["priya", 26, "Closed at 13%, above the 12% goal, and support tickets went down, not up."],
+    ],
+  },
+  {
+    key: "payment-reminders",
+    title: "Payment reminder emails get ignored",
+    description:
+      "Our reminder emails go to the payer's AP inbox three days before an invoice is due. Payments still come in late: only 58% of invoices are paid by their due date. Suppliers are asking us why Copperline invoices get paid slower than their other customers'.",
+    by: "hannah",
+    created: 86,
+    project: "invoicing",
+    type: "improvement",
+    priority: "high",
+    goal: metricGoal("onTime", 58, 70),
+    prd: true,
+    affected: "Suppliers invoicing our customers, and the AP teams paying them.",
+    assignee: "mei",
+    pickedUp: 81,
+    done: 58,
+    release: {
+      days: 56,
+      evidence: "New reminder sequence (7, 3 and 1 days before due) on for all workspaces.",
+      before: 58,
+    },
+    closure: {
+      days: 21,
+      actual: 61,
+      evidence: "Payments ledger, invoices due in the 30 days after release.",
+      learned:
+        "The AP team wasn't ignoring reminders: invoices were stuck waiting for approval. The reminder has to reach the approver.",
+    },
+    comments: [
+      ["mei", 79, "Three reminders feels like a lot. Can we test two first?"],
+      ["hannah", 79, "Suppliers asked for more, not fewer. Let's go with three and watch the unsubscribe rate."],
+      ["sofia", 40, "From the finance side: most of our late payments were waiting on an approver, not on AP."],
+      ["hannah", 21, "Closed at 61%, short of 70%. Sofia was right; filing a follow-up aimed at approvers."],
+    ],
+  },
+  {
+    key: "csv-characters",
+    title: "CSV exports drop non-English characters",
+    description:
+      'Customers in Germany, Brazil and Poland see supplier names like "MÃ¼ller GmbH" when they open our CSV export in Excel. Their accountants re-type the names by hand before month-end. Two customers have escalated it to their account manager.',
+    by: "ana",
+    created: 71,
+    project: "reporting",
+    type: "bug",
+    labels: ["escalation"],
+    priority: "urgent",
+    goal: checkGoal(
+      "Exported names open correctly in Excel",
+      "Export a month of transactions with German, Portuguese and Polish supplier names; open the CSV in Excel on Windows and Mac.",
+      "Every name reads exactly as it does in Copperline, with no re-encoding step.",
+      { window: 14 },
+    ),
+    prd: true,
+    link: "https://support.microsoft.com/office/opening-csv-utf-8-files-correctly-in-excel",
+    assignee: "lucas",
+    pickedUp: 67,
+    done: 48,
+    release: { days: 46, evidence: "UTF-8 byte order mark added to every CSV export in release 24.19." },
+    closure: {
+      days: 29,
+      actual: true,
+      evidence:
+        "Checked on Excel 365 for Windows and Excel for Mac with three customers' exports; both escalations confirmed fixed.",
+    },
+    comments: [
+      ["lucas", 66, "It's the missing byte order mark. Excel assumes the old Windows encoding without one."],
+      ["ana", 29, "Both customers confirmed. Closing."],
+    ],
+  },
+
+  // ----- Measuring -----------------------------------------------------------------------------------------------
+  {
+    key: "setup-accounting",
+    title: "Setup stalls at the accounting software step",
+    description:
+      "New workspaces are asked to connect their accounting software before they can do anything else. Most small teams don't have the credentials to hand, so they leave and don't come back. Only 27% of new workspaces finish setup in their first week.",
+    by: "priya",
+    created: 51,
+    project: "onboarding",
+    type: "improvement",
+    priority: "urgent",
+    gate: {
+      classification: "solution",
+      problem:
+        "New workspaces abandon setup when they're asked for accounting software credentials they don't have to hand.",
+      solution: "Let people skip the accounting step and connect it later.",
+    },
+    goal: metricGoal("setup", 27, 34, { window: 30 }),
+    prd: true,
+    evidence: "Funnel: 61% of sign-ups reach the accounting step, 29% get past it.",
+    assignee: "daniel",
+    pickedUp: 46,
+    done: 29,
+    release: { days: 27, evidence: "Skippable accounting step, released to all new sign-ups in 24.21.", before: 27 },
+    comments: [
+      [
+        "daniel",
+        45,
+        "Moving the step to after the first bank feed. People can still connect it from Settings any time.",
+      ],
+      ["lucas", 30, "Sync jobs now cope with a workspace that has no accounting connection. Ready to ship."],
+    ],
+  },
+  {
+    key: "card-freeze",
+    title: "Finance admins can't find how to freeze a card",
+    description:
+      "When a card is lost or a suspicious charge comes in, admins need to freeze it immediately. Right now it's four clicks deep under Cards → card → Settings → Security. On calls, people get frustrated hunting for it while the charges keep coming.",
+    by: "lucas",
+    created: 46,
+    type: "improvement",
+    labels: ["quickWin"],
+    priority: "medium",
+    goal: checkGoal(
+      "Freeze a card from the transaction it was used on",
+      "From a suspicious transaction, freeze the card without leaving the transaction list.",
+      "Done in two clicks or fewer, by five finance admins who haven't seen the change.",
+      { window: 14 },
+    ),
+    prd: true,
+    assignee: "mei",
+    pickedUp: 41,
+    done: 23,
+    release: { days: 22, evidence: "Freeze card action in the transaction menu, live for all workspaces." },
+    comments: [
+      ["mei", 38, "Added Freeze card to the transaction's menu and to the card row. It asks for confirmation once."],
+    ],
+  },
+  {
+    key: "duplicate-invoices",
+    title: "Duplicate invoices slip through when suppliers resend them",
+    description:
+      "Suppliers often resend an invoice when they haven't heard back, sometimes as a new PDF with a different file name. Both copies go into the approval queue and both get paid. Customers find out at reconciliation and have to claw the money back.",
+    by: "hannah",
+    created: 41,
+    project: "invoicing",
+    type: "bug",
+    priority: "high",
+    goal: metricGoal("tickets", 48, 35, { guardrails: [["waiting", "at_most", 40, 38]] }),
+    prd: true,
+    evidence: "11 duplicate payments reported in October, 9,400 EUR in total.",
+    assignee: "ana",
+    pickedUp: 36,
+    done: 12,
+    release: {
+      days: 10,
+      evidence: "Duplicate check (supplier, amount, invoice number, date) on for all workspaces in 24.23.",
+      before: 47,
+    },
+    comments: [
+      [
+        "ana",
+        33,
+        "Matching on supplier, amount and invoice number catches 9 of the 11 October cases. Adding the date gets all 11.",
+      ],
+      ["hannah", 32, "Flag it, don't block it. Some suppliers really do send two invoices for the same amount."],
+    ],
+  },
+
+  // ----- Done, not released yet ----------------------------------------------------------------------------------
+  {
+    key: "pay-button",
+    title: "Suppliers can't find the pay link in invoice emails",
+    description:
+      "The pay link sits at the bottom of the invoice email, under the line items. Suppliers forward us screenshots asking where to pay. Their customers' AP teams say the same.",
+    by: "hannah",
+    created: 31,
+    project: "invoicing",
+    type: "improvement",
+    labels: ["quickWin"],
+    priority: "high",
+    goal: metricGoal("onTime", 61, 66),
+    prd: true,
+    assignee: "daniel",
+    pickedUp: 21,
+    done: 2,
+    comments: [
+      ["daniel", 15, "Pay button now sits above the line items, with the amount and due date beside it."],
+      ["hannah", 2, "Looks great. Release goes out with 24.25 on Thursday."],
+    ],
+  },
+  {
+    key: "trial-expiry-email",
+    title: "The trial expiry email arrives after the trial has ended",
+    description:
+      'The "your trial ends tomorrow" email is sent by a job that runs in UTC. For customers in the Americas it lands after their trial has already ended, and they log in to a locked workspace with no warning.',
+    by: "priya",
+    created: 26,
+    project: "onboarding",
+    type: "bug",
+    priority: "urgent",
+    goal: metricGoal("trial", 13, 14),
+    prd: true,
+    assignee: "lucas",
+    pickedUp: 19,
+    done: 5,
+    comments: [
+      [
+        "lucas",
+        6,
+        "The job now runs per workspace time zone. Tested with workspaces in Los Angeles, São Paulo and Sydney.",
+      ],
+    ],
+  },
+  {
+    key: "approval-rules",
+    title: "Approval rules are hard to read once there are more than five",
+    description:
+      'Admins set up rules like "Marketing over 5,000 EUR goes to the CFO". Past five rules, the list is a wall of text, and admins can\'t tell which rule will catch a given invoice. Two customers set up conflicting rules without noticing.',
+    by: "daniel",
+    created: 23,
+    project: "approvals",
+    type: "improvement",
+    labels: ["enterprise"],
+    priority: "medium",
+    goal: checkGoal(
+      "Admins can say which rule an invoice will hit",
+      "Show five admins a workspace with 12 rules and three sample invoices; ask which rule each invoice hits.",
+      "At least four of the five get all three right without help.",
+    ),
+    prd: true,
+    assignee: "mei",
+    pickedUp: 13,
+    done: 1,
+  },
+  {
+    key: "department-copy",
+    title: 'US workspaces want "Department" instead of "Cost centre"',
+    description:
+      "US customers don't use the term cost centre, and their admins rename it in their heads every time. It's copy only: same field, same data, a different word for workspaces billed in USD.",
+    by: "hannah",
+    created: 16,
+    project: "reporting",
+    type: "improvement",
+    labels: ["quickWin"],
+    priority: "low",
+    noImpact: "A wording change customers asked for. Nothing to measure; we'll check it reads right in US workspaces.",
+    assignee: "mei",
+    pickedUp: 9,
+    done: 3,
+  },
+];

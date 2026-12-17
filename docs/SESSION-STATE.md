@@ -1,5 +1,25 @@
 # Shared Claude / Codex handoff
 
+## December 17: a demo workspace for Lane Staging (`pnpm seed:demo`)
+
+Nikhil asked for believable data in place of hand-typed "test request" placeholders, on Lane Staging so colleagues
+see it too. Branch `chore/demo-workspace-seed`. No schema, route or app change; `tsx` became a dev dependency.
+
+- `pnpm seed:demo local|staging` (`scripts/seed/demo-workspace.ts`) makes "Copperline", a made-up B2B SaaS company
+  for finance teams: 8 made-up people in all four roles (`@copperline.example`, Inbox delivery Off, one shared
+  password printed at the end), 4 Projects, 4 labels, 9 metrics, and 25 Requests across all five statuses with 33
+  comments, PRD links, Guest submissions, a follow-up, releases and closing results. One transaction; refuses
+  production and a second run. Goals are checked with the app's own schema; releases and closings are built with
+  its own `releaseWindow` / `agreedResult`.
+- `staging` reads the main checkout's `.env.staging.local` itself. Nikhil runs it; real accounts join by invitation
+  from the made-up Admin (Priya Raman).
+- To start over, delete the workspace with `docs/operations/account-deletion/delete-a-workspace.md` (released and
+  Closed Requests refuse an ordinary delete), then its made-up profiles.
+- Seeded on Lane Staging on December 17, at Nikhil's request; the old "Migration better auth" workspace was deleted.
+  Nikhil asks for a refresh when he wants one, and the agent does it then: delete Copperline (find it by
+  `priya.raman@copperline.example`, who is its Admin), delete the 8 `@copperline.example` profiles, run
+  `pnpm seed:demo staging`, and give him the new password (or keep the old one with `LANE_DEMO_PASSWORD`).
+
 ## December 16: `main` (#630 Notifications, #645 its retro) merged into spec #631's integration branch
 
 Merged into `feat/631-requests-redesign-bug-reports` so PR #656 stops conflicting. No new route, table, AI call or cron
