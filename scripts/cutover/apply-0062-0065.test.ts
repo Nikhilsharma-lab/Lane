@@ -1,8 +1,9 @@
-// #630: 0062–0064 through the kit, run as the runbook runs it (state, export, rehearse, then apply once per
-// migration), against a scratch database at 0061 that holds the Requests 0062 backfills and the Where choices 0064
-// carries over (#621's and #624's own fixtures). Each run applies one migration, after its pre-check: 0062 adds the
+// #630: 0062–0064 through the kit, then 0065 (#661), run as the runbook runs it (state, export, rehearse, then apply
+// once per migration), against a scratch database at 0061 that holds the Requests 0062 backfills and the Where choices
+// 0064 carries over (#621's and #624's own fixtures). Each run applies one migration, after its pre-check: 0062 adds the
 // subscriber list and subscribes exactly the people its schema test expects, 0063 adds Inbox kinds and changes no rows,
-// and 0064 keeps every saved Where and gives each row its channel to return to. At 0064 apply has nothing to do.
+// 0064 keeps every saved Where and gives each row its channel to return to, and 0065 changes no rows. At 0065 apply
+// has nothing to do.
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -17,6 +18,7 @@ const SHA = {
   "0062": sha256(readFileSync(path.join(MIGRATIONS, "0062_request_subscriptions.sql"))),
   "0063": sha256(readFileSync(path.join(MIGRATIONS, "0063_new_inbox_kinds.sql"))),
   "0064": sha256(readFileSync(path.join(MIGRATIONS, "0064_notification_settings.sql"))),
+  "0065": sha256(readFileSync(path.join(MIGRATIONS, "0065_viewers_subscribed.sql"))),
 };
 const FIXTURES = path.resolve(__dirname, "../../src/test");
 /** Five Requests with people already on them (#621), and an Email, a Slack and an Off Where (#624). */
@@ -73,7 +75,7 @@ async function subscribers(sql: Scratch["sql"]): Promise<string[]> {
   return rows.map((row) => `${row.request} ${row.user_id}:${row.state}`);
 }
 
-describe("0062–0064 on a database at 0061 whose export was rehearsed", () => {
+describe("0062–0065 on a database at 0061 whose export was rehearsed", () => {
   let scratch: Scratch;
   beforeAll(async () => {
     scratch = await makeScratch({ stopBefore: "0062" });
@@ -81,31 +83,31 @@ describe("0062–0064 on a database at 0061 whose export was rehearsed", () => {
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
-  it("state reports 0062–0064 missing; rehearse brings the copy to 0064 and logs each file's SHA256", async () => {
+  it("state reports 0062–0065 missing; rehearse brings the copy to 0065 and logs each file's SHA256", async () => {
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0061$/m);
     expect(missingOf(state.stdout)).toBe(missingAfter("0061"));
-    // SIGNS may know migrations after 0064, which the kit lists after these three.
-    expect(missingAfter("0061")).toMatch(/^0062, 0063, 0064\b/);
+    // SIGNS may know migrations after 0065, which the kit lists after these four.
+    expect(missingAfter("0061")).toMatch(/^0062, 0063, 0064, 0065\b/);
 
     expect((await kit(scratch).export()).code).toBe(0);
     const run = await kit(scratch).rehearse();
 
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(
-      /The export already has 0061\.\nApply 0061 to the copy: ok\nApply 0062 to the copy: ok\nApply 0063 to the copy: ok\nApply 0064 to the copy: ok\n/,
+      /The export already has 0061\.\nApply 0061 to the copy: ok\nApply 0062 to the copy: ok\nApply 0063 to the copy: ok\nApply 0064 to the copy: ok\nApply 0065 to the copy: ok\n/,
     );
-    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0064\./);
+    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0065\./);
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "rehearse",
       result: "ok",
-      counts: { copyMigration: "0064", appliedToCopy: ["0062", "0063", "0064"] },
+      counts: { copyMigration: "0065", appliedToCopy: ["0062", "0063", "0064", "0065"] },
       sha256: SHA,
     });
     expectNoSecret(state, run);
   }, 120_000);
 
-  it("apply brings it to 0062, 0063 and 0064, one per run, each after its pre-check; a fourth run changes nothing", async () => {
+  it("apply brings it to 0062, 0063, 0064 and 0065, one per run, each after its pre-check; a fifth run changes nothing", async () => {
     const name = await exportAndRehearse(scratch);
     const rows = await tableDigests(scratch.sql);
     const [{ requests }] = await scratch.sql<
@@ -172,7 +174,7 @@ describe("0062–0064 on a database at 0061 whose export was rehearsed", () => {
     expect(printed(run0064)).toEqual([
       `0064 keeps each saved Where: ${saved.email} Email, ${saved.slack} Slack, ${saved.off} Off. Off now sends nothing, Result due included, and returns to Email when switched back on.`,
       `Applying 0064 to rehearsal (rehearsed on ${name}).`,
-      "Apply: ok. rehearsal is at 0064. Next: state rehearsal.",
+      "Apply: ok. rehearsal is at 0064. Next: apply rehearsal.",
     ]);
     const where = await scratch.sql<{ user_id: string; channel: string; return_channel: string }[]>`
       select user_id, channel, return_channel from public.delivery_preferences
@@ -192,24 +194,42 @@ describe("0062–0064 on a database at 0061 whose export was rehearsed", () => {
       counts: { migration: "0064", deliveryPreferences: saved },
       sha256: { "0064": SHA["0064"] },
     });
+    expect(await latest()).toBe("0064");
+    const at0064 = await tableDigests(scratch.sql);
+
+    const run0065 = await kit(scratch).apply();
+
+    expect(run0065.code).toBe(0);
+    expect(printed(run0065)).toEqual([
+      `Applying 0065 to rehearsal (rehearsed on ${name}).`,
+      "Apply: ok. rehearsal is at 0065. Next: state rehearsal.",
+    ]);
+    expect(await tableDigests(scratch.sql)).toEqual(at0064);
+    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+      step: "apply",
+      result: "ok",
+      export: name,
+      counts: { migration: "0065" },
+      sha256: { "0065": SHA["0065"] },
+    });
     const state = await kit(scratch).state();
-    expect(state.stdout).toMatch(/^Latest migration: 0064$/m);
-    expect(missingOf(state.stdout)).toBe(missingAfter("0064"));
+    expect(state.stdout).toMatch(/^Latest migration: 0065$/m);
+    expect(missingOf(state.stdout)).toBe(missingAfter("0065"));
 
     const after = { schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) };
     const rerun = await kit(scratch).apply();
 
     expect(rerun.code).toBe(0);
-    expect(printed(rerun)).toEqual(["rehearsal is already at 0064. Nothing was changed."]);
+    expect(printed(rerun)).toEqual(["rehearsal is already at 0065. Nothing was changed."]);
     expect({ schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) }).toEqual(
       after,
     );
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
-      counts: { migration: "0064", alreadyAtLast: true },
-      sha256: { "0064": SHA["0064"] },
+      counts: { migration: "0065", alreadyAtLast: true },
+      sha256: { "0065": SHA["0065"] },
     });
-    expectNoSecret(run0062, run0063, run0064, state, rerun);
+    expectNoSecret(run0062, run0063, run0064, run0065, state, rerun);
   }, 300_000);
 });

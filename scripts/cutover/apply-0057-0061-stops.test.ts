@@ -16,7 +16,7 @@ const SHA = {
   "0059": sha256(readFileSync(path.join(MIGRATIONS, "0059_standard_metric_switches.sql"))),
   "0060": sha256(readFileSync(path.join(MIGRATIONS, "0060_archive_unused_starter_metrics.sql"))),
   "0061": sha256(readFileSync(path.join(MIGRATIONS, "0061_drop_two_argument_measurement_ready.sql"))),
-  "0064": sha256(readFileSync(path.join(MIGRATIONS, "0064_notification_settings.sql"))),
+  "0065": sha256(readFileSync(path.join(MIGRATIONS, "0065_viewers_subscribed.sql"))),
 };
 /** Two workspaces' starter metrics, some used, one renamed, one archived by a person (#530's own fixture). */
 const STARTER_FIXTURES = path.resolve(__dirname, "../../src/test/starter-archive-fixtures.sql");
@@ -228,7 +228,7 @@ describe("0057–0061 that can't run", () => {
     }, 120_000);
   });
 
-  describe("at 0064, the last migration the kit knows", () => {
+  describe("at 0065, the last migration the kit knows", () => {
     let scratch: Scratch;
     beforeAll(async () => {
       scratch = await makeScratch();
@@ -241,14 +241,14 @@ describe("0057–0061 that can't run", () => {
       const run = await kit(scratch).apply();
 
       expect(run.code).toBe(0);
-      expect(printed(run)).toEqual(["rehearsal is already at 0064. Nothing was changed."]);
+      expect(printed(run)).toEqual(["rehearsal is already at 0065. Nothing was changed."]);
       expect(await unchanged(scratch)).toEqual(before);
       expect(stepLog(dir, "rehearsal")).toMatchObject([
         {
           step: "apply",
           result: "ok",
-          counts: { migration: "0064", alreadyAtLast: true },
-          sha256: { "0064": SHA["0064"] },
+          counts: { migration: "0065", alreadyAtLast: true },
+          sha256: { "0065": SHA["0065"] },
         },
       ]);
     }, 60_000);

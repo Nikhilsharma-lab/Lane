@@ -100,7 +100,7 @@ describe("0057–0061 on a database at 0056 whose export was rehearsed", () => {
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
-  it("state reports 0057–0061 missing; rehearse brings the copy to 0061, then on to 0064, and logs each file's SHA256", async () => {
+  it("state reports 0057–0061 missing; rehearse brings the copy to 0061, then on to 0065, and logs each file's SHA256", async () => {
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0056$/m);
     expect(missingOf(state.stdout)).toBe(missingAfter("0056"));
@@ -114,14 +114,14 @@ describe("0057–0061 on a database at 0056 whose export was rehearsed", () => {
     expect(run.stdout).toMatch(
       /The export already has 0056\.\nApply 0056 to the copy: ok\nApply 0057 to the copy: ok\nApply 0058 to the copy: ok\nApply 0059 to the copy: ok\nApply 0060 to the copy: ok\nApply 0061 to the copy: ok\n/,
     );
-    // Then 0062–0064 (#630), which apply-0062-0064.test.ts follows.
-    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0064\./);
+    // Then 0062–0065 (#630, #661), which apply-0062-0065.test.ts follows.
+    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0065\./);
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "rehearse",
       result: "ok",
       counts: {
-        copyMigration: "0064",
-        appliedToCopy: ["0057", "0058", "0059", "0060", "0061", "0062", "0063", "0064"],
+        copyMigration: "0065",
+        appliedToCopy: ["0057", "0058", "0059", "0060", "0061", "0062", "0063", "0064", "0065"],
       },
       sha256: SHA,
     });
