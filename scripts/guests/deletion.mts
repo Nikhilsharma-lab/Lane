@@ -67,9 +67,11 @@ function workspaceLines(counts: WorkspaceCounts): string[] {
 }
 
 export async function deleteGuests({
+  environment,
   database,
   storage,
   delete: really = false,
+  ask,
   print,
 }: {
   /** The environment's name, which `--delete` asks Nikhil to type. */
@@ -89,6 +91,20 @@ export async function deleteGuests({
     for (const line of workspaceLines(workspace)) print(line);
   }
   print("");
-  print("To delete these, run the same command again with --delete.");
-  return really ? "failed" : "done";
+  if (!really) {
+    print("To delete these, run the same command again with --delete.");
+    return "done";
+  }
+
+  const typed = await ask(`Type ${environment} to delete everything above for good: `);
+  if (typed.trim() !== environment) {
+    print("Nothing was deleted.");
+    return "refused";
+  }
+  print("Deleting for good.");
+  // The files first, by the paths the rows store: once the rows go, nothing names the files.
+  await storage.remove(await database.attachmentPaths());
+  await database.deleteRows();
+  print("Deleted. A second run finds nothing.");
+  return "done";
 }

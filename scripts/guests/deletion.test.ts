@@ -121,3 +121,34 @@ describe("the dry run", () => {
     expect(output).toContain("To delete these, run the same command again with --delete.");
   });
 });
+
+describe("--delete", () => {
+  it("prints the dry run, asks for the environment's name, and deletes nothing when something else is typed", async () => {
+    const database = fakeDatabase([acme], FILES);
+    const storage = fakeStorage(FILES);
+
+    const { outcome, output, asked } = await run(database, storage, { delete: true, typed: "production" });
+
+    expect(outcome).toBe("refused");
+    expect(asked).toEqual(["Type staging to delete everything above for good: "]);
+    expect(output).toContain("Guest submissions: 1 waiting, 2 taken on, 1 released, 1 Closed");
+    expect(output).toContain("Nothing was deleted.");
+    expect(database.deleted()).toBe(false);
+    expect(storage.left()).toEqual(FILES);
+  });
+
+  it("once the name is typed, removes the files by their stored paths first, then the rows, and finds nothing left", async () => {
+    const events: string[] = [];
+    const database = fakeDatabase([acme, globex], FILES, events);
+    const storage = fakeStorage([...FILES, "org_acme/kept/d"], events);
+
+    const { outcome, output } = await run(database, storage, { delete: true, typed: " staging\n" });
+
+    expect(outcome).toBe("done");
+    expect(events).toEqual(["removed 3 files", "rows deleted"]);
+    expect(storage.left()).toEqual(["org_acme/kept/d"]);
+    expect(database.deleted()).toBe(true);
+    expect(output).toContain("Deleting for good.");
+    expect(output).toContain("Deleted. A second run finds nothing.");
+  });
+});
