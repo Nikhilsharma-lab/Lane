@@ -33,7 +33,7 @@ export type DeliveryPerson = NotificationSettings & {
 
 /**
  * The workspace's people (all four roles) with their settings, or just `only` of them. Someone who left, or holds a
- * role Lane doesn't know, isn't here. No saved row is the defaults: Email, All activity by role, since joining.
+ * role Lane doesn't know, isn't here. No saved row is the defaults: Email, All activity off, since joining.
  */
 export async function deliveryPeople(orgId: string, only?: readonly string[]): Promise<DeliveryPerson[]> {
   if (only && !only.length) return [];
@@ -55,7 +55,7 @@ export async function deliveryPeople(orgId: string, only?: readonly string[]): P
   return rows.flatMap((row) => {
     const role = laneRole(row.role);
     if (!role || !row.email) return [];
-    return [{ ...settingsOf(row, role, row.joined), userId: row.userId, email: row.email.toLowerCase(), role }];
+    return [{ ...settingsOf(row, row.joined), userId: row.userId, email: row.email.toLowerCase(), role }];
   });
 }
 

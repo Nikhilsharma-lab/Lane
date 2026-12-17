@@ -6,7 +6,7 @@
  */
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkspacePermission } from "@/lib/auth-guard";
+import { WORKSPACE_ROLES, type WorkspaceRole } from "@/lib/role-rules";
 import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
@@ -16,9 +16,8 @@ const PEOPLE = {
   admin: "notification_actions_admin",
   member: "notification_actions_member",
   viewer: "notification_actions_viewer",
-  guest: "notification_actions_guest",
 } as const;
-const ROLES = Object.keys(PEOPLE) as WorkspacePermission[];
+const ROLES = WORKSPACE_ROLES;
 const JOINED = new Date("2026-11-20T09:00:00Z");
 const LATER = new Date("2026-12-14T10:00:00Z");
 const session = vi.hoisted(() => ({
@@ -55,8 +54,8 @@ afterAll(async () => {
 });
 
 const actions = () => import("./notification-actions");
-const as = (role: WorkspacePermission) => Object.assign(session, { userId: PEOPLE[role], role });
-const settingsOf = async (role: WorkspacePermission, orgId = ORG) =>
+const as = (role: WorkspaceRole) => Object.assign(session, { userId: PEOPLE[role], role });
+const settingsOf = async (role: WorkspaceRole, orgId = ORG) =>
   (await import("@/lib/delivery-preferences")).readNotificationSettings({ orgId, userId: PEOPLE[role], role });
 const at = (date: Date) => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -64,11 +63,12 @@ const at = (date: Date) => {
 };
 
 describe("Settings → Notifications, for every role", () => {
-  it.each(ROLES)("starts a %s at the defaults: on, by email, since they joined", async (role) => {
+  // #666 (spec #660): All activity starts off for everyone.
+  it.each(ROLES)("starts a %s at the defaults: on, by email, All activity off, since they joined", async (role) => {
     expect(await settingsOf(role)).toEqual({
       where: "email",
       returnChannel: "email",
-      allActivity: role === "guest",
+      allActivity: false,
       slackConnected: false,
       notificationsOnSince: JOINED,
       allActivityOnSince: JOINED,
@@ -78,13 +78,13 @@ describe("Settings → Notifications, for every role", () => {
   it.each(ROLES)("saves a %s's three settings in this workspace only", async (role) => {
     as(role);
     const { allowNotifications, chooseAllActivity, chooseNotificationChannel } = await actions();
-    expect(await chooseAllActivity({ on: role !== "guest" }, { orgId: ORG })).toEqual({ success: true });
+    expect(await chooseAllActivity({ on: true }, { orgId: ORG })).toEqual({ success: true });
     expect(await allowNotifications({ allowed: false }, { orgId: ORG })).toEqual({ success: true });
-    expect(await settingsOf(role)).toMatchObject({ where: "off", allActivity: role !== "guest" });
+    expect(await settingsOf(role)).toMatchObject({ where: "off", allActivity: true });
     expect(await allowNotifications({ allowed: true }, { orgId: ORG })).toEqual({ success: true });
     expect(await chooseNotificationChannel({ channel: "email" }, { orgId: ORG })).toEqual({ success: true });
-    expect(await settingsOf(role)).toMatchObject({ where: "email", allActivity: role !== "guest" });
-    expect(await settingsOf(role, OTHER)).toMatchObject({ where: "email", allActivity: role === "guest" });
+    expect(await settingsOf(role)).toMatchObject({ where: "email", allActivity: true });
+    expect(await settingsOf(role, OTHER)).toMatchObject({ where: "email", allActivity: false });
     expect(await connection`select count(*)::int as n from delivery_preferences where org_id = ${OTHER}`).toEqual([
       { n: 0 },
     ]);
@@ -115,11 +115,13 @@ describe("Settings → Notifications, for every role", () => {
     expect(await settingsOf("member")).toMatchObject({ notificationsOnSince: LATER, allActivityOnSince: LATER });
   });
 
-  it("leaves a Guest's All activity date at joining when they choose the on they already had", async () => {
-    as("guest");
-    at(LATER);
-    await (await actions()).chooseAllActivity({ on: true }, { orgId: ORG });
-    expect(await settingsOf("guest")).toMatchObject({ allActivity: true, allActivityOnSince: JOINED });
+  it.each(ROLES)("keeps the All activity a %s saved, on or off", async (role) => {
+    as(role);
+    const { chooseAllActivity } = await actions();
+    await chooseAllActivity({ on: true }, { orgId: ORG });
+    expect(await settingsOf(role)).toMatchObject({ allActivity: true });
+    await chooseAllActivity({ on: false }, { orgId: ORG });
+    expect(await settingsOf(role)).toMatchObject({ allActivity: false });
   });
 
   it("refuses Slack DM while Slack isn't connected, and anything that isn't a setting", async () => {
