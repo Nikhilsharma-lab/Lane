@@ -41,8 +41,9 @@ WHERE m.role = 'guest' AND x.org_id = m.organization_id AND x.user_id = m.user_i
 DELETE FROM public.notifications x USING public.member m
 WHERE m.role = 'guest' AND x.org_id = m.organization_id AND x.user_id = m.user_id;
 
--- 3. Their memberships.
+-- 3. Their memberships, then every Guest invitation, pending, answered or withdrawn: a pending one's link stops working.
 DELETE FROM public.member WHERE role = 'guest';
+DELETE FROM public.invitation WHERE role = 'guest';
 
 ALTER TABLE public.requests ENABLE TRIGGER protect_request_release, ENABLE TRIGGER protect_request_closure;
 DO $$
