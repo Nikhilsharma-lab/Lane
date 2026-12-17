@@ -81,14 +81,11 @@ function canReopen({
   );
 }
 
-type StepActionsInput = Pick<
-  TimelineInput,
-  "isGuest" | "readOnly" | "actions" | "hasAgreedResult" | "noMeasurableImpact"
-> &
+type StepActionsInput = Pick<TimelineInput, "readOnly" | "actions" | "hasAgreedResult" | "noMeasurableImpact"> &
   Partial<Pick<TimelineInput, "doneAt" | "clock">>;
 
 function stepActions(input: StepActionsInput, status: JourneyStatus): Pick<TimelineStep, "actions" | "more"> {
-  if (input.isGuest || input.readOnly) return { actions: [], more: [] };
+  if (input.readOnly) return { actions: [], more: [] };
   const shown: TimelineAction[] = [];
   const more: TimelineAction[] = [];
   for (const { action, quiet, primary, more: behindMore, separated } of slotsFor(status, input.noMeasurableImpact)) {

@@ -44,19 +44,12 @@ export async function RequestsWorkspace() {
       activeCapped={list.activeCapped}
       hasOlderFinished={list.hasOlderFinished}
       finishedCounts={list.finishedCounts}
-      isGuest={member.role === "guest"}
       readOnly={member.role === "viewer"}
       role={member.role}
       canCreate={canCreateRequests(member.role)}
       // The welcome is about the workspace, never about the current filter. It renders here, on the server, so the
       // list's own code stays lighter (Build 4 size cut); the list still swaps it in and out in the browser.
-      welcome={
-        <RequestsWelcome
-          canInvite={member.role === "admin"}
-          isGuest={member.role === "guest"}
-          readOnly={member.role === "viewer"}
-        />
-      }
+      welcome={<RequestsWelcome canInvite={member.role === "admin"} readOnly={member.role === "viewer"} />}
       context={{ orgId: member.orgId }}
       viewer={{
         id: member.userId,

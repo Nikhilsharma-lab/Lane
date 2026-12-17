@@ -29,7 +29,7 @@ beforeEach(() => {
   place.project = null;
 });
 
-function renderSidebar(role: "admin" | "member" | "guest" = "member") {
+function renderSidebar(role: "admin" | "member" | "guest" | "viewer" = "member") {
   // The (app) layout always provides the workspace's Projects.
   return renderToStaticMarkup(
     createElement(
@@ -108,14 +108,10 @@ describe("approved Requests navigation", () => {
     expect(html).not.toMatch(/<a(?=[^>]*href="\/\?status=[^"]+")(?=[^>]*aria-current="page")[^>]*>/);
   });
 
-  it.each([
-    ["guest", "My Requests", "All Requests"],
-    ["member", "All Requests", "My Requests"],
-    ["admin", "All Requests", "My Requests"],
-  ] as const)("uses the correct Requests label for a workspace %s", (role, label, otherLabel) => {
+  it.each(["admin", "member", "viewer"] as const)("names the Requests link All Requests for a workspace %s", (role) => {
     const html = renderSidebar(role);
-    expect(html).toContain(label);
-    expect(html).not.toContain(otherLabel);
+    expect(html).toContain("All Requests");
+    expect(html).not.toContain("My Requests");
   });
 });
 

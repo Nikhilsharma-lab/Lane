@@ -251,11 +251,11 @@ export function SidebarView({
       items: [
         {
           id: "requests",
-          name: role === "guest" ? "My Requests" : "All Requests",
+          name: "All Requests",
           href: "/",
           icon: <Rows3 strokeWidth={1.75} />,
         },
-        // #159: the impact Dashboard, for every role (a guest sees only their own Requests on it).
+        // #159: the impact Dashboard, for every role.
         { id: "/impact", name: "Impact", href: "/impact", icon: <ChartColumn strokeWidth={1.75} /> },
       ],
     },

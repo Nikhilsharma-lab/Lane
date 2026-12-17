@@ -37,15 +37,12 @@ export function LifecycleButtons({
   requestId,
   status,
   context,
-  isGuest = false,
   pickupBlockedReason = null,
   pickupRequester = null,
 }: {
   requestId: string;
   status: RequestStatus;
   context: { orgId: string };
-  /** A guest has no lifecycle move (plan item 2.4); detail also hides the slot for guests. */
-  isGuest?: boolean;
   /** Why pickup isn't possible yet (the loader's measurementReadiness). */
   pickupBlockedReason?: PickupBlock | null;
   /** Set for a viewer who cannot edit the requester's current values. */
@@ -75,7 +72,7 @@ export function LifecycleButtons({
       : overlay
         ? overlay.applyOne({ id: requestId, status }).status
         : status;
-  const move = availableMove({ status: shownStatus, pickupBlockedReason }, { isGuest });
+  const move = availableMove({ status: shownStatus, pickupBlockedReason }, {});
   const shown = move ? `${move.move}:${Boolean(move.blockedReason)}` : null;
 
   // Focus stays with the person: on the new Mark Done after a pick up (or Pick up again after a refusal), on the
@@ -161,7 +158,7 @@ export function PickupBlockedAlert({
   pickupRequester?: string | null;
 }) {
   const detail = useOptionalDetailRequest();
-  const move = availableMove({ status: detail?.request.status ?? status, pickupBlockedReason }, { isGuest: false });
+  const move = availableMove({ status: detail?.request.status ?? status, pickupBlockedReason }, {});
   const reason = move?.blockedReason;
   if (!reason || reason.code === "take_on_first") return null;
   return (

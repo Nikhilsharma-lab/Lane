@@ -63,7 +63,6 @@ export async function RequestDetailWorkspace({ selectedRequestId }: { selectedRe
             currentUserId={member.userId}
             viewerName={workspace.fullName}
             isAdmin={member.role === "admin"}
-            isGuest={member.role === "guest"}
             readOnly={member.role === "viewer"}
             sidePanel={sidePanel}
             defaultOrder={defaultOrder}

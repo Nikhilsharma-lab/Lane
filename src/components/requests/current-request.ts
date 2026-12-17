@@ -10,7 +10,7 @@ import type { PickupBlock } from "@/lib/guest-submission";
  * #103: the one Request the app shell acts on (the ⌘K palette, #101). The
  * Request open on its page or in the list's preview wins; otherwise the list's
  * highlighted row (its active row, never the ticked ones). The viewer's role is
- * the caller's to apply, as `availableMove(request, { isGuest })` does.
+ * the caller's to apply, as `availableMove(request, { readOnly })` does.
  */
 export type CurrentRequest = {
   id: string;

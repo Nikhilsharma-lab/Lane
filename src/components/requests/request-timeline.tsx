@@ -45,13 +45,12 @@ const NO_OUTLINE: JourneyOutline = { steps: [], history: false };
  * The Request page's journey (#134): one timeline, Open → In progress → Done → Measuring → Closed, in place
  * of the Reviewers, "Release and measurement" and Outcome panels. Each finished step says what happened,
  * when and who; the current step says what's next and who does it, with its actions, or why one isn't
- * available. Reviews sit in Open; the countdown only in Measuring. Guests see it without actions.
+ * available. Reviews sit in Open; the countdown only in Measuring. Viewers see it without actions.
  */
 type Props = {
   request: RequestDetail;
   orgId: string;
   isAdmin?: boolean;
-  isGuest: boolean;
   readOnly?: boolean;
   reader?: { userId: string; role: WorkspacePermission };
 };
@@ -59,7 +58,7 @@ export function RequestTimeline(props: Props) {
   return <JourneyTimeline key={`${props.orgId}:${props.request.id}`} {...props} />;
 }
 
-function JourneyTimeline({ request, orgId, isGuest, readOnly = false, reader }: Props) {
+function JourneyTimeline({ request, orgId, readOnly = false, reader }: Props) {
   const detail = useOptionalDetailRequest();
   const requestId = request.id;
   // B1: the live Request, as the strip and the properties show it (the server row with any move still on its way).
@@ -133,13 +132,12 @@ function JourneyTimeline({ request, orgId, isGuest, readOnly = false, reader }: 
     <RequestReviews
       requestId={requestId}
       orgId={orgId}
-      isGuest={isGuest}
       revision={revision}
       deferred={!views}
       expected={{
         reviewers: request.reviewerOutline ?? [],
         open,
-        canAdd: open && !isGuest && !readOnly,
+        canAdd: open && !readOnly,
         canRemove: open && !!reader && canChange(reader, request),
       }}
     />
@@ -209,7 +207,6 @@ function JourneyTimeline({ request, orgId, isGuest, readOnly = false, reader }: 
       { journey: release.journey, workStatus: release.workStatus, release: release.release },
       { status: live.status, closed: closedHere },
     ),
-    isGuest,
     readOnly,
     audience: release.audience,
     requesterName: release.requesterName,

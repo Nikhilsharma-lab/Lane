@@ -17,7 +17,6 @@ export type DetailRequestValue = {
   request: RequestDetail;
   viewer: DetailViewer;
   orgId: string;
-  isGuest: boolean;
   /** Shown in the list's peek rather than as the full Request page. */
   peek: boolean;
   /** The saved code (LAN-12), or null for an unnumbered Request. */
@@ -73,14 +72,12 @@ export function DetailRequestProvider({
   request: serverRequest,
   viewer,
   orgId,
-  isGuest,
   arrival = true,
   children,
 }: {
   request: RequestDetail;
   viewer: DetailViewer;
   orgId: string;
-  isGuest: boolean;
   arrival?: boolean;
   children: ReactNode;
 }) {
@@ -137,8 +134,8 @@ export function DetailRequestProvider({
 
   const peek = !arrival;
   const value = useMemo<DetailRequestValue>(
-    () => ({ request, viewer, orgId, isGuest, peek, code, name, formsOpen, reportForm }),
-    [request, viewer, orgId, isGuest, peek, code, name, formsOpen, reportForm],
+    () => ({ request, viewer, orgId, peek, code, name, formsOpen, reportForm }),
+    [request, viewer, orgId, peek, code, name, formsOpen, reportForm],
   );
   return <DetailRequestContext.Provider value={value}>{children}</DetailRequestContext.Provider>;
 }

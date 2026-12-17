@@ -61,7 +61,6 @@ const render = (readOnly: boolean, comments: RequestComment[] = []) =>
           attachments: [],
           returnHref: "/",
           orgId: "org_test",
-          isGuest: false,
           currentUserId: "user_reader",
           viewerName: "Robin",
           isAdmin: false,

@@ -30,7 +30,7 @@ import {
  * the Request page (a server render) and the list's peek (a client render,
  * loaded on demand). Both apply the same rules: pickup readiness, Edit and
  * Delete only for an Open Request's creator or an admin, no lifecycle action
- * for a guest, and the journey timeline (#134), so the peek shows exactly
+ * for a Viewer, and the journey timeline (#134), so the peek shows exactly
  * what the page shows. Reviews never block pickup.
  */
 export function RequestDetailPane({
@@ -50,7 +50,6 @@ export function RequestDetailPane({
   attachments: RequestAttachment[];
   returnHref: string;
   orgId: string;
-  isGuest: boolean;
   currentUserId: string;
   viewerName: string;
   isAdmin: boolean;
@@ -65,7 +64,7 @@ export function RequestDetailPane({
   /** #635: the list's default order for the page's stepper, streamed (loadDefaultRequestOrder). */
   defaultOrder?: Promise<string[]>;
 }) {
-  const { request, isGuest } = props;
+  const { request } = props;
   const pickupBlockedReason = request.pickupBlockedReason ?? null;
   // Whoever can edit the plan is told what to fix; anyone else is told who can (as in the list).
   const changes = canChange(
@@ -75,13 +74,7 @@ export function RequestDetailPane({
   // #212: who filed a Guest submission and who took it on; the Member who took it on is asked for its prediction.
   const reader = {
     userId: currentUserId,
-    role: readOnly
-      ? ("viewer" as const)
-      : isGuest
-        ? ("guest" as const)
-        : isAdmin
-          ? ("admin" as const)
-          : ("member" as const),
+    role: readOnly ? ("viewer" as const) : isAdmin ? ("admin" as const) : ("member" as const),
   };
   const guestSubmission = request.guestSubmission ? (
     <GuestSubmissionNotice
@@ -184,25 +177,16 @@ export function RequestDetailPane({
       defaultOrder={defaultOrder}
       dockPanel={dockPanel}
       requestPanels={
-        <RequestTimeline
-          key={request.id}
-          request={request}
-          orgId={orgId}
-          isGuest={isGuest}
-          readOnly={readOnly}
-          reader={reader}
-        />
+        <RequestTimeline key={request.id} request={request} orgId={orgId} readOnly={readOnly} reader={reader} />
       }
       relatedRequests={
-        !isGuest && (
-          <SameProblemSection
-            key={`iterations-${request.id}`}
-            requestId={request.id}
-            requestNumber={request.requestNumber}
-            orgId={orgId}
-            canLink={!readOnly}
-          />
-        )
+        <SameProblemSection
+          key={`iterations-${request.id}`}
+          requestId={request.id}
+          requestNumber={request.requestNumber}
+          orgId={orgId}
+          canLink={!readOnly}
+        />
       }
       lifecycleActions={
         request.agreementBlocked ? (
@@ -212,7 +196,6 @@ export function RequestDetailPane({
             requestId={request.id}
             status={request.status}
             context={{ orgId }}
-            isGuest={isGuest}
             pickupBlockedReason={pickupBlockedReason}
             pickupRequester={requester}
           />
@@ -232,7 +215,7 @@ export function RequestDetailPane({
       editRequest={
         request.status === "open" && changes ? (
           <>
-            <EditRequest request={request} orgId={orgId} draftOwnerId={currentUserId} withoutPrediction={isGuest} />
+            <EditRequest request={request} orgId={orgId} draftOwnerId={currentUserId} />
             <DeleteRequest requestId={request.id} title={request.title} orgId={orgId} />
           </>
         ) : undefined

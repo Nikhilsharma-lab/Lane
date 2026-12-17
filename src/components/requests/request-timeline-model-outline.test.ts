@@ -14,7 +14,7 @@ import { journeyOutline } from "./request-timeline-model-outline";
 import {
   ANA,
   DEV,
-  GUEST,
+  VIEWER,
   NOW,
   actionsOf,
   input,
@@ -27,10 +27,7 @@ import {
 
 // #295: what the Journey draws from the Request alone, before its reads arrive. Words the Request
 // already holds are shown; null holds the place of a line the reads fill in, so nothing below moves when they land.
-function outline(
-  facts: Facts,
-  reader: { isGuest?: boolean; readOnly?: boolean; viewer?: JourneyViewer } = {},
-): OutlineInput {
+function outline(facts: Facts, reader: { readOnly?: boolean; viewer?: JourneyViewer } = {}): OutlineInput {
   const saved = {
     status: facts.status,
     releaseState: facts.releaseState ?? null,
@@ -43,7 +40,6 @@ function outline(
   return {
     journey: journeyStatus(saved),
     workStatus: facts.status,
-    isGuest: reader.isGuest ?? false,
     readOnly: reader.readOnly ?? false,
     // The reader's actions from the same rules as the read journey; only the Requester's name is a stand-in.
     actions: journeyActions(saved, reader.viewer ?? ANA, { requesterName: "Ana", requesterActive: true }, NOW),
@@ -100,7 +96,7 @@ describe("No measurable impact", () => {
       "Reopen",
     ]);
     expect(actionsOf(done({ id: "dev", role: "member", active: false }))).not.toContain("Reopen");
-    expect(done(GUEST).actions).toEqual([]);
+    expect(done(VIEWER).actions).toEqual([]);
   });
 
   it("draws the same Done step in the outline", () => {
@@ -152,8 +148,7 @@ describe("Journey outline", () => {
     ]);
   });
 
-  it("holds no buttons for a Guest or a Viewer, who are offered none", () => {
-    expect(outlineStep(outline({ status: "in_progress" }, { isGuest: true }), "in_progress").actions).toEqual([]);
+  it("holds no buttons for a Viewer, who is offered none", () => {
     expect(outlineStep(outline({ status: "in_progress" }, { readOnly: true }), "in_progress").actions).toEqual([]);
   });
 

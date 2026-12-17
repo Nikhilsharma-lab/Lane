@@ -6,7 +6,6 @@ import { liveJourney, timelineSteps, type TimelineInput } from "./request-timeli
 import {
   ANA,
   DEV,
-  GUEST,
   actionsOf,
   input,
   release,
@@ -41,8 +40,7 @@ describe("Reopen", () => {
     expect(actionsOf(done(ANA, { doneAt: null, clock: new Date(DONE_AT) }))).not.toContain("Reopen");
   });
 
-  it("isn't offered to a Guest, a Viewer or a former member, nor once the release is recorded or the Request closed", () => {
-    expect(done(GUEST, at(DONE_AT)).actions).toEqual([]);
+  it("isn't offered to a Viewer or a former member, nor once the release is recorded or the Request closed", () => {
     expect(done({ id: "ana", role: "viewer", active: false }, { ...at(DONE_AT), readOnly: true }).actions).toEqual([]);
     expect(actionsOf(done({ id: "dev", role: "member", active: false }, at(DONE_AT)))).not.toContain("Reopen");
     const released = timelineSteps(input({ status: "done", releaseState: releaseState(release) }, DEV, at(DONE_AT)));
