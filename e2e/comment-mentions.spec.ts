@@ -85,7 +85,7 @@ test("a Member mentions a Viewer and an Admin by keyboard, and each sees “ment
         sql`insert into comments (request_id, author_id, body) values (${adminsOwn}, ${admin.id}, ${"<@user_who_left> had a view on this"})`,
     );
     await openRequest(admin.page, adminsOwn, "Ada's request");
-    await expect(admin.page.getByText("@someone had a view on this")).toBeVisible();
+    await expect(admin.page.getByRole("main").getByText("@someone had a view on this")).toBeVisible();
     await expect(admin.page.getByText("<@", { exact: false })).toHaveCount(0);
 
     // #621: a Viewer, never subscribed without asking, subscribes on the Request's page; it holds after a reload,

@@ -135,15 +135,15 @@ test("a role change applies on the person's next click, up and down", async ({ b
   const team = await createRoleWorkspace(browser, "Harbour", ["admin", "member"]);
   try {
     const { admin, member } = team.people;
-    const request = await seedRoleRequest(team.orgId, admin, "Harbour request");
+    const request = await seedRoleRequest(team.orgId, admin, "Harbour request", { prd: true });
     await member.page.goto(`/requests/${request}`);
-    await commentBox(member.page).fill("Typed while a Member.");
-    await expect(member.page.getByRole("button", { name: "Pick up", exact: true })).toBeVisible();
+    await expect(member.page.getByRole("button", { name: "Pick up", exact: true })).toBeEnabled();
 
     await changeRole(admin.page, member.name, "Member", "Viewer");
 
     await test.step("made a Viewer, their next click on the open page is refused, and the next page has no controls", async () => {
-      await member.page.getByRole("button", { name: "Post comment", exact: true }).click();
+      // #661: a Viewer comments, so the refused click is Pick up.
+      await member.page.getByRole("button", { name: "Pick up", exact: true }).click();
       await expect(member.page.getByText(VIEWER_REFUSED, { exact: true })).toBeVisible();
       // The frame notices on this move and loads the page in full (stale-frame.spec.ts).
       await Promise.all([
@@ -153,8 +153,8 @@ test("a role change applies on the person's next click, up and down", async ({ b
       await expect(member.page).toHaveURL(/\/inbox$/);
       await member.page.goto(`/requests/${request}`);
       await expect(member.page.getByRole("heading", { name: "Harbour request", level: 1 })).toBeVisible();
-      await expect(member.page.getByText("0 comments", { exact: true })).toBeVisible();
-      await expect(commentBox(member.page)).toHaveCount(0);
+      await expect(member.page.getByRole("region", { name: "Journey" })).toContainText("Open");
+      await expect(commentBox(member.page)).toBeVisible();
       await expect(member.page.getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
       await member.page.goto("/settings/members");
       await expect(

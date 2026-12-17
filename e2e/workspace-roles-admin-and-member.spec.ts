@@ -116,7 +116,7 @@ test("a Member reads everything and works on Requests, and invites no one", asyn
 
     await test.step("sees everyone and their roles, with nothing to invite, change or remove", async () => {
       await openMembers(page);
-      await expect(people(page).getByRole("listitem")).toHaveCount(4);
+      await expect(people(page).getByRole("listitem")).toHaveCount(3);
       await expect(button(page, "Invite people")).toHaveCount(0);
       await expect(people(page).getByRole("combobox")).toHaveCount(0);
       await expect(people(page).getByRole("button")).toHaveCount(0);

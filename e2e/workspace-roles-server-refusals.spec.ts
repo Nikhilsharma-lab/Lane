@@ -107,8 +107,8 @@ test("writes a role may not make are refused by the server itself, and change no
       }));
     await test.step("a Viewer, on anyone's Request and on their own from before", async () => {
       const viewerRefusal = { error: VIEWER_REFUSED };
+      // #661: a Viewer comments, so the comment isn't one of these.
       await refused(viewer.page, {
-        comment: viewerRefusal,
         priority: viewerRefusal,
         pickUp: viewerRefusal,
         delete: viewerRefusal,
@@ -116,7 +116,7 @@ test("writes a role may not make are refused by the server itself, and change no
         changeRole: viewerRefusal,
         remove: notAnAdmin.remove,
       });
-      for (const write of [writes.comment, writes.priority, writes.pickUp])
+      for (const write of [writes.priority, writes.pickUp])
         expect(await sendAs(viewer.page, write, { [adas]: team.requests.viewer })).toEqual(viewerRefusal);
       expect(await sendAs(viewer.page, writes.delete, { [team.requests.member]: team.requests.viewer })).toEqual(
         viewerRefusal,
