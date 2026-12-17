@@ -143,10 +143,26 @@ describe("a mention", () => {
     expect(await inbox(ADMIN, id)).toEqual([`mentioned by ${MEMBER}`, `comment_added by ${REQUESTER}`]);
   });
 
-  it("reaches a Viewer, and a Guest on their own submission, without subscribing the Viewer", async () => {
+  it("reaches a Viewer, and a Guest on their own submission", async () => {
     const id = await file(GUEST, true);
     await comment(MEMBER, id, `${mentionToken(GUEST)} and ${mentionToken(VIEWER)}, one question`);
     expect(await inbox(GUEST, id)).toEqual([`mentioned by ${MEMBER}`]);
+    expect(await inbox(VIEWER, id)).toEqual([`mentioned by ${MEMBER}`]);
+  });
+
+  // #661 (spec #660): the same rule as everyone else's, now that a Viewer can answer.
+  it("subscribes a Viewer with no subscription yet, who then hears the replies", async () => {
+    const id = await file(REQUESTER);
+    await comment(MEMBER, id, `${mentionToken(VIEWER)} is this the report you read?`);
+    expect(await subscribed(VIEWER, id)).toBe(true);
+    await comment(REQUESTER, id, "Replying to everyone");
+    expect(await inbox(VIEWER, id)).toEqual([`mentioned by ${MEMBER}`, `comment_added by ${REQUESTER}`]);
+  });
+
+  it("leaves a Viewer who unsubscribed unsubscribed", async () => {
+    const id = await file(REQUESTER);
+    expect(await choose(VIEWER, id, false)).toEqual({ success: true, subscribed: false });
+    await comment(MEMBER, id, `${mentionToken(VIEWER)} one question`);
     expect(await inbox(VIEWER, id)).toEqual([`mentioned by ${MEMBER}`]);
     expect(await subscribed(VIEWER, id)).toBe(false);
   });
@@ -157,6 +173,19 @@ describe("a mention", () => {
     await comment(MEMBER, id, `Note to self ${mentionToken(MEMBER)}`);
     expect(await inbox(MEMBER, id)).toEqual([]);
     expect(await subscribed(MEMBER, id)).toBe(true);
+  });
+});
+
+describe("a Viewer's comment", () => {
+  // #661 (spec #660): a Viewer answers in the conversation and brings people in, like anyone who can see the Request.
+  it("mentions anyone who can see the Request, who gets a “mentioned you” item, and subscribes the Viewer", async () => {
+    const id = await file(REQUESTER);
+    expect(await comment(VIEWER, id, `${mentionToken(ADMIN)} can you look at the numbers?`)).toMatchObject({
+      success: true,
+    });
+    expect(await inbox(ADMIN, id)).toEqual([`mentioned by ${VIEWER}`]);
+    expect(await inbox(REQUESTER, id)).toEqual([`comment_added by ${VIEWER}`]);
+    expect(await subscribed(VIEWER, id)).toBe(true);
   });
 });
 
@@ -217,6 +246,11 @@ describe("the @ picker's people", () => {
     expect(await people(MEMBER, theirs)).toEqual({ people: withGuest });
     expect(await people(GUEST, theirs)).toEqual({ people: withGuest });
     expect(await people(ADMIN, await file(REQUESTER))).toEqual({ people: everyone });
+  });
+
+  // #661: a Viewer has the comment box, so the picker serves them too.
+  it("are served to a Viewer", async () => {
+    expect(await people(VIEWER, await file(REQUESTER))).toEqual({ people: everyone });
   });
 
   it("are refused for a Request the reader can't see", async () => {

@@ -6,7 +6,7 @@ import type { WorkspacePermission } from "./auth-guard";
  *
  * - Admin and Member are paid seats and can change things.
  * - Guest is free and changes only their own Requests (request-access-rules.ts).
- * - Viewer is free and read-only: they read what a Member reads, except Members management, and change nothing.
+ * - Viewer is free: they read what a Member reads, except Members management, and comment, but change no Request.
  */
 
 /** Every Lane role, in the order Settings lists them. */
@@ -44,9 +44,18 @@ export function createsOwnMetrics(role: WorkspacePermission): boolean {
   return role === "admin";
 }
 
-/** Anyone but a Viewer: may file, comment and change their own Requests. */
+/** Anyone but a Viewer: may file, upload and change their own Requests. */
 export function canContribute(role: WorkspacePermission): boolean {
   return role !== "viewer";
+}
+
+/**
+ * #661 (spec #660): any active member comments on a Request they can see, Viewers included, and @mentions anyone who
+ * can see it. Which Requests a person sees is request-access's rule. Commenting changes no Request, so it is its own
+ * rule rather than canContribute, which also opens filing, uploads and edits.
+ */
+export function canComment(role: WorkspacePermission): boolean {
+  return WORKSPACE_ROLES.includes(role);
 }
 
 /**

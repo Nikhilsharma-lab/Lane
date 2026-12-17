@@ -5,10 +5,11 @@ import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
 /**
- * #210: a Viewer reads everything a Member reads and changes nothing. Every server action that changes the
+ * #210: a Viewer reads everything a Member reads and changes no Request. Every server action that changes the
  * workspace is called here as a Viewer, with input it would accept from a Member, and must refuse with the
  * Viewer copy and leave the workspace exactly as it was. The Viewer is also the creator of a Request (a Member
  * made a Viewer later), so "the creator may change their own Request" can't let them through either.
+ * #661 (spec #660): commenting has its own rule, so a Viewer comments; the contribute guard still refuses them the rest.
  */
 
 const ORG = "org_viewer_read_only";
@@ -127,12 +128,6 @@ describe("every change is refused for a Viewer", () => {
     observedFrom: "2026-10-21",
     observedTo: "2026-10-28",
   };
-  const comment = () => {
-    const form = new FormData();
-    form.set("body", "Looks right to me");
-    return form;
-  };
-
   const cases: [string, () => Promise<unknown>][] = [
     [
       "file a Request (review it)",
@@ -190,11 +185,6 @@ describe("every change is refused for a Viewer", () => {
           { key: "csat", answers: ["Support chat"] },
           ctx,
         ),
-    ],
-    ["comment", async () => (await import("./requests/[id]/actions")).addComment(membersRequest, comment(), ctx)],
-    [
-      "comment on their own Request",
-      async () => (await import("./requests/[id]/actions")).addComment(ownRequest, comment(), ctx),
     ],
     ["pick up", async () => (await import("./requests/[id]/actions")).pickUpRequest(ownRequest, ctx)],
     [
@@ -368,6 +358,16 @@ describe("every change is refused for a Viewer", () => {
 });
 
 describe("what a Viewer still reads", () => {
+  // #661: a comment adds to the conversation and changes nothing else about the Request.
+  it("lets a Viewer comment, and the Requests stay as they were", async () => {
+    const before = await workspaceState();
+    const form = new FormData();
+    form.set("body", "Looks right to me");
+    const result = await (await import("./requests/[id]/actions")).addComment(membersRequest, form, ctx);
+    expect(result).toMatchObject({ success: true });
+    expect(await workspaceState()).toEqual({ ...before, comments: [{ n: before.comments[0].n + 1 }] });
+  });
+
   it("offers a Viewer no review controls, even on a Request they filed", async () => {
     const reviews = await (await import("./requests/[id]/reviewer-actions")).readReviews(ownRequest, ctx);
     expect(reviews).toMatchObject({ requestId: ownRequest, canAdd: false, canInvite: false, canRemove: false });

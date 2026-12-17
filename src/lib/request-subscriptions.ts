@@ -9,14 +9,15 @@ import type { RequestTx } from "./request-change-store";
 
 /**
  * Each Request's subscribers (#621, spec #620, approved in #611): the people who get its For-your-information items.
- * The rules live here and in the two database functions this module calls (migration 0062):
+ * The rules live here and in the two database functions this module calls (migrations 0062 and 0065):
  *
  * - **An action subscribes the person it's about**, in the action's own statement or transaction (`subscribe`):
  *   filing and a Guest submission (migration 0062's subscribe_filer trigger, so every way of filing does it),
- *   picking up, being asked to review, commenting, and becoming the Requester by handover or take-on. These are the person's own, so they subscribe again after Unsubscribe. Being mentioned
- *   subscribes only someone with no row yet, so it never undoes Unsubscribe. Other people's activity never touches
- *   anyone else's row.
- * - **Viewers are subscribed only by choice** (`chooseSubscription`), and a Guest only on their own submission.
+ *   picking up, being asked to review, commenting, and becoming the Requester by handover or take-on. These are the
+ *   person's own, so they subscribe again after Unsubscribe. Being mentioned subscribes only someone with no row yet,
+ *   so it never undoes Unsubscribe. Other people's activity never touches anyone else's row.
+ * - **A Viewer is subscribed by their own comments and by mentions** (#661, spec #660; migration 0065), under the same
+ *   rules, and otherwise only by Subscribe (`chooseSubscription`). A Guest is subscribed only on their own submission.
  * - **Subscribers are listed only while they can see the Request** (`subscribers`): Admins, Members and Viewers, and a
  *   Guest on their own submission. A row left by a role change or someone leaving the workspace reaches no one.
  */

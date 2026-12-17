@@ -254,7 +254,21 @@ describe("Unsubscribe", () => {
 });
 
 describe("Viewers", () => {
-  it("are subscribed only by choosing Subscribe, and then get the Request's activity until they Unsubscribe", async () => {
+  // #661 (spec #660): a Viewer comments now, and their comment subscribes them the way it subscribes anyone.
+  it("are subscribed by their own comment, even after Unsubscribe, and then hear the replies", async () => {
+    const id = await file(REQUESTER);
+    expect(await comment(VIEWER, id, "Is this the export on the invoices page?")).toMatchObject({ success: true });
+    expect(await subscribed(VIEWER, id)).toBe(true);
+    expect(await inbox(REQUESTER, id)).toEqual([`comment_added by ${VIEWER}`]);
+    await comment(REQUESTER, id, "Yes, that one");
+    expect(await inbox(VIEWER, id)).toEqual([`comment_added by ${REQUESTER}`]);
+
+    expect(await choose(VIEWER, id, false)).toEqual({ success: true, subscribed: false });
+    await comment(VIEWER, id, "One more thing");
+    expect(await subscribed(VIEWER, id)).toBe(true);
+  });
+
+  it("are otherwise subscribed only by choosing Subscribe, and then get the Request's activity until they Unsubscribe", async () => {
     const id = await file(REQUESTER);
     expect(await subscribed(VIEWER, id)).toBe(false);
     await comment(TEAMMATE, id);

@@ -1,5 +1,5 @@
 import type { ActionFailure } from "./action-session-failure";
-import { canChangeThings } from "./role-rules";
+import { canChangeThings, canComment } from "./role-rules";
 import { readSession, type Session } from "./session";
 
 /** Roles come from the workspace membership behind the session. Profile labels never grant these capabilities. */
@@ -44,6 +44,13 @@ export async function guardCanChange(orgId: string, copy: string): Promise<Membe
   if ("error" in membership) return membership;
   if (membership.role === "viewer") return { error: VIEWER_REFUSAL };
   return canChangeThings(membership.role) ? membership : { error: copy };
+}
+
+/** #661: commenting's own rule (`canComment`); the action keeps to Requests the person can see (request-access). */
+export async function guardCanComment(orgId: string, copy: string): Promise<MemberAuth | ActionFailure> {
+  const membership = await guardActiveMember(orgId, copy);
+  if ("error" in membership) return membership;
+  return canComment(membership.role) ? membership : { error: copy };
 }
 
 /** Guests may contribute to their own Requests; request-access enforces ownership. */

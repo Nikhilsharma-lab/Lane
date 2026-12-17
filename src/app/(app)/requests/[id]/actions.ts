@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db, requests, comments, notifications, requestAttachments } from "@/db";
 import { and, eq, sql } from "drizzle-orm";
-import { guardActiveMember, guardCanContribute, guardCanChange } from "@/lib/auth-guard";
+import { guardActiveMember, guardCanComment, guardCanContribute, guardCanChange } from "@/lib/auth-guard";
 import { requestPrioritySchema } from "@/lib/request-properties";
 import { removeObjects, signDownload } from "@/lib/attachment-storage";
 import { callTimings } from "@/lib/request-timings";
@@ -119,8 +119,10 @@ export async function undoMarkDone(requestId: string, context: { orgId: string }
 }
 
 /** Adds a comment and its notifications in ONE statement (plan item 2.5).
- * A data-modifying CTE reads the Request under the workspace guard (and, for
- * a guest, the creator guard), inserts the comment from that row, writes a
+ * Any active member comments on a Request they can see, Viewers included
+ * (#661, `guardCanComment`). A data-modifying CTE reads the Request under the
+ * workspace guard (and, for a guest, the creator guard), inserts the comment
+ * from that row, writes a
  * comment_added notification for each of the Request's subscribers who can
  * see it (#621), never the author, and subscribes the author.
  *
@@ -130,7 +132,7 @@ export async function undoMarkDone(requestId: string, context: { orgId: string }
  * dropped. The new comment's id comes back for the pending-comment overlay. */
 export async function addComment(requestId: string, formData: FormData, context: { orgId: string }) {
   if (!isUuid(requestId)) return { error: "Not found" };
-  const auth = await guardCanContribute(context.orgId, "Not found");
+  const auth = await guardCanComment(context.orgId, "Not found");
   if ("error" in auth) return auth;
 
   const parsed = commentSchema.safeParse({ body: formData.get("body") });
