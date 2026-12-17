@@ -1,4 +1,5 @@
 import { canChange } from "./request-access-rules";
+import type { ReleaseState } from "./request-release";
 import type { GuestSubmissionState, PickupBlock } from "./guest-submission";
 export type RequestStatus = "open" | "in_progress" | "done";
 export type LifecycleMove = "pick-up" | "done";
@@ -11,17 +12,17 @@ export type MoveViewer = { isGuest: boolean; readOnly?: boolean };
 
 /**
  * The edit rule (priority and the Request's own fields): Open, and the viewer can change it
- * (`canChange`: an admin or its creator, a guest's own Request included). The row menu, the detail panel
- * and the ⌘K palette share it; lib/data/requests.ts computes the same for list rows as `canEdit`.
+ * (`canChange`: an admin or its Requester). The row menu, the detail panel and the ⌘K palette share it;
+ * lib/data/requests.ts computes the same for list rows as `canEdit`.
  */
 export function canEditRequest(
-  request: { status: RequestStatus; createdBy: string | null; takenOnBy: string | null },
+  request: { status: RequestStatus; createdBy: string | null; releaseState?: ReleaseState | null },
   viewer: { id: string; isAdmin?: boolean; readOnly?: boolean },
 ): boolean {
   const role = viewer.readOnly ? "viewer" : viewer.isAdmin ? "admin" : "member";
   return (
     request.status === "open" &&
-    canChange({ userId: viewer.id, role }, { createdBy: request.createdBy ?? "", takenOnBy: request.takenOnBy })
+    canChange({ userId: viewer.id, role }, { createdBy: request.createdBy ?? "", releaseState: request.releaseState })
   );
 }
 

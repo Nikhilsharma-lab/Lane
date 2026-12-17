@@ -87,12 +87,14 @@ describe("Request property reads preserve workspace and guest boundaries", () =>
     recorded.role = "guest";
     await RequestsWorkspace();
     const [list] = recorded.queries;
-    // Each half, and the finished counts (A212), take only what the guest created; its edit flag reads who answers for it now (#212).
+    // Each half, and the finished counts (A212), take only what the guest created; its edit flag reads the Requester.
     expect(list.sql.match(/"requests"\."created_by" = \$\d+/g)).toHaveLength(3);
     expect(list.sql).toMatch(
       /from "requests" where \("requests"\."org_id" = \$\d+ and "requests"\."created_by" = \$\d+\)\) from "requests"/,
     );
-    expect(list.sql.match(/coalesce\("requests"\."taken_on_by", "requests"\."created_by"\) = \$\d+/g)).toHaveLength(2);
+    expect(
+      list.sql.match(/coalesce\("requests"\."release_state"->>'ownerId', "requests"\."created_by"\) = \$\d+/g),
+    ).toHaveLength(2);
     expect(list.params.filter((value) => value === "person_current")).toHaveLength(5);
   });
 

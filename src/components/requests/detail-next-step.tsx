@@ -49,7 +49,7 @@ export function nextStep(request: RequestDetail, reader: Reader, people: People)
   const assignee = request.assignedTo && !people?.assigneeLeft ? request.assigneeName?.trim() || null : null;
   const isAssignee = request.assignedTo === reader.id;
   const requester = people?.requester.former ? null : (people?.requester.name ?? request.creatorName);
-  const isRequester = requesterOf({ ...request, takenOnBy: request.takenOnBy ?? null }) === reader.id;
+  const isRequester = requesterOf(request) === reader.id;
   if (status === "in_progress")
     return isAssignee ? { kind: "slot" } : { kind: "waiting", line: waitingOn(assignee, "mark it Done") };
   if (status === "done" && request.noMeasurableImpactReason)
