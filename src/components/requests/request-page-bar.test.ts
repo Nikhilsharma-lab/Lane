@@ -161,11 +161,11 @@ describe("the Request page's bar (#635)", () => {
     expect(buttons(guest(open))).not.toContain("Pick up");
   });
 
-  it("gives a Viewer a read-only line, no action and no comment box", () => {
+  it("gives a Viewer their line and the comment box, with no action (#661)", () => {
     const markup = render(open, { role: "viewer" });
     expect(text(bar(markup))).toContain("You can read this Request but not change it.");
     expect(buttons(bar(markup))).not.toContain("Pick up");
-    expect(markup).not.toContain('aria-label="Comment"');
+    expect(markup).toContain('aria-label="Comment"');
   });
 });
 

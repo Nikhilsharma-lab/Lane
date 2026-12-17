@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { canChange } from "@/lib/request-access-rules";
+import { canComment } from "@/lib/role-rules";
 import { pickupRequester } from "@/lib/request-lifecycle";
 import { CommentForm } from "@/app/(app)/requests/[id]/comment-form";
 import { AttachmentDownload } from "@/app/(app)/requests/[id]/attachment-download";
@@ -53,7 +54,7 @@ export function RequestDetailPane({
   currentUserId: string;
   viewerName: string;
   isAdmin: boolean;
-  /** A Viewer (#210): the Request reads in full, with no move, edit, delete, comment box or journey action. */
+  /** A Viewer (#210): the Request reads in full, with the comment box (#661), and no move, edit, delete or journey step. */
   readOnly?: boolean;
   /** The peek's bar, in place of the page's (plan item 2.12). */
   peekStrip?: (slots: PeekBarSlots) => ReactNode;
@@ -236,7 +237,7 @@ export function RequestDetailPane({
           </>
         ) : undefined
       }
-      commentForm={readOnly ? null : <CommentForm requestId={request.id} context={{ orgId }} />}
+      commentForm={canComment(reader.role) ? <CommentForm requestId={request.id} context={{ orgId }} /> : null}
       attachmentAction={(attachment) => (
         <AttachmentDownload attachmentId={attachment.id} fileName={attachment.fileName} context={{ orgId }} />
       )}

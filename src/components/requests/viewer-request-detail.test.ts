@@ -72,7 +72,8 @@ const render = (readOnly: boolean, comments: RequestComment[] = []) =>
   );
 
 describe("a Request page for a Viewer (#210)", () => {
-  it("reads in full, with no move, edit, delete or comment box, even on a Request they filed", () => {
+  // #661 (spec #660): a Viewer has the comment box, and still no move, edit, delete or priority.
+  it("reads in full with the comment box, and no move, edit or delete, even on a Request they filed", () => {
     const member = render(false);
     const viewer = render(true);
     // The same Request, read by its creator as a Member: the controls are there, so their absence below means something.
@@ -85,11 +86,10 @@ describe("a Request page for a Viewer (#210)", () => {
     expect(viewer).toContain("Checkout fails on mobile");
     expect(viewer).toContain("People can&#x27;t pay on phones.");
     expect(viewer).not.toContain(">Pick up<");
-    expect(viewer).not.toMatch(/<textarea[^>]*aria-label="Comment"/);
+    expect(viewer).toMatch(/<textarea[^>]*aria-label="Comment"/);
     expect(viewer).not.toContain(`aria-label="Edit Request"`);
     expect(viewer).not.toContain(`aria-label="Delete Request"`);
     expect(viewer).not.toContain(`aria-label="Priority: `);
-    // With no comments and no box, the conversation says it's empty rather than showing a bare heading.
     expect(viewer).toContain("No comments yet.");
     expect(member).toContain("No comments yet.");
   });
@@ -110,7 +110,7 @@ describe("a Request page for a Viewer (#210)", () => {
       expect(conversation).toContain("The checkout problem is reproducible.");
       expect(conversation).toContain('dateTime="2026-10-20T11:00:00.000Z"');
       expect(conversation).not.toMatch(/>(?:Reply|Edit|Delete|Resolve)<|aria-label="Add reaction"/);
-      expect(conversation?.includes("<textarea")).toBe(!readOnly);
+      expect(conversation?.includes("<textarea")).toBe(true);
     }
   });
 });
