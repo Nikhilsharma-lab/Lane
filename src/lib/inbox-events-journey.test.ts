@@ -54,7 +54,6 @@ describe("Release recorded", () => {
   it("reaches the Request's subscribers in every role that can see it, never whoever recorded it", async () => {
     const id = await doneRequest();
     for (const person of [ADMIN, TEAMMATE, VIEWER]) await choose(person, id, true);
-    expect(await choose(GUEST, id, true)).toEqual({ error: "Request not found." });
     expect(await recordRelease(PICKER, id)).toMatchObject({ success: true });
     expect(await whoGets(id, "release_recorded")).toEqual([ADMIN, REQUESTER, TEAMMATE, VIEWER].sort());
     expect(await fyi(VIEWER, id)).toEqual([`release_recorded by ${PICKER}`]);

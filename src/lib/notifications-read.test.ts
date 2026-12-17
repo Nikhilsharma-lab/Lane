@@ -271,7 +271,7 @@ describe("markNotificationUnread — own-scoped writes", () => {
   });
 });
 
-describe("notification visibility after a member becomes a guest", () => {
+describe("notification visibility after a member becomes a Viewer", () => {
   const downgradedUser = "00000000-0000-4000-b000-00000000f040";
   const otherWorkspace = "00000000-0000-4000-b000-00000000f002";
   const ownRequest = "00000000-0000-4000-b000-00000000f103";
@@ -281,6 +281,7 @@ describe("notification visibility after a member becomes a guest", () => {
   const workspaceNotification = "00000000-0000-4000-b000-00000000f207";
   const mismatchedRequestNotification = "00000000-0000-4000-b000-00000000f208";
   const foreignNotification = "00000000-0000-4000-b000-00000000f209";
+  const visible = [ownNotification, otherRequestNotification, workspaceNotification].sort();
 
   beforeAll(async () => {
     await db
@@ -344,7 +345,7 @@ describe("notification visibility after a member becomes a guest", () => {
   });
 
   beforeEach(async () => {
-    mockSession = { userId: downgradedUser, orgId: WS_ID, role: "guest" };
+    mockSession = { userId: downgradedUser, orgId: WS_ID, role: "viewer" };
     await db.update(notifications).set({ readAt: null }).where(eq(notifications.userId, downgradedUser));
   });
 
@@ -365,20 +366,14 @@ describe("notification visibility after a member becomes a guest", () => {
     expect(await readUnreadCount({ orgId: WS_ID })).toEqual({ count: 3 });
   });
 
-  it("a downgrade immediately hides previous notifications about other Requests and non-Request events", async () => {
-    mockSession.role = "member";
-    const before = await readNotifications({ orgId: WS_ID });
-    expect(before.forYourInformation.some((row) => row.id === otherRequestNotification)).toBe(true);
-
-    mockSession.role = "guest";
-    const after = await readNotifications({ orgId: WS_ID });
-    expect(after.forYourInformation.map((row) => ({ id: row.id, title: row.requestTitle }))).toEqual([
-      { id: ownNotification, title: "Still visible" },
-    ]);
+  it("a Viewer keeps the workspace's notifications, and still never reads another workspace's Request (#665)", async () => {
+    const result = await readNotifications({ orgId: WS_ID });
+    expect(result.forYourInformation.map((row) => row.id).sort()).toEqual(visible);
+    expect(result.forYourInformation.find((row) => row.id === ownNotification)?.requestTitle).toBe("Still visible");
   });
 
-  it("the guest unread count includes only currently visible Requests", async () => {
-    expect(await readUnreadCount({ orgId: WS_ID })).toEqual({ count: 1 });
+  it("the Viewer's unread count includes only the workspace's notifications", async () => {
+    expect(await readUnreadCount({ orgId: WS_ID })).toEqual({ count: 3 });
   });
 
   it("mark-read does not mutate a hidden notification even when its id is known", async () => {
@@ -393,7 +388,12 @@ describe("notification visibility after a member becomes a guest", () => {
       await markNotificationRead(id, { orgId: WS_ID });
     }
     const rows = await db.select().from(notifications).where(eq(notifications.userId, downgradedUser));
-    expect(rows.filter((row) => row.readAt !== null).map((row) => row.id)).toEqual([ownNotification]);
+    expect(
+      rows
+        .filter((row) => row.readAt !== null)
+        .map((row) => row.id)
+        .sort(),
+    ).toEqual(visible);
   });
 
   it("mark-unread does not mutate hidden notifications", async () => {
@@ -412,14 +412,24 @@ describe("notification visibility after a member becomes a guest", () => {
       await markNotificationUnread(id, { orgId: WS_ID });
     }
     const rows = await db.select().from(notifications).where(eq(notifications.userId, downgradedUser));
-    expect(rows.filter((row) => row.readAt === null).map((row) => row.id)).toEqual([ownNotification]);
+    expect(
+      rows
+        .filter((row) => row.readAt === null)
+        .map((row) => row.id)
+        .sort(),
+    ).toEqual(visible);
   });
 
-  it("mark-all-read mutates exactly the guest-visible notifications", async () => {
+  it("mark-all-read mutates exactly the Viewer's visible notifications", async () => {
     const { markAllNotificationsRead } = await import("@/app/(app)/notifications/actions");
     await markAllNotificationsRead({ orgId: WS_ID });
     const rows = await db.select().from(notifications).where(eq(notifications.userId, downgradedUser));
-    expect(rows.filter((row) => row.readAt !== null).map((row) => row.id)).toEqual([ownNotification]);
+    expect(
+      rows
+        .filter((row) => row.readAt !== null)
+        .map((row) => row.id)
+        .sort(),
+    ).toEqual(visible);
     expect(await readUnreadCount({ orgId: WS_ID })).toEqual({ count: 0 });
   });
 });

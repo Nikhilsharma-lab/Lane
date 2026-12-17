@@ -253,7 +253,7 @@ describe("the @ picker's people", () => {
     expect(await people(VIEWER, await file(REQUESTER))).toEqual({ people: everyone });
   });
 
-  it("are refused for a Request the reader can't see", async () => {
-    expect(await people(GUEST, await file(REQUESTER))).toEqual({ error: "Couldn’t load people. Try again." });
+  it("are refused for a Request that isn't in the workspace", async () => {
+    expect(await people(MEMBER, randomUUID())).toEqual({ error: "Couldn’t load people. Try again." });
   });
 });

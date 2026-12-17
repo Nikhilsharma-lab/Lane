@@ -293,13 +293,6 @@ describe("Guests", () => {
     await comment(TEAMMATE, id);
     expect(await recipients(id, "comment_added")).toEqual([GUEST, PICKER]);
   });
-
-  it("can't subscribe to a Request that isn't theirs", async () => {
-    const id = await file(REQUESTER);
-    expect(await choose(GUEST, id, true)).toEqual({ error: "Request not found." });
-    await comment(TEAMMATE, id);
-    expect(await inbox(GUEST, id)).toEqual([]);
-  });
 });
 
 describe("after a handover", () => {

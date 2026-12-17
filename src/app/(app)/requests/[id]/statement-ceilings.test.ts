@@ -108,20 +108,16 @@ describe("statement ceilings per Request mutation", () => {
     expect(statements).toBe(0);
   });
 
-  it("a guest's addComment on someone else's Request writes nothing in at most one statement", async () => {
+  it("an addComment on a Request outside the workspace writes nothing in at most one statement", async () => {
     const { addComment } = await api();
     const form = new FormData();
-    form.set("body", "Not my Request");
-    session.role = "guest";
-    try {
-      const { result, statements } = await measure(() => addComment(requestId, form, { orgId: ORG }));
-      expect(result).toEqual({ error: "Not found" });
-      expect(statements).toBeLessThanOrEqual(1);
-    } finally {
-      session.role = "member";
-    }
-    expect(await connection`select id from comments where request_id = ${requestId}`).toEqual([]);
-    expect(await connection`select id from notifications where request_id = ${requestId}`).toEqual([]);
+    form.set("body", "Not in this workspace");
+    const missing = randomUUID();
+    const { result, statements } = await measure(() => addComment(missing, form, { orgId: ORG }));
+    expect(result).toEqual({ error: "Not found" });
+    expect(statements).toBeLessThanOrEqual(1);
+    expect(await connection`select id from comments where request_id = ${missing}`).toEqual([]);
+    expect(await connection`select id from notifications where request_id = ${missing}`).toEqual([]);
   });
 
   it("a markDone on an Open Request fails within the transaction budget", async () => {
