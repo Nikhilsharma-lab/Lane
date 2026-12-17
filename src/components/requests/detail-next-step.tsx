@@ -30,7 +30,7 @@ const GUEST_LINES = {
   done: "Waiting for the release to be recorded",
   measuring: "Waiting for the result to be recorded",
 } as const;
-export const VIEWER_LINE = "You can read and comment on this Request but not change it.";
+export const VIEWER_LINE = "You can comment but not change this Request.";
 
 /**
  * #635: the bar's one next step, following the journey: Pick up, then Mark Done (the assignee's), then Record release

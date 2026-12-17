@@ -153,7 +153,7 @@ test("a Viewer reads what a Member reads except Members, comments, and finds not
       ] as const) {
         await openRequest(page, team.requests[author], title);
         await expect(page.getByRole("region", { name: "Journey" })).toContainText("Open");
-        await expect(main(page)).toContainText("You can read and comment on this Request but not change it.");
+        await expect(main(page)).toContainText("You can comment but not change this Request.");
         await expect(commentBox(page)).toBeVisible();
         await expect(priorityPicker(page)).toHaveCount(0);
         for (const name of [
