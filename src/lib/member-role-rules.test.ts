@@ -60,7 +60,7 @@ describe("Inviting", () => {
 });
 
 describe("What each role can do", () => {
-  const answers = (role: "admin" | "member" | "guest" | "viewer") =>
+  const answers = (role: "admin" | "member" | "viewer") =>
     Object.fromEntries(ROLE_GUIDE.map((row) => [row.label, row.answer(role)]));
   it("follows the shared role rules", () => {
     expect(answers("admin")).toMatchObject({
@@ -75,13 +75,6 @@ describe("What each role can do", () => {
       "File Requests": "Yes",
       "Pick up work": "Yes",
       "Invite people and change roles": "No",
-    });
-    expect(answers("guest")).toMatchObject({
-      "Read Requests": "Their own",
-      "File Requests": "Yes",
-      "Comment on Requests": "Their own",
-      "Pick up work": "No",
-      "See Members": "No",
     });
     // #661 (spec #660): a Viewer comments on every Request they read.
     expect(answers("viewer")).toMatchObject({

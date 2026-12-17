@@ -21,7 +21,7 @@
  */
 import type { WorkspacePermission } from "./auth-guard";
 import { journeyStatus, requesterOf, type JourneyFacts } from "./request-journey";
-import { canChangeThings, readsWholeWorkspace } from "./role-rules";
+import { canChangeThings } from "./role-rules";
 import type { Reviewer } from "./request-reviewer-rules";
 import { DAY_MS, daysUntil } from "./utc-day";
 
@@ -131,7 +131,7 @@ export const getsNeedsYou = (viewer: Pick<InboxViewer, "role">) => canChangeThin
 
 /** A Guest follows only their own submissions; everyone else, anything addressed to them. */
 function visibleTo(viewer: InboxViewer, row: StoredNotification) {
-  if (readsWholeWorkspace(viewer.role)) return true;
+  if (viewer.role !== "guest") return true;
   return row.requestId !== null && row.requestCreatedBy === viewer.userId;
 }
 

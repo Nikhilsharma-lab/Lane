@@ -7,6 +7,7 @@ import type { WorkspacePermission } from "./auth-guard";
  * - Admin and Member are paid seats and can change things.
  * - Guest is free and changes only their own Requests (request-access-rules.ts).
  * - Viewer is free: they read what a Member reads, except Members management, and comment, but change no Request.
+ * - Everyone in the workspace reads every Request (#665); request-access states it.
  */
 
 /**
@@ -70,11 +71,6 @@ export function canComment(_role: WorkspacePermission): boolean {
  */
 export function canCreateRequests(role: WorkspacePermission): boolean {
   return role !== "viewer";
-}
-
-/** Everyone but a Guest reads the whole workspace (a Guest reads only their own Requests). */
-export function readsWholeWorkspace(role: WorkspacePermission): boolean {
-  return role !== "guest";
 }
 
 /**

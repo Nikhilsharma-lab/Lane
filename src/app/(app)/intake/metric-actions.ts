@@ -11,7 +11,7 @@ import {
 } from "@/lib/metric-definition-schema";
 import { addOrOfferMetricDefinition } from "@/lib/metrics-library-edits";
 import { predictionMetricChoices } from "@/lib/metrics-library-predictions";
-import { canChangeThings, createsOwnMetrics, readsWholeWorkspace } from "@/lib/role-rules";
+import { canChangeThings, createsOwnMetrics } from "@/lib/role-rules";
 import { STANDARD_METRIC_KEYS, type StandardMetricAnswers, type StandardMetricKey } from "@/lib/standard-metrics";
 
 export type PredictionMetricsResult =
@@ -43,7 +43,7 @@ export async function listPredictionMetrics(
     const choices = await predictionMetricChoices(auth, input?.impact ?? null);
     return {
       ...choices,
-      canOpenLibrary: readsWholeWorkspace(auth.role),
+      canOpenLibrary: auth.role !== "guest",
       canCreateMetrics: createsOwnMetrics(auth.role),
       standardMetrics: canChangeThings(auth.role) ? [...STANDARD_METRIC_KEYS] : [],
     };

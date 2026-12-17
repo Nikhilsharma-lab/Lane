@@ -4,7 +4,7 @@
  * prediction. The Guest keeps seeing and commenting on it. Pure and client-safe; the server rules read it too.
  */
 import type { WorkspacePermission } from "./auth-guard";
-import { canChangeThings, readsWholeWorkspace } from "./role-rules";
+import { canChangeThings } from "./role-rules";
 
 /** Waiting to be taken on, or taken on by a Member. A Request that isn't a Guest submission has none (null). */
 export type GuestSubmissionState = "waiting" | "taken_on";
@@ -63,7 +63,7 @@ export function guestSubmissionNotice(
   const submitter = view.submitterName?.trim() || "A Guest";
   const taker = view.takenOnByName?.trim() || "A Member";
   // A Guest reads only their own Requests, so a Guest reading this filed it.
-  const ownSubmission = !readsWholeWorkspace(reader.role);
+  const ownSubmission = reader.role === "guest";
   if (view.state === "waiting") {
     if (ownSubmission)
       return {

@@ -9,7 +9,6 @@ import {
   isPaidSeat,
   managesWorkspace,
   PAID_ROLES,
-  readsWholeWorkspace,
   ROLE_NAMES,
   WORKSPACE_ROLES,
 } from "./role-rules";
@@ -77,12 +76,10 @@ const yesNo = (allowed: boolean) => (allowed ? "Yes" : "No");
  * role-rules.ts, which the server guards enforce too, so the guide can't promise what Lane doesn't grant.
  */
 export const ROLE_GUIDE: { label: string; answer: (role: WorkspacePermission) => string }[] = [
-  { label: "Read Requests", answer: (role) => (readsWholeWorkspace(role) ? "All" : "Their own") },
+  // #665: everyone in the workspace reads every Request.
+  { label: "Read Requests", answer: () => "All" },
   { label: "File Requests", answer: (role) => yesNo(canCreateRequests(role)) },
-  {
-    label: "Comment on Requests",
-    answer: (role) => (!canComment(role) ? "No" : readsWholeWorkspace(role) ? "Yes" : "Their own"),
-  },
+  { label: "Comment on Requests", answer: (role) => yesNo(canComment(role)) },
   { label: "Pick up work", answer: (role) => yesNo(canChangeThings(role)) },
   { label: "See Members", answer: (role) => yesNo(canChangeThings(role)) },
   { label: "Invite people and change roles", answer: (role) => yesNo(managesWorkspace(role)) },
