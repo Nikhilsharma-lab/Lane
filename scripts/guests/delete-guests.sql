@@ -1,0 +1,25 @@
+-- #662 (spec #660, "The delete script"): deletes today's Guests and everything they filed, in one transaction.
+-- scripts/guests/delete-guests.mts runs it after removing the Requests' attachment files from Storage; the test setup
+-- loads it before the migration that drops the Guest-only schema, which refuses while any Guest row is left.
+-- It is plain SQL for psql -f and for the Postgres client alike: no psql variables or meta-commands.
+-- Safe to repeat: a second run finds nothing and changes nothing.
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '120s';
+
+-- Released and Closed Requests refuse to be deleted (0029, 0031). They are switched back on, and checked, below.
+ALTER TABLE public.requests DISABLE TRIGGER protect_request_release, DISABLE TRIGGER protect_request_closure;
+
+DELETE FROM public.requests WHERE guest_submission;
+
+ALTER TABLE public.requests ENABLE TRIGGER protect_request_release, ENABLE TRIGGER protect_request_closure;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM pg_catalog.pg_trigger
+      WHERE tgrelid = 'public.requests'::regclass AND tgenabled = 'O'
+        AND tgname IN ('protect_request_release', 'protect_request_closure')) <> 2 THEN
+    RAISE EXCEPTION 'The guards on Requests are not both on, so nothing was deleted';
+  END IF;
+END $$;
+
+COMMIT;
