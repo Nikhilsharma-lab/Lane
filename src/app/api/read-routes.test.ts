@@ -163,10 +163,13 @@ describe("GET /api/search", () => {
     expect(body.projects.items.map((item: { id: string }) => item.id)).toContain(project);
   });
 
-  it("shows a guest only their own Requests and rejects an invalid page", async () => {
-    actAs(GUEST, "guest");
+  it("finds every Request and Project in the workspace for a Viewer, and rejects an invalid page", async () => {
+    actAs(ADMIN, "viewer");
     const body = await (await get(search, "/api/search", { org: ORG, q: MARK })).json();
-    expect(body.requests.items.map((item: { id: string }) => item.id)).toEqual([guestRequest]);
+    expect(body.requests.items.map((item: { id: string }) => item.id).sort()).toEqual(
+      [memberRequest, guestRequest].sort(),
+    );
+    expect(body.projects.items.map((item: { id: string }) => item.id)).toEqual([project]);
     expect((await get(search, "/api/search", { org: ORG, q: MARK, requestsPage: "-1" })).status).toBe(400);
   });
 });
@@ -271,17 +274,19 @@ describe("GET /api/requests/[id]", () => {
     expect(body.attachments).toEqual([]);
   });
 
-  it("answers another workspace's Request, a malformed id and a guest's view of someone else's Request with the same 404", async () => {
+  it("answers another workspace's Request and a malformed id with the same 404", async () => {
     const missing = await detail(foreignRequest);
     expect(missing.status).toBe(404);
     const body = await missing.json();
-    expect((await detail("not-a-uuid")).status).toBe(404);
-    actAs(GUEST, "guest");
-    const hidden = await detail(memberRequest);
-    expect(hidden.status).toBe(404);
-    expect(await hidden.json()).toEqual(body);
-    const own = await detail(guestRequest);
-    expect(own.status).toBe(200);
-    expect((await own.json()).request).toMatchObject({ id: guestRequest, title: `${MARK} guest` });
+    const malformed = await detail("not-a-uuid");
+    expect(malformed.status).toBe(404);
+    expect(await malformed.json()).toEqual(body);
+  });
+
+  it("returns someone else's Request to a Viewer", async () => {
+    actAs(ADMIN, "viewer");
+    const response = await detail(memberRequest);
+    expect(response.status).toBe(200);
+    expect((await response.json()).request).toMatchObject({ id: memberRequest, title: `${MARK} member` });
   });
 });

@@ -108,7 +108,7 @@ export async function createProject(
     if (created) return { success: true, project: created };
 
     // #269 (A19): the name is taken, in any capitals (the unique lower(name) index), including by a create that
-    // landed a moment earlier. The answer names the Project as it is stored. A guest must never learn a hidden Project's identity here.
+    // landed a moment earlier. The answer names the Project as it is stored; none is found if it was deleted meanwhile.
     const [existing] = await db
       .select(projectSelection)
       .from(projects)

@@ -1,7 +1,7 @@
 /**
- * #635: the Request side panel's server read. The Requester's card (name and profile label, a waiting Guest
- * submission's Guest, "Former member" once they've left), the follow-ups or the Request it follows up, and the
- * Requester's five most recent other Requests, all under `seeable`: a Guest never sees another person's Request there.
+ * #635: the Request side panel's server read. The Requester's card (name and profile label, "Former member" once
+ * they've left), the follow-ups or the Request it follows up, and the Requester's five most recent other Requests,
+ * all under `seeable`, which every role in the workspace reads alike (#665).
  *
  * ISOLATION: its own workspace, which the test database reset removes; every Request id is fresh, so a rerun adds
  * rows apart.
@@ -25,7 +25,6 @@ const ANA = "user_side_panel_ana",
 const as = (userId: string, role: MemberAuth["role"]): MemberAuth => ({ userId, orgId: ORG, role });
 const admin = as(ANA, "admin"),
   member = as(MINA, "member"),
-  guest = as(GUS, "guest"),
   viewer = as(VIC, "viewer");
 
 // Mina's Requests, oldest first; `current` is the one read. Two newer ones and four older ones, so the five most
@@ -87,7 +86,7 @@ const codesOf = (refs: { id: string }[]) => refs.map((ref) => ref.id);
 describe("the Request side panel (#635)", () => {
   it("shows the Requester's card with their profile label, and no email", async () => {
     const panel = await loadRequestSidePanel(member, current);
-    expect(panel?.requester).toEqual({ name: "Mina Member", label: "Designer", guest: false, former: false });
+    expect(panel?.requester).toEqual({ name: "Mina Member", label: "Designer", former: false });
     expect(JSON.stringify(panel)).not.toContain("@test.local");
   });
 
@@ -117,31 +116,20 @@ describe("the Request side panel (#635)", () => {
     expect(followUp!.followUps).toEqual([]);
   });
 
-  it("shows a waiting Guest submission's Guest, marked as a Guest, with their other submissions", async () => {
+  it("shows a waiting Guest submission's filer, unmarked, with their other submissions", async () => {
     const panel = await loadRequestSidePanel(member, ids.waiting);
-    expect(panel!.requester).toEqual({ name: "Gus Guest", label: "Developer", guest: true, former: false });
+    expect(panel!.requester).toEqual({ name: "Gus Guest", label: "Developer", former: false });
     expect(codesOf(panel!.others)).toEqual([ids.waitingToo]);
   });
 
   it("says Former member for a Requester who has left, with no profile label", async () => {
     const panel = await loadRequestSidePanel(member, ids.leosRequest);
-    expect(panel!.requester).toEqual({ name: "Former member", label: null, guest: false, former: true });
+    expect(panel!.requester).toEqual({ name: "Former member", label: null, former: true });
   });
 
   it("says when the assignee has left, so the bar waits on someone", async () => {
     expect((await loadRequestSidePanel(member, mina[6]))!.assigneeLeft).toBe(true);
     expect((await loadRequestSidePanel(member, current))!.assigneeLeft).toBe(false);
-  });
-
-  it("never shows a Guest another person's Request", async () => {
-    // The submission Mina took on: Mina is its Requester, and the Guest sees none of Mina's own Requests.
-    const takenOn = await loadRequestSidePanel(guest, ids.takenOn);
-    expect(takenOn!.requester).toMatchObject({ name: "Mina Member", guest: false });
-    expect(takenOn!.others).toEqual([]);
-    // Their own waiting submission: only their own other submissions.
-    expect(codesOf((await loadRequestSidePanel(guest, ids.waiting))!.others)).toEqual([ids.waitingToo]);
-    // A Request they can't see reads as missing.
-    expect(await loadRequestSidePanel(guest, current)).toBeNull();
   });
 
   it("names the same Requester on the list's rows as on the card (#636)", async () => {

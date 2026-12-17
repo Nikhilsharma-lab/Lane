@@ -238,13 +238,9 @@ it.each(["member", "guest"] as const)(
     const query = boundary.queries[0];
     expect(query.sql).toContain('"requests"."org_id" =');
     expect(query.sql).toContain('"projects"."org_id" =');
-    expect(query.params).toEqual(
-      role === "guest"
-        ? ["org_impact", "org_impact", "org_impact", "viewer"]
-        : ["org_impact", "org_impact", "org_impact"],
-    );
+    // #665: the SQL reads the whole workspace for every role.
+    expect(query.params).toEqual(["org_impact", "org_impact", "org_impact"]);
     if (role === "guest") {
-      expect(query.sql).toContain('"requests"."created_by" =');
       expect(result.dashboard.outcomeReport).toBeNull();
     } else {
       expect(

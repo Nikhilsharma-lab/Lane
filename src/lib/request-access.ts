@@ -8,9 +8,9 @@ export { canChange, canSee } from "./request-access-rules";
  * Who can see a Request and who can change it. Every query, statement and
  * permission flag reads these, so the rules live in one place:
  *
- * - **See:** everyone in the Request's workspace, except a guest, who sees
- *   only the Requests they created. Anything else reads as missing.
- * - **Change:** its creator (a guest included) or a workspace admin, never a
+ * - **See:** everyone in the Request's workspace, a Viewer included (#665).
+ *   A Request in another workspace reads as missing.
+ * - **Change:** its creator or a workspace admin, never a
  *   Viewer (#210). Once a Member takes a Guest submission on (#212), that Member
  *   changes it in the Guest's place. Which status allows which change stays
  *   with each change.
@@ -25,15 +25,13 @@ type Access = Pick<MemberAuth, "orgId" | "userId" | "role">;
 type RequestColumns = { orgId: AnyColumn; createdBy: AnyColumn; takenOnBy: AnyColumn };
 
 /** Requests `auth` can see, as a condition on `table` (the requests table or an alias). */
-export function seeable(auth: Access, table: RequestColumns = requests): SQL {
-  return and(eq(table.orgId, auth.orgId), auth.role === "guest" ? eq(table.createdBy, auth.userId) : undefined)!;
+export function seeable(auth: Pick<Access, "orgId">, table: Pick<RequestColumns, "orgId"> = requests): SQL {
+  return eq(table.orgId, auth.orgId);
 }
 
-/** `seeable` for a hand-written statement, as `and …` clauses on `table`'s columns. */
-export function seeableSql(auth: Access, table: RequestColumns = requests): SQL {
-  return auth.role === "guest"
-    ? sql`and ${table.orgId} = ${auth.orgId} and ${table.createdBy} = ${auth.userId}`
-    : sql`and ${table.orgId} = ${auth.orgId}`;
+/** `seeable` for a hand-written statement, as an `and …` clause on `table`'s columns. */
+export function seeableSql(auth: Pick<Access, "orgId">, table: Pick<RequestColumns, "orgId"> = requests): SQL {
+  return sql`and ${table.orgId} = ${auth.orgId}`;
 }
 
 /** Requests `auth` can change, as a condition on `table`. */
