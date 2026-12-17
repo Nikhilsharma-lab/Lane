@@ -120,15 +120,13 @@ const journey = (markup: string) =>
 const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("the Request page before its reads arrive (#295)", () => {
-  it("opens the peek on Overview with four labelled panels, retaining inactive form content", () => {
-    const markup = render(open, { peek: true });
-    expect(markup.match(/role="tab"/g)).toHaveLength(4);
-    expect(markup.match(/role="tabpanel"/g)).toHaveLength(4);
-    expect(markup).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>[\s\S]*?Overview/);
-    expect(markup).toMatch(/<[^>]+(?=[^>]*data-pane-section="conversation")(?=[^>]*hidden="")[^>]*>/);
-    expect(markup).toContain('aria-label="Comment"');
-    expect(markup).toContain('id="journey"');
-    expect(render(open)).not.toContain('role="tablist"');
+  it("shows the preview as the page's one reading column, with no tabs (#635)", () => {
+    for (const markup of [render(open, { peek: true }), render(open)]) {
+      expect(markup).not.toContain('role="tab');
+      expect(markup).toContain('aria-label="Comment"');
+      expect(markup).toContain('id="journey"');
+      expect(markup).toContain('id="conversation"');
+    }
   });
   it("draws the Journey's five steps from the Request, who asked and when, and what is next", () => {
     const shown = journey(render(open));

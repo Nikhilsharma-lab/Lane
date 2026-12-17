@@ -88,3 +88,16 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
   possible. Plane ref: Plane validates slugs against restricted URLs at workspace creation
   (`RESTRICTED_WORKSPACE_SLUGS`). Trigger: when workspace slugs are introduced into routing
   (e.g. `/{slug}/requests`). — slug-collision recon, 2026-06-26.
+
+## REPORTER FOLLOW-UP — when a reporter asks what happened to a Bug report, or reports pass about 20 a month
+
+- **A reporter's list of their past Bug reports.** What: a place where a person sees the Bug reports they sent and
+  whether each is open or closed. Why deferred: with no table, the list would read back from
+  `lane-bug-reports` and match people by the email in each issue body, which is fragile. It needs new UI, its
+  status lags once the fix moves to a public Lane issue, and the list empties itself as closed reports are
+  deleted after 90 days. There are no live users yet, and Nikhil can answer a reporter by email.
+  — [#606](https://github.com/Nikhilsharma-lab/Lane/issues/606), Nikhil, 2026-12-14.
+- **A "fixed" email when a Bug report closes.** What: Lane emails the reporter "The bug you reported is fixed."
+  Why deferred: it needs a new email, a workflow that runs when a report closes, and the cross-repo auto-close from
+  [#595](https://github.com/Nikhilsharma-lab/Lane/issues/595) working. Take it before the list if the trigger
+  fires. — [#606](https://github.com/Nikhilsharma-lab/Lane/issues/606), Nikhil, 2026-12-14.

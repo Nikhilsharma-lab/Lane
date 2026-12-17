@@ -1,7 +1,7 @@
 // Which migrations a database has, and 0055, the migration the cutover applies (#410 "apply"): Better Auth's
 // tables and columns, after the duplicate-email check (#369), through psql in the file's own transaction, which
 // stops at its first error and has a lock timeout. A failure leaves the database as it was. Increment 7's 0056 runs
-// the same way (avatar-url.mts), and so do 0057–0061 (prd-and-metrics.mts).
+// the same way (avatar-url.mts), and so do 0057–0064 (prd-and-metrics.mts).
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -10,9 +10,13 @@ import type { DatabaseTarget } from "./environments.mts";
 import { pgConnection, runTool } from "./tools.mts";
 
 /** The migrations the cutover kit runs itself, through `apply` and `rehearse`. */
-export type CutoverMigration = "0055" | "0056" | "0057" | "0058" | "0059" | "0060" | "0061";
+export type CutoverMigration = "0055" | "0056" | "0057" | "0058" | "0059" | "0060" | "0061" | "0062" | "0063" | "0064";
 
-// What each migration leaves behind, as the 0035–0053 release kit probed them. 0040 and 0044 change only rows.
+/** Migrations that change only rows, so they leave nothing for SIGNS to probe. */
+export const ROWS_ONLY: readonly string[] = ["0040", "0044"];
+
+// What each migration leaves behind, as the 0035–0053 release kit probed them. A new migration adds its sign here
+// in the same change (signs.test.ts fails without one).
 export const SIGNS: Readonly<Record<string, string>> = {
   "0034":
     "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='done_at'",
@@ -69,6 +73,14 @@ export const SIGNS: Readonly<Record<string, string>> = {
   // four-argument one (0058) exists, so a database from before 0058, which has neither, doesn't count.
   "0061":
     "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='request_measurement_ready' and p.pronargs=4 and not exists (select 1 from pg_proc q where q.pronamespace=s.oid and q.proname='request_measurement_ready' and q.pronargs=2)",
+  "0062":
+    "select count(*) from information_schema.tables where table_schema='public' and table_name='request_subscriptions'",
+  // 0063 adds six notification kinds; its sign is the last of them.
+  "0063":
+    "select count(*) from pg_enum e join pg_type t on t.oid=e.enumtypid join pg_namespace s on s.oid=t.typnamespace where s.nspname='public' and t.typname='notification_type' and e.enumlabel='guest_submitted'",
+  // 0064 adds four columns to delivery_preferences; its sign is the last of them.
+  "0064":
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='delivery_preferences' and column_name='all_activity_on_since'",
 };
 
 /** The migrations whose signs are present, in order. */

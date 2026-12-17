@@ -27,7 +27,7 @@ export const GOAL_CARDS: { value: GoalCard; label: string; description: string }
     value: "none",
     label: "No measurable impact",
     description:
-      "Nothing to measure after release, such as a design bug, an asset, a copy change or design debt. Say why; it’s left out of every total.",
+      "Nothing to measure after release, such as a design bug, an asset, a copy change or design debt. Say why. It’s left out of every total.",
   },
 ];
 

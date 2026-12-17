@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import type { MouseEvent, ReactNode } from "react";
 import { Avatar } from "@/components/arc/avatar/avatar";
-import { Button } from "@/components/arc/button/button";
-import { couldNotOpen, popupCode, usePopupCode } from "@/components/popup/lazy-popup";
 import { RequestStatusControl } from "./request-status-control";
 import { StatusGlyph } from "./status-glyph";
 import { LocalTime } from "./local-time";
@@ -20,15 +17,11 @@ import { useListAnnouncer } from "./list-announcer";
 import { useRequestMoves } from "./request-moves";
 import { useRequestNavigation } from "./request-navigation";
 import { PriorityGlyph } from "./row-presentation";
-import { afterPageLoad } from "@/lib/after-page-load";
+import type { RequestComment } from "./detail-view";
+import { usePendingComments } from "./pending-mutations-provider";
 import styles from "./detail.module.css";
 
-// The Properties sheet stays out of the phone's first load. Its chunk is fetched
-// once the page is idle, or on the first press or focus of the state line, so
-// the sheet opens without waiting on the network.
-const drawerCode = popupCode(() => import("./detail-properties-drawer"));
-
-/** "In progress, High priority", "Open, No priority" or "Measuring, Due in 3 days, High priority": the phone's one state line
+/** "In progress, High priority", "Open, No priority" or "Measuring, Due in 3 days, High priority": the state line's name
  * (plan item 2.5; #133). Priority shows at every status; it can be changed only while Open (#281, B33). */
 export function stateLineText(journey: Journey, priority: RequestPriority | null, due: DueSignal) {
   const facts = [
@@ -206,53 +199,45 @@ export function DetailProperties({ inSheet = false }: { inSheet?: boolean }) {
   );
 }
 
+/** "Conversation (12)": the reading column's jump to the Conversation (#598, from Reader), which also takes focus. */
+function ConversationJump({ comments }: { comments: RequestComment[] }) {
+  const { request } = useDetailRequest();
+  const count = usePendingComments(request.id, comments).length;
+  const jump = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const heading = document.getElementById("conversation-heading");
+    if (!heading) return;
+    event.preventDefault();
+    heading.scrollIntoView({ block: "start" });
+    heading.focus({ preventScroll: true });
+  };
+  return (
+    <a href="#conversation" className={styles.conversationJump} data-detail-conversation-jump="" onClick={jump}>
+      Conversation ({count})
+    </a>
+  );
+}
+
 /**
- * Below 920px of content width the panel gives way to property pills under the
- * title. Properties opens the same information in a bottom sheet; priority stays
- * editable on a phone; Esc or Close returns focus to the line.
+ * #635: the line under the title. Status and Priority (editable as in the panel) show while the side panel doesn't:
+ * below the 1080px dock width, or folded. Then the jump to the Conversation.
  */
-export function DetailStateLine() {
+export function DetailStateLine({ comments }: { comments: RequestComment[] }) {
   const { request } = useDetailRequest();
   const { statusControl, priorityControl } = usePropertyControls();
   const { journey, due } = useDetailJourney();
-  const [open, setOpen] = useState(false);
-  const line = useRef<HTMLButtonElement>(null);
-  const drawer = usePopupCode(drawerCode, open, () => couldNotOpen("properties", setOpen));
-  // Only where the line shows (below 920px of content): fetch the sheet once the page has loaded and is idle.
-  useEffect(() => {
-    if (line.current?.getClientRects().length) return afterPageLoad(drawerCode.preload);
-  }, []);
   return (
-    <>
-      <div className={styles.compactProperties} role="group" aria-label="Request properties">
+    <div className={styles.stateLine}>
+      <div
+        className={styles.compactProperties}
+        role="group"
+        aria-label={`Properties: ${stateLineText(journey, request.priority, due)}`}
+        data-detail-state-line=""
+      >
         {statusControl}
         {priorityControl}
-        <Button
-          ref={line}
-          type="button"
-          variant="secondary"
-          size="sm"
-          morph="plain"
-          className={styles.stateLine}
-          data-detail-state-line=""
-          aria-label={`Properties: ${stateLineText(journey, request.priority, due)}`}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onPointerDown={drawerCode.preload}
-          onFocus={drawerCode.preload}
-          onClick={() => setOpen(true)}
-        >
-          <SlidersHorizontal strokeWidth={1.75} aria-hidden="true" />
-          Properties
-        </Button>
       </div>
-      {drawer && (
-        <drawer.PropertiesDrawer
-          open={open}
-          onOpenChange={setOpen}
-          returnFocus={() => line.current?.focus({ preventScroll: true })}
-        />
-      )}
-    </>
+      <ConversationJump comments={comments} />
+    </div>
   );
 }

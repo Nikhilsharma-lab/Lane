@@ -62,7 +62,7 @@ test("Settings → Metrics: Standard metrics then Custom metrics, for an Admin, 
       await page.goto("/settings/metrics");
       const { standard, custom } = sections(page);
       await expect(standard).toContainText("Add one to use it on Requests.");
-      await expect(custom).toContainText("Your workspace’s metrics.");
+      await expect(custom).toContainText("Metrics your workspace has added. Pick them on any Request.");
       await expect(page.getByText("Metric definitions", { exact: true })).toHaveCount(0);
       await expect(page.getByText(/Pass\/fail checks/)).toHaveCount(0);
       await expect(page.getByRole("switch")).toHaveCount(0);

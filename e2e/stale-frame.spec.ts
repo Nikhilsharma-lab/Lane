@@ -264,7 +264,13 @@ test("typing a filter, switching status views and closing popups ask nothing", a
     await seedRoleRequest(team.orgId, team.people.admin, "Harbour request");
     await settleOnList(page, "Harbour request");
     const seen = watch(page);
-    await page.getByRole("button", { name: "Open", exact: true }).first().click();
+    // #636: beside the preview the list is one narrow column, so the status views may sit in its "N more" menu.
+    const openView = page.getByRole("button", { name: "Open", exact: true }).first();
+    if (await openView.isVisible()) await openView.click();
+    else {
+      await page.locator("[data-status-more] button").first().click();
+      await page.getByRole("menuitemradio", { name: /^Open/ }).click();
+    }
     await expect(page).toHaveURL(/status=open/);
     await page.getByRole("button", { name: "Filter by title" }).click();
     await page.keyboard.type("harb");

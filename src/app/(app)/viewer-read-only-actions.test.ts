@@ -329,11 +329,6 @@ describe("every change is refused for a Viewer", () => {
           ctx,
         ),
     ],
-    [
-      "choose Inbox delivery",
-      async () =>
-        (await import("./settings/profile/delivery-actions")).updateDeliveryPreference({ channel: "off" }, ctx),
-    ],
     ["connect Slack", async () => (await import("./settings/profile/slack-actions")).startSlackConnect({}, ctx)],
     ["disconnect Slack", async () => (await import("./settings/profile/slack-actions")).disconnectSlack({}, ctx)],
     [
@@ -424,6 +419,8 @@ describe("what a Viewer still reads", () => {
       await connection`select steps, skipped_at is not null as skipped from first_run_progress where org_id = ${ORG} and user_id = ${VIEWER}`,
     ).toEqual([{ steps: ["inbox"], skipped: true }]);
   });
+
+  // #624: notification settings are personal state too; a Viewer saves their own (notification-actions.test.ts).
 
   // #219: a saved view is personal state too (the spec lets Viewers save views), and it changes nothing in the workspace.
   it("keeps a Viewer's own saved views theirs to save, rename, update and delete", async () => {

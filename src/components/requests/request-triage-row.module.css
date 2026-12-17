@@ -1,0 +1,170 @@
+/* #636, after Arc Pro Inbox triage's row (inbox-triage.module.css `.row*`): the Requester's 28px face, then three
+   lines: their name, the code and the age; the title; and a quiet meta line ending in the assignee. Arc's 12px padding
+   and gap are --space-3 (10px), its 2px line gap --space-1 / 2, its 6px name gap and meta margin --space-2. The last
+   message line is not taken. The row's own rules (hover, selection, focus, nesting) are request-rows.module.css's;
+   `.row` here is the same element, so `.row[data-triage-row]` outranks them. */
+.row[data-triage-row] {
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.row[data-depth] .content {
+  padding-inline-start: calc(var(--row-depth) * var(--space-6));
+}
+.face {
+  display: grid;
+  flex: none;
+  width: calc(var(--space-1) * 7);
+  height: calc(var(--space-1) * 7);
+  place-items: center;
+}
+.main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: calc(var(--space-1) / 2);
+}
+.top {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.top > svg {
+  align-self: center;
+}
+.name {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.age {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The title link, or the loading placeholder's title line (`.title`). */
+.row[data-triage-row] :is([data-request-title], .title) {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-weight: var(--weight-normal);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row[data-triage-row][data-previewed] [data-request-title] {
+  color: var(--foreground);
+}
+.row[data-triage-row][data-selected] :is([data-request-title], .name, .code, .age) {
+  color: var(--selection-foreground);
+}
+/* As tall as a small badge: --space-6 is 20px since #634, and a 20px line with overflow hidden cut each pill's top
+   and bottom border off. */
+.meta {
+  display: flex;
+  min-width: 0;
+  height: max(var(--space-6), var(--badge-sm-height));
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  overflow: hidden;
+}
+.meta > * {
+  flex: none;
+}
+/* The pills and the Project give way before the glyphs and the assignee, ending in "…" inside their own box. */
+.meta > [data-row-property]:not(.assignee) {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+/* Every box from the item down to its words may shrink, so the words end in "…" inside the badge's own border and
+   never reach into the assignee (A22's rule, for this line). */
+.meta > [data-row-property]:not(.assignee) :is(span, button) {
+  min-width: 0;
+  max-width: 100%;
+}
+.meta > [data-row-property]:not(.assignee) span:not(:has(*)) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta > .assignee {
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-1);
+}
+.property {
+  display: flex;
+}
+/* With a mouse the checkbox sits over the face, as in Arc: it shows on hover, while checked or while the menu is
+   open, and the face gives way. Touch keeps the checkbox column before the face. */
+@media (hover: hover) and (pointer: fine) {
+  .row[data-triage-row] .selectCell {
+    position: absolute;
+    z-index: var(--lane-layer-raised);
+    inset-block-start: var(--space-3);
+    inset-inline-start: calc(var(--space-3) + var(--row-depth, 0) * var(--space-6));
+    width: calc(var(--space-1) * 7);
+    height: calc(var(--space-1) * 7);
+    justify-content: center;
+  }
+  .row[data-triage-row]:not(:hover, [data-selected], [data-menu-open]) .selectCell {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .row[data-triage-row]:is(:hover, [data-selected], [data-menu-open]) .face {
+    opacity: 0;
+  }
+  /* While any row is checked, every row shows its checkbox (Arc's selecting list). */
+  :global([data-request-grid]):has([data-triage-row][data-selected]) .row[data-triage-row] .selectCell {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  :global([data-request-grid]):has([data-triage-row][data-selected]) .face {
+    opacity: 0;
+  }
+}
+/* #240 decision 7 holds for the Triage row too: phone titles wrap to two lines, then end in "…". */
+@media (max-width: 640px) {
+  .row[data-triage-row] :is([data-request-title], .title) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}
+/* Arc's 440px page rule: secondary labels hide and rows drop the Project (Arc's company). Lane's main area is the
+   page here: at this width no panel docks and no preview shows. */
+@container main (max-width: 440px) {
+  .row[data-triage-row] :is([data-row-property="project"], .secondaryLabel) {
+    display: none;
+  }
+}

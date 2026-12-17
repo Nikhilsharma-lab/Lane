@@ -80,7 +80,7 @@ Loosely ordered. Each one waits until real teams pull for it.
 
 ## Never
 
-Sprints, velocity, estimates, time tracking, utilization, individual scores or rankings. Also out:
+Sprints, velocity and estimates. Also out:
 journeys and any other design work, docs or wiki, whiteboards, design review inside Lane, native
 mobile apps, AI-generated designs, and release detection from dev tools.
 

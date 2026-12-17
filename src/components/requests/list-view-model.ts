@@ -13,6 +13,7 @@ import { finishedViewOf, SHOWN_STEP, type FinishedView } from "@/lib/request-wor
 import { hasAddedFilters } from "./added-filters";
 import { chainOf, isRequestKey, type GridKey } from "./request-grid-keys";
 import type { ListViewState } from "./list-view-state";
+import { captureSequence, sequencePosition, type SequencePosition } from "./request-sequence";
 
 /** The list's filters as the view holds them: status, Project and title (the list context, A214), plus the label
  * filter, and whether the Project was added from Add filter (added-filters.ts). */
@@ -182,6 +183,17 @@ export function listViewModel(view: ListViewState, rows: OverviewRequest[], serv
   const visibleRows = [...new Map(drawn.map((row) => [row.id, row])).values()];
   const nests = groups.some((group) => group.entries.some((entry) => entry.depth > 0 || entry.followUps > 0));
   return { filters, groups, matching, visibleRows, nests };
+}
+
+/**
+ * #636: where the previewed Request sits in the preview's stepper ("3 of 36"): each Request the list draws counts
+ * once, nested copies too, in the list's filters and order, over the rows shown so far, so Show more raises the
+ * total. Rows of a folded group or behind folded follow-ups don't count (J and K don't reach them either). Null when
+ * the list doesn't draw the Request.
+ */
+export function previewStep(model: Pick<ListModel, "visibleRows">, requestId: string): SequencePosition | null {
+  const ids = model.visibleRows.map((row) => row.id);
+  return sequencePosition(captureSequence(ids, requestId), requestId);
 }
 
 /**

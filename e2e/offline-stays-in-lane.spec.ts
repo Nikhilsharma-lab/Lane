@@ -12,7 +12,7 @@ import { streamedIn } from "./helpers/streamed";
 // "No internet" page, never loses typed text and never queues a change for later.
 
 const OFFLINE_LINE = /^You.re offline$/;
-const OFFLINE_ANSWER = /You.re offline, this will work when you.re back/;
+const OFFLINE_ANSWER = /You.re offline\. Try again once you.re back online/;
 
 /** Marks this document, so a later check can tell the tab never loaded another page. It first lets the
  * page finish loading what it loads on its own (in development, lazily compiled chunks), so going

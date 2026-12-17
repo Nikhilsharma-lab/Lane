@@ -28,6 +28,15 @@ describe("detailCommand", () => {
     expect(detailCommand({ key: "j", defaultPrevented: true })).toBeNull();
   });
 
+  it("maps ] to the side panel toggle, anywhere but while typing (#635)", () => {
+    expect(detailCommand({ key: "]" })).toBe("panel");
+    expect(detailCommand({ key: "]" }, false, true)).toBe("panel");
+    expect(detailCommand({ key: "]" }, true)).toBeNull();
+    expect(detailCommand({ key: "]", metaKey: true })).toBeNull();
+    expect(detailCommand({ key: "]", repeat: true })).toBeNull();
+    expect(detailCommand({ key: "[" })).toBeNull();
+  });
+
   it("binds nothing else on detail", () => {
     for (const key of ["x", "f", "Enter", "Home", "End", "Escape", "ArrowLeft", "ArrowRight"])
       expect(detailCommand({ key }, false, true)).toBeNull();

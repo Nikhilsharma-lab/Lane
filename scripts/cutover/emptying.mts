@@ -30,7 +30,20 @@ export async function emptyTables(target: DatabaseTarget): Promise<Record<string
 
 export const REMOVE_BATCH = 100;
 
-export type BucketEmptying = Readonly<{ found: number; removed: number; left: number; failures: string[] }>;
+/**
+ * #638 (#595 item 4): Bug report screenshots share the bucket under `bug-reports/<report-id>/`, beside the Request
+ * files under `<org_id>/`. They have no table row, so the emptying counts them apart; they go with everything else.
+ */
+export const BUG_REPORTS_PREFIX = "bug-reports/";
+
+export type BucketEmptying = Readonly<{
+  found: number;
+  /** Of `found`, the Bug report screenshots under `bug-reports/`. */
+  bugReports: number;
+  removed: number;
+  left: number;
+  failures: string[];
+}>;
 
 /**
  * Removes every object in the bucket, a batch at a time. A batch that fails is reported and the rest go on, so a
@@ -48,5 +61,6 @@ export async function emptyBucket(bucket: Bucket): Promise<BucketEmptying> {
     }
   }
   const left = (await bucket.list()).length;
-  return { found: objects.length, removed: Math.max(0, objects.length - left), left, failures };
+  const bugReports = objects.filter((object) => object.path.startsWith(BUG_REPORTS_PREFIX)).length;
+  return { found: objects.length, bugReports, removed: Math.max(0, objects.length - left), left, failures };
 }

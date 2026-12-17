@@ -75,16 +75,16 @@ export function MetricDefinitionFacts({ definition }: { definition: MetricDefini
       </div>
       {definition.howCounted && (
         <div className={styles.fact}>
-          <dt>Saved definition</dt>
+          <dt>How it’s counted</dt>
           <dd>{definition.howCounted}</dd>
         </div>
       )}
       {definition.link && (
         <div className={styles.fact}>
-          <dt>Saved reference</dt>
+          <dt>Source</dt>
           <dd>
             <a className={styles.link} href={definition.link} target="_blank" rel="noopener noreferrer">
-              Open reference<span className="sr-only"> (opens in a new tab)</span>
+              View source<span className="sr-only"> (opens in a new tab)</span>
             </a>
           </dd>
         </div>

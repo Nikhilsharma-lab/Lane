@@ -13,12 +13,6 @@
   flex: 1 1 calc(var(--spacing) * 56);
   min-width: 0;
 }
-/* 16px text on phones and touch screens, so focusing the field doesn't zoom the page. */
-@media (max-width: 640px), (pointer: coarse) {
-  .nameForm input {
-    font-size: var(--text-base);
-  }
-}
 /* "Make someone an Admin", in the only Admin's Leave hint. */
 .peopleLink {
   color: var(--foreground);

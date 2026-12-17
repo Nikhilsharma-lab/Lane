@@ -28,6 +28,8 @@ import { framingShape, savedFraming } from "@/lib/request-framing";
 import { createTriageToken, verifyTriageToken } from "@/lib/triage-token";
 import type { RequestTx } from "@/lib/request-change-store";
 import { notifyReviewers } from "@/lib/request-reviewers";
+import { subscribeAll } from "@/lib/request-subscriptions";
+import { notifyIn, workspaceAdmins } from "@/lib/notify";
 import { deliverAfterResponse } from "@/lib/inbox-delivery";
 import { checkPredictionMetrics } from "@/lib/metrics-library-predictions";
 import { newRequestBlock } from "@/lib/billing";
@@ -68,7 +70,7 @@ export type SaveResponse =
 // Plan item 2.3: every way the AI review can fail to finish reads the same,
 // because the next step is the same. A provider 429 is the provider's limit,
 // so it answers "provider": "rate_limited" means Lane's own limiter only.
-const REVIEW_UNAVAILABLE = `Review unavailable right now. ${TEXT_KEPT}`;
+const REVIEW_UNAVAILABLE = `Lane’s AI can’t check this right now. Try again in a minute. ${TEXT_KEPT}`;
 const TRIAGE_FAILURES: Record<TriageFailureKind, IntakeFailure> = {
   timeout: { code: "timeout", message: REVIEW_UNAVAILABLE },
   rate_limited: { code: "provider", message: REVIEW_UNAVAILABLE },
@@ -81,7 +83,7 @@ const UNCLEAR: IntakeFailure = { code: "unclear", field: "description", message:
 
 /** Only the initial guard's explicit expiry marker becomes this. */
 function sessionFailure(): IntakeFailure {
-  return { code: "session_expired", message: "Your session ended. Sign in again to continue this Request." };
+  return { code: "session_expired", message: `Your session ended. ${TEXT_KEPT}` };
 }
 
 export async function runTriage(
@@ -128,7 +130,7 @@ export async function runTriage(
   let storedImpact: unknown = null;
   if (existingRequestId !== undefined) {
     if (!z.uuid().safeParse(existingRequestId).success)
-      return { success: false, error: { code: "validation", message: "Request unavailable." } };
+      return { success: false, error: { code: "validation", message: "This Request can’t be found." } };
     try {
       const [owned] = await db
         .select({ id: requests.id, expectedImpact: requests.expectedImpact })
@@ -138,7 +140,7 @@ export async function runTriage(
       if (!owned)
         return {
           success: false,
-          error: { code: "validation", message: "Only the Requester or a workspace admin can edit an Open Request." },
+          error: { code: "validation", message: "Only the Requester or an Admin can edit an Open Request." },
         };
       storedImpact = owned.expectedImpact;
     } catch {
@@ -285,7 +287,7 @@ export async function saveRequest(
       success: false,
       error: {
         code: "review_expired",
-        message: "This review has expired. Your original Request is still here. Review it again to continue.",
+        message: `This check is more than 10 minutes old. Review again to create the Request. ${TEXT_KEPT}`,
       },
     };
   }
@@ -371,10 +373,11 @@ export async function saveRequest(
     // Reviewers and their notifications are written with the Request or not at all.
     // A retried save finds the Request already there and adds nobody twice.
     // While billing is enforced the Free Requests check shares the transaction; otherwise nothing is checked and a
-    // Request with no Reviewers is one insert.
+    // Member's Request with no Reviewers is one insert. A Guest submission tells every Admin it is waiting (#622),
+    // in the same transaction.
     const checked = !guest && billingEnforced();
     const outcome =
-      !checked && !review.reviewers.length
+      !checked && !review.reviewers.length && !guest
         ? { rows: await insertRequest(db), block: null }
         : await db.transaction(
             async (tx): Promise<{ rows: Awaited<ReturnType<typeof insertRequest>>; block: string | null }> => {
@@ -395,12 +398,27 @@ export async function saveRequest(
                 return { rows: [], block: already ? null : block };
               }
               const rows = await insertRequest(tx);
+              if (rows[0] && guest)
+                await notifyIn(
+                  tx,
+                  workspaceAdmins(auth.orgId),
+                  { id: rows[0].id, orgId: auth.orgId },
+                  "guest_submitted",
+                  auth.userId,
+                );
               if (rows[0] && review.reviewers.length) {
                 const request = { id: rows[0].id, orgId: auth.orgId };
                 await tx
                   .insert(requestAgreements)
                   .values({ orgId: auth.orgId, requestId: request.id, reviewers: review.reviewers });
                 await notifyReviewers(tx, request, auth.userId, review.asked);
+                // #621: each Reviewer asked is subscribed; filing subscribes the filer (migration 0062's trigger).
+                await subscribeAll(
+                  tx,
+                  "asked_to_review",
+                  review.asked.map((item) => item.userId),
+                  request,
+                );
               }
               return { rows, block: null };
             },
@@ -410,8 +428,9 @@ export async function saveRequest(
 
     if (created) {
       revalidateSavedRequest(created.id);
-      // #206: the Reviewers asked on a new Request hear about it after the response.
-      if (review.reviewers.length) deliverAfterResponse({ orgId: auth.orgId, requestId: created.id });
+      // #206, #627: the Reviewers asked on a new Request, and the Admins told of a Guest submission, hear about it by
+      // Slack DM after the response.
+      if (review.reviewers.length || guest) deliverAfterResponse({ orgId: auth.orgId, requestIds: [created.id] });
       return { success: true, requestId: created.id, created: savedListRow(created, payload, reframedProblem) };
     }
 

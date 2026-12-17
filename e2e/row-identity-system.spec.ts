@@ -67,7 +67,8 @@ async function expectNotificationLanes(row: Locator) {
   const content = row.locator("[data-inbox-open]");
   const toggle = row.getByRole("button", { name: /^Mark .+ (read|unread)$/ });
 
-  await expect(lead).toHaveCSS("width", "16px");
+  // The dot lane is --space-4: 14px since Tight spacing (#634).
+  await expect(lead).toHaveCSS("width", "14px");
   await expect(content).toHaveCSS("min-width", "0px");
 
   const boxes = await Promise.all([lead.boundingBox(), content.boundingBox(), toggle.boundingBox(), row.boundingBox()]);

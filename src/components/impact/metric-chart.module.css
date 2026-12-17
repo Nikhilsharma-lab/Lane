@@ -23,7 +23,7 @@
   display: flex;
   justify-content: center;
   gap: var(--space-1);
-  height: calc(var(--space-20) * 2);
+  height: calc(var(--space-16) * 2);
   border-bottom: var(--border-width) solid var(--border);
 }
 .slot {

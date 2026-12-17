@@ -104,14 +104,16 @@ WHERE p.id = :'person_id'
   AND v.identifier IN ('email-verification-otp-' || lower(p.email), 'sign-in-otp-' || lower(p.email), 'forget-password-otp-' || lower(p.email));
 
 -- 5. Their notifications and their own settings, in every workspace: how Needs-you items reach them, their first-run
---    guide, their saved views (a view has a typed name), the Standard metrics they switched off and the record of
---    what was sent to them. The profile stays, so the CASCADEs do not fire; delete explicitly.
+--    guide, their saved views (a view has a typed name), the Standard metrics they switched off, the record of
+--    what was sent to them and the Requests they're subscribed to. The profile stays, so the CASCADEs do not fire;
+--    delete explicitly.
 DELETE FROM public.notifications WHERE user_id = :'person_id' OR actor_id = :'person_id';
 DELETE FROM public.delivery_preferences WHERE user_id = :'person_id';
 DELETE FROM public.first_run_progress WHERE user_id = :'person_id';
 DELETE FROM public.saved_views WHERE owner_id = :'person_id';
 DELETE FROM public.standard_metrics_switched_off WHERE user_id = :'person_id';
 DELETE FROM public.delivery_log WHERE user_id = :'person_id';
+DELETE FROM public.request_subscriptions WHERE user_id = :'person_id';
 
 -- 6. Open assignments: unassign so the Request can be picked up by someone else.
 UPDATE public.requests SET assigned_to = NULL
@@ -273,7 +275,15 @@ Remove each path from `request-attachments` in Dashboard → Storage, or with `c
 DELETE FROM public.request_attachments WHERE uploaded_by = :'person_id';
 ```
 
-### 3.6 Close
+### 3.6 Bug reports **[N: authorize]**
 
-- [ ] Reply to the person: account deleted on `<date>`; contributions kept anonymised (or deleted, per the decision); backup copies expire within 28 days.
+Always, whatever section 6 decided: the privacy policy promises that account deletion deletes the person's Bug reports and their screenshots. Each report is an issue in the private `Nikhilsharma-lab/lane-bug-reports` that names its reporter's email, with its screenshots under `bug-reports/<report-id>/` in that environment's bucket (`where-data-lives.md` 1.3). Use the email recorded in 3.1, which 3.3 replaced on the profile. With production's two values in `.env.bug-reports-production.local` (`docs/operations/bug-reports.md`, "Deleting reports"):
+
+- [ ] `node scripts/bug-reports/delete-reports.mts --env .env.bug-reports-production.local --email <email>` lists every report filed with that address, open or closed, and its screenshots. Check the list, then run it again with `--delete` and type `production`.
+- [ ] If the person also used Lane Staging, do the same with `--env .env.staging.local`. Delete the production env file afterwards.
+- [ ] Run the dry run once more: it lists none. Note the count in section 8's line ("3 Bug reports deleted").
+
+### 3.7 Close
+
+- [ ] Reply to the person: account deleted on `<date>`; contributions kept anonymised (or deleted, per the decision); Bug reports and their screenshots deleted; backup copies expire within 28 days.
 - [ ] Note the completion date in the record from 3.1. Keep the record for the retention period the advice in plan §6.1 (DPDP/GDPR) recommends, then delete it.

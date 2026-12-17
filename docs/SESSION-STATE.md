@@ -15,6 +15,404 @@ see it too. Branch `chore/demo-workspace-seed`. No schema, route or app change; 
   from the made-up Admin (Priya Raman).
 - To start over, delete the workspace with `docs/operations/account-deletion/delete-a-workspace.md` (released and
   Closed Requests refuse an ordinary delete), then its made-up profiles.
+- Seeded on Lane Staging on December 17, at Nikhil's request; the old "Migration better auth" workspace was deleted.
+  Nikhil asks for a refresh when he wants one, and the agent does it then: delete Copperline (find it by
+  `priya.raman@copperline.example`, who is its Admin), delete the 8 `@copperline.example` profiles, run
+  `pnpm seed:demo staging`, and give him the new password (or keep the old one with `LANE_DEMO_PASSWORD`).
+
+## December 16: `main` (#630 Notifications, #645 its retro) merged into spec #631's integration branch
+
+Merged into `feat/631-requests-redesign-bug-reports` so PR #656 stops conflicting. No new route, table, AI call or cron
+job beyond what #630 brought.
+
+- **Subscribe (#621)** leaves the Conversation's heading for the Request bar's tools, a bell named "Subscribe" or
+  "Unsubscribe" beside Copy link and Copy code, on the page and in the preview (`subscribe-button.tsx` is now a
+  `useSubscription` hook and the button). On phones it folds into More actions with the copy tools, so the bar still
+  fits at 390 and the trail at 1024. **Mentions (#623)** stay in the Conversation's comment box (now a combobox);
+  #631's specs that named it a textbox now name the combobox.
+- Conflicts: the Arc sources log (both sides' entries, by date) and `request-preview-load-ahead.spec.ts` (#631's one
+  reading column, with #630's combobox). `current-scope.md` names Subscribe in both bars.
+- **Checks.** `pnpm typecheck`, `design:check`, lint, `biome ci`, the full `pnpm test` (5,249 passed), `pnpm test:ui`
+  (1,812) and `bundle:check` pass. On a production build and the local database: every `request-*` spec,
+  `report-a-bug` and `beta-bar` (switch on and off), `offline-stays-in-lane`, the snapshot specs, `comment-mentions`,
+  `notification-settings`, `unsubscribe`, `inbox-polish` and the CI set pass. No snapshot was re-recorded.
+
+## December 16: spec #631's code review fixes
+
+Branch `ticket/631-review-fixes`, from `feat/631-requests-redesign-bug-reports` at 95674428 (all nine tickets in). No
+PR; one commit per fix. No new route, table, AI call or cron job.
+
+- **List panes.** The side panel docks beside the preview only where the list's area keeps more than 680px beside it
+  (Nikhil, 2026-12-16): at 1079, 1080 and 1256 the preview stays and the panel opens in the popup; 1280 and 1440 dock.
+  The panel never takes width when no preview shows. The 320px width is the theme's `--lane-side-panel-width`, and
+  the 1080px dock width `PANEL_DOCK_WIDTH` (`side-panel-dock.ts`, which now holds `usePanelDocks`).
+- **Rows** name the Requester as the side panel's card does (a taken-on Guest submission's Member, "Former member" once
+  they've left). `requests.ts`'s shared columns moved to `request-read-columns.ts` and `request-detail-outline.ts`.
+- **Offline regression.** Closing a row's menu hands focus back to its row and a move keeps focus there; the preview
+  following it counted as navigation, so it cancelled the pick up and dropped its toast. The list now calls
+  `previewFollows` (`request-navigation.ts`).
+- **Bug reports.** The flood limit counts only reports that filed; File lists only screenshots whose stored record (not
+  the browser) says PNG, JPEG or WebP of 10 MB at most (coordinator, 2026-12-16); the issue drops `User agent`;
+  the popup picks its Alert by the failure's `kind`; the switch is read once; deletion takes closed reports from 60
+  days; `close-bug-reports.yml` skips quietly without its secret; the issues token's dates are in
+  `docs/operations/bug-reports.md` (rotate by 1 December 2027, #646).
+- **Touch.** On a coarse pointer controls look 28/32/36px, sidebar and menu rows 36px, icon buttons 32px; each tap
+  target keeps 44px through an invisible extension (`--lane-touch-target`, `0px` with a mouse) and rows sit that far
+  apart. Sidebar rows, the filter icons and context menu rows lose their visible 44px rules
+  (`arc-sources/log-touch-targets.md`). Other components' own 44px touch rules (the Request bar's buttons, the
+  comment box, the Inbox toggle, the status views) are unchanged.
+- **Also:** one stepper component (`sequence-stepper.tsx`); one fold hook factory; three redundant page phone rules
+  removed (measured at 390 with touch: no visible field changed); `lane-theme.test.mjs` names no source; DESIGN.md's
+  localStorage line.
+- **Item 11.** `request-metric-popup-phone`: #634 swapped the retired `--space-24` (96px) for `--space-16`, now 56px,
+  under the Add view's 65px actions bar, so the Name field stopped behind it; fixed in `metric-popup.module.css`.
+  `request-rows-and-empty-lines-empty-lines`: #634's compact sizes fit All and "6 more" at 390, so the spec now taps at
+  320 (where no pill fits) and taps the trigger on screen.
+- **Checks.** `pnpm typecheck`, `pnpm design:check`, `pnpm lint` and the full `pnpm test` (5,018 passed) pass. On a
+  production build and the local database: every `request-*` spec, `offline-stays-in-lane`, `beta-bar` and
+  `report-a-bug` (switch on and off), `frame-sidebar-menus`, `row-identity-system`, `selection-controls` and
+  `theme-parity` pass. `request-preview-beside-list` now measures the list on screen (a streamed copy), and
+  `request-rows-and-empty-lines-rows` waits for its chips (it failed 1 run in 5). No snapshot was re-recorded. Walked:
+  the list at 1440 (panel docked), 1256 and 1080 (preview, panel in the popup); coarse pointer at 1024 and 390
+  (sidebar rows 36px, toolbar icons 32px, menu rows 36px, each reaching 44px; 1440 with a mouse unchanged).
+- **For Nikhil.** (1) Touch menu rows are 36px (the library has no touch menu row; they follow the sidebar's). (2) On
+  touch the sidebar opens an 8px gap between rows and section groups, so its rows don't overlap. (3) The status views and other components' own visible 44px touch rules are left as they were.
+
+## December 15: #636, the Requests list in the Triage layout (spec #631)
+
+Branch `ticket/636-requests-list`, from `feat/631-requests-redesign-bug-reports` (#635 in). No PR: the integration
+PR follows the tickets. No new route, table, AI call or cron job.
+
+- **Source.** The same licensed Inbox triage derivation as #635, fetched again through the Arc MCP (hashes unchanged);
+  the row and page-rule adaptations are in `docs/design-system/arc-sources/log-beta-bar.md`. Nothing from
+  `prototype/597-requests-list`.
+- **Rows** (`request-row.tsx`, `layout="triage"`, `request-triage-row.module.css`): the Requester's avatar; name, LAN-n
+  and the age; the title; status, priority, Project, the pills, the blocked badge and the assignee. Folded on a wide
+  list they are today's one-line rows. Nesting, the menu and the row's name are unchanged.
+- **Panes** (`list-panes.ts`, `use-list-panes.ts`): the preview beside the list while the list's area (measured, less
+  a docked panel) is wider than 680px; the side panel docks beside the preview from a 1080px window, else the popup.
+  The 1280px fine-pointer gate is gone from the list (the Inbox keeps it).
+- **Focus drives the preview** (`usePreviewTarget`): first Request on arrival, the focused row's after; a click
+  previews, Enter opens. Space and the toolbar's button fold the preview (the panel with it), ] the panel alone; both
+  are kept per browser (`lane:request-preview`, and #635's `lane:request-side-panel`). Esc only closes a form in the
+  preview or clears checked rows. The preview's bar leads with the stepper (`previewStep`, each Request once).
+- **Also:** the preview's column takes the page's section gaps and rules (the tabbed preview's no-gap overrides went).
+  The panel toggle answers ] only for its own view, since the router keeps a page hidden after Back.
+- **Found on the way:** a click on a row's checkbox or pill leaves the preview where it is; the list keeps its last width while
+  hidden (search, a kept page); a stored preview copy's fresh read waits out the rest, so a held J reads only where it
+  stops; a preview of 560px or less moves the waiting line under the title; the list's loading placeholder takes the
+  Triage shape.
+- **Checks.** `list-panes.test.ts`, `request-grid-keys` (Space, ], Esc), `list-view-model-follow-ups` (the stepper),
+  `request-peek-memory`, `app-frame`. `request-preview-beside-list` and `request-list-follow-ups` rewritten;
+  `request-preview-load-ahead`, `request-rows-and-empty-lines-*`, `request-move-coordination` and six list specs outside
+  `request-*` follow the preview. Every `request-*` spec passes on a production build except
+  `request-metric-popup-phone`, which fails on the base too. Walked as all four roles at 1440 / 1024 / 768 / 390, light
+  and dark (`lane-build-notes/636/walk`): no sideways scroll; three panes at 1440, list and preview with the popup panel
+  at 1024 and 768 (the sidebar folds at 880), the list alone at 390.
+- **Snapshots re-recorded** (production build): `row-identity-system`'s `request-row-{light,dark}-{desktop,mobile}`, and
+  `theme-parity/baseline.json` (the list page gains the preview's samples; none changed).
+- **For Nikhil.** (1) Arc's rule counts a docked panel out of the list's area, so a window of about 1080–1255px
+  (with the 256px sidebar) shows the list alone until ] folds the panel; 1024 shows list and preview. (2) Beside the
+  preview the list is 312–360px, so the status views sit in "N more". (3) Rows name `creatorName`: a Guest submission a
+  Member took on still names the Guest. (4) Draft strings: "Hide/Show preview", "Preview hidden/shown." (5)
+  `offline-stays-in-lane` (outside `request-*`) now fails: offline, Pick up from the row menu of the previewed Request
+  tries to load a popup's code and shows no offline toast. `list-remembers-place`'s placeholder test, `first-run`,
+  `requests-first-load-code` and two `sign-in` tests fail on the base too.
+
+## December 15: #635, the Request page in the Inbox layout (spec #631)
+
+Branch `ticket/635-request-page`, from `feat/631-requests-redesign-bug-reports` (#632–#634 and #637–#640 in). No PR:
+the integration PR follows the tickets. No new route, table, AI call or cron job.
+
+- **Source.** Arc Pro `inbox-triage` with `screen-shell`, retrieved through the Arc MCP; the six original SHA-256s and
+  every adaptation are in `docs/design-system/arc-sources/log-beta-bar.md`. A licensed derivation: nothing installed,
+  `ScreenShell` not mounted, nothing from `prototype/598-request-page`.
+- **One view at two widths.** `RequestDetailView` is the bar (`detail-strip.tsx`), one reading column and the side
+  panel (`detail-side-panel.tsx`). The preview and the Inbox's preview drop their tabs for the same column and open
+  the side panel in the popup; their place and opening rules are unchanged (#636). `request-pane-tabs.tsx`,
+  `request-pane-header.tsx` and the Properties drawer are gone. The column now also shows Activity on the page.
+- **Bar.** Back, the stepper ("29 of 32"; a deep link or reload steps through the list's default order, streamed by
+  `loadDefaultRequestOrder`), the next step (`detail-next-step.tsx`) and the toggle. Waiting lines as approved on PR
+  #642, with "Waiting for someone to …" when nobody is named or they have left.
+- **Side panel.** `loadRequestSidePanel` (`seeable`; tests for all four roles): the card, `DetailProperties`,
+  Follow-up of / Follow-ups, five other Requests. The page reads it in its render; `GET /api/requests/[id]` carries
+  it. Docked from a 1080px window; ] folds it, kept in `localStorage` (`lane:request-side-panel`, Lane's first use).
+- **Docs.** `request-pane-composition.md` rewritten; the surfaces table notes the retired tabs.
+- **Checks.** `request-side-panel.test.ts` and `request-default-order.test.ts` (database), `request-page-bar.test.ts`
+  (what each reader is offered), `request-sequence` and `request-detail-keys` (deep link, ]), and
+  `e2e/request-page-inbox-layout.spec.ts`. All `request-*` specs pass on the local database except two that fail on
+  the base commit too: `request-metric-popup-phone` (Add keeps the field in sight) and `request-rows-and-empty-lines-
+  empty-lines` (the status "more" menu tap). Walked as all four roles at 1440 / 1024 / 768 / 390, light and dark
+  (`lane-build-notes/635/walk`): no sideways scroll, the code stays whole, the popup at 1024 and 768 and the sheet at 390.
+- **Snapshots re-recorded** (production build): `row-identity-system`'s four comment-row baselines, and
+  `theme-parity/baseline.json`'s request-detail link sample (Back to Requests now shows at every width).
+- **For Nikhil.** The bar's next step reaches Record release and Close Request by opening the Journey's own form.
+  Mark Done and Record release go in the bar only for the assignee; anyone else reads the waiting line, and Status in
+  the panel and the Journey still offer them as before. Two draft strings beyond PR #642: "Waiting on ‹Requester› to
+  close it" (Done with No measurable impact) and the panel's name "Details" (toggle "Show/Hide details", popup title);
+  "Other Requests" heads the Requester's list. The page now also shows Activity under the Journey (the preview's tab).
+  The preview opens the side panel in the popup until #636 makes it the third pane, and has no stepper yet.
+
+## December 15: Bug reports close with their fix and are deleted (#640 of spec #631)
+
+Branch `ticket/640-close-and-delete`, from `feat/631-requests-redesign-bug-reports` (with #638 in). No PR: one
+integration PR follows the tickets. Nothing was filed, closed or deleted in `lane-bug-reports`, and no storage object
+was touched. Scope as Nikhil set it on 2026-12-14.
+
+- **Deletion:** `scripts/bug-reports/delete-reports.mts` (logic in `deletion.mts`, `gh` and Storage ends in
+  `clients.mts`). Per environment: reports closed more than 90 days ago with their `bug-reports/<id>/` folders, and
+  folders no report names whose newest file is over a day old. Dry run by default; `--delete` lists, then asks for the
+  environment's name; `--email` takes one person's reports for account deletion; `--as-of` (Lane Staging only) forces
+  the date for the staging test. Nikhil's `gh` login and a local env file; no Supabase key in GitHub. The flag is
+  `--env`, because Node itself takes `--env-file`.
+- **Fallback auto-close:** `.github/workflows/close-bug-reports.yml` and `scripts/bug-reports/close-linked-reports.mts`,
+  on trial behind the note in `docs/agents/triage-labels.md`: it stays only if the keyword test fails. It closes a
+  linked report only when Nikhil wrote the Lane issue's links and Nikhil, or a PR merged into `main`, closed it. Its
+  secret `LANE_BUG_REPORTS_CLOSE_TOKEN` (token "Lane: close fixed Bug reports", `lane-bug-reports` only, Issues: read
+  and write) isn't created.
+- **Docs:** "How a report becomes Lane work" and the keyword-or-workflow rule in `triage-labels.md`; "Closing a report
+  with its fix" and "Deleting reports" in `docs/operations/bug-reports.md`; `delete-a-person.md` 3.6 (Close is now
+  3.7), `delete-a-workspace.md`, `retention-and-privacy.md` and `where-data-lives.md`.
+- **Checks:** `deletion.test.ts` (the 90-day and one-day edges, environments, dry run, a failed folder keeping its
+  issue, email mode against the real `bugReportBody`), `clients.test.ts`, `close-linked-reports.test.ts`.
+- **Left for Nikhil** (`bug-reports.md` has the steps and the tables): the keyword test on Lane Staging; if it fails,
+  the token, the secret and the workflow test once it is on `main`, otherwise delete the workflow; the staging real
+  run with `--as-of`. A monthly run deletes reports 90 to about 120 days after closing, later than the policy's
+  "within 90 days": run it every two weeks, or lower `CLOSED_DAYS`.
+
+## December 15: #634, Lane's sizes and spacing from the token library (spec #631)
+
+Built on `ticket/634-sizes`, off `feat/631-requests-redesign-bug-reports` (with #632, #633, #637 and #638 merged in), as
+decided in #618. No PR: the integration PR is written after the spec's tickets merge.
+
+- **Theme.** Compact sizes: controls 24 / 28 / 32px, button padding 8 / 10 / 12px, textarea padding 6px 12px, sidebar
+  rows 28px, page strip 44px, table head 36px, menu rows 30px, menu padding 6px, menu item padding 0 18px 0 14px,
+  toolbar icons 28px, checkbox 14px. Touch sizes sit in the one device rule: controls 28 / 32 / 36px, sidebar rows
+  36px, `--lane-toolbar-icon-size` 32px. Tight spacing: `--space-1` 4px (unchanged), then 6, 10, 14, 18, 20, 24, 32,
+  40 and 56px. The theme's comment says the number is a position, not a size. The sidebar stays 256px.
+- **Retired:** `--space-20` and `--space-24`. Their two uses (the metric chart's height, the metric popup's scroll
+  padding) read `--space-16`. The bridge and Arc's foundation no longer declare them: the foundation removal is a
+  logged adaptation with a new local hash (`adaptations-components.md`, `log-build-8-and-better-auth.md`).
+  `design:check` fails if either is declared or read anywhere in `src/` (`auditRetiredNames`).
+- **Provenance doc.** A fifth part, `token-provenance/sizes-and-spacing.md`: every size, touch size, unchanged size and
+  spacing step with its library record, and the spacing scale's derivation (reproduced from the library's
+  `audit/literals.csv`: 839 spacing rows, 1,468 uses). `lane-theme.test.mjs` compares the theme with its tables, on a
+  desktop and in the device rule. `theme-file.md` and `lane-tokens.md` follow.
+- **Snapshots re-recorded** (production build, local database), all because sizes changed: `row-identity-system`'s
+  twelve baselines (request, comment and notification rows; light and dark; desktop and mobile), `selection-controls`'
+  eight radio-group baselines, `frame-sidebar-menus`' `new-project-keyboard-focus` (32px to 28px), and
+  `theme-parity/baseline.json` (size and spacing names only). `row-identity-system`'s notification dot lane is
+  `--space-4`, so its width check reads 14px.
+- **Checked in the browser** (signed in, local database, production build, Report a bug on; screenshots in
+  `lane-build-notes/634/walk`): Requests, a row's context menu, a Request, the New Request form and Settings → Profile,
+  light and dark, at 1440, 1024, 768 and 390. No page scrolls sideways and no control's contents spill out of it. The
+  sidebar is 256px; the Report a bug row is 28px with its Beta badge inside. A coarse pointer at 1024 resolves the
+  touch sizes. The CI set and the size-sensitive specs (phone panel, narrow list, Inbox, title filter, pane finish,
+  rows, ⌘K, preview, Impact, Metrics; 31 tests) pass on the build, and `report-a-bug`'s "on" half passes.
+- **For Nikhil.** Several components keep their own 44px touch targets on a coarse pointer (the approved "phone/coarse
+  targets are 44px" rule of 2026-10-13): Arc's sidebar block rows and header actions, the filter toolbar's icon
+  triggers, context-menu items, the Inbox toggle and the lifecycle buttons. There, 44px wins over the touch sizes
+  (sidebar rows render 44px, not 36px). Buttons, fields and selects take 28 / 32 / 36px. Whether those targets drop to
+  the library's touch sizes is a decision, not a theme value. Settings' tab strip scrolls sideways at 390 by design.
+
+## December 15: the beta bar and "beta" in product copy (#639 of spec #631)
+
+Branch `ticket/639-beta-bar`, from `feat/631-requests-redesign-bug-reports`. No PR: one integration PR follows the
+tickets.
+
+- **Built:** Arc's free `announcement-bar`, installed through the shadcn CLI (`@uiarc/announcement-bar`, the Arc MCP's
+  command) and adapted to the theme's names and motion presets; hashes and the adaptation are in
+  `arc-source-hashes.json` and the new ledger part `arc-sources/log-beta-bar.md`. The CLI also overwrote
+  `motion-tokens.ts` and `lib/motion-tokens.ts`; both were restored to Lane's.
+- **The bar** (`src/components/shell/beta-bar.tsx`): one message, neutral, dismissible, remembered under
+  `arc-announcement:lane-beta`, region "Beta". With Bug reports on: "Lane is in beta and free while it is. Found
+  something broken?" and "Report a bug", which opens #637's popup (focus returns to it). With them off: "Lane is in
+  beta and free while it is." and no action. `sidebar-view.tsx` mounts it first in `<main>`, above the content scroll
+  area, and in the Settings branch's `main`, now a 100dvh column so the Settings frame gives up the bar's height.
+- **Copy:** `BILLING_PILOT_LINE`, `NOTHING_TO_PAY` and the sign-up hint say "beta"; their tests changed for the
+  strings only. The constant names and code comments keep "pilot"; the Terms page is unchanged.
+- **Checks:** `beta-bar.test.ts` (four pages, beside the sidebar, both switch states); `e2e/beta-bar.spec.ts` (off: the
+  note alone on Requests, a Request, the Inbox and Settings, and dismissal surviving a reload; on: the action opens the
+  popup, focus returns by mouse and keyboard, the sidebar row stays after dismissal). Its off half joins the CI set.
+  Screenshots, light and dark at 1440 and 390, both switch states, in `lane-build-notes/639/shots/`.
+
+## December 15: Screenshots in Bug reports (#638 of spec #631)
+
+Branch `ticket/638-screenshots`, from `feat/631-requests-redesign-bug-reports` (after #637 merged into it). No PR: one
+integration PR follows the tickets. Bug reports stay **off** until #641.
+
+- **Built:** Arc's `file-upload` (free; shadcn CLI as transport, read through Arc's MCP first), used without
+  `onUpload`, so it only lists and checks. Two logged adaptations with hashes: `motion.*` to `m.*`, icon roles and
+  motion delays from tokens (tsx), and theme tokens for every length (css). The popup owns the list and writes the
+  approved refusals ("Only PNG, JPG or WebP images.", "Larger than 10 MB.", "Only 3 images per report."), with a live
+  line that reads each reason out. Paste into the note, and a drop anywhere in the popup, add images (Lane's addition,
+  logged in `arc-sources/log-bug-report-screenshots.md`). The note is still required; images alone can't be sent, and
+  the discard question still guards the text only.
+- **On Send:** Prepare also checks the images' names, types and sizes and signs one upload per image at
+  `request-attachments/bug-reports/<report-id>/screenshot-<n>.<png|jpg|webp>` (`signUpload`). The browser puts each
+  there (`uploadToSignedUrl`); any failure is the generic Alert with the text and images kept. File takes the names
+  Prepare gave (checked against that exact pattern), lists only those `storedObject` finds, each as a Supabase
+  dashboard link (project from `NEXT_PUBLIC_SUPABASE_URL`; the path alone when it names none) with the plain path under
+  it. That one deviation from the spec's File signature (`screenshots: string[]`) is because the bucket helpers can't
+  list a folder.
+- **Local stand-in:** `src/lib/bug-report-storage.ts` picks a storage stand-in on the local Playwright app. It signs
+  addresses in Supabase's form on the configured project (allowed by the CSP), which the spec answers with
+  `page.route`, so nothing reaches Lane Staging's storage.
+- **Data map:** `where-data-lives.md` 1.3 and the GitHub row name the `bug-reports/` prefix; `empty-bucket` counts
+  Bug report screenshots apart (they go with everything else, as before), with a test in `scripts/cutover/empty.test.ts`.
+  `docs/operations/bug-reports.md` has a Screenshots section.
+- **Checks:** `bug-report-screenshots.test.ts` (new: validation, signing under the report's folder, only arrived files
+  listed, links and paths), `bug-report-actions.test.ts`, `empty.test.ts`; `e2e/report-a-bug.spec.ts` passed both
+  halves locally (new: paste, file button, drop, GIF / 12 MB / fourth refused, a failed upload keeps everything, Try
+  again uploads three images under one folder). Walk screenshots (1440 light and dark, 390) in
+  `lane-build-notes/638/walk/`.
+- **Left for Nikhil:** on Lane Staging, once the token is in, send a report with a screenshot and check the dashboard
+  link opens its preview (the link's form is Studio's, not documented; the path is the fallback).
+
+## December 15: #633, Lane's colours from the token library (spec #631)
+
+Built on `ticket/633-colours`, off `feat/631-requests-redesign-bug-reports` (with #632 and #637 merged in), as
+decided in #617. No PR: the integration PR is written after the spec's tickets merge.
+
+- **Theme.** Every colour in `src/styles/theme.css`, light and dark, is #617's table word for word: the library's
+  Display P3 value written in `oklch`. The theme holds no hex, `rgb()` or LCH (shadows' black is now `oklch`). The
+  tweakcn half came through `pnpm theme:paste` from `references/lane/theme-export.css`; tweakcn's `--accent`,
+  `--accent-foreground` and `--border`, which never paint, take the neutral ramp's nearest record. Brand assets were
+  regenerated.
+- **Provenance doc.** `docs/design-system/token-provenance.md` is an index (the library's place, the rules, contrast)
+  with #617's table in four parts under `token-provenance/` (the token budget split it). It is the only place the
+  library is named. `lane-tokens.md` points to it and marks 2026-11-02 replaced; `DESIGN.md`'s visual system and
+  `theme-file.md` follow. #634 adds sizes and spacing to the same index.
+- **Checks.** `lane-theme.test.mjs` compares the theme with the doc's tables, reads every library value back from its
+  Display P3 record, and rejects hex, `rgb()` and LCH; the November 2 frozen-role tests are retired. Contrast is now
+  measured unclipped (as a P3 screen shows it) and covers links, status words and tones on the card. `design:check`
+  warns on dark-mode destructive only: 4.06:1 on the card, 4.01:1 on its fill (#617 measured 4.08 and 4.00 from the
+  unrounded values).
+- **Snapshots re-recorded** (production build, local database): `selection-controls`' eight radio-group baselines,
+  `frame-sidebar-menus`' `new-project-keyboard-focus`, and `theme-parity/baseline.json`. `row-identity-system` passes
+  unchanged.
+- **Checked in the browser** (signed in, local database, production build; screenshots in `lane-build-notes/633/walk`):
+  Requests, a Request, New Request, Settings → Profile and Members, the phone sidebar and sign-in, light and dark, at
+  1440, 1024, 768 and 390, with no sideways scroll.
+- **For Nikhil.** Next's CSS compiler still adds its own sRGB fallbacks to the built CSS; the theme file has none. The
+  Report a bug row was off (`LANE_BUG_REPORTS`) during the walk.
+
+## December 15: Report a bug, text only (#637 of spec #631)
+
+Branch `ticket/637-report-a-bug`, from `feat/631-requests-redesign-bug-reports`. No PR: one integration PR follows the
+tickets. Bug reports stay **off** (`LANE_BUG_REPORTS` unset) until #641.
+
+- **Built:** `bugReports()` (on only with `LANE_BUG_REPORTS=1` and `LANE_GITHUB_ISSUES_TOKEN`), and `env.ts` warns
+  when the switch is on without the token. The `workspace-sidebar` block has a foot (`footAction`, a logged adaptation
+  with new hashes) holding "Report a bug" with an Arc Badge "Beta" for every role, only while the switch is on. The
+  popup (`src/components/bug-report/`) is the adaptive dialog with `guardTypedText`, loaded through `popupCode`, using
+  the strings approved on PR #642 (counter from 4,000; the note is required). Two Server Actions
+  (`src/app/(app)/bug-report-actions.ts`): Prepare checks the switch, the note and the flood limit and makes the
+  10-character report ID; File checks again, counts the report and files the issue (`src/lib/github-issues.ts`,
+  labels `bug-report`, plus `staging` when `VERCEL_PROJECT_NAME` is `lane-staging`).
+- **The flood limit** is checked in Prepare (`getRemaining`, so nothing uploads past it) and counted in File
+  (`limit`), so a File call that skips Prepare still counts. It fails open with one log line per report.
+- **Local stand-in:** `localE2eApp()` (split out of `aiReviewStandIn`) picks the GitHub stand-in on the app Playwright
+  starts on a local database. A note containing "make the stand-in fail" fails it.
+- **Done for Nikhil (his approval, 2026-12-14):** the private repo `Nikhilsharma-lab/lane-bug-reports` and its labels
+  `bug-report` and `staging` exist. Nothing was filed into it.
+- **Left for Nikhil:** run `scripts/bug-reports/add-github-token.sh` (prints the pre-filled token link, adds the token
+  to Lane and Lane Staging), then write the rotation dates in `docs/operations/bug-reports.md`. The privacy policy's
+  new effective date is 15 December 2026; if it reaches production later, move the date to that day (the legal pages'
+  test names it).
+- **Checks:** `bug-report-actions.test.ts` (29 cases), `env.test.ts`, the legal pages' test; `e2e/report-a-bug.spec.ts`
+  passed both halves locally (on: four roles, send, fail, discard guard, Cancel, empty note, phone; off: no row), and
+  the off half joins the CI set. Screenshots in `lane-build-notes/637/shots/`.
+- **Not in this ticket:** screenshots and the `bug-reports/` storage prefix (#638), the Announcement bar (#639),
+  deletion and auto-close (#640). The rail tooltip is in the block's code, but Lane's managed sidebar has no rail, so
+  only the column and the phone peek panel show the row.
+
+## December 15: #632, Arc's foundation refreshed, the nine names and the one device rule (spec #631)
+
+Built on `ticket/632-foundation`, off `feat/631-requests-redesign-bug-reports`, as decided in #600. No PR: the
+integration PR is written after the spec's tickets merge.
+
+- **Foundation.** `src/components/arc/foundation.css` is upstream's file of today (upstream SHA-256 `2adb68a9…`, in
+  `arc-source-hashes.json`) with Lane's two painting blocks appended: the geometry roles with `--icon-size-*`, and the
+  `svg.lucide` / `data-icon-size` sizing rules. The light `--text-muted` at `--neutral-8`, the 12px `--radius-control`
+  and the `none` shadows are retired. The foundation sits in its lower layer, so none of upstream's new values paint.
+- **The nine names.** `--lane-tone-teal`, `-sky`, `-orchid`, `-violet`, `-rose`, `-amber` and `-green` carry #617's
+  light and dark values; `--lane-text-field` is 14px and `--lane-text-field-floor` 0. The bridge renames all nine to
+  Arc's names, and `design:check`'s Arc coverage now reaches them because the refreshed foundation declares them.
+- **The one device rule.** `theme.css` has exactly one `@media`, `(max-width: 640px), (pointer: coarse)`, in Lane
+  additions. It sets both field names to 16px. `design:check` fails on any other `@media` in the theme file, on a
+  duplicate, and on the rule placed in the tweakcn half (`token-contract-theme.test.mjs`). `theme-file.md` says so.
+  #634 adds its touch sizes to the same rule.
+- **Every field.** Arc's Input, Textarea, PasswordField, SearchField, the comment composer and Settings Command read
+  `--text-field`; the 16px rules in `auth.module.css`, `profile-account.module.css` and `workspace-rows.module.css`
+  are deleted. Logged in `arc-sources/log-build-8-and-better-auth.md`.
+- **Checked in the browser** (local database, a throwaway walk, results in `lane-build-notes/632/`): sign-in, sign-up
+  and forgot password, Profile's name, the workspace name, the list's title filter, workspace search, New Request,
+  the comment box, Settings → Metrics' Add metric and Settings Command. At 390 and at 1024 with touch every field is
+  16px or more; at 1440 with a mouse every one is the size it was before the change (base and head walked side by
+  side). The screenshot specs (`frame-sidebar-menus`, `row-identity-system`, `selection-controls`) and `theme-parity`
+  pass unchanged; no snapshot was re-recorded.
+- **For Nikhil.** Three fields were already larger than 14px at 1440 and are left as they were: New Request's title
+  (18px) and Description (16px), and Settings → Metrics' Add metric fields (16px, from #318's
+  `metric-definition-form.module.css`). The other page-level phone rules (`intake-form`, `metric-definition-form`,
+  `request-picker-layout`) still restate 16px and are now redundant; they were outside this ticket. A real iPhone and
+  a touch iPad remain the not-automated check.
+
+## December 13: release #582 passed staging on `b7f20669`; production waits for Nikhil
+
+Release [#582](https://github.com/Nikhilsharma-lab/Lane/issues/582) now ships all of `main` at `b7f20669`. Nikhil
+held it for the coaching notice (#603), which brought #587, #588 and #602 along. Staging passed at 2026-12-13T02:57:42Z;
+the log is [#582's staging comment](https://github.com/Nikhilsharma-lab/Lane/issues/582#issuecomment-7664826784).
+Production is untouched (`877a8c17`, 0060).
+
+- **Built since the December 12 entry:**
+  - **#603:** for a solution or hybrid, the review shows a notice under "Review Request": "This is a solution, not a
+    problem" (warning) or "Next time, start with the problem" (info). Edit Request's re-check ends "then save your
+    changes." §4.2 of `journey-create-to-pickup.md` was updated.
+  - **#605:** the staging walk on `efbfe1c3` found the unclear refusal (#588) rendered at the foot of the composer,
+    below the fold, while focus went to the Description. It now renders under the Description, and
+    `e2e/intake-unclear.spec.ts` checks it is in view.
+- **Claude ran staging, at Nikhil's request.** `2-deploy.sh` and `3-staging-checks.sh` ran with their answers fed in
+  one at a time. Playwright walked the 13 checks against the deployed site as an Admin, a Member, a Guest and a
+  Viewer, with the real AI gate (17 reviews over three walks). Screenshots are in
+  `lane-build-notes/release-main-2026-12-11/run-2026-12-12/`. The wizard gained checks for the coaching notice,
+  unclear text, Settings → Metrics and #602's pickup wording.
+- **Kept on staging:** the follow-up checks need a released Request, which `protect_release_history` won't let
+  anyone delete, so "Walk 582 kept (release history)" stays (org `EkQeOzkyElR7Mu2OpFgeWzuavzICWxx3`, 7 Requests; ids
+  in `walk-efbfe1c3/kept-workspace.md`). Its people were signed in again with `testSessionCookies` after a database
+  check that each id belongs to that org, because `signInTestUser` only signs in people made in the same run (#399).
+- **Production, in this order:**
+  1. Nikhil posts a new go-ahead naming `b7f20669`. His earlier comment named `38dbe971`.
+  2. He runs `1-migrate-0061.sh production` himself. It reads the database URL from his clipboard and the export
+     passphrase from gpg, and ends with a pickup check in his own workspace. The expected deployment is
+     `dpl_4FnuiF9yvJnXfQdd5MDXvM4hHWRE`.
+  3. Claude runs `2-deploy.sh production`, which deploys only `b7f20669`.
+  4. Nikhil walks `4-production-check.sh` in his own workspace. No test people are made on production.
+- **Nikhil may migrate other things to staging first.** That doesn't undo #582's staging pass. Production still gets
+  only `b7f20669`, and anything newer needs its own release. Until production is done, it keeps the bugs #586 fixes
+  (about half of solution-shaped Requests show "Review unavailable"). If the wait runs to days, one option, not
+  chosen, is to deploy `b7f20669` first and apply 0061 later; that would change the wizard's gates.
+- **Staging's rollback** reaches only `dpl_87usRb8nE2yxXB4x53ixvCiBhAH2` (`efbfe1c3`), because Hobby reaches one
+  deployment back.
+
+## December 12: plain-language pass on Settings → Metrics, the measurement plan and the AI gate (#592)
+
+A task ticket on the wayfinder map [#590](https://github.com/Nikhilsharma-lab/Lane/issues/590). Branch
+`fix/592-plain-language`. Nikhil approved every rewrite, and the offline line in all 15 places it shows.
+
+- About 60 strings changed; the full list is on [#592](https://github.com/Nikhilsharma-lab/Lane/issues/592). The AI
+  gate says "Lane’s AI" instead of "review" or "framing check", and its Unclear refusal is "Lane couldn’t tell what
+  this is about" (`journey-create-to-pickup.md` §4.2 updated). Settings → Metrics says "can’t be picked for new
+  goals", calls the counting line "How it’s counted" and the link "Source". The measurement plan says "Main metric"
+  (as Settings does), and the four older "after launch" lines say "after release".
+- After #603 added the coaching notice, the first-run hint for a solution or hybrid is just "Lane’s AI read this
+  as a fix." The notice already says to check the rewrite, and Nikhil chose the short line (2026-12-14).
+- One new string: a guardrail hint, shown beside Add guardrail and then under the first guardrail.
+- The shared offline line is now "You’re offline. Try again once you’re back online" everywhere.
+- Not changed: the "Review Request" button, and the first-run guide's "Lane checks the framing" (outside the three
+  areas).
+- Local runs: the nine affected browser spec files pass (one offline test needs a production build and was
+  skipped); `perf-composer.spec.ts` (perf config) wasn't run. Screenshots in `~/Documents/Work/lane-build-notes/592/`.
 
 ## December 12: Pick up's blocked reason is an Alert under the title, in plain words (#591)
 

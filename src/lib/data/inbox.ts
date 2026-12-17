@@ -6,7 +6,6 @@ import { db, notifications, profiles, requestAgreements, requests } from "@/db";
 import type { MemberAuth } from "@/lib/auth-guard";
 import {
   buildInbox,
-  FOR_YOUR_INFORMATION_KINDS,
   getsNeedsYou,
   REVIEW_ASK_KINDS,
   type Inbox,
@@ -16,7 +15,7 @@ import {
 import { seeable } from "@/lib/request-access";
 import { journeyStatusCondition, requesterColumn } from "@/lib/request-journey-sql";
 import type { Reviewer } from "@/lib/request-reviewer-rules";
-import { notificationVisibility } from "./notifications";
+import { forYourInformationRows, notificationVisibility } from "./notifications";
 
 /** The newest unread items the page shows; Mark all read still clears every one. */
 export const INBOX_LIMIT = 100;
@@ -101,7 +100,7 @@ async function loadForYourInformation(auth: MemberAuth, keep?: string) {
       and(
         notificationVisibility(auth),
         keep ? or(isNull(notifications.readAt), eq(notifications.id, keep)) : isNull(notifications.readAt),
-        inArray(notifications.type, [...FOR_YOUR_INFORMATION_KINDS]),
+        forYourInformationRows(),
       ),
     )
     .orderBy(desc(notifications.createdAt))

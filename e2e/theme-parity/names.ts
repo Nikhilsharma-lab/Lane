@@ -5,7 +5,7 @@
  * so the test keeps reading the same names after the internals are renamed.
  *
  * - Arc foundation names: every custom property declared in
- *   `src/components/arc/foundation.css` (115).
+ *   `src/components/arc/foundation.css` (115), less `--space-20` and `--space-24`, which #618 retired.
  * - Lane hooks: every custom property declared only in
  *   `src/styles/lane-arc-theme.css` (166), a file the theme switch (#91) retired.
  */
@@ -27,7 +27,7 @@ export const ARC_FOUNDATION_NAMES = list(`
 --overlay-backdrop --radius-2xl --radius-3xl --radius-control --radius-panel
 --radius-pill --radius-sm --radius-surface --radius-xl --radius-xs --series-1 --series-2
 --series-3 --series-4 --shadow-floating --shadow-raised --shadow-resting --skeleton-fill
---space-1 --space-10 --space-12 --space-16 --space-2 --space-20 --space-24 --space-3
+--space-1 --space-10 --space-12 --space-16 --space-2 --space-3
 --space-4 --space-5 --space-6 --space-8 --success --surface --surface-muted
 --surface-raised --text-2xl --text-3xl --text-4xl --text-5xl --text-base --text-lg
 --text-muted --text-secondary --text-sm --text-xl --text-xs --tooltip-muted

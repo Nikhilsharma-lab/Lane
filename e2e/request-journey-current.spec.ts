@@ -275,8 +275,7 @@ test.describe("the Journey stays current (#278)", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/");
       await page.locator(`[data-request-grid] [role="row"][data-request-id="${id}"] [data-request-code]`).click();
-      const preview = page.getByRole("region", { name: "Request preview" });
-      await preview.getByRole("tab", { name: "Journey", exact: true }).click();
+      await expect(page.getByRole("region", { name: "Request preview" })).toBeVisible();
       await expect(journeyStep(page, "Measuring", "current step").getByRole("button")).toHaveText(
         ["Close Request", "Create follow-up Request", "More"],
         { timeout: 30_000 },

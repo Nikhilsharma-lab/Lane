@@ -4,6 +4,22 @@ import { themeFiles } from "./token-contract-css.mjs";
 // The one-theme-file contract (#87, #90). Paths are parameters so fixtures can point the
 // same rules at their own files.
 
+// Spacing names retired in #618: Tight would put both on 56px beside --space-16, three names for one value.
+// Lane's spacing names run to --space-16; no file in src/ (theme, bridge, Arc's foundation, product code) may
+// declare or read either again. Comments may name them.
+const retiredSpacing = /--(?:lane-)?space-(?:20|24)(?![\w-])/g;
+export function auditRetiredNames(source, file) {
+  const errors = [];
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
+  for (const match of code.matchAll(retiredSpacing)) {
+    const line = code.slice(0, match.index).split("\n").length;
+    errors.push(
+      `${file}:${line} ${match[0]} is retired (#618): Lane's spacing names run to --space-16; use --space-16`,
+    );
+  }
+  return errors;
+}
+
 // Known places the one-theme-file rule does not reach, recorded so the check is honest.
 export const themeExemptions = [
   {
@@ -22,6 +38,32 @@ function splitTheme(css, file) {
   const marker = tree.nodes.findIndex((node) => node.type === "comment" && node.text.startsWith(laneAdditionsMarker));
   if (marker === -1) return null;
   return { tree, tweakcn: tree.nodes.slice(0, marker), additions: tree.nodes.slice(marker + 1) };
+}
+
+// The one device rule (#600): values that change with the device (16px fields, touch sizes) sit
+// in a single media rule in Lane additions. Any other @media in the theme file would be a second
+// place a device's look is decided, so it fails.
+export const deviceRule = "(max-width: 640px), (pointer: coarse)";
+const normaliseMedia = (params) =>
+  params
+    .replace(/\s+/g, " ")
+    .replace(/\s*,\s*/g, ", ")
+    .trim();
+
+function auditDeviceRule(theme, file) {
+  const errors = [];
+  const inAdditions = new Set(theme.additions);
+  let seen = false;
+  theme.tree.walkAtRules("media", (rule) => {
+    const line = `${file}:${rule.source.start.line} @media ${rule.params}`;
+    if (normaliseMedia(rule.params) !== deviceRule)
+      errors.push(`${line} is not the one device rule (@media ${deviceRule}): the theme file allows only that one`);
+    else if (!inAdditions.has(rule))
+      errors.push(`${line} must sit at the top level of Lane additions, below the tweakcn paste`);
+    else if (seen) errors.push(`${line} repeats the one device rule: put its values in the first one`);
+    else seen = true;
+  });
+  return errors;
 }
 
 export const darkScope = /\.dark\b|\[data-theme=["']?dark/;
@@ -53,6 +95,7 @@ export function auditThemeFile(css, file = themeFiles.theme) {
           `${file}:${d.source.start.line} ${d.prop} is a name tweakcn exports: give the Lane addition its own name and point consumers at it in the bridge`,
         );
     });
+  errors.push(...auditDeviceRule(theme, file));
   const light = new Map();
   const dark = new Map();
   for (const node of theme.additions)

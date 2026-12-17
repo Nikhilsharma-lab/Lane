@@ -1,6 +1,6 @@
-/* Plan item 2.5: Request detail. One reading column of about 720px and a 280px property panel,
- * chosen by the content's width (a container query), not the viewport: at 1024px with the sidebar
- * open the content is about 770px, so the panel gives way to the state line. Tokens only. */
+/* #635: Request detail in the Inbox layout, after Arc Pro Inbox triage's open item (a licensed derivation): the bar,
+ * one reading column of about 720px that scrolls on its own, and the side panel docked beside it from a 1080px window
+ * (Arc ScreenShell's rule). Below that the panel opens in Lane's popup. Tokens only. */
 .root {
   display: flex;
   min-width: 0;
@@ -8,22 +8,32 @@
   flex: 1;
   flex-direction: column;
 }
+.frame {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
 .body {
+  min-width: 0;
   min-height: 0;
   flex: 1;
   overflow-y: auto;
   container: detail / inline-size;
 }
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, calc(var(--space-1) * 180));
-  justify-content: center;
-  align-items: start;
-  column-gap: var(--space-10);
+.pageBody {
+  padding: var(--space-6) var(--space-5);
+}
+@media (min-width: 768px) {
+  .pageBody {
+    padding-inline: var(--space-10);
+  }
 }
 .main {
   display: flex;
   min-width: 0;
+  max-width: calc(var(--space-1) * 180);
+  margin-inline: auto;
   flex-direction: column;
   gap: var(--space-4);
   overflow-wrap: anywhere;
@@ -38,26 +48,115 @@
   padding-top: 0;
   border-top: 0;
 }
-/* #591: the preview's column has no gap, so the Alert keeps its own space above the Problem. */
-.root[data-detail-peek] .main > [data-pickup-blocked] {
-  margin-bottom: var(--space-4);
-}
-.root[data-detail-peek] .main > section:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.root[data-detail-peek] .main {
-  gap: 0;
-}
-.root[data-detail-peek] .main > section {
-  padding-top: 0;
-  border-top: 0;
-}
+/* The side panel, after Inbox triage's customer panel: Arc's 320px default width, its own scroll, one rule at its
+ * edge. Below the 1080px dock width the bar's toggle opens the same content in the popup instead. */
 .panel {
   display: none;
 }
+@media (min-width: 1080px) {
+  .panel {
+    display: block;
+    flex: none;
+    width: var(--side-panel-width);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-inline-start: var(--border-width) solid var(--border-subtle);
+    padding: var(--space-6) var(--space-6) var(--space-10);
+  }
+  /* Docked, the panel holds Status and Priority, so the state line keeps only the jump to the Conversation. */
+  .frame:has(> .panel) .compactProperties {
+    display: none;
+  }
+}
+.sidePanel {
+  display: grid;
+  gap: var(--space-5);
+}
+.sheet .sidePanel {
+  padding-bottom: var(--space-4);
+}
+.requesterCard {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+.requesterText {
+  display: grid;
+  min-width: 0;
+  gap: calc(var(--space-1) / 2);
+}
+.requesterName {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+.requesterLabel {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.panelBlock {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.panelHeading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.panelRequests {
+  display: grid;
+  gap: calc(var(--space-1) / 4);
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 0;
+  list-style: none;
+}
+.panelRequest {
+  --focus-outline-offset: calc(var(--space-1) * -0.5);
+  display: grid;
+  min-width: 0;
+  gap: calc(var(--space-1) / 2);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .panelRequest:hover {
+    background: var(--interaction-hover);
+  }
+}
+.panelRequestTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panelCode {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.panelRequestMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
 
-/* Title and the narrow-width state line. */
+/* Title and the line under it: Status and Priority while the panel isn't docked, then the jump to the Conversation. */
 .titleBlock {
   display: grid;
   justify-items: start;
@@ -70,17 +169,31 @@
   font-weight: var(--weight-medium);
   line-height: var(--leading-body);
 }
-/* Reuse the intake's secondary Arc buttons, with an explicit Properties entry point. */
+.stateLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  max-width: 100%;
+}
+.conversationJump {
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .conversationJump:hover {
+    color: var(--foreground);
+    text-decoration: underline;
+  }
+}
 .compactProperties {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   max-width: 100%;
-}
-.titleBlock .stateLine {
-  max-width: 100%;
-  justify-content: flex-start;
 }
 .compactProperties .propertyButton {
   margin: 0;
@@ -314,8 +427,7 @@
   .propertyRow {
     --property-row: var(--size-inner-xlarge);
   }
-  .propertyButton,
-  .stateLine {
+  .propertyButton {
     min-height: var(--size-inner-xlarge);
   }
   .propertyButton {
@@ -323,7 +435,31 @@
   }
 }
 
-/* The strip: icon buttons, the sequence and which tools each width shows. */
+/* The bar: icon buttons, the stepper, the title once it scrolls away, the waiting line, and which tools each width
+ * shows. */
+.barStart {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+.barTitle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.waiting {
+  max-width: calc(var(--space-1) * 80);
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .iconButton {
   min-width: var(--control-height-sm);
   padding-inline: 0;
@@ -347,7 +483,6 @@
 .kbd {
   margin-inline-start: var(--space-3);
 }
-.back,
 .phoneOnly {
   display: none;
 }
@@ -377,9 +512,38 @@
     padding-inline: var(--space-4);
   }
 }
+/* Below the dock width the bar holds the trail, Edit, Delete and the line together: the line gives way first. */
+@media (max-width: 1079.98px) {
+  .waiting {
+    max-width: calc(var(--space-1) * 40);
+  }
+}
+.waitingLine {
+  display: none;
+}
+/* #636: a preview this narrow (the list's, at 1024 and 768) moves the waiting line under the title, as a phone does,
+   so the stepper, the code and the tools keep the bar. */
+@container request-peek (max-width: 560px) {
+  .waiting {
+    display: none;
+  }
+  .waitingLine {
+    display: block;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+}
 @media (max-width: 640px) {
-  .back {
-    display: inline-flex;
+  .barTitle,
+  .waiting {
+    display: none;
+  }
+  .waitingLine {
+    display: block;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
   }
   .phoneOnly {
     display: contents;
@@ -447,27 +611,10 @@
     min-height: calc(var(--space-1) * 11);
   }
 }
-@container detail (min-width: 920px) {
+/* The skeleton's state line holds Status and Priority's place only where the panel doesn't dock. */
+@media (min-width: 1080px) {
   .skeletonStateLine {
-    display: none;
-  }
-}
-
-/* From 920px of content width the panel shows and the state line gives way. Last, so it wins over the base rules above.
-   920, not 960, since Build 4's 16rem sidebar (A112): a 1280px window leaves the Request 934px, and keeps its panel. */
-@container detail (min-width: 920px) {
-  .layout {
-    grid-template-columns: minmax(0, calc(var(--space-1) * 180)) calc(var(--space-1) * 70);
-  }
-  /* Sticky offsets count from the scroll container's padding, which already holds the column's top space. */
-  .panel {
-    position: sticky;
-    top: 0;
-    display: block;
-    min-width: 0;
-  }
-  .compactProperties {
-    display: none;
+    width: calc(var(--space-1) * 28);
   }
 }
 .dialogActions {

@@ -185,8 +185,21 @@ or a result due. It clears itself once the thing is done, and it never repeats.
 _Avoid_: Reminder, task, to-do
 
 **For your information**:
-An Inbox item about something that happened to your work. It clears when you read it.
-_Avoid_: Notification, update
+An Inbox item telling you something happened: on a Request you're subscribed to, or to you directly, such as a mention, a handover or an accepted invite. It clears when you read it.
+_Avoid_: update
+
+**Subscriber**:
+Someone who gets a Request's For-your-information items.
+
+**Mention**:
+Naming a person in a comment so that it reaches them.
+
+**Notification**:
+An email or Slack message that brings Inbox items to you outside Lane. Sign-in codes and invitations are not notifications.
+_Avoid_: Inbox delivery, alert
+
+**Email digest**:
+One email listing a person's unread Inbox items that haven't been sent yet, sent a few minutes after the first of them. It replaces "one email per item".
 
 ## Reporting
 
@@ -235,6 +248,13 @@ _Avoid_: Starter metric, template, default metric, industry metric
 A yes-or-no goal, such as "keyboard users can finish checkout". It is not a Metric
 definition and never adds up. Its result is Passed or Didn't pass, in those words everywhere.
 _Avoid_: Metric, test
+
+## Talking to Lane
+
+**Bug report**:
+A message any signed-in person sends to Lane's operator about Lane itself going wrong. It is never a Request,
+and their workspace never sees it.
+_Avoid_: Feedback, ticket, issue (in product copy)
 
 ## Reserved words
 

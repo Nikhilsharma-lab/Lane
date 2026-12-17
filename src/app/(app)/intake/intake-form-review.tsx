@@ -24,7 +24,7 @@ import type { QueuedAttachment } from "./intake-uploads";
 import { withoutPrdFile } from "./prd-file-choice";
 import type { GateFailure } from "./gate-failure";
 import { SignInAgain } from "./sign-in-again";
-import { OFFLINE_LINE, TEXT_KEPT } from "@/lib/failure-messages";
+import { OFFLINE_LINE } from "@/lib/failure-messages";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { Placeholder } from "@/components/loading/placeholder";
 import type RequestEditor from "./intake-form";
@@ -58,7 +58,7 @@ export function IntakeFormChecking({
           {creating
             ? "Saving changes…"
             : showSlowCue
-              ? `Still checking. ${TEXT_KEPT}`
+              ? "Still checking. It’s taking longer than usual."
               : "Checking whether this describes a problem…"}
         </p>
       </div>
@@ -140,8 +140,8 @@ export function IntakeFormReview({
         {guided && (
           <FirstRunHint>
             {triage.classification === "problem"
-              ? "Lane’s framing check read this as a problem, so it keeps your wording."
-              : "This is Lane’s framing check."}
+              ? "Lane’s AI read this as a problem, not a fix, so your words stay as they are."
+              : "Lane’s AI read this as a fix."}
           </FirstRunHint>
         )}
         {restoredDraft && (
@@ -190,7 +190,7 @@ export function IntakeFormReview({
       {savedFramingChanges.length > 0 && (
         <section aria-labelledby="framing-changes-heading" className={styles.framingChanges} data-framing-changes="">
           <h3 id="framing-changes-heading" className="text-sm font-medium">
-            What saving changes
+            What saving will change
           </h3>
           <p className="text-sm text-muted-foreground">
             The new description was checked again. Saving replaces what this Request says now.

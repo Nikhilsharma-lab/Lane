@@ -3,8 +3,9 @@ import { luminance, parseColour } from "./colour.mjs";
 import { themeFiles } from "./token-contract-css.mjs";
 import { darkScope, insideTheme } from "./token-contract-theme.mjs";
 
-// Text-on-surface pairs tweakcn exports, plus avatar initials (--foreground) on Lane's avatar
-// tones. Nikhil may keep a pair below AA on purpose, so these are warnings for him, never failures.
+// Text-on-surface pairs tweakcn exports, avatar initials (--foreground) on Lane's avatar tones, and the
+// colours read as text on the card: links, status words and Arc's tones (#617). Measured as a Display P3
+// screen shows them. Nikhil may keep a pair below AA on purpose, so these are warnings for him, never failures.
 export const contrastPairs = [
   ["foreground", "background"],
   ["card-foreground", "card"],
@@ -19,6 +20,15 @@ export const contrastPairs = [
   ["sidebar-primary-foreground", "sidebar-primary"],
   ["sidebar-accent-foreground", "sidebar-accent"],
   ...["blue", "green", "violet", "amber", "coral", "slate"].map((tone) => ["foreground", `avatar-tone-${tone}`]),
+  ...[
+    "muted-foreground",
+    "destructive",
+    "lane-link-ink",
+    "lane-success",
+    "lane-warning-ink",
+    "lane-info",
+    ...["teal", "sky", "orchid", "violet", "rose", "amber", "green"].map((tone) => `lane-tone-${tone}`),
+  ].map((ink) => [ink, "card"]),
 ];
 export const minimumContrast = 4.5;
 

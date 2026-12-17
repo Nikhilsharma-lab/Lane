@@ -26,8 +26,8 @@ async function verifyPendingPreview(
 ) {
   await sidebar(page, "All Requests");
   const preview = page.getByRole("region", { name: "Request preview", exact: true });
+  // #636: the preview follows the focused row.
   await row(page, fixture.b).focus();
-  await row(page, fixture.b).press("Space");
   await expect(preview).toHaveAttribute("data-request-id", fixture.b.id);
   const button = preview.getByRole("button", { name: "Mark Done", exact: true });
   await expect(button).toBeVisible();
@@ -52,7 +52,9 @@ async function verifyPendingPreview(
     expect(nextId).toBeTruthy();
     await expect(page.locator(`#request-row-${nextId}`)).toBeFocused();
   } else {
-    await page.keyboard.press("Escape");
+    // #636: Space folds the preview away (Esc no longer closes it); focus stays on the row.
+    await row(page, fixture.b).focus();
+    await page.keyboard.press("Space");
     await expect(preview).toBeHidden();
     await expect(row(page, fixture.b)).toBeFocused();
   }
@@ -81,9 +83,11 @@ async function verifyPendingPreview(
   );
   await undo.finish();
   await expect(row(page, fixture.b)).toHaveAccessibleName(/In progress/);
-  if (await preview.isVisible()) {
-    await preview.getByRole("button", { name: "Close preview", exact: true }).press("Enter");
-    await expect(preview).toBeHidden();
+  // #636: the list's preview has no Close. The fold is kept per browser, so it is unfolded for what follows.
+  if (change === "close") {
+    await row(page, fixture.b).focus();
+    await page.keyboard.press("Space");
+    await expect(preview).toBeVisible();
   }
   await capture(`saved-preview-${change}-explicit-undo-retained`);
 }

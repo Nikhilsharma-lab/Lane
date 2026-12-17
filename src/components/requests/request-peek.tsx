@@ -11,6 +11,7 @@ import {
   useState,
   type ComponentType,
   type MouseEvent,
+  type ReactNode,
 } from "react";
 import { m, useIsPresent, useReducedMotion, type Transition } from "motion/react";
 import { Button } from "@/components/arc/button/button";
@@ -43,8 +44,8 @@ const loadContent = () =>
     return { default: (loadedContent = module.RequestPeekContent) };
   });
 
-/** #240 decision 2: the preview is offered at 1280px and wider with a mouse. Narrower windows, phones and touch
- * screens open the Request's own page. The list and the Inbox read the same rule. */
+/** #240 decision 2: the Inbox offers its preview at 1280px and wider with a mouse. Narrower windows, phones and touch
+ * screens open the Request's own page. The Requests list has its own rule since #636 (list-panes.ts). */
 export const usePeekAvailable = () => useMediaQuery("(min-width: 1280px) and (pointer: fine)");
 
 /** The row menu's Preview: opens the preview on that Request, from that row (#564: one copy of it). Null where the preview is not available. */
@@ -60,8 +61,14 @@ export type RequestPeekProps = {
   orgId: string;
   isGuest: boolean;
   viewer: PeekViewer;
-  /** Esc and Close preview. The list puts focus back on the row. */
-  onClose: () => void;
+  /** The Inbox's Esc and Close preview, which put focus back on its item. The Requests list's preview doesn't close
+   * (#636): Space folds it, and its bar leads with the stepper. */
+  onClose?: () => void;
+  /** #636: the list's stepper ("3 of 36"), at the start of the preview's bar in place of Close. */
+  stepper?: ReactNode;
+  /** #636: the side panel docks beside the preview from a 1080px window, as on the Request page; otherwise (the
+   * Inbox) its toggle opens it in the popup. */
+  dockPanel?: boolean;
   /** Open full page: the list records its order, as Enter on the row does. */
   onOpenFullPage: (event: MouseEvent<HTMLAnchorElement>) => void;
 };
@@ -87,13 +94,15 @@ export const panelSlide = (reduced: boolean) => ({
   transition: enter,
 });
 
-function PreviewFailed({ onClose }: { onClose: () => void }) {
+function PreviewFailed({ onClose }: { onClose?: () => void }) {
   return (
     <div className={styles.state} role="alert">
       <p>The preview couldn’t load. Reload the page to try again.</p>
-      <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-        Close preview
-      </Button>
+      {onClose && (
+        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+          Close preview
+        </Button>
+      )}
     </div>
   );
 }
@@ -101,12 +110,14 @@ function PreviewFailed({ onClose }: { onClose: () => void }) {
 /**
  * Plan item 2.12: a Request beside the list, without leaving it. Not a
  * dialog: the list keeps its keys, so J and K move the list and the preview
- * follows, and focus stays where the person left it. Esc closes it (after any
- * menu or dialog inside it, and never while typing); the list then focuses
- * the Request's row. The full page at /requests/[id] stays one action away.
+ * follows, and focus stays where the person left it. In the Inbox, Esc closes it
+ * (after any menu or dialog inside it, and never while typing) and the Inbox then
+ * focuses the item. On the Requests list (#636) it doesn't close: Esc there only
+ * closes an open form in it, and otherwise clears checked rows. The full page at
+ * /requests/[id] stays one action away.
  */
 export function RequestPeek(props: RequestPeekProps) {
-  const { requestId, onClose } = props;
+  const { requestId, onClose, stepper } = props;
   const present = useIsPresent();
   const reduced = !!useReducedMotion();
   const panel = useRef<HTMLElement>(null);
@@ -125,9 +136,13 @@ export function RequestPeek(props: RequestPeekProps) {
       return;
     // Workspace search hides the page; Esc then belongs to the search pane.
     if (!isShown(panel.current)) return;
-    event.preventDefault();
     // #263: an open form in the preview closes first (asking if it holds typed text); the preview stays.
-    if (panel.current && dismissOpenForm(panel.current)) return;
+    if (panel.current && dismissOpenForm(panel.current)) {
+      event.preventDefault();
+      return;
+    }
+    if (!onClose) return;
+    event.preventDefault();
     onClose();
   });
   useEffect(() => {
@@ -157,7 +172,7 @@ export function RequestPeek(props: RequestPeekProps) {
       >
         {/* Until the chunk arrives (it is fetched once a row takes focus, so rarely) the pane shows the content's own
           skeleton, with Close, from its first frame: never an empty frame or a bare button (#271, A116). */}
-        <Suspense fallback={<RequestPeekSkeleton onClose={onClose} />}>
+        <Suspense fallback={<RequestPeekSkeleton onClose={onClose} leading={stepper} />}>
           <Content key={requestId} {...props} />
         </Suspense>
       </m.section>

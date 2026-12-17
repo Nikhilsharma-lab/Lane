@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_ENDED } from "@/lib/auth-guard";
+import type { NotificationChannel } from "@/lib/delivery-preference-rules";
 import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_slack_connect";
@@ -214,40 +215,59 @@ describe("disconnecting Slack", () => {
 });
 
 describe("the Slack DM choice", () => {
-  const choose = async (channel: string, as = { userId: MEMBER, role: "member" }) => {
+  const choose = async (channel: NotificationChannel, as = { userId: MEMBER, role: "member" }) => {
     Object.assign(session, as);
-    return (await import("./delivery-actions")).updateDeliveryPreference({ channel }, { orgId: ORG });
+    return (await import("./notification-actions")).chooseNotificationChannel({ channel }, { orgId: ORG });
   };
-  const state = async () =>
-    (await import("@/lib/delivery-preferences")).readDeliveryState({ orgId: ORG, userId: MEMBER });
+  const allow = async (allowed: boolean) => {
+    Object.assign(session, { userId: MEMBER, role: "member" });
+    return (await import("./notification-actions")).allowNotifications({ allowed }, { orgId: ORG });
+  };
+  const state = async () => {
+    const settings = await (await import("@/lib/delivery-preferences")).readNotificationSettings({
+      orgId: ORG,
+      userId: MEMBER,
+      role: "member",
+    });
+    return { where: settings.where, returnChannel: settings.returnChannel, slackConnected: settings.slackConnected };
+  };
 
   it("is not offered, and can't be chosen, while Slack is not connected", async () => {
-    expect(await state()).toEqual({ choice: "email", slackOffered: false, choseSlack: false });
+    expect(await state()).toEqual({ where: "email", returnChannel: "email", slackConnected: false });
     expect(await choose("slack")).toEqual({
-      error: "Slack isn’t connected to this workspace. Choose Email or Off, or ask an Admin to connect Slack.",
+      error: "Slack isn’t connected to this workspace. Ask an Admin to connect Slack.",
     });
     expect(await connection`select 1 from delivery_preferences where org_id = ${ORG}`).toEqual([]);
   });
 
   it("is offered and saved once an Admin connects Slack", async () => {
     await connectAsAdmin();
-    expect(await state()).toMatchObject({ choice: "email", slackOffered: true });
+    expect(await state()).toMatchObject({ where: "email", slackConnected: true });
     expect(await choose("slack")).toEqual({ success: true });
-    expect(await state()).toEqual({ choice: "slack", slackOffered: true, choseSlack: true });
+    expect(await state()).toEqual({ where: "slack", returnChannel: "slack", slackConnected: true });
   });
 
-  it("shows Email after Slack is disconnected, remembering the person chose Slack DM", async () => {
+  it("comes back as Slack DM when notifications are turned off and on again", async () => {
+    await connectAsAdmin();
+    await choose("slack");
+    expect(await allow(false)).toEqual({ success: true });
+    expect(await state()).toEqual({ where: "off", returnChannel: "slack", slackConnected: true });
+    expect(await allow(true)).toEqual({ success: true });
+    expect(await state()).toEqual({ where: "slack", returnChannel: "slack", slackConnected: true });
+  });
+
+  it("stays saved after Slack is disconnected, remembering the person chose Slack DM", async () => {
     await connectAsAdmin();
     await choose("slack");
     Object.assign(session, { userId: ADMIN, role: "admin" });
     await disconnect();
-    expect(await state()).toEqual({ choice: "email", slackOffered: false, choseSlack: true });
+    expect(await state()).toEqual({ where: "slack", returnChannel: "slack", slackConnected: false });
   });
 
   it("is not offered while Slack is switched off, even with a connection saved", async () => {
     await connectAsAdmin();
     vi.unstubAllEnvs();
-    expect(await state()).toMatchObject({ choice: "email", slackOffered: false });
+    expect(await state()).toMatchObject({ where: "email", slackConnected: false });
     expect(await choose("slack")).toMatchObject({ error: expect.stringContaining("Slack isn’t connected") });
   });
 });

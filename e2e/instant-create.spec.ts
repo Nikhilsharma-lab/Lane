@@ -16,7 +16,7 @@ import { aiReviewStandIn } from "../src/lib/ai-review-stand-in";
 // typed title, never the Problem to solve.
 
 const ACTIONS = "src/app/(app)/intake/actions.ts";
-const OFFLINE_ANSWER = /You.re offline, this will work when you.re back/;
+const OFFLINE_ANSWER = /You.re offline\. Try again once you.re back online/;
 
 /** A reviewed draft this tab keeps, signed as the gate signs it, so Create runs the real save with no AI call. C opens
  * the composer on its review step. */
@@ -266,7 +266,7 @@ test("instant Create: the row shows at once, sending, under its typed title, tak
 });
 
 // With files, Review Request runs the AI gate, as it does for everyone. Elsewhere the app turns AI review off without
-// KV (src/lib/rate-limit.ts), so the composer would say "Review unavailable right now" and never offer Create. On a
+// KV (src/lib/rate-limit.ts), so the composer would say "Lane’s AI can’t check this right now" and never offer Create. On a
 // local database without KV (LANE_E2E_LOCAL_DATABASE=1, the made-up .env.local of docs/agents/local-browser-checks.md
 // §2), the gate's check and its rate limit run on their local stand-ins instead (#579). The app's sign-in address is
 // the run's base URL (playwright.config.ts).

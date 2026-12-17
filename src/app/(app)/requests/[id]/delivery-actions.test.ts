@@ -1,12 +1,15 @@
 /**
- * #206: action-caused Needs-you items leave Lane when the action happens, after its response. Asking for a
- * review reaches the Reviewer, raising a Concern reaches the Requester, and an edit that resets answers asks
- * again. Email is switched off in tests, so the recording stand-in sends nothing and the delivery log records
- * "would send" for each person's item, once. Real database, member rows, `after` run by the test.
+ * #206, #626: the Needs-you items an action causes leave Lane in the person's email digest, not right after the
+ * action. Asking for a review reaches the Reviewer, raising a Concern reaches the Requester, and an edit that resets
+ * answers asks again. Email is switched off in tests, so the recording stand-in sends nothing and the delivery log
+ * records "would send" for each person's item, once. Real database, member rows, `after` run by the test, and a
+ * digest run a few minutes later.
  */
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { createInMemoryEmailPause } from "@/lib/email-pause";
+import { recordingMessenger } from "@/lib/messenger";
 import type { Session } from "@/lib/session";
 import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
@@ -38,8 +41,10 @@ beforeAll(async () => {
   await addMembers(ORG, { [OWNER]: "member", [DESIGNER]: "member", [DEVELOPER]: "member" });
 });
 beforeEach(() => {
+  vi.stubEnv("BETTER_AUTH_SECRET", "made-up-delivery-actions-secret-of-32-characters");
   scheduled.length = 0;
 });
+afterEach(() => vi.unstubAllEnvs());
 afterAll(async () => {
   await connection`delete from organizations where id = ${ORG}`;
   await connection`delete from profiles where id in (${OWNER}, ${DESIGNER}, ${DEVELOPER})`;
@@ -49,7 +54,20 @@ afterAll(async () => {
 const as = (userId: string) => {
   session.userId = userId;
 };
+/** The response finishes, then the digest job runs 6 minutes later: an item that needs someone waits 5. */
 const respond = async () => {
+  for (const work of scheduled.splice(0)) await work();
+  const { deliverDigests } = await import("@/lib/inbox-delivery");
+  await deliverDigests(ORG, {
+    now: new Date(Date.now() + 6 * 60_000),
+    messenger: recordingMessenger(),
+    emailPause: createInMemoryEmailPause(),
+    appUrl: "https://lane.example.test",
+    cutoff: new Date(0),
+  });
+};
+/** Only the work after the response, with no digest run. */
+const responseOnly = async () => {
   for (const work of scheduled.splice(0)) await work();
 };
 async function freshRequest() {
@@ -88,9 +106,11 @@ async function answer(id: string, userId: string, kind: "looks_good" | "concern"
   return result;
 }
 
-it("asking for a review reaches each Reviewer once, after the response", async () => {
+it("asking for a review reaches each Reviewer once, in their digest", async () => {
   const id = await freshRequest();
   expect(await ask(id, [DESIGNER, DEVELOPER])).toMatchObject({ success: true });
+  await responseOnly();
+  // Nothing is emailed right after the action any more.
   expect(await delivered(id)).toEqual([]);
   await respond();
   expect(await delivered(id)).toEqual([

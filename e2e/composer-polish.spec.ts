@@ -12,7 +12,7 @@ import { streamedIn } from "./helpers/streamed";
 // the measurement calendar, Create offline, and where focus lands after filing from /intake.
 
 const DISCARD = "Discard what you typed?";
-const OFFLINE_ANSWER = /You.re offline, this will work when you.re back/;
+const OFFLINE_ANSWER = /You.re offline\. Try again once you.re back online/;
 
 /** A reviewed draft for /intake, signed as the gate signs it, so Create runs the real save with no AI call. */
 async function openReviewedDraft(page: Page, user: TestUser, orgId: string, title: string, editedProblem: string) {

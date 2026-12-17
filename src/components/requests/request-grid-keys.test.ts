@@ -53,13 +53,25 @@ describe("gridCommand", () => {
       expect(listCommand({ key, shiftKey: key === "?" })).toBeNull();
     }
   });
-  // Plan item 2.12: Space previews the focused row (as workspace search's Space opens its preview); never repeated, chorded or outside the grid.
-  it("previews with Space on a row only", () => {
-    expect(gridCommand({ key: " " })).toBe("peek");
+  // #636: Space folds and unfolds the preview beside the list; never repeated, chorded or outside the grid.
+  it("folds the preview with Space on a row only", () => {
+    expect(gridCommand({ key: " " })).toBe("fold-preview");
     expect(gridCommand({ key: " ", repeat: true })).toBeNull();
     expect(gridCommand({ key: " ", shiftKey: true })).toBeNull();
     expect(gridCommand({ key: " " }, true)).toBeNull();
     expect(listCommand({ key: " " })).toBeNull();
+  });
+  // #636: ] folds the side panel alone, as on the Request page (#635); one press, one fold.
+  it("folds the side panel with ]", () => {
+    expect(gridCommand({ key: "]" })).toBe("panel");
+    expect(gridCommand({ key: "]", repeat: true })).toBeNull();
+    expect(gridCommand({ key: "]", ctrlKey: true })).toBeNull();
+    expect(gridCommand({ key: "]" }, true)).toBeNull();
+  });
+  // #636: Esc clears checked rows (use-request-selection.ts); it is no grid command, so it never closes the preview.
+  it("gives Escape no grid command", () => {
+    expect(gridCommand({ key: "Escape" })).toBeNull();
+    expect(listCommand({ key: "Escape" })).toBeNull();
   });
 });
 

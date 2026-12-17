@@ -100,11 +100,12 @@ describe("0057–0061 on a database at 0056 whose export was rehearsed", () => {
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
-  it("state reports 0057–0061 missing; rehearse brings the copy to 0061 and logs each file's SHA256", async () => {
+  it("state reports 0057–0061 missing; rehearse brings the copy to 0061, then on to 0064, and logs each file's SHA256", async () => {
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0056$/m);
-    expect(missingOf(state.stdout)).toBe("0057, 0058, 0059, 0060, 0061");
-    expect(missingAfter("0056")).toBe("0057, 0058, 0059, 0060, 0061");
+    expect(missingOf(state.stdout)).toBe(missingAfter("0056"));
+    // SIGNS also knows the migrations after 0061, which the kit lists after these five.
+    expect(missingAfter("0056")).toMatch(/^0057, 0058, 0059, 0060, 0061\b/);
 
     expect((await kit(scratch).export()).code).toBe(0);
     const run = await kit(scratch).rehearse();
@@ -113,17 +114,21 @@ describe("0057–0061 on a database at 0056 whose export was rehearsed", () => {
     expect(run.stdout).toMatch(
       /The export already has 0056\.\nApply 0056 to the copy: ok\nApply 0057 to the copy: ok\nApply 0058 to the copy: ok\nApply 0059 to the copy: ok\nApply 0060 to the copy: ok\nApply 0061 to the copy: ok\n/,
     );
-    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0061\./);
+    // Then 0062–0064 (#630), which apply-0062-0064.test.ts follows.
+    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0064\./);
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "rehearse",
       result: "ok",
-      counts: { copyMigration: "0061", appliedToCopy: ["0057", "0058", "0059", "0060", "0061"] },
+      counts: {
+        copyMigration: "0064",
+        appliedToCopy: ["0057", "0058", "0059", "0060", "0061", "0062", "0063", "0064"],
+      },
       sha256: SHA,
     });
     expectNoSecret(state, run);
   }, 120_000);
 
-  it("apply brings it to 0057, 0058, 0059, 0060 and 0061, one per run, each after its pre-check; a sixth run changes nothing", async () => {
+  it("apply brings it to 0057, 0058, 0059, 0060 and 0061, one per run, each after its pre-check; 0062 comes next", async () => {
     const name = await exportAndRehearse(scratch);
     const rows = await rowsBesidePrd(scratch.sql);
     const latest = async () => /^Latest migration: (\d{4})$/m.exec((await kit(scratch).state()).stdout)?.[1];
@@ -226,7 +231,7 @@ describe("0057–0061 on a database at 0056 whose export was rehearsed", () => {
     expect(printed(run0061)).toEqual([
       "0061 changes no rows. Once it has run, a build before #523 can't pick up a Request: roll the deployment back only to #523's build or later.",
       `Applying 0061 to rehearsal (rehearsed on ${name}).`,
-      "Apply: ok. rehearsal is at 0061. Next: state rehearsal.",
+      "Apply: ok. rehearsal is at 0061. Next: apply rehearsal.",
     ]);
     expect(await rowsBesidePrd(scratch.sql)).toEqual(at0060);
     // Only the four-argument function is left: readiness is only ever checked with the PRD.
@@ -240,22 +245,7 @@ describe("0057–0061 on a database at 0056 whose export was rehearsed", () => {
     });
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0061$/m);
-    expect(missingOf(state.stdout)).toBe("none");
-
-    const after = { schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) };
-    const rerun = await kit(scratch).apply();
-
-    expect(rerun.code).toBe(0);
-    expect(printed(rerun)).toEqual(["rehearsal is already at 0061. Nothing was changed."]);
-    expect({ schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) }).toEqual(
-      after,
-    );
-    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
-      step: "apply",
-      result: "ok",
-      counts: { migration: "0061", alreadyAt0061: true },
-      sha256: { "0061": SHA["0061"] },
-    });
-    expectNoSecret(run0057, run0058, run0059, run0060, run0061, state, rerun);
+    expect(missingOf(state.stdout)).toBe(missingAfter("0061"));
+    expectNoSecret(run0057, run0058, run0059, run0060, run0061, state);
   }, 300_000);
 });

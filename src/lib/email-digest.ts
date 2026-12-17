@@ -1,0 +1,167 @@
+/**
+ * #626 (spec #620, "The email digest" and "The email itself"): what a person's email digest holds, when it is due and
+ * what it says. Pure: the delivery module (inbox-delivery.ts) finds each person's due items and sends; this module
+ * decides the rest, so a run and the tests read the same rules.
+ *
+ * - **When.** The earlier of the oldest item's time plus 30 minutes and the oldest Needs-you or mention item's time
+ *   plus 5 minutes. No timer is stored: each run works it out from the items.
+ * - **Order and cap.** Needs you first, then the rest, each newest first, at most 20. The rest are left out, and the
+ *   email says how many more are in the Inbox.
+ * - **Words.** The subject is a fixed string of Lane's words for the kinds and their counts (`email-digest-subject.ts`):
+ *   who acted, the Request and the workspace are in the body. What happened is the Inbox row's words; a
+ *   comment's or a mention's text comes with it, up to 280 characters. Plain text, one link per item, then the
+ *   footer's Settings and turn-off links.
+ */
+import { needsYouRow } from "./needs-you-copy";
+import { notificationRow } from "./notification-copy";
+import { mentionText } from "./comment-mentions";
+import { reviewDetailLine } from "./delivery-message";
+import { digestSubject, type DigestKind } from "./email-digest-subject";
+import type { NeedsYouItem } from "./inbox-read-model";
+
+/** At most this many items are listed; the rest are only counted. */
+export const DIGEST_LIMIT = 20;
+/** A comment's or mention's text is cut to this many characters. */
+export const DIGEST_TEXT_LIMIT = 280;
+
+const MINUTE = 60_000;
+/** Something that needs you, or a mention, waits this long; anything else waits `LATER`. */
+export const DIGEST_WAIT = { soon: 5 * MINUTE, later: 30 * MINUTE } as const;
+
+/** One item a digest can list. */
+export type DigestItem = {
+  /** The delivery log's key: `fyi:{notification id}`, or the Needs-you item's own key. */
+  key: string;
+  /** What kind of item it is, as the subject counts it. */
+  kind: DigestKind;
+  requestId: string;
+  /** When it became an item: a stored item's time, or when a Needs-you item began needing the person. */
+  at: Date;
+  needsYou: boolean;
+  /** Needs you, or a mention: due 5 minutes after it instead of 30. */
+  soon: boolean;
+  /** What happened, as the Inbox row says it. */
+  event: string;
+  /** "LAN-12 · Search filters keep resetting". */
+  requestLine: string;
+  /** The comment's or mention's text, the review question, or the Concern's reason. */
+  details: string[];
+  /** The Needs-you item, for a Slack DM of it (#207). */
+  needsYouItem?: NeedsYouItem;
+};
+
+/** A stored For-your-information item as delivery reads it, with the comment it came from, if any. */
+export type StoredDigestItem = {
+  id: string;
+  type: DigestKind;
+  requestId: string;
+  createdAt: Date;
+  actorName: string | null;
+  requestTitle: string | null;
+  requestNumber: number | null;
+  reframedProblem: string | null;
+  detail: string | null;
+  /** The comment's body, for a comment or a mention, with the current names of the people it mentions. */
+  comment: { body: string; names: Readonly<Record<string, string>> } | null;
+};
+
+/** A comment as one line of email: mentions by name, whitespace folded, cut to 280 characters. */
+export function commentLine(body: string, names: Readonly<Record<string, string>>): string {
+  const text = mentionText(body, names).replace(/\s+/g, " ").trim();
+  return text.length <= DIGEST_TEXT_LIMIT ? text : `${text.slice(0, DIGEST_TEXT_LIMIT - 1).trimEnd()}…`;
+}
+
+export function needsYouDigestItem(item: NeedsYouItem): DigestItem {
+  const row = needsYouRow(item);
+  const detail = row.detail && reviewDetailLine(item.kind === "concern", row.detail);
+  return {
+    key: item.key,
+    kind: item.kind,
+    requestId: item.requestId,
+    at: item.since,
+    needsYou: true,
+    soon: true,
+    event: row.secondary,
+    requestLine: row.primary,
+    details: detail ? [detail] : [],
+    needsYouItem: item,
+  };
+}
+
+export function storedDigestItem(item: StoredDigestItem): DigestItem {
+  const row = notificationRow({ ...item, readAt: null });
+  const event = row.secondary ?? row.primary;
+  const details = [
+    ...(item.comment ? [commentLine(item.comment.body, item.comment.names)] : []),
+    ...(row.detail ? [item.type === "review_concern" ? reviewDetailLine(true, row.detail) : row.detail] : []),
+  ];
+  return {
+    key: `fyi:${item.id}`,
+    kind: item.type,
+    requestId: item.requestId,
+    at: item.createdAt,
+    needsYou: false,
+    soon: item.type === "mentioned",
+    event,
+    requestLine: row.primary,
+    details,
+  };
+}
+
+/** When a digest of these items is due; null when there are none. */
+export function digestDueAt(items: readonly DigestItem[]): Date | null {
+  const times = items.map((item) => item.at.getTime() + (item.soon ? DIGEST_WAIT.soon : DIGEST_WAIT.later));
+  return times.length ? new Date(Math.min(...times)) : null;
+}
+
+const newestFirst = (a: DigestItem, b: DigestItem) => b.at.getTime() - a.at.getTime() || a.key.localeCompare(b.key);
+
+/** The items a digest lists, Needs you first and then the rest, each newest first, and the ones the cap leaves out. */
+export function digestOf(items: readonly DigestItem[]): { listed: DigestItem[]; left: DigestItem[] } {
+  const ordered = [
+    ...items.filter((item) => item.needsYou).sort(newestFirst),
+    ...items.filter((item) => !item.needsYou).sort(newestFirst),
+  ];
+  return { listed: ordered.slice(0, DIGEST_LIMIT), left: ordered.slice(DIGEST_LIMIT) };
+}
+
+export type DigestLinks = { appUrl: string; settings: string; unsubscribe: string };
+
+/** One item's lines: what happened, the Request, any text, and the Request's link. */
+const itemLines = (item: DigestItem, appUrl: string) => [
+  item.event,
+  item.requestLine,
+  ...item.details,
+  `${appUrl}/requests/${item.requestId}`,
+];
+
+function section(title: string, items: readonly DigestItem[], appUrl: string): string[] {
+  if (!items.length) return [];
+  return [title, "", ...items.flatMap((item) => [...itemLines(item, appUrl), ""])];
+}
+
+/** The digest email: its subject counts every due item, and its body lists the ones `digestOf` kept. */
+export function digestMessage(
+  { listed, left }: { listed: readonly DigestItem[]; left: readonly DigestItem[] },
+  { workspace, address, links }: { workspace: string; address: string; links: DigestLinks },
+): { subject: string; text: string } {
+  const lines = [
+    workspace,
+    "",
+    ...section(
+      "Needs you",
+      listed.filter((item) => item.needsYou),
+      links.appUrl,
+    ),
+    ...section(
+      "For your information",
+      listed.filter((item) => !item.needsYou),
+      links.appUrl,
+    ),
+    ...(left.length ? [`And ${left.length} more in your Inbox: ${links.appUrl}/inbox`, ""] : []),
+    `You’re getting this because notifications are on for ${workspace}. Lane sends them to ${address}.`,
+    `Choose what you get: ${links.settings}`,
+    `Turn off notifications from ${workspace}: ${links.unsubscribe}`,
+  ];
+  return { subject: digestSubject([...listed, ...left]), text: lines.join("\n") };
+}

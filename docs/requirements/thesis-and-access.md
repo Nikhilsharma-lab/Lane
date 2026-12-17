@@ -19,11 +19,11 @@ what happened after release.
 
 Optional reviewers can look at a Request before work starts; nothing in this chain waits on their sign-off
 (§4.4). The submitter owns recording results and closing the Request, even when someone else did the work. The comparison
-supports understanding team/product effectiveness; it is not a prediction-accuracy or employee score.
+supports understanding team/product effectiveness.
 
-Lane is built on one belief: **surveillance produces performance; support produces truth.** It may measure the
-health of a Request and the effectiveness of a workflow, but it must never rank, score, time, or profile an
-individual PM, designer, or developer.
+> **2026-12-13, decided by Nikhil:** the belief "surveillance produces performance; support produces truth" and the
+> refusals built on it are withdrawn. Measuring, ranking, timing or profiling an individual is no longer refused;
+> like any feature, each needs its own approval before it is built.
 
 ### Permanent product principles
 
@@ -40,10 +40,7 @@ individual PM, designer, or developer.
 
 ### Permanent refusals
 
-- No time tracking, last-active indicators, utilization, velocity, worklogs, activity heat maps, or individual
-  performance dashboards.
-- No PM calibration scores, designer rankings, developer rankings, leaderboards, or prediction-accuracy
-  profiles tied to people.
+- No velocity tracking.
 - No role-specific dashboards or hidden actions based on PM / Designer / Developer labels.
 - No mandatory linear design process, mandatory design diary, or continuous text logging.
 - No autonomous agent output that cannot be inspected, edited, rejected, or traced to its inputs.

@@ -5,7 +5,7 @@ import { serverTimingHeader } from "@/lib/feature-switches";
 import { READ_TIMING_ID_HEADER, TIMING_ID_HEADER, newTimingId, proxyTiming } from "@/lib/server-timing";
 import { sessionCookie } from "@/lib/session-cookies";
 
-/** The pages anyone may open signed out; every `/invite/<id>` is one too. */
+/** The pages anyone may open signed out; every `/invite/<id>` is one too. `/unsubscribe` is an email's turn-off link (#625). */
 const SIGNED_OUT_PAGES = new Set([
   SIGN_IN_URL,
   SIGN_UP_URL,
@@ -13,6 +13,7 @@ const SIGNED_OUT_PAGES = new Set([
   "/reset-password",
   "/privacy",
   "/terms",
+  "/unsubscribe",
 ]);
 
 /** A page being opened or read ahead, by someone who must sign in first. A POST is a Server Action, which answers for itself. */

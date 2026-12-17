@@ -17,9 +17,12 @@ Agent worktrees live under `.claude/worktrees/` (git-ignored; lint and typecheck
 
 ## Gates
 
-The full `pnpm test` takes about five minutes. While iterating, run the files you changed
-(`pnpm vitest run <files>`) and `pnpm typecheck`. Run the full suite once before you report done, and again only if
-merging the base branch brought in new commits.
+While iterating, run the files you changed (`pnpm vitest run <files>`) and `pnpm typecheck`. The full `pnpm test`
+takes about eight minutes; a slower run is usually a sleeping Mac or another suite running beside it, not a hang.
+
+Before you report done, pass each job in `.github/workflows/test.yml`: `checks`, `test`, `e2e` (below) and, when you
+add a route or client code, `bundle` (`pnpm build && pnpm bundle:check`). Run them again only if merging the base
+branch brought in new commits.
 
 CI also runs a small Playwright set on a local database (#579). `scripts/e2e/ci-specs.sh` runs the same set in a
 worktree with made-up values only; hold the shared browser lock while it runs (`docs/agents/local-browser-checks.md`

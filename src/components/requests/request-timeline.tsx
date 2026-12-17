@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import Link from "@/components/link";
 import { Button } from "@/components/arc/button/button";
 import { useOptionalDetailRequest } from "./detail-context";
@@ -18,12 +19,23 @@ import { JourneyLine } from "./journey-line";
 import { LocalTime } from "./local-time";
 import { viewerToday } from "./journey-refresh";
 import styles from "./request-timeline.module.css";
-import { RequestPanePanel } from "./request-pane-tabs";
 import { Placeholder } from "@/components/loading/placeholder";
 import { SectionHeading } from "./section-heading";
 import { historyLine, RequestActivity } from "./request-timeline-activity";
 import { Held, HeldButton, outlineLine, stepItem } from "./request-timeline-outline-items";
 import { useRequestTimelineViews } from "./use-request-timeline-views";
+
+/** The Activity section's place while the journey's reads load or fail: its heading, then the line. */
+function ActivityHeld({ children }: { children: ReactNode }) {
+  return (
+    <section id="request-activity" aria-labelledby="request-activity-heading" className={styles.timeline}>
+      <SectionHeading level={2} id="request-activity-heading" className={styles.heading}>
+        Activity
+      </SectionHeading>
+      {children}
+    </section>
+  );
+}
 
 export type Views = Exclude<Awaited<ReturnType<typeof readRequestJourney>>, { error: string }>;
 
@@ -49,7 +61,6 @@ export function RequestTimeline(props: Props) {
 
 function JourneyTimeline({ request, orgId, isGuest, readOnly = false, reader }: Props) {
   const detail = useOptionalDetailRequest();
-  const peek = detail?.peek;
   const requestId = request.id;
   // B1: the live Request, as the strip and the properties show it (the server row with any move still on its way).
   const live = detail?.request.id === requestId ? detail.request : request;
@@ -87,27 +98,12 @@ function JourneyTimeline({ request, orgId, isGuest, readOnly = false, reader }: 
   if (!views && error)
     return (
       <>
-        <RequestPanePanel value="journey">
-          <section id="journey" aria-labelledby="journey-heading" className={styles.timeline}>
-            <SectionHeading level={2} id="journey-heading" className={styles.heading}>
-              Journey
-            </SectionHeading>
-            <p role="alert">{error}</p>
-            <div className={styles.controls}>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  void refresh.reload();
-                }}
-              >
-                Try again
-              </Button>
-            </div>
-          </section>
-        </RequestPanePanel>
-        {peek && (
-          <RequestPanePanel value="activity">
-            <p role="alert">{error}</p>
+        <section id="journey" aria-labelledby="journey-heading" className={styles.timeline}>
+          <SectionHeading level={2} id="journey-heading" className={styles.heading}>
+            Journey
+          </SectionHeading>
+          <p role="alert">{error}</p>
+          <div className={styles.controls}>
             <Button
               variant="secondary"
               onClick={() => {
@@ -116,8 +112,19 @@ function JourneyTimeline({ request, orgId, isGuest, readOnly = false, reader }: 
             >
               Try again
             </Button>
-          </RequestPanePanel>
-        )}
+          </div>
+        </section>
+        <ActivityHeld>
+          <p role="alert">{error}</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void refresh.reload();
+            }}
+          >
+            Try again
+          </Button>
+        </ActivityHeld>
       </>
     );
   const open = live.status === "open";
@@ -143,57 +150,53 @@ function JourneyTimeline({ request, orgId, isGuest, readOnly = false, reader }: 
     const outline = request.journeyOutline ?? NO_OUTLINE;
     return (
       <>
-        <RequestPanePanel value="journey">
-          <section id="journey" aria-labelledby="journey-heading" className={styles.timeline}>
-            <div className={styles.header}>
-              <SectionHeading level={2} id="journey-heading" tabIndex={-1} ref={heading} className={styles.heading}>
-                Journey
-              </SectionHeading>
-              <p className={`${styles.end} ${styles.muted}`}>
-                Requester: <span className={styles.heldName} data-pending="" />
-              </p>
-            </div>
-            {/* The "Follow-up of" line's place; its code and title arrive with the reads. */}
-            {request.followUpOf ? <Held /> : null}
-            <p role="status" className="sr-only">
-              Loading journey…
+        <section id="journey" aria-labelledby="journey-heading" className={styles.timeline}>
+          <div className={styles.header}>
+            <SectionHeading level={2} id="journey-heading" tabIndex={-1} ref={heading} className={styles.heading}>
+              Journey
+            </SectionHeading>
+            <p className={`${styles.end} ${styles.muted}`}>
+              Requester: <span className={styles.heldName} data-pending="" />
             </p>
-            <ol className={styles.steps}>
-              {outline.steps.map((step) =>
-                stepItem(step, {
-                  happened: step.happened.map(outlineLine),
-                  details: step.reviews ? reviews : null,
-                  countdown: null,
-                  next: step.after.map(outlineLine),
-                  actions: step.actions.length + step.more.length > 0 && (
-                    <Placeholder>
-                      <ul className={styles.actions} aria-hidden="true" data-pending="actions">
-                        {step.actions.map((action) => (
-                          <li key={action.action} className={styles.action}>
-                            <HeldButton label={action.label} />
-                            {!action.available && <span className={styles.heldReason}>{action.reason}</span>}
-                          </li>
-                        ))}
-                        {step.more.length > 0 && (
-                          <li className={styles.action}>
-                            <HeldButton label="More" />
-                          </li>
-                        )}
-                      </ul>
-                    </Placeholder>
-                  ),
-                  form: null,
-                }),
-              )}
-            </ol>
-            {outline.history && <Held />}
-          </section>
-        </RequestPanePanel>
-        {peek && (
-          <RequestPanePanel value="activity">
-            <p role="status">Loading activity…</p>
-          </RequestPanePanel>
-        )}
+          </div>
+          {/* The "Follow-up of" line's place; its code and title arrive with the reads. */}
+          {request.followUpOf ? <Held /> : null}
+          <p role="status" className="sr-only">
+            Loading journey…
+          </p>
+          <ol className={styles.steps}>
+            {outline.steps.map((step) =>
+              stepItem(step, {
+                happened: step.happened.map(outlineLine),
+                details: step.reviews ? reviews : null,
+                countdown: null,
+                next: step.after.map(outlineLine),
+                actions: step.actions.length + step.more.length > 0 && (
+                  <Placeholder>
+                    <ul className={styles.actions} aria-hidden="true" data-pending="actions">
+                      {step.actions.map((action) => (
+                        <li key={action.action} className={styles.action}>
+                          <HeldButton label={action.label} />
+                          {!action.available && <span className={styles.heldReason}>{action.reason}</span>}
+                        </li>
+                      ))}
+                      {step.more.length > 0 && (
+                        <li className={styles.action}>
+                          <HeldButton label="More" />
+                        </li>
+                      )}
+                    </ul>
+                  </Placeholder>
+                ),
+                form: null,
+              }),
+            )}
+          </ol>
+          {outline.history && <Held />}
+        </section>
+        <ActivityHeld>
+          <p role="status">Loading activity…</p>
+        </ActivityHeld>
       </>
     );
   }
@@ -238,103 +241,97 @@ function JourneyTimeline({ request, orgId, isGuest, readOnly = false, reader }: 
 
   return (
     <>
-      <RequestPanePanel value="journey">
-        <section id="journey" aria-labelledby="journey-heading" className={styles.timeline}>
-          <div className={styles.header}>
-            <SectionHeading level={2} id="journey-heading" tabIndex={-1} ref={heading} className={styles.heading}>
-              Journey
-            </SectionHeading>
-            <p className={`${styles.end} ${styles.muted}`}>Requester: {release.requesterName}</p>
+      <section id="journey" aria-labelledby="journey-heading" className={styles.timeline}>
+        <div className={styles.header}>
+          <SectionHeading level={2} id="journey-heading" tabIndex={-1} ref={heading} className={styles.heading}>
+            Journey
+          </SectionHeading>
+          <p className={`${styles.end} ${styles.muted}`}>Requester: {release.requesterName}</p>
+        </div>
+        {outcome.followUpOf && (
+          <p>
+            Follow-up of{" "}
+            <Link href={`/requests/${outcome.followUpOf.id}`}>
+              {formatRequestCode(outcome.followUpOf.requestNumber)} {outcome.followUpOf.title}
+            </Link>
+          </p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        {(error || views.rosterUnavailable) && (
+          <div className={styles.controls}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void refresh.reload();
+              }}
+            >
+              Try again
+            </Button>
           </div>
-          {outcome.followUpOf && (
-            <p>
-              Follow-up of{" "}
-              <Link href={`/requests/${outcome.followUpOf.id}`}>
-                {formatRequestCode(outcome.followUpOf.requestNumber)} {outcome.followUpOf.title}
-              </Link>
-            </p>
-          )}
-          {error && <p role="alert">{error}</p>}
-          {(error || views.rosterUnavailable) && (
-            <div className={styles.controls}>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  void refresh.reload();
-                }}
-              >
-                Try again
-              </Button>
-            </div>
-          )}
-          <ol className={styles.steps}>
-            {steps.map((step) => {
-              const headingId = `journey-${step.status}`;
-              return stepItem(step, {
-                happened: step.happened.map((line, index) => <JourneyLine key={index} line={line} />),
-                details: journeyStepDetails(step, { views, reviews, name }),
-                countdown: step.countdown && (
-                  <p role="status" className={styles.countdown} data-tone={step.countdownTone ?? undefined}>
-                    {step.countdown}
+        )}
+        <ol className={styles.steps}>
+          {steps.map((step) => {
+            const headingId = `journey-${step.status}`;
+            return stepItem(step, {
+              happened: step.happened.map((line, index) => <JourneyLine key={index} line={line} />),
+              details: journeyStepDetails(step, { views, reviews, name }),
+              countdown: step.countdown && (
+                <p role="status" className={styles.countdown} data-tone={step.countdownTone ?? undefined}>
+                  {step.countdown}
+                </p>
+              ),
+              next: step.next && <p className={styles.muted}>{step.next}</p>,
+              actions: <JourneyStepActions step={step} headingId={headingId} onOpen={openForm} onReopen={reopen} />,
+              form: null,
+            });
+          })}
+        </ol>
+        <JourneyStepForm mode={mode} request={request} steps={steps} views={views} form={form} />
+        {!!release.history.length && (
+          <details className={styles.history}>
+            <summary>Release and handover history ({release.history.length})</summary>
+            <ol className={styles.list}>
+              {release.history.map((event) => (
+                <li key={event.revision}>
+                  <p>
+                    {historyLine(event)} by {name(event.actorId)} on <LocalTime iso={event.at} day />.
                   </p>
-                ),
-                next: step.next && <p className={styles.muted}>{step.next}</p>,
-                actions: <JourneyStepActions step={step} headingId={headingId} onOpen={openForm} onReopen={reopen} />,
-                form: null,
-              });
-            })}
-          </ol>
-          <JourneyStepForm mode={mode} request={request} steps={steps} views={views} form={form} />
-          {!!release.history.length && (
-            <details className={styles.history}>
-              <summary>Release and handover history ({release.history.length})</summary>
-              <ol className={styles.list}>
-                {release.history.map((event) => (
-                  <li key={event.revision}>
-                    <p>
-                      {historyLine(event)} by {name(event.actorId)} on <LocalTime iso={event.at} day />.
+                  {"reason" in event.input && <p className={styles.muted}>{event.input.reason}</p>}
+                  {event.input.kind === "transfer" && (
+                    <p className={styles.muted}>
+                      {name(event.previousOwnerId)} → {name(event.ownerId)}
                     </p>
-                    {"reason" in event.input && <p className={styles.muted}>{event.input.reason}</p>}
-                    {event.input.kind === "transfer" && (
-                      <p className={styles.muted}>
-                        {name(event.previousOwnerId)} → {name(event.ownerId)}
-                      </p>
-                    )}
-                    {event.release && (
-                      <p className={styles.muted}>
-                        Released: {plannedDay(event.release.exposureDate)}. Audience: {event.release.audience}. Due:{" "}
-                        {plannedDay(event.release.dueDate)}. <EvidenceLine evidence={event.release.evidence} />
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </details>
-          )}
-          {!!outcome.followUps.length && (
-            <div className={styles.facts}>
-              <SectionHeading level={3} className={styles.stepHeading}>
-                Follow-ups
-              </SectionHeading>
-              <ul className={styles.list}>
-                {outcome.followUps.map((f) => (
-                  <li key={f.id}>
-                    <Link href={`/requests/${f.id}`}>
-                      {formatRequestCode(f.requestNumber)} {f.title}
-                    </Link>
-                    <p className={styles.muted}>{f.reason}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      </RequestPanePanel>
-      {peek && (
-        <RequestPanePanel value="activity">
-          <RequestActivity request={request} views={views} />
-        </RequestPanePanel>
-      )}
+                  )}
+                  {event.release && (
+                    <p className={styles.muted}>
+                      Released: {plannedDay(event.release.exposureDate)}. Audience: {event.release.audience}. Due:{" "}
+                      {plannedDay(event.release.dueDate)}. <EvidenceLine evidence={event.release.evidence} />
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+        {!!outcome.followUps.length && (
+          <div className={styles.facts}>
+            <SectionHeading level={3} className={styles.stepHeading}>
+              Follow-ups
+            </SectionHeading>
+            <ul className={styles.list}>
+              {outcome.followUps.map((f) => (
+                <li key={f.id}>
+                  <Link href={`/requests/${f.id}`}>
+                    {formatRequestCode(f.requestNumber)} {f.title}
+                  </Link>
+                  <p className={styles.muted}>{f.reason}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+      <RequestActivity request={request} views={views} />
     </>
   );
 }

@@ -77,6 +77,9 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     const orgId = await provisionAndSignIn(page, owner, { name: "Rows Owner", workspaceName: "Rows read clearly" });
     const seeded = await seed(orgId, owner.id);
     const open = row(page, seeded.open);
+    // #636: these are the one-line rows, which the list shows with its preview folded on a wide list. A list too
+    // narrow for the preview keeps Inbox triage's rows, which carry no labels; their meta line is checked instead.
+    await page.addInitScript(() => window.localStorage.setItem("lane:request-preview", "folded"));
 
     // A22: the labels "+N" chip, the first label, the Project chip and the avatar never overlap, and chip text is at least 11px.
     for (const width of [768, 1024, 1440]) {
@@ -85,17 +88,23 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
         await page.goto("/");
         await scheme(page, colorScheme);
         await expect(open).toBeVisible();
+        const oneLine = (await open.getAttribute("data-compact-row")) === "true";
         const labels = open.locator('[data-row-property="requestType"] [data-label-tag]');
-        await expect(labels).toHaveCount(2);
-        await expect(labels.last()).toHaveText("+2");
+        if (oneLine) {
+          await expect(labels).toHaveCount(2);
+          await expect(labels.last()).toHaveText("+2");
+        } else await expect(open).toHaveAttribute("data-triage-row", "");
         const parts = [
-          labels.first(),
-          labels.last(),
+          ...(oneLine ? [labels.first(), labels.last()] : [open.locator("[data-request-code]")]),
           open.locator('[data-row-property="project"] button'),
           open.locator('[data-row-property="pickedUpBy"] button'),
         ];
-        const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
-        expect(boxes.every(Boolean), `every chip is laid out at ${width}`).toBe(true);
+        // The stored fold reaches the rows once the page hydrates, so wait for the chips to settle into their layout.
+        const laidOut = () => Promise.all(parts.map((part) => part.boundingBox()));
+        await expect
+          .poll(async () => (await laidOut()).every(Boolean), `every chip is laid out at ${width}`)
+          .toBe(true);
+        const boxes = await laidOut();
         for (let a = 0; a < boxes.length; a++)
           for (let b = a + 1; b < boxes.length; b++)
             expect(overlaps(boxes[a]!, boxes[b]!), `chips ${a} and ${b} overlap at ${width} ${colorScheme}`).toBe(
@@ -103,7 +112,10 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
             );
         const rowBox = (await open.boundingBox())!;
         for (const box of boxes) expect(box!.x + box!.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 0.5);
-        for (const chip of [labels.last(), open.locator('[data-row-property="project"] button > *')])
+        for (const chip of [
+          ...(oneLine ? [labels.last()] : []),
+          open.locator('[data-row-property="project"] button > *'),
+        ])
           expect(
             Number.parseFloat(await chip.evaluate((element) => getComputedStyle(element).fontSize)),
           ).toBeGreaterThanOrEqual(11);
@@ -118,6 +130,39 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
         await shot(page, info, `list-${width}-${colorScheme}`);
       }
     }
+
+    // Inbox triage's meta line hides what spills out of it, so each pill on it must fit its height whole: a 20px line
+    // once cut every pill's top and bottom border off. Triage rows show beside an open preview, so this tab, in the
+    // same session, doesn't take the folded preview this test's own tab is given.
+    const triageTab = await page.context().newPage();
+    await triageTab.addInitScript(() => window.localStorage.removeItem("lane:request-preview"));
+    await triageTab.setViewportSize({ width: 1440, height: 900 });
+    for (const colorScheme of SCHEMES) {
+      await triageTab.goto("/");
+      await scheme(triageTab, colorScheme);
+      const triageRow = row(triageTab, seeded.open);
+      await expect(triageRow).toHaveAttribute("data-triage-row", "");
+      // Every bordered box on the line (the pills' outlines), as [its text, how far its top and bottom pass the line's].
+      const outlines = await triageRow.locator("[data-row-meta]").evaluate((line) => {
+        const bounds = line.getBoundingClientRect();
+        return [...line.querySelectorAll("*")]
+          .filter((element) => {
+            const style = getComputedStyle(element);
+            return style.borderTopStyle !== "none" && Number.parseFloat(style.borderTopWidth) > 0;
+          })
+          .map((element) => {
+            const box = element.getBoundingClientRect();
+            return [element.textContent, Math.max(0, bounds.top - box.top, box.bottom - bounds.bottom)] as const;
+          });
+      });
+      expect(outlines.length, "the meta line shows the Project's pill").toBeGreaterThanOrEqual(1);
+      expect(
+        outlines.filter(([, cut]) => cut > 0.5),
+        `pills cut off by the meta line in ${colorScheme}`,
+      ).toEqual([]);
+      await shot(triageTab, info, `triage-1440-${colorScheme}`);
+    }
+    await triageTab.close();
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
@@ -198,7 +243,8 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     await page.keyboard.press("Escape");
 
     // A227: Add filter's Status menu fits its longest option.
-    await page.locator('[data-slot="requests-toolbar"] [data-filter-trigger]').click();
+    // The one on screen: just after a load, the streamed copy can still be in the page, hidden.
+    await page.locator('[data-slot="requests-toolbar"] [data-filter-trigger]').filter({ visible: true }).click();
     const addFilter = page.getByRole("dialog", { name: "Add filter" });
     await addFilter.getByRole("menuitem", { name: /^Status/ }).click();
     const waitingOption = addFilter.getByRole("menuitemradio", { name: /^Waiting to be taken on/ });

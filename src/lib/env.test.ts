@@ -9,6 +9,9 @@ import {
   reportServerEnv,
 } from "./env";
 
+/** A valid notifications cut-off (#626). */
+const CUTOFF = "2027-01-04T09:00:00Z";
+
 // Distinctive values so the "never logs values" assertions are meaningful.
 const SENTINEL = "SENTINEL_VALUE_MUST_NOT_LEAK";
 
@@ -113,7 +116,7 @@ describe("checkServerEnv", () => {
   });
 
   it("warns, by name only, when Inbox email is switched on without what it needs (#206)", () => {
-    const env = { ...withoutAuthEmail(), LANE_EMAIL_DELIVERY: "1" };
+    const env = { ...withoutAuthEmail(), LANE_EMAIL_DELIVERY: "1", LANE_NOTIFICATIONS_CUTOFF: CUTOFF };
     const warnings = checkServerEnv({ env, vercelEnv: "preview" }).warnings;
     expect(warnings).toHaveLength(1);
     for (const name of ["RESEND_API_KEY", "LANE_EMAIL_FROM", "CRON_SECRET"]) expect(warnings[0]).toContain(name);
@@ -133,7 +136,12 @@ describe("checkServerEnv", () => {
   });
 
   it("warns, by name only, when Slack DM is switched on without what it needs (#207)", () => {
-    const env = { ...completeEnv(), LANE_SLACK_DELIVERY: "1", SLACK_CLIENT_ID: SENTINEL };
+    const env = {
+      ...completeEnv(),
+      LANE_SLACK_DELIVERY: "1",
+      SLACK_CLIENT_ID: SENTINEL,
+      LANE_NOTIFICATIONS_CUTOFF: CUTOFF,
+    };
     const warnings = checkServerEnv({ env, vercelEnv: "preview" }).warnings;
     expect(warnings).toHaveLength(1);
     for (const name of ["SLACK_CLIENT_SECRET", "LANE_SLACK_TOKEN_KEY"]) expect(warnings[0]).toContain(name);
@@ -141,6 +149,38 @@ describe("checkServerEnv", () => {
     expect(warnings.join(" ")).not.toContain(SENTINEL);
     const complete = { ...env, SLACK_CLIENT_SECRET: SENTINEL, LANE_SLACK_TOKEN_KEY: SENTINEL };
     expect(checkServerEnv({ env: complete, vercelEnv: "preview" }).warnings).toEqual([]);
+  });
+
+  // #626, #627: one cut-off for both channels. Missing or not a time, nothing is sent, so it never means "no cut-off".
+  it("warns when email or Slack DM is switched on without a cut-off that is a time", () => {
+    const email = {
+      ...completeEnv(),
+      LANE_EMAIL_DELIVERY: "1",
+      LANE_EMAIL_FROM: SENTINEL,
+      CRON_SECRET: SENTINEL,
+    };
+    const slack = {
+      ...completeEnv(),
+      LANE_SLACK_DELIVERY: "1",
+      SLACK_CLIENT_ID: SENTINEL,
+      SLACK_CLIENT_SECRET: SENTINEL,
+      LANE_SLACK_TOKEN_KEY: SENTINEL,
+    };
+    for (const env of [email, slack])
+      for (const cutoff of [undefined, "", "next Monday"]) {
+        const warnings = checkServerEnv({
+          env: { ...env, LANE_NOTIFICATIONS_CUTOFF: cutoff },
+          vercelEnv: "preview",
+        }).warnings;
+        expect(warnings).toEqual([
+          "LANE_NOTIFICATIONS_CUTOFF is not set to a time, such as 2027-01-04T09:00:00Z. Until it is, Lane sends no notification email and no Slack DM.",
+        ]);
+      }
+    expect(
+      checkServerEnv({ env: { ...email, LANE_NOTIFICATIONS_CUTOFF: CUTOFF }, vercelEnv: "preview" }).warnings,
+    ).toEqual([]);
+    // Both switched off: nothing leaves Lane, so there is nothing to warn about.
+    expect(checkServerEnv({ env: completeEnv(), vercelEnv: "preview" }).warnings).toEqual([]);
   });
 
   it("warns, by name only, when billing is enforced without a way to pay (#214)", () => {
@@ -164,6 +204,24 @@ describe("checkServerEnv", () => {
       STRIPE_FOUNDING_COUPON: SENTINEL,
     };
     expect(checkServerEnv({ env: complete, vercelEnv: "preview" }).warnings).toEqual([]);
+  });
+
+  it("warns, by name only, when Bug reports are switched on without the GitHub token (#637)", () => {
+    const env = { ...completeEnv(), LANE_BUG_REPORTS: "1" };
+    expect(checkServerEnv({ env, vercelEnv: "production" }).warnings).toEqual([
+      "LANE_BUG_REPORTS is on but LANE_GITHUB_ISSUES_TOKEN is not set. Without it Bug reports stay off: no Report a bug row, and the server files nothing.",
+    ]);
+    expect(
+      checkServerEnv({ env: { ...env, LANE_GITHUB_ISSUES_TOKEN: "  " }, vercelEnv: "preview" }).warnings,
+    ).toHaveLength(1);
+    expect(
+      checkServerEnv({ env: { ...env, LANE_GITHUB_ISSUES_TOKEN: SENTINEL }, vercelEnv: "production" }).warnings,
+    ).toEqual([]);
+    // Off by default, a token alone warns about nothing.
+    expect(
+      checkServerEnv({ env: { ...completeEnv(), LANE_GITHUB_ISSUES_TOKEN: SENTINEL }, vercelEnv: "production" })
+        .warnings,
+    ).toEqual([]);
   });
 
   it("warns, by the missing name only, when one auth-email name is set without the other (#358)", () => {

@@ -33,7 +33,22 @@ export function authEmail(env: Env = process.env): AuthEmailConfig {
   return apiKey && from ? { configured: true, apiKey, from } : { configured: false };
 }
 
-/** #206 `CRON_SECRET`: while unset, the daily Inbox job refuses every call. */
+/** An ISO time with its zone, such as 2027-01-04T09:00:00Z. */
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * #626, #627 `LANE_NOTIFICATIONS_CUTOFF`: an ISO time with its zone. Nothing that became an Inbox item before it ever
+ * leaves Lane, by email or Slack DM, so nobody's first notification is a backlog. The switch-on change (#628) sets it.
+ * Null when it is unset or not such a time, and then nothing is sent at all: it never means "no cut-off".
+ */
+export function notificationsCutoff(env: Env = process.env): Date | null {
+  const value = env.LANE_NOTIFICATIONS_CUTOFF?.trim();
+  if (!value || !ISO_TIME.test(value)) return null;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+
+/** #206 `CRON_SECRET`: while unset, the email digest job (#626) refuses every call. */
 export function cronSecret(env: Env = process.env): string | null {
   return env.CRON_SECRET?.trim() || null;
 }
@@ -124,6 +139,20 @@ export function stripeBilling(env: Env = process.env): StripeBilling {
  */
 export function serverTimingHeader(env: Env = process.env): boolean {
   return env.LANE_SERVER_TIMING_HEADER === "1";
+}
+
+export type BugReports = { on: true; token: string } | { on: false; reason: "switched_off" | "missing_credentials" };
+
+/**
+ * #637 `LANE_BUG_REPORTS` + `LANE_GITHUB_ISSUES_TOKEN` (#595): Bug reports file as issues in the private
+ * `Nikhilsharma-lab/lane-bug-reports` repo. Off (or on without the token) means no Report a bug row and no bar
+ * action, and both Server Actions refuse, so a stale page files nothing. The token is a Vercel Secret with its own
+ * value in Lane and in Lane Staging; `.env.local` has none, so local runs file nothing.
+ */
+export function bugReports(env: Env = process.env): BugReports {
+  if (env.LANE_BUG_REPORTS !== "1") return { on: false, reason: "switched_off" };
+  const token = env.LANE_GITHUB_ISSUES_TOKEN?.trim();
+  return token ? { on: true, token } : { on: false, reason: "missing_credentials" };
 }
 
 export type BetterAuthServer =

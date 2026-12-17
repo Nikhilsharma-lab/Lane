@@ -44,6 +44,8 @@ const title = () => {
   return entry?.status === "ready" ? entry.detail.request.title : null;
 };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** Past the rest delay (PREFETCH_INTENT_MS) that a read behind a stored copy waits out (#636). */
+const rested = () => new Promise((resolve) => setTimeout(resolve, 120));
 const open = (signal = new AbortController().signal) => memory.readForPreview(TARGET, signal, { opening: true });
 
 describe("Request preview memory (#258)", () => {
@@ -65,11 +67,26 @@ describe("Request preview memory (#258)", () => {
     await settle();
     open();
     await settle();
-    expect(reads).toHaveLength(2);
     expect(title()).toBe("Read ahead");
+    await rested();
+    expect(reads).toHaveLength(2);
     reads[1].answer(new Response(body("Fresh"), { status: 200 }));
     await settle();
     expect(title()).toBe("Fresh");
+  });
+
+  // #636: the list's preview follows J, and its neighbours are read ahead, so a held J passes stored copies.
+  it("a stored copy shows at once, and the fresh read behind it waits out the rest, so moving on reads nothing", async () => {
+    memory.readAhead(TARGET);
+    reads[0].answer(new Response(body("Read ahead"), { status: 200 }));
+    await settle();
+    const passed = new AbortController();
+    open(passed.signal);
+    await settle();
+    expect(title()).toBe("Read ahead");
+    passed.abort();
+    await rested();
+    expect(reads).toHaveLength(1);
   });
 
   it("an open undone at once (React's development double effect) reads nothing", async () => {
@@ -80,7 +97,7 @@ describe("Request preview memory (#258)", () => {
     open(undone.signal);
     undone.abort();
     open();
-    await settle();
+    await rested();
     expect(reads).toHaveLength(2);
   });
 
@@ -108,7 +125,7 @@ describe("Request preview memory (#258)", () => {
     memory.readForPreview(TARGET, new AbortController().signal, { opening: false });
     await settle();
     // No copy is shown yet, so the preview waits out the rest delay before its own read.
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await rested();
     expect(reads).toHaveLength(2);
   });
 

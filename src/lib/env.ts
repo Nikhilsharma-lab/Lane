@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { aiReviewStandIn } from "./ai-review-stand-in";
-import { BETTER_AUTH_NAMES, STRIPE_NAMES } from "./feature-switches";
+import { BETTER_AUTH_NAMES, STRIPE_NAMES, notificationsCutoff } from "./feature-switches";
 import { TURNSTILE_SITE_KEY_NAME } from "./turnstile-site-key";
 
 /**
@@ -82,7 +82,7 @@ export function checkServerEnv(options: EnvCheckOptions = {}): EnvCheck {
     const unset = ["RESEND_API_KEY", "LANE_EMAIL_FROM", "CRON_SECRET"].filter((name) => !env[name]?.trim());
     if (unset.length)
       warnings.push(
-        `LANE_EMAIL_DELIVERY is on but ${unset.join(", ")} ${unset.length === 1 ? "is" : "are"} not set. Without the Resend names nothing is sent; without CRON_SECRET the daily Inbox job refuses every call.`,
+        `LANE_EMAIL_DELIVERY is on but ${unset.join(", ")} ${unset.length === 1 ? "is" : "are"} not set. Without the Resend names nothing is sent; without CRON_SECRET the email digest job refuses every call.`,
       );
   }
 
@@ -113,6 +113,12 @@ export function checkServerEnv(options: EnvCheckOptions = {}): EnvCheck {
       );
   }
 
+  // #626, #627: either channel switched on sends nothing until the one cut-off is a time (src/lib/feature-switches.ts).
+  if ((env.LANE_EMAIL_DELIVERY === "1" || env.LANE_SLACK_DELIVERY === "1") && !notificationsCutoff(env))
+    warnings.push(
+      "LANE_NOTIFICATIONS_CUTOFF is not set to a time, such as 2027-01-04T09:00:00Z. Until it is, Lane sends no notification email and no Slack DM.",
+    );
+
   // #214: billing enforced with no payment provider leaves a workspace whose Free Requests are used no way to pay.
   if (env.LANE_BILLING_ENFORCED === "1") {
     const unset = STRIPE_NAMES.filter((name) => !env[name]?.trim());
@@ -121,6 +127,12 @@ export function checkServerEnv(options: EnvCheckOptions = {}): EnvCheck {
         `LANE_BILLING_ENFORCED is on but ${unset.join(", ")} ${unset.length === 1 ? "is" : "are"} not set. Without them nobody can pay, so a workspace whose Free Requests are used can't create Requests.`,
       );
   }
+
+  // #637: Bug reports are off by default (src/lib/feature-switches.ts). Switched on, they need the GitHub token.
+  if (env.LANE_BUG_REPORTS === "1" && !env.LANE_GITHUB_ISSUES_TOKEN?.trim())
+    warnings.push(
+      "LANE_BUG_REPORTS is on but LANE_GITHUB_ISSUES_TOKEN is not set. Without it Bug reports stay off: no Report a bug row, and the server files nothing.",
+    );
 
   return { ok: missing.length === 0, missing, warnings };
 }

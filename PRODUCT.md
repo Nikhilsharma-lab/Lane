@@ -26,8 +26,7 @@ Lane has two product foundations, confirmed 2026-10-06:
 Optional reviewers can look at a Request before work starts; nothing waits on their sign-off. The person who submitted the
 Request owns reporting its actual results and closing it. An explicit exception may close with a reason
 and is excluded from measured-impact totals. Finishing work and closing its outcome are different.
-Lane supports understanding the team's product results without time tracking, utilization or individual
-rankings. These are product requirements; the current build does not yet implement the complete chain.
+These are product requirements; the current build does not yet implement the complete chain.
 
 ## Current Product Promise
 
@@ -124,8 +123,6 @@ should feel like a sharp, helpful colleague, not a wizard.
 
 ## Anti-references
 
-- **Surveillance dashboards** (Jira-style utilization, "last active," activity graphs, scoreboards).
-  This is the thing Lane exists to reject; no affordance may even hint at it.
 - **Gamified PM SaaS** (streaks, badges, confetti, leaderboards, progress-pressure). Performance theater.
 - **Generic AI-startup look** (purple gradients, glassmorphism, hero-metric templates, per-section
   eyebrow kickers, gradient text). The 2026 AI-slop tells.
@@ -133,8 +130,6 @@ should feel like a sharp, helpful colleague, not a wizard.
 
 ## Design Principles
 
-- **Support, not surveillance.** Never ship an affordance that measures, ranks, or times a person.
-  When a feature could read as monitoring, cut it. The omission is the value.
 - **Same shared view.** PM/Designer/Developer is a label, not a permission or UI tier. Workspace membership
   and the Admin, Member, Guest or Viewer role define access. Named Request responsibilities define
   specific review and closure actions, not per-role dashboards or separate applications.

@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), prefetch:
 import { InboxView, type InboxViewProps } from "./inbox-view";
 import { StableRouterProvider } from "@/components/shell/stable-router";
 import type { InboxItem, NeedsYouInboxItem } from "./inbox-item";
-import { inboxAllClear, inboxDeliveryLink } from "./inbox-empty";
+import { inboxAllClear, notificationSettingsLink } from "./inbox-empty";
 
 const item = (over: Partial<InboxItem> = {}): InboxItem => ({
   id: "n1",
@@ -23,7 +23,7 @@ const item = (over: Partial<InboxItem> = {}): InboxItem => ({
   ...over,
 });
 const noop = () => {};
-// As page.tsx draws them: for an Admin or Member unless `showNeedsYou` is false.
+// As page.tsx draws them: for an Admin or Member unless `showNeedsYou` is false; the settings link for everyone.
 const render = (over: Partial<InboxViewProps> = {}) =>
   renderToStaticMarkup(
     createElement(
@@ -35,7 +35,7 @@ const render = (over: Partial<InboxViewProps> = {}) =>
         selectedId: null,
         preview: null,
         allClear: inboxAllClear(over.showNeedsYou ?? true),
-        delivery: over.showNeedsYou === false ? undefined : inboxDeliveryLink(),
+        delivery: notificationSettingsLink(),
         onSelect: noop,
         onToggleRead: noop,
         onMarkAllRead: noop,
@@ -97,12 +97,12 @@ describe("Inbox page", () => {
     expect(html).not.toMatch(/2[56] Oct/);
   });
 
-  // #284 (C28): Admins and Members, who have the Inbox delivery section, are led to it from the strip.
-  it("links the strip to Choose what reaches you, for people who have the Inbox delivery section", () => {
+  // #284 (C28): everyone is led from the strip to Settings → Notifications (#624), all four roles.
+  it("links the strip to Choose what reaches you, Settings → Notifications, for every role", () => {
     const link =
-      /<a[^>]*href="\/settings\/profile\?section=inbox-delivery"[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)?Choose what reaches you<\/a>/;
+      /<a[^>]*href="\/settings\/profile\?section=notifications"[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)?Choose what reaches you<\/a>/;
     expect(render()).toMatch(link);
-    expect(render({ showNeedsYou: false })).not.toContain("Choose what reaches you");
+    expect(render({ showNeedsYou: false })).toMatch(link);
   });
 
   it("says when a refresh failed, with a retry, and asks for a reload when the session changed", () => {

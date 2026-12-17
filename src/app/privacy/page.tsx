@@ -16,7 +16,7 @@ export default function PrivacyPage() {
       </Link>
       <header>
         <h1>Privacy policy</h1>
-        <p>Effective 4 December 2026</p>
+        <p>Effective 15 December 2026</p>
         <p>How Lane handles your account information and the work you share with your team.</p>
       </header>
       <section>
@@ -60,6 +60,11 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Support:</strong> information you include when contacting us.
+          </li>
+          <li>
+            <strong>Bug reports:</strong> what you write and any screenshots you add when you use Report a bug, with the
+            page you were on, your workspace’s name, your name and email address, your browser and the version of Lane
+            you were using.
           </li>
         </ul>
         <p>
@@ -112,6 +117,11 @@ export default function PrivacyPage() {
           administrators manage memberships and invitations. Removing someone’s membership does not remove copies they
           have already downloaded.
         </p>
+        <p>
+          Bug reports go to Lane’s operator, not to your workspace. Lane files each one as an issue in a private GitHub
+          repository that only Lane’s operator can read, and keeps screenshots in Lane’s private file storage. Lane’s
+          operator uses AI coding tools to work on reported problems.
+        </p>
         <p>Lane uses service providers to deliver the application:</p>
         <ul>
           <li>
@@ -143,10 +153,13 @@ export default function PrivacyPage() {
             receives only a 5-character prefix of the password’s hash.
           </li>
           <li>
-            <strong>Upstash:</strong> account-identifier-based rate limiting for AI checks.
+            <strong>Upstash:</strong> account-identifier-based rate limiting for AI checks and bug reports.
           </li>
           <li>
             <strong>Anthropic:</strong> the title and description submitted to the Request AI check.
+          </li>
+          <li>
+            <strong>GitHub:</strong> stores bug reports as issues in a private repository.
           </li>
           <li>
             <strong>GlitchTip, when enabled:</strong> error reports. Lane’s reporting configuration excludes request
@@ -199,6 +212,10 @@ export default function PrivacyPage() {
             applicable period explained to the requester.
           </p>
         </div>
+        <p>
+          Bug reports and their screenshots are deleted within 90 days of the reported problem being closed. Account
+          deletion also deletes your bug reports and their screenshots.
+        </p>
         <p>Service-provider logs and API processing records follow the applicable provider retention arrangements.</p>
       </section>
       <section>

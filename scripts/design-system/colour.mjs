@@ -107,9 +107,11 @@ export function toHex(value) {
     .join("")}`;
 }
 
-// WCAG relative luminance of linear-light sRGB, channels clipped to the gamut.
+// WCAG relative luminance of linear-light sRGB. The channels are not clipped: Lane's colours are Display P3
+// (#617), and a P3 colour outside sRGB has negative or over-1 sRGB channels whose weighted sum is still its
+// luminance on a P3 screen. Callers that want what an sRGB screen paints clip first, as contrastRatio does.
 export const luminance = (linear) => {
-  const [r, g, b] = linear.map(clip);
+  const [r, g, b] = linear;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 

@@ -9,7 +9,9 @@
 //   request_attachments' row count (its unique constraint builds an index); before 0060, how many starter metrics it
 //   would archive in each workspace, by the migration's own selection; before 0061, that a build before #523 can't
 //   pick up a Request once it has run.
-// - At 0061 it changes nothing.
+// - From 0061: 0062, 0063, then 0064 (#630), the same way. Before 0062 it prints how many Requests its backfill
+//   subscribes people on; before 0064, how many saved Where choices are Email, Slack and Off.
+// - At 0064, the last it knows, it changes nothing.
 import { applyDropAvatarUrl, avatarUrlLine, dropAvatarUrlSha256, hasDroppedAvatarUrl } from "../avatar-url.mts";
 import { FailedStep, type Command, type CommandContext } from "../command.mts";
 import { readOnly } from "../database.mts";
@@ -40,6 +42,9 @@ const NOT_APPLIED: Readonly<Record<CutoverMigration, string>> = {
   "0059": "Apply: stop. 0059 didn't run. Nothing was changed.",
   "0060": "Apply: stop. 0060 didn't run. Nothing was changed.",
   "0061": "Apply: stop. 0061 didn't run. Nothing was changed.",
+  "0062": "Apply: stop. 0062 didn't run. Nothing was changed.",
+  "0063": "Apply: stop. 0063 didn't run. Nothing was changed.",
+  "0064": "Apply: stop. 0064 didn't run. Nothing was changed.",
 };
 
 /** What every step-log line about a migration holds: which, and its file's SHA256 in this checkout, under its name. */
@@ -162,7 +167,7 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
 }
 
 /**
- * 0057, 0058, 0059, 0060 or 0061: its pre-check's lines, then the file. The next run applies the next one. It sits after
+ * One of 0057–0064: its pre-check's lines, then the file. The next run applies the next one. It sits after
  * 0055's and 0056's because runbook.test.ts matches a quoted line to the first kit string it fits, and this pass
  * line fits theirs too.
  */
@@ -215,12 +220,13 @@ export const apply: Command = {
     if (at0056) {
       const next = LATER_MIGRATIONS.find((migration) => !present.includes(migration));
       if (next) return applyLater(context, next);
+      const last = LATER_MIGRATIONS[LATER_MIGRATIONS.length - 1];
       logStep({
         result: "ok",
-        ...migrationLine("0061", laterMigrationSha256("0061")),
-        counts: { migration: "0061", alreadyAt0061: true },
+        ...migrationLine(last, laterMigrationSha256(last)),
+        counts: { migration: last, alreadyAtLast: true },
       });
-      print(`${target.label} is already at 0061. Nothing was changed.`);
+      print(`${target.label} is already at ${last}. Nothing was changed.`);
       return "ok";
     }
     return at0055 ? apply0056(context) : apply0055(context, present);

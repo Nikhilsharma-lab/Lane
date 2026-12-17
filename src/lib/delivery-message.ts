@@ -1,14 +1,21 @@
 /**
- * #206: what one delivered Needs-you item says. Plain text, one item per message, and exactly one link: the
- * Request. The words match the Inbox row (`src/components/inbox/needs-you-copy.ts`). Pure.
+ * #206/#207/#627: what one item says in a Slack DM. Plain text, one item per DM, and exactly one link: the Request. A
+ * Needs-you item's words match its Inbox row (`needs-you-copy.ts`) and say what to do; any other
+ * item says what happened as its Inbox row does, with the comment's or mention's text or the Concern's reason. Email
+ * is a digest of items instead (#626, `email-digest.ts`). Pure.
  */
+import type { DigestItem } from "./email-digest";
 import type { NeedsYouItem } from "./inbox-read-model";
 import { plannedDay } from "./dates";
 import { requestCodeOrNull } from "./request-code";
 
 export type DeliveryMessageCopy = { subject: string; text: string; link: string };
 
-function event(item: NeedsYouItem): string {
+/** A Concern's reason or a review's question, as a message gives it under what happened. */
+export const reviewDetailLine = (concern: boolean, detail: string) => `${concern ? "Concern" : "Question"}: ${detail}`;
+
+/** What happened, in a message's first words. */
+function needsYouEvent(item: NeedsYouItem): string {
   switch (item.kind) {
     case "review":
       return "Waiting for your review";
@@ -34,83 +41,59 @@ function ask(item: NeedsYouItem): string {
   }
 }
 
-function footer(item: NeedsYouItem, workspaceName: string, channel: "email" | "slack"): string {
-  // Only people who chose Slack DM get one, so Off doesn't apply to it.
-  if (channel === "slack")
-    return `You get one Slack message for each item that needs you in ${workspaceName}. To change that, choose Email or Off in Lane under Settings, Inbox delivery.`;
-  // Result due ignores Off, so it never offers Off as a way to stop it.
-  if (item.kind === "result_due")
-    return `Lane sends Result due by email even when Inbox delivery is Off, so a result is never missed. Workspace: ${workspaceName}.`;
-  return `You get one email for each item that needs you in ${workspaceName}. To stop them, choose Off in Lane under Settings, Inbox delivery.`;
-}
-
 /** Slack reads `&`, `<` and `>` as markup (links, mentions); people's words must stay words. */
 const slackSafe = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
+/** Spec #620's footer, the last line of every DM. */
+const footer = (workspaceName: string) =>
+  slackSafe(`To change what Lane sends you about ${workspaceName}, open Settings, Notifications in Lane.`);
+
 /**
- * The same words for a Slack DM (#207): there is no subject, so the DM opens with it, and what people wrote is
- * escaped for Slack. Still one item and exactly one link, the Request.
+ * A Needs-you item as a Slack DM (#207): there is no subject, so the DM opens with it, and what people wrote is escaped
+ * for Slack. One item and exactly one link, the Request.
  */
 export function deliveryMessage(
   item: NeedsYouItem,
-  { appUrl, workspaceName, channel = "email" }: { appUrl: string; workspaceName: string; channel?: "email" | "slack" },
+  { appUrl, workspaceName }: { appUrl: string; workspaceName: string },
 ): DeliveryMessageCopy {
-  const safe = channel === "slack" ? slackSafe : (text: string) => text;
   const code = requestCodeOrNull(item.requestNumber ?? undefined);
   const name = item.reframedProblem?.trim() || item.requestTitle?.trim() || "Untitled Request";
   const requestLine = code ? `${code} · ${name}` : name;
   const link = `${appUrl}/requests/${item.requestId}`;
   const detail = item.detail?.trim();
-  const subject = `${event(item)}: ${requestLine}`;
+  const subject = `${needsYouEvent(item)}: ${requestLine}`;
   const lines = [
-    ...(channel === "slack" ? [safe(subject), ""] : [requestLine, "", `${event(item)}.`]),
+    slackSafe(subject),
+    "",
     ask(item),
-    ...(detail ? ["", safe(item.kind === "concern" ? `Concern: ${detail}` : `Question: ${detail}`)] : []),
+    ...(detail ? ["", slackSafe(reviewDetailLine(item.kind === "concern", detail))] : []),
     "",
     `Open the Request: ${link}`,
     "",
-    safe(footer(item, workspaceName, channel)),
+    footer(workspaceName),
   ];
   return { subject, text: lines.join("\n"), link };
 }
 
-/** What a Guest's email is about (#212): the Member who took it on, or how it was Closed. */
-export type GuestEmail =
-  | { kind: "taken_on"; takerName: string | null }
-  | { kind: "closed"; closure: "measured" | "without_result" };
-
 /**
- * #212: one of the two emails a Guest gets about their submission. Plain text, one Request, exactly one link. The
- * footer says why they get it, since a Guest has no delivery choice to change.
+ * Any due item as a Slack DM (#627): a Needs-you item as `deliveryMessage` says it; anything else opens with what
+ * happened and the Request, then each detail (a comment's text, already cut to 280 characters, or a Concern's reason)
+ * as its own paragraph, the Request's link and the footer. What people wrote is escaped for Slack.
  */
-export function guestMessage(
-  email: GuestEmail,
-  request: { requestId: string; requestNumber: number | null; title: string | null; reframedProblem: string | null },
-  { appUrl, workspaceName }: { appUrl: string; workspaceName: string },
+export function slackMessage(
+  item: DigestItem,
+  options: { appUrl: string; workspaceName: string },
 ): DeliveryMessageCopy {
-  const code = requestCodeOrNull(request.requestNumber ?? undefined);
-  const name = request.reframedProblem?.trim() || request.title?.trim() || "Untitled Request";
-  const requestLine = code ? `${code} · ${name}` : name;
-  const link = `${appUrl}/requests/${request.requestId}`;
-  const taker = email.kind === "taken_on" ? email.takerName?.trim() || "A Member" : "";
-  const subject =
-    email.kind === "taken_on"
-      ? `${taker} took on your Request: ${requestLine}`
-      : `Your Request is Closed: ${requestLine}`;
-  const body =
-    email.kind === "taken_on"
-      ? `${taker} took on your Request and is now its Requester. They set its goal and follow it through. You can still read it and comment.`
-      : email.closure === "measured"
-        ? "Your Request is Closed with its result. See what changed."
-        : "Your Request is Closed without a result. See why it closed.";
+  if (item.needsYouItem) return deliveryMessage(item.needsYouItem, options);
+  const link = `${options.appUrl}/requests/${item.requestId}`;
+  const subject = `${item.event}: ${item.requestLine}`;
   const lines = [
-    requestLine,
-    "",
-    body,
+    slackSafe(subject),
+    ...item.details.flatMap((detail) => ["", slackSafe(detail)]),
     "",
     `Open the Request: ${link}`,
     "",
-    `As a Guest in ${workspaceName}, you get two emails about each Request you submit: when a Member takes it on, and when it is Closed.`,
+    footer(options.workspaceName),
   ];
   return { subject, text: lines.join("\n"), link };
 }

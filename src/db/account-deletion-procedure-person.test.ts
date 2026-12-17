@@ -265,6 +265,7 @@ describe("deleting a person's account", () => {
         await sql`insert into saved_views (org_id, owner_id, name, filters) values (${orgId}, ${userId}, 'Mine', ${sql.json({ status: "done" })})`;
         await sql`insert into standard_metrics_switched_off (org_id, user_id, metric_key) values (${orgId}, ${userId}, 'csat')`;
         await sql`insert into delivery_log (org_id, user_id, request_id, item_key, channel, outcome) values (${orgId}, ${userId}, ${requestId}, 'review', 'email', 'would_send')`;
+        await sql`insert into request_subscriptions (org_id, request_id, user_id, state) values (${orgId}, ${requestId}, ${userId}, 'subscribed') on conflict do nothing`;
       }
     }
     const settingsOf = async (userId: string) => {
@@ -274,7 +275,8 @@ describe("deleting a person's account", () => {
           (select count(*)::int from first_run_progress where user_id = ${userId}) as first_run_progress,
           (select count(*)::int from saved_views where owner_id = ${userId}) as saved_views,
           (select count(*)::int from standard_metrics_switched_off where user_id = ${userId}) as standard_metrics_switched_off,
-          (select count(*)::int from delivery_log where user_id = ${userId}) as delivery_log`;
+          (select count(*)::int from delivery_log where user_id = ${userId}) as delivery_log,
+          (select count(*)::int from request_subscriptions where user_id = ${userId}) as request_subscriptions`;
       return { ...rows };
     };
     const everyTable = {
@@ -283,6 +285,7 @@ describe("deleting a person's account", () => {
       saved_views: 2,
       standard_metrics_switched_off: 2,
       delivery_log: 2,
+      request_subscriptions: 2,
     };
     for (const { userId } of leavers) expect(await settingsOf(userId)).toEqual(everyTable);
 
@@ -295,6 +298,7 @@ describe("deleting a person's account", () => {
         saved_views: 0,
         standard_metrics_switched_off: 0,
         delivery_log: 0,
+        request_subscriptions: 0,
       });
     expect(await settingsOf(stayer.userId)).toEqual(everyTable);
   });

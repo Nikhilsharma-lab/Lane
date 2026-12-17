@@ -55,8 +55,23 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 - Truthful exception outcomes may close a Request: inconclusive, measurement unavailable, not launched or
   cancelled, rolled back, or superseded.
 - Design work is nonlinear and artifact-led; continuous text logging is not required.
-- No individual performance scoring or surveillance.
+- ~~No individual performance scoring or surveillance.~~ Withdrawn 2026-12-13 by Nikhil (`thesis-and-access.md`).
 - Arc registry/MCP source → local Arc composition → Storybook → implementation → verification is the product frontend workflow.
+- **2026-12-15 (review of spec [#620](https://github.com/Nikhilsharma-lab/Lane/issues/620)'s integration
+  branch):** the email digest's subject is a fixed string, per `CODING_STANDARDS.md` ("Subjects and From names are
+  fixed strings"): no actor name, Request title or workspace name, and no "update". The workspace, who acted and the
+  Request go in the body. This overrides story 75's "in which workspace". The subject names the kinds of item in
+  Lane's own words, which the rule allows: one item says what it is ("You were mentioned in Lane"); several name up
+  to two kinds, Needs you first, and count the rest ("1 result due, 2 mentions and 4 more in Lane"). And email and Slack DM share
+  one cut-off, `LANE_NOTIFICATIONS_CUTOFF`: nothing that became an item before it leaves Lane by either channel, and
+  without a valid one nothing is sent. Approved — target; `membership-and-notifications.md` holds the rules.
+- **2026-12-14 (map [#609](https://github.com/Nikhilsharma-lab/Lane/issues/609), spec
+  [#620](https://github.com/Nikhilsharma-lab/Lane/issues/620)):** Lane notifies the way Linear and Figma do. Each
+  Request has subscribers, comments can mention people, and Settings → Notifications replaces Inbox delivery: one
+  Allow notifications switch, Email or Slack DM, and All activity. Email is a digest of unread Inbox items, sent by
+  a 5-minute job once Lane is on Vercel Pro; Slack DM is real time. Off now sends nothing, Result due included, and
+  Guests join the same model with All activity on. Approved — target; `membership-and-notifications.md`
+  holds the rules.
 
 **Confirmed 2026-09-28:**
 

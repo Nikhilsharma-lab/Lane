@@ -16,32 +16,41 @@ import { useDetailRequest } from "./detail-context";
 import type { RequestDetail } from "./detail-view";
 import { usePendingMutations } from "./pending-mutations-provider";
 import { RequestDetailPane } from "./request-detail-pane";
+import { SubscribeButton, useSubscription } from "./subscribe-button";
 export { preloadSameProblemView } from "./same-problem-section";
 import { peekEntry, peekKey, readForPreview, subscribePeek } from "./request-peek-memory";
 import type { RequestPeekProps } from "./request-peek";
 import detailStyles from "./detail.module.css";
 import styles from "./request-peek.module.css";
-import { PreviewClose, PreviewFrame, RequestPeekSkeleton } from "./request-peek-skeleton";
+import { PreviewFrame, RequestPeekSkeleton, previewLeading } from "./request-peek-skeleton";
 import { PreviewHeadings } from "./section-heading";
 
-/** The preview's strip: its code, copy, Open full page, Edit Request and the one lifecycle action. */
-function PeekStrip({
+/**
+ * The preview's bar (#635): its code, copy, Open full page, Subscribe (#621), Edit Request, the one next step and the
+ * panel toggle.
+ */
+export function PeekStrip({
   action,
   editAction,
+  panelToggle,
   onClose,
+  stepper,
   onOpenFullPage,
 }: {
   action?: ReactNode;
   editAction?: ReactNode;
-  onClose: () => void;
+  panelToggle?: ReactNode;
+  onClose?: () => void;
+  stepper?: ReactNode;
   onOpenFullPage: RequestPeekProps["onOpenFullPage"];
 }) {
   const { request, code, formsOpen } = useDetailRequest();
   const copy = useCopy();
+  const subscription = useSubscription();
   return (
     <PageStrip
       title={code ?? "Request"}
-      leading={<PreviewClose onClose={onClose} />}
+      leading={previewLeading(stepper, onClose)}
       tools={
         <>
           <span className={detailStyles.desktopTools}>
@@ -108,11 +117,13 @@ function PeekStrip({
                 <Maximize2 strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </Tooltip>
+            <SubscribeButton subscription={subscription} />
           </span>
           {editAction}
         </>
       }
       action={formsOpen > 0 ? undefined : action}
+      overflow={panelToggle}
     />
   );
 }
@@ -133,6 +144,8 @@ export function RequestPeekContent({
   isGuest,
   viewer,
   onClose,
+  stepper,
+  dockPanel = false,
   onOpenFullPage,
 }: RequestPeekProps) {
   const key = peekKey({ orgId, viewerId: viewer.id, requestId });
@@ -192,14 +205,14 @@ export function RequestPeekContent({
     return merged;
   }, [detail, serverRow]);
 
-  if (!entry) return <RequestPeekSkeleton onClose={onClose} />;
+  if (!entry) return <RequestPeekSkeleton onClose={onClose} leading={stepper} />;
   if (entry.status !== "ready" || !request || !detail) {
     const unavailable = entry.status === "unavailable";
     return (
       <section className={detailStyles.root}>
         <PreviewFrame>
           <PageStrip
-            leading={<PreviewClose onClose={onClose} />}
+            leading={previewLeading(stepper, onClose)}
             title={unavailable ? "Request unavailable" : "Request preview"}
           />
         </PreviewFrame>
@@ -243,7 +256,11 @@ export function RequestPeekContent({
           viewerName={viewer.name}
           isAdmin={viewer.isAdmin}
           readOnly={viewer.readOnly}
-          peekStrip={(slots) => <PeekStrip {...slots} onClose={onClose} onOpenFullPage={onOpenFullPage} />}
+          sidePanel={detail.sidePanel ?? null}
+          dockPanel={dockPanel}
+          peekStrip={(slots) => (
+            <PeekStrip {...slots} onClose={onClose} stepper={stepper} onOpenFullPage={onOpenFullPage} />
+          )}
         />
       </PreviewHeadings>
     </PreviewFrame>
