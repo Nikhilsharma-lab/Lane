@@ -120,4 +120,23 @@ describe("Guest submissions", () => {
     expect(await titles(org)).toEqual(["Member's own"]);
     expect(await guardsOn()).toEqual(["protect_request_closure", "protect_request_release"]);
   });
+
+  it("deletes a chain of two Follow-ups of one, and keeps a Follow-up of a Member's Request", async () => {
+    const org = "org_guest_chain";
+    await workspace(org, { chain_guest: "guest", chain_member: "member" });
+    const submission = await file(org, "chain_guest", "Guest submission", {
+      guest: true,
+      takenOnBy: "chain_member",
+      state: "released",
+    });
+    const first = await file(org, "chain_member", "First Follow-up", { followUpOf: submission, state: "released" });
+    await file(org, "chain_member", "Second Follow-up", { followUpOf: first });
+    const own = await file(org, "chain_member", "Member's own", { state: "released" });
+    await file(org, "chain_member", "Follow-up of the Member's own", { followUpOf: own });
+
+    await deleteGuests();
+
+    expect(await titles(org)).toEqual(["Follow-up of the Member's own", "Member's own"]);
+    expect(await guardsOn()).toHaveLength(2);
+  });
 });

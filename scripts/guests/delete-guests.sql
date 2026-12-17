@@ -10,7 +10,23 @@ SET LOCAL statement_timeout = '120s';
 -- Released and Closed Requests refuse to be deleted (0029, 0031). They are switched back on, and checked, below.
 ALTER TABLE public.requests DISABLE TRIGGER protect_request_release, DISABLE TRIGGER protect_request_closure;
 
-DELETE FROM public.requests WHERE guest_submission;
+-- 1. Every Guest submission and its Follow-ups, the whole chain, deepest first: a Request goes once nothing follows it
+--    up, so the Follow-ups go before what they follow up and each Guest submission goes last of its chain. Comments,
+--    reviews, revisions, attachment rows, subscriptions, notifications and Same problem rows go with each by cascade.
+DO $$
+BEGIN
+  LOOP
+    WITH RECURSIVE chain AS (
+      SELECT org_id, id FROM public.requests WHERE guest_submission
+      UNION
+      SELECT f.org_id, f.id FROM chain JOIN public.requests f ON f.org_id = chain.org_id AND f.follow_up_of = chain.id
+    )
+    DELETE FROM public.requests r USING chain
+    WHERE r.org_id = chain.org_id AND r.id = chain.id
+      AND NOT EXISTS (SELECT 1 FROM public.requests later WHERE later.org_id = r.org_id AND later.follow_up_of = r.id);
+    EXIT WHEN NOT FOUND;
+  END LOOP;
+END $$;
 
 ALTER TABLE public.requests ENABLE TRIGGER protect_request_release, ENABLE TRIGGER protect_request_closure;
 DO $$
