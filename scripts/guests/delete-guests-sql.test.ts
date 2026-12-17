@@ -230,6 +230,7 @@ describe("what stays", () => {
     const billing = async () =>
       await scratch.sql`select free_requests_used, plan_state from workspace_billing where org_id = ${org}`;
     const billedBefore = await billing();
+    expect(billedBefore).toEqual([{ free_requests_used: 1, plan_state: "free" }]);
 
     await deleteGuests();
 
@@ -243,5 +244,94 @@ describe("what stays", () => {
         (row) => row.id,
       ),
     ).toEqual(["keeps_guest", "keeps_viewer"]);
+  });
+});
+
+describe("the rows that go with a Guest submission", () => {
+  it("go by cascade: its attachment rows, PRD file, review history and Same problem link, and the Member's linked Request stays", async () => {
+    const org = "org_guest_cascades";
+    await workspace(org, { cascade_guest: "guest", cascade_member: "member" });
+    const submission = await file(org, "cascade_guest", "Guest submission", {
+      guest: true,
+      takenOnBy: "cascade_member",
+      state: "released",
+    });
+    const memberRequest = await file(org, "cascade_member", "Member's Request");
+    const prd = randomUUID();
+    await scratch.sql`insert into request_attachments (id, org_id, request_id, uploaded_by, storage_path, file_name, mime_type, size_bytes, uploaded_at)
+      values (${prd}, ${org}, ${submission}, 'cascade_guest', ${`${org}/${submission}/${prd}`}, 'brief.pdf', 'application/pdf', 10, now())`;
+    await scratch.sql`alter table requests disable trigger lock_request_prd`;
+    await scratch.sql`update requests set prd_attachment_id = ${prd} where id = ${submission}`;
+    await scratch.sql`alter table requests enable trigger lock_request_prd`;
+    await scratch.sql`insert into request_agreements (request_id, org_id) values (${submission}, ${org})`;
+    await scratch.sql`insert into request_agreement_events (org_id, request_id, revision, operation_id, actor_id, kind, payload)
+      values (${org}, ${submission}, 1, ${randomUUID()}, 'cascade_member', 'reviewer_removed',
+        ${scratch.sql.json({ version: 1, fingerprint: "a".repeat(64), input: {}, result: { success: true, revision: 1 } })})`;
+    const group = randomUUID();
+    await scratch.sql`insert into same_problem_members (org_id, request_id, group_id, added_by)
+      values (${org}, ${submission}, ${group}, 'cascade_member'), (${org}, ${memberRequest}, ${group}, 'cascade_member')`;
+    await scratch.sql`insert into same_problem_events (org_id, request_id, kind, other_request_id, other_request_number, actor_id)
+      values (${org}, ${submission}, 'linked', ${memberRequest}, 2, 'cascade_member')`;
+
+    await deleteGuests();
+
+    expect(await titles(org)).toEqual(["Member's Request"]);
+    expect(await scratch.sql`select id from request_attachments where org_id = ${org}`).toEqual([]);
+    expect(await scratch.sql`select request_id from request_agreement_events where org_id = ${org}`).toEqual([]);
+    expect(await scratch.sql`select request_id from same_problem_members where org_id = ${org}`).toEqual([]);
+    expect(await scratch.sql`select id from comments where request_id = ${submission}`).toEqual([]);
+  });
+});
+
+/** Every row in every public table, by table, to show a run changed nothing. */
+async function everything() {
+  const tables = await scratch.sql`select tablename from pg_tables where schemaname = 'public' order by tablename`;
+  const rows: Record<string, string[]> = {};
+  for (const { tablename } of tables)
+    rows[tablename] = (await scratch.sql`select to_jsonb(t)::text as row from ${scratch.sql(tablename)} t`)
+      .map((found) => found.row)
+      .sort();
+  return rows;
+}
+
+describe("running it again", () => {
+  it("finds nothing and changes nothing", async () => {
+    const org = "org_guest_twice";
+    await workspace(org, { twice_guest: "guest", twice_member: "member" });
+    const submission = await file(org, "twice_guest", "Guest submission", {
+      guest: true,
+      takenOnBy: "twice_member",
+      state: "released",
+    });
+    await file(org, "twice_member", "Follow-up", { followUpOf: submission });
+    await personalRows(org, "twice_guest", submission);
+    await deleteGuests();
+    const once = await everything();
+
+    await deleteGuests();
+
+    expect(await everything()).toEqual(once);
+    expect(await guardsOn()).toHaveLength(2);
+  });
+});
+
+describe("a failure part way", () => {
+  it("deletes nothing and leaves both guards on", async () => {
+    const org = "org_guest_failure";
+    await workspace(org, { failure_guest: "guest", failure_member: "member" });
+    await file(org, "failure_guest", "Guest submission", { guest: true, takenOnBy: "failure_member", state: "closed" });
+    // Something refuses the last deletion, the invitations, after every other deletion has run.
+    await scratch.sql.unsafe(`
+      create function public.refuse_for_test() returns trigger language plpgsql as $$
+      begin raise exception 'Refused for the test'; end $$;
+      create trigger refuse_for_test before delete on public.invitation for each row execute function public.refuse_for_test();`);
+    await scratch.sql`insert into invitation (id, organization_id, email, role, status, expires_at, created_at, inviter_id)
+      values ('failure_invite', ${org}, 'invitee@guests.test', 'guest', 'pending', '2027-01-01T00:00:00Z', now(), 'failure_member')`;
+    const before = await everything();
+
+    await expect(deleteGuests()).rejects.toThrow("Refused for the test");
+
+    expect(await everything()).toEqual(before);
+    expect(await guardsOn()).toHaveLength(2);
   });
 });
