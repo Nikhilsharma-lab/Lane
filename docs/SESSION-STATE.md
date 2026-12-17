@@ -1,5 +1,21 @@
 # Shared Claude / Codex handoff
 
+## December 17: a demo workspace for Lane Staging (`pnpm seed:demo`)
+
+Nikhil asked for believable data in place of hand-typed "test request" placeholders, on Lane Staging so colleagues
+see it too. Branch `chore/demo-workspace-seed`. No schema, route or app change; `tsx` became a dev dependency.
+
+- `pnpm seed:demo local|staging` (`scripts/seed/demo-workspace.ts`) makes "Copperline", a made-up B2B SaaS company
+  for finance teams: 8 made-up people in all four roles (`@copperline.example`, Inbox delivery Off, one shared
+  password printed at the end), 4 Projects, 4 labels, 9 metrics, and 25 Requests across all five statuses with 33
+  comments, PRD links, Guest submissions, a follow-up, releases and closing results. One transaction; refuses
+  production and a second run. Goals are checked with the app's own schema; releases and closings are built with
+  its own `releaseWindow` / `agreedResult`.
+- `staging` reads the main checkout's `.env.staging.local` itself. Nikhil runs it; real accounts join by invitation
+  from the made-up Admin (Priya Raman).
+- To start over, delete the workspace with `docs/operations/account-deletion/delete-a-workspace.md` (released and
+  Closed Requests refuse an ordinary delete), then its made-up profiles.
+
 ## December 12: Pick up's blocked reason is an Alert under the title, in plain words (#591)
 
 A task ticket on the wayfinder map [#590](https://github.com/Nikhilsharma-lab/Lane/issues/590). Branch
