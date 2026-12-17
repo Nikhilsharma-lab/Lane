@@ -12,9 +12,9 @@ import {
   showsSettingsInPlace,
 } from "./settings-catalog";
 describe("Settings search availability", () => {
-  it("does not reveal member or administrative destinations to a guest", () => {
+  it("does not reveal Members or administrative destinations to a Viewer", () => {
     for (const query of ["invite", "billing", "api", "workspace security"])
-      expect(searchSettings(settingsEntries("guest"), query)).toEqual([]);
+      expect(searchSettings(settingsEntries("viewer"), query)).toEqual([]);
   });
   it("gives a Viewer the Metrics library, Notifications and workspace details, but no Members (#210, #624)", () => {
     const nav = settingsNavigation("viewer").map((entry) => entry.id);
@@ -52,8 +52,9 @@ describe("Settings → Notifications (#624)", () => {
     expect(NOTIFICATION_SETTINGS_HREF).toBe("/settings/profile?section=notifications");
   });
   it("is found by what people call it, and the old name is gone", () => {
-    for (const query of ["notifications", "unsubscribe"])
-      expect(searchSettings(settingsEntries("guest"), query)[0]?.def.id).toBe("notifications");
+    for (const role of WORKSPACE_ROLES)
+      for (const query of ["notifications", "unsubscribe"])
+        expect(searchSettings(settingsEntries(role), query)[0]?.def.id, role).toBe("notifications");
     expect(JSON.stringify(settingsCatalog)).not.toMatch(/inbox delivery|needs you and mentions/i);
   });
 });
@@ -64,7 +65,7 @@ describe("Settings → Slack (#207)", () => {
       group: "Workspace",
       label: "Slack",
     });
-    for (const role of ["member", "guest"])
+    for (const role of ["member", "viewer"])
       expect(settingsNavigation(role).map((entry) => entry.id)).not.toContain("slack");
     expect(searchSettings(settingsEntries("admin"), "slack")[0].def.id).toBe("slack");
     expect(searchSettings(settingsEntries("member"), "slack").map((r) => r.def.id)).not.toContain("slack");
@@ -77,7 +78,7 @@ describe("Settings → Billing (#213)", () => {
       group: "Workspace",
       label: "Billing",
     });
-    for (const role of ["member", "guest", "viewer"])
+    for (const role of ["member", "viewer"])
       expect(settingsNavigation(role).map((entry) => entry.id)).not.toContain("billing");
     for (const query of ["billing", "free requests", "plan"])
       expect(searchSettings(settingsEntries("admin"), query)[0].def.id).toBe("billing");
@@ -125,14 +126,13 @@ describe("Settings → Billing (#213)", () => {
 });
 
 describe("Settings → Metrics (#196)", () => {
-  it("is a Workspace section for Members and Admins, and hidden from a guest", () => {
-    for (const role of ["member", "admin"])
-      expect(settingsNavigation(role).find((entry) => entry.id === "metrics")).toMatchObject({
-        group: "Workspace",
-        label: "Metrics",
-      });
-    expect(settingsNavigation("guest").map((entry) => entry.id)).not.toContain("metrics");
-    expect(searchSettings(settingsEntries("guest"), "metrics")).toEqual([]);
+  // #666 (spec #660): every role reads the Metrics library.
+  it.each(WORKSPACE_ROLES)("is a Workspace section for a %s, found by search", (role) => {
+    expect(settingsNavigation(role).find((entry) => entry.id === "metrics")).toMatchObject({
+      group: "Workspace",
+      label: "Metrics",
+    });
+    expect(searchSettings(settingsEntries(role), "metrics")[0].def.id).toBe("metrics");
   });
   it("is found by search", () => {
     expect(searchSettings(settingsEntries("member"), "metrics")[0].def.id).toBe("metrics");
@@ -168,31 +168,28 @@ describe("Settings catalog cleanup (#287)", () => {
       .filter((entry) => entry.soon)
       .map((entry) => `${entry.group} → ${entry.label}`);
 
-  it.each(["admin", "member", "viewer", "guest"])(
-    "finds each of a %s's account rows in Profile by its own words (#394, D32)",
-    (role) => {
-      const entries = settingsEntries(role);
-      for (const [query, target] of [
-        ["google", "account-google"],
-        ["Google", "account-google"],
-        ["connected accounts", "account-google"],
-        ["login", "account-google"],
-        ["password", "account-password"],
-        ["name", "account-name"],
-        ["email", "account-email"],
-        ["devices", "devices-heading"],
-        ["sessions", "devices-heading"],
-        ["sign out", "devices-heading"],
-      ])
-        expect(searchSettings(entries, query)[0].def, `${role}: ${query}`).toMatchObject({
-          section: "profile",
-          target,
-        });
-    },
-  );
+  it.each(WORKSPACE_ROLES)("finds each of a %s's account rows in Profile by its own words (#394, D32)", (role) => {
+    const entries = settingsEntries(role);
+    for (const [query, target] of [
+      ["google", "account-google"],
+      ["Google", "account-google"],
+      ["connected accounts", "account-google"],
+      ["login", "account-google"],
+      ["password", "account-password"],
+      ["name", "account-name"],
+      ["email", "account-email"],
+      ["devices", "devices-heading"],
+      ["sessions", "devices-heading"],
+      ["sign out", "devices-heading"],
+    ])
+      expect(searchSettings(entries, query)[0].def, `${role}: ${query}`).toMatchObject({
+        section: "profile",
+        target,
+      });
+  });
 
   it("still finds AI data use in Security & access, and promises no photo, avatar or Manage account (#394)", () => {
-    for (const role of ["admin", "member", "viewer", "guest"]) {
+    for (const role of WORKSPACE_ROLES) {
       const entries = settingsEntries(role);
       for (const query of ["ai data", "anthropic", "privacy"])
         expect(searchSettings(entries, query)[0].def, `${role}: ${query}`).toMatchObject({
@@ -207,6 +204,20 @@ describe("Settings catalog cleanup (#287)", () => {
       for (const query of ["photo", "avatar"]) expect(searchSettings(entries, query), query).toEqual([]);
     }
   });
+
+  // #666 (spec #660): the planned rows a Viewer saw before are shown to every role.
+  it.each(WORKSPACE_ROLES)(
+    "plans Integrations and the workspace's Fiscal year and Member onboarding for a %s",
+    (role) => {
+      expect(soon(role)).toEqual(
+        expect.arrayContaining([
+          "Integrations → Integrations",
+          "Workspace → Fiscal year",
+          "Workspace → Member onboarding",
+        ]),
+      );
+    },
+  );
 
   it("no longer plans Display names or Request labels; Project labels stay planned (D25)", () => {
     for (const role of ["admin", "member"]) {
@@ -262,12 +273,12 @@ describe("A section someone's role can't open (#288, D30)", () => {
     expect(sectionNotForRole("billing", "member")).toBe("Billing is for Admins of this workspace.");
     expect(sectionNotForRole("slack", "viewer")).toBe("Slack is for Admins of this workspace.");
     expect(sectionNotForRole("members", "viewer")).toBe("Members is for Admins and Members of this workspace.");
-    expect(sectionNotForRole("metrics", "guest")).toBe("Metrics is for Admins, Members and Viewers of this workspace.");
   });
   it("says nothing when the section opens, doesn't exist, or is only planned", () => {
     expect(sectionNotForRole("billing", "admin")).toBeNull();
     expect(sectionNotForRole("members", "member")).toBeNull();
-    expect(sectionNotForRole("workspace", "guest")).toBeNull();
+    expect(sectionNotForRole("workspace", "viewer")).toBeNull();
+    expect(sectionNotForRole("metrics", "viewer")).toBeNull();
     expect(sectionNotForRole("nonsense", "member")).toBeNull();
     expect(sectionNotForRole("api", "member")).toBeNull();
     expect(sectionNotForRole("role", "member")).toBeNull();

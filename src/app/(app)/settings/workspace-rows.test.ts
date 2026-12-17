@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack";
 import { leaveThenOpenLane } from "@/components/settings/workspace-rows";
 import type { WorkspaceContext } from "@/lib/ensure-workspace";
-import { WORKSPACE_ROLES } from "@/lib/role-rules";
+import { WORKSPACE_ROLES, type WorkspaceRole } from "@/lib/role-rules";
 import { addMembers, setMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
@@ -48,12 +48,11 @@ const PAGES = {
     }),
 };
 type Page = keyof typeof PAGES;
-/** The pages each role can open: a Guest only Profile, a Viewer all but Members. */
-const OPENS: Record<WorkspaceContext["role"], Page[]> = {
+/** The pages each role can open: a Viewer all but Members. */
+const OPENS: Record<WorkspaceRole, Page[]> = {
   admin: ["Profile", "Members", "Metrics", "a Metric"],
   member: ["Profile", "Members", "Metrics", "a Metric"],
   viewer: ["Profile", "Metrics", "a Metric"],
-  guest: ["Profile"],
 };
 const VISITS = WORKSPACE_ROLES.flatMap((role) => OPENS[role].map((page) => [role, page] as const));
 
@@ -146,7 +145,7 @@ describe("the workspace rows on every Settings page", () => {
     expect(text(html)).not.toContain("only Admin");
   });
 
-  it.each(["member", "guest", "viewer"] as const)("offer Leave to a %s", async (role) => {
+  it.each(["member", "viewer"] as const)("offer Leave to a %s", async (role) => {
     expect(leaveButton(await details(role, "Profile"))).not.toMatch(/\bdisabled=""/);
   });
 });

@@ -145,8 +145,7 @@ describe("the members read", () => {
     expect((await loadMembers(here, "admin")).invitations).toEqual([
       { id: expect.any(String), email: here.waiting, role: "viewer" },
     ]);
-    for (const role of ["member", "guest", "viewer"] as const)
-      expect((await loadMembers(here, role)).invitations).toEqual([]);
+    for (const role of ["member", "viewer"] as const) expect((await loadMembers(here, role)).invitations).toEqual([]);
   });
 
   it("names people by name, else email, newest first, with Lane's roles only", async () => {

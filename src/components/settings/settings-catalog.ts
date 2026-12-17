@@ -3,12 +3,11 @@ import type { SettingDefinition, Result } from "@/components/arc/blocks/settings
 import { canChangeThings, laneRole, managesWorkspace, ROLE_NAMES, WORKSPACE_ROLES } from "@/lib/role-rules";
 
 /** `href` marks a section with a page of its own (it loads its own data); every other section shows on Profile's page. */
-/** `membersOnly` hides a section from Guests; `changersOnly` also from Viewers (#210), who manage no people and get no Needs-you items. */
+/** `changersOnly` hides a section from Viewers (#210), who manage no people and get no Needs-you items. */
 /** `nonAdminDescription` is what anyone but an Admin reads instead, where the Admin's words promise what only an Admin can do (#287). */
 /** `whenBillingEnforced` is what search reads once billing is enforced: words for what the pilot hides, and the keywords they add. */
 export type SettingsEntry = SettingDefinition & {
   adminOnly?: boolean;
-  membersOnly?: boolean;
   changersOnly?: boolean;
   href?: string;
   nonAdminDescription?: string;
@@ -177,7 +176,6 @@ export const settingsCatalog: SettingsEntry[] = [
     label: "Members",
     description: "Manage workspace members and invitations.",
     nonAdminDescription: "People in this workspace and their roles.",
-    membersOnly: true,
     changersOnly: true,
     keywords: ["invite", "teammates"],
   },
@@ -187,7 +185,6 @@ export const settingsCatalog: SettingsEntry[] = [
     group: "Workspace",
     label: "Metrics",
     description: "What your workspace measures, and how each metric is counted.",
-    membersOnly: true,
     href: "/settings/metrics",
     keywords: [
       "metrics library",
@@ -287,7 +284,6 @@ export const settingsCatalog: SettingsEntry[] = [
     label: "Integrations",
     description: "Workspace integrations are not available yet. No external tools are connected here.",
     soon: true,
-    membersOnly: true,
   },
   {
     id: "api",
@@ -304,12 +300,7 @@ export function availableSettings(role: string, { billingEnforced = false }: Set
   const known = laneRole(role);
   const admin = !!known && managesWorkspace(known);
   return settingsCatalog
-    .filter(
-      (entry) =>
-        (!entry.adminOnly || admin) &&
-        (!entry.membersOnly || role !== "guest") &&
-        (!entry.changersOnly || (!!known && canChangeThings(known))),
-    )
+    .filter((entry) => (!entry.adminOnly || admin) && (!entry.changersOnly || (!!known && canChangeThings(known))))
     .map((entry) =>
       !admin && entry.nonAdminDescription ? { ...entry, description: entry.nonAdminDescription } : entry,
     )
@@ -395,26 +386,22 @@ export function settingsEntries(role: string, switches: SettingsSwitches = {}): 
       description,
       soon: true,
     })),
-    ...(role === "guest"
-      ? []
-      : [
-          {
-            id: "fiscal-year",
-            section: "workspace",
-            group: "Workspace",
-            label: "Fiscal year",
-            description: "Configure the reporting period for quarter and year outcomes.",
-            soon: true,
-          },
-          {
-            id: "member-onboarding",
-            section: "workspace",
-            group: "Workspace",
-            label: "Member onboarding",
-            description: "A welcome message and starting points for teammates.",
-            soon: true,
-          },
-        ]),
+    {
+      id: "fiscal-year",
+      section: "workspace",
+      group: "Workspace",
+      label: "Fiscal year",
+      description: "Configure the reporting period for quarter and year outcomes.",
+      soon: true,
+    },
+    {
+      id: "member-onboarding",
+      section: "workspace",
+      group: "Workspace",
+      label: "Member onboarding",
+      description: "A welcome message and starting points for teammates.",
+      soon: true,
+    },
   ];
   return [...availableSettings(role, switches), ...planned].map((entry) =>
     entry.soon ? { ...entry, section: "coming-soon", target: `future-${entry.id}` } : entry,

@@ -67,11 +67,11 @@ describe("Settings → Metrics (#196)", () => {
     ).toEqual(["metrics"]);
     expect(html).toMatch(/<section id="settings-metrics"[^>]*>(?:(?!<\/section>)[\s\S])*The library/);
   });
-  it("leaves Metrics out for a guest", () => {
+  it("links Metrics for a Viewer too", () => {
     const html = renderToStaticMarkup(
-      createElement(SettingsCommandAdapter, { membership: "guest", workspaceName: "Lane Studio" }),
+      createElement(SettingsCommandAdapter, { membership: "viewer", workspaceName: "Lane Studio" }),
     );
-    expect(html).not.toContain("/settings/metrics");
+    expect(html).toMatch(/<a[^>]*href="\/settings\/metrics"[^>]*>(?:(?!<\/a>)[\s\S])*<span>Metrics<\/span><\/a>/);
   });
 });
 
@@ -82,7 +82,7 @@ describe("Settings → Notifications (#624)", () => {
       hidden: match[2].includes("hidden"),
     }));
   it("is a Personal section for every role, under its heading line, showing the page's notifications panel", () => {
-    for (const membership of ["admin", "member", "viewer", "guest"]) {
+    for (const membership of ["admin", "member", "viewer"]) {
       const html = renderToStaticMarkup(
         createElement(SettingsCommandAdapter, {
           membership,
@@ -142,8 +142,8 @@ describe("Settings → Slack (#207)", () => {
     ).toEqual(["slack"]);
     expect(html).toMatch(/<section id="settings-slack"[^>]*>(?:(?!<\/section>)[\s\S])*Slack connection/);
   });
-  it("is not offered to a Member or a Guest", () => {
-    for (const membership of ["member", "guest"]) {
+  it("is not offered to a Member or a Viewer", () => {
+    for (const membership of ["member", "viewer"]) {
       const html = renderToStaticMarkup(
         createElement(SettingsCommandAdapter, { membership, workspaceName: "Lane Studio", initialSection: "slack" }),
       );
@@ -178,8 +178,8 @@ describe("Settings → Billing (#213)", () => {
     ).toEqual(["billing"]);
     expect(html).toMatch(/<section id="settings-billing"[^>]*>(?:(?!<\/section>)[\s\S])*Free Requests left/);
   });
-  it("is not offered to a Member, a Guest or a Viewer", () => {
-    for (const membership of ["member", "guest", "viewer"]) {
+  it("is not offered to a Member or a Viewer", () => {
+    for (const membership of ["member", "viewer"]) {
       const html = renderToStaticMarkup(
         createElement(SettingsCommandAdapter, { membership, workspaceName: "Lane Studio", initialSection: "billing" }),
       );
@@ -205,8 +205,8 @@ describe("Settings → Members loads with Members (#258)", () => {
       expect(html).not.toContain("The member list");
     }
   });
-  it("never mounts the member list for a Viewer or a Guest, even asked for Members", () => {
-    for (const membership of ["viewer", "guest"]) {
+  it("never mounts the member list for a Viewer, even asked for Members", () => {
+    for (const membership of ["viewer"]) {
       const html = renderToStaticMarkup(
         createElement(SettingsCommandAdapter, {
           membership,

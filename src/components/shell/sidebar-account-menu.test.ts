@@ -6,7 +6,7 @@ import type { WorkspaceSidebarProps } from "@/components/arc/blocks/workspace-si
 import { AppProviders } from "@/test/app-providers";
 
 // #258: opening the account menu loads its Settings destinations ahead. Members is offered, and loaded
-// ahead, only to an Admin or a Member: never to a Viewer (#210) or a Guest (#212). This is where those roles are covered.
+// ahead, only to an Admin or a Member: never to a Viewer (#210). This is where those roles are covered.
 
 const prefetch = vi.fn();
 let sidebar: WorkspaceSidebarProps | null = null;
@@ -60,8 +60,8 @@ describe("The account menu's Settings, loaded ahead (#258)", () => {
     prefetch.mockClear();
   });
 
-  it.each(["viewer", "guest"] as const)("offers a %s no Members and loads only Settings → Profile ahead", (role) => {
-    expect(openAccountMenu(role)).toEqual({ members: undefined, loaded: ["/settings/profile"] });
+  it("offers a Viewer no Members and loads only Settings → Profile ahead", () => {
+    expect(openAccountMenu("viewer")).toEqual({ members: undefined, loaded: ["/settings/profile"] });
   });
 
   it.each(["admin", "member"] as const)("offers an %s Members and loads it ahead with Settings → Profile", (role) => {
@@ -99,7 +99,6 @@ describe("The account menu's Settings, loaded ahead (#258)", () => {
     ["admin", "Invite and manage members"],
     ["member", "Members"],
     ["viewer", undefined],
-    ["guest", undefined],
   ] as const)("names the Members item for an %s as %s", (role, label) => {
     expect(membersItem(role)).toBe(label);
   });
