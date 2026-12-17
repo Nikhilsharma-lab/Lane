@@ -181,7 +181,7 @@ function releasedOnce(facts: JourneyFacts) {
 /** Why a role that can't change things (role-rules.ts) has no journey action. */
 const READ_ONLY_REASONS: Partial<Record<WorkspacePermission, string>> = {
   guest: "Guests can follow this Request but can’t change it.",
-  viewer: "Viewers can read this Request but can’t change it.",
+  viewer: "Viewers can read and comment on this Request but can’t change it.",
 };
 
 /**

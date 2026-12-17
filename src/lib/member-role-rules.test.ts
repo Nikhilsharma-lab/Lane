@@ -65,6 +65,7 @@ describe("What each role can do", () => {
   it("follows the shared role rules", () => {
     expect(answers("admin")).toMatchObject({
       "Read Requests": "All",
+      "Comment on Requests": "Yes",
       "Pick up work": "Yes",
       "See Members": "Yes",
       "Invite people and change roles": "Yes",
@@ -82,10 +83,11 @@ describe("What each role can do", () => {
       "Pick up work": "No",
       "See Members": "No",
     });
+    // #661 (spec #660): a Viewer comments on every Request they read.
     expect(answers("viewer")).toMatchObject({
       "Read Requests": "All",
       "File Requests": "No",
-      "Comment on Requests": "No",
+      "Comment on Requests": "Yes",
       "Pick up work": "No",
       "See Members": "No",
     });

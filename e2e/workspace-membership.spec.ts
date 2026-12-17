@@ -13,7 +13,7 @@ import { createTestWorkspace, type WorkspaceRole } from "./helpers/workspaces";
 
 const ONLY_ADMIN = "You’re the only Admin. Make someone else an Admin before you leave.";
 const VIEWER_REFUSED =
-  "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
+  "You’re a Viewer in this workspace, so you can read and comment but can’t change anything. Ask an Admin if you need to.";
 
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Workspace sidebar" });
 /** The workspace that the frame around the page names. */

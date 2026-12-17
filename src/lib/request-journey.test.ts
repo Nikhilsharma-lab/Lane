@@ -279,7 +279,7 @@ describe("journeyActions", () => {
       no("Guests can follow this Request but can’t change it."),
     );
     expect(followUpAction(measuring, { role: "viewer", active: true })).toEqual(
-      no("Viewers can read this Request but can’t change it."),
+      no("Viewers can read and comment on this Request but can’t change it."),
     );
     expect(followUpAction(measuring, { role: "member", active: false })).toEqual(
       no("Your workspace membership is no longer active."),

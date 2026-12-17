@@ -11,7 +11,7 @@ export type WorkspacePerson = Pick<MemberAuth, "orgId" | "userId">;
 
 export const SESSION_ENDED = "Your session ended. Sign in again to continue.";
 export const VIEWER_REFUSAL =
-  "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
+  "You’re a Viewer in this workspace, so you can read and comment but can’t change anything. Ask an Admin if you need to.";
 
 /** The session's person as a member of its active workspace, or null without a workspace or a known role. */
 export function activeMemberOf(session: Session | null): MemberAuth | null {

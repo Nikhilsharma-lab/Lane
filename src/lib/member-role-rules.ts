@@ -3,7 +3,7 @@ import type { WorkspacePermission } from "./auth-guard";
 import { emailAddressProblem } from "./email-address-rules";
 import {
   canChangeThings,
-  canContribute,
+  canComment,
   canCreateRequests,
   FREE_ROLES,
   isPaidSeat,
@@ -26,7 +26,7 @@ export const ROLE_DESCRIPTIONS: Record<WorkspacePermission, string> = {
   admin: "Paid seat. Everything a Member does, plus inviting people, changing roles and workspace settings.",
   member: "Paid seat. Files, reviews, picks up, releases and closes Requests.",
   guest: "Free. Files Requests and sees and comments on only their own.",
-  viewer: "Free. Reads everything a Member reads, including Impact, and changes nothing.",
+  viewer: "Free. Reads everything a Member reads, including Impact, and comments, but doesn’t change a Request.",
 };
 
 /** Whether giving someone `to` (who has `from` now, or nothing yet) adds a paid seat: a Guest or Viewer made a Member or Admin, or a new one. */
@@ -81,7 +81,7 @@ export const ROLE_GUIDE: { label: string; answer: (role: WorkspacePermission) =>
   { label: "File Requests", answer: (role) => yesNo(canCreateRequests(role)) },
   {
     label: "Comment on Requests",
-    answer: (role) => (!canContribute(role) ? "No" : readsWholeWorkspace(role) ? "All" : "Their own"),
+    answer: (role) => (!canComment(role) ? "No" : readsWholeWorkspace(role) ? "Yes" : "Their own"),
   },
   { label: "Pick up work", answer: (role) => yesNo(canChangeThings(role)) },
   { label: "See Members", answer: (role) => yesNo(canChangeThings(role)) },

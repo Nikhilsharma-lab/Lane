@@ -186,7 +186,7 @@ describe("Invite people (#288)", () => {
       "Paid seat. Everything a Member does",
       "Paid seat. Files, reviews",
       "Free. Files Requests",
-      "Free. Reads everything a Member reads",
+      "Free. Reads everything a Member reads, including Impact, and comments, but doesn’t change a Request.",
     ])
       expect(html).toContain(words);
     expect(text(html)).toContain("Admins and Members are paid seats. Guests and Viewers are free.");

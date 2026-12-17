@@ -27,7 +27,7 @@ import {
  */
 
 const VIEWER_REFUSED =
-  "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
+  "You’re a Viewer in this workspace, so you can read and comment but can’t change anything. Ask an Admin if you need to.";
 
 test("writes a role may not make are refused by the server itself, and change nothing", async ({ browser }) => {
   test.setTimeout(420_000);

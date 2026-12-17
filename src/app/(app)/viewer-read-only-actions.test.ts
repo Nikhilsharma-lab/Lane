@@ -380,7 +380,7 @@ describe("what a Viewer still reads", () => {
     const actions = (release as { actions: Record<string, { allowed: boolean; reason?: string }> }).actions;
     expect(
       Object.values(actions).every(
-        (a) => !a.allowed && a.reason === "Viewers can read this Request but can’t change it.",
+        (a) => !a.allowed && a.reason === "Viewers can read and comment on this Request but can’t change it.",
       ),
     ).toBe(true);
   });

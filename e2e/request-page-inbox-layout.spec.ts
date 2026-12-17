@@ -151,7 +151,7 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     // A Viewer: the read-only line, no action and no comment box.
     await viewer.page.setViewportSize({ width: 1440, height: 900 });
     await viewer.page.goto(`/requests/${newer}`);
-    await expect(bar(viewer.page)).toContainText("You can read this Request but not change it.");
+    await expect(bar(viewer.page)).toContainText("You can read and comment on this Request but not change it.");
     await expect(bar(viewer.page).getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
     await expect(viewer.page.getByRole("combobox", { name: "Comment" })).toHaveCount(0);
     await expect(panel(viewer.page).getByRole("combobox", { name: /^Priority: / })).toHaveCount(0);
