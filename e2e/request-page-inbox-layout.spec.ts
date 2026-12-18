@@ -8,6 +8,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace, hydrated, seedComment, seedRoleRequest } from "./helpers/role-workspace";
+import { settled } from "./helpers/settled";
 
 const bar = (page: Page) => page.locator('[data-slot="page-strip"]').first();
 const panel = (page: Page) => page.getByRole("complementary", { name: "Details", exact: true });
@@ -75,11 +76,18 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await expect(bar(page).locator("[data-detail-bar-title]")).toHaveCount(0);
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    // A property changed in the side panel saves.
+    // A property changed in the side panel saves. The picker shows High at once; the reload waits for the save's
+    // answer, setRequestPriority(id, "high", context), or it reads the Request before the save lands.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        (response.request().postData() ?? "").startsWith(`["${newer}","high",`),
+    );
     await panel(page)
       .getByRole("combobox", { name: /^Priority: / })
       .click();
     await page.getByRole("option", { name: "High" }).click();
+    expect((await saved).ok()).toBe(true);
     await page.reload();
     await expect(panel(page).getByRole("combobox", { name: "Priority: High" })).toBeVisible();
 
@@ -129,6 +137,8 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("Ada Admin");
       if (width === 390) {
+        // The sheet slides up from below the screen: measure it once it rests.
+        await settled(dialog);
         const box = (await dialog.boundingBox())!;
         expect(Math.round(box.y + box.height), "the sheet meets the bottom of the screen").toBeGreaterThanOrEqual(799);
         expect(Math.round(box.width)).toBeGreaterThanOrEqual(388);
