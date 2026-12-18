@@ -2,7 +2,9 @@
 .collapse { overflow: hidden; container-type: inline-size; font-family: var(--font-body); letter-spacing: var(--tracking-body); }
 
 /* The side column mirrors the controls, so the message stays centered on the page rather than in the leftover space. */
-.bar { --icon: var(--space-8); --control-gap: calc(var(--space-1) / 2); --muted: var(--text-secondary); display: grid; grid-template-columns: calc(var(--controls, 0) * var(--icon) + max(var(--controls, 0) - 1, 0) * var(--control-gap)) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: calc(var(--space-1) * 1.5) var(--space-2) calc(var(--space-1) * 1.5) var(--space-4); border-bottom: var(--border-width) solid var(--border); background: var(--surface-muted); color: var(--foreground); }
+/* Lane adaptation: the icon buttons are a 32px control, upstream's size, which --space-8 was until #634 made it 24px,
+   and the theme's touch size (36px) on touch. */
+.bar { --icon: var(--control-height-lg);--control-gap: calc(var(--space-1) / 2); --muted: var(--text-secondary); display: grid; grid-template-columns: calc(var(--controls, 0) * var(--icon) + max(var(--controls, 0) - 1, 0) * var(--control-gap)) minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: calc(var(--space-1) * 1.5) var(--space-2) calc(var(--space-1) * 1.5) var(--space-4); border-bottom: var(--border-width) solid var(--border); background: var(--surface-muted); color: var(--foreground); }
 .bar[data-tone="inverted"] { --muted: var(--background); border-bottom-color: transparent; background: var(--foreground); color: var(--background); }
 
 .side { min-width: 0; }
@@ -37,6 +39,9 @@
 
 .controls { display: flex; align-items: center; gap: var(--control-gap); }
 .icon, .ring { position: relative; display: grid; width: var(--icon); height: var(--icon); flex: none; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+/* Lane adaptation: on touch each icon button takes taps 44px across, as Lane's toolbar icon buttons do (--touch-target,
+   0px with a mouse); the bar's padding holds the extension, so the bar clips none of it. */
+.icon::before, .ring::before { position: absolute; inset: min(0px, calc((var(--icon) - var(--touch-target)) / 2)); content: ""; }
 .icon:active, .ring:active { background: var(--interaction-pressed); color: inherit; }
 .ring svg { width: var(--icon-size-xl); height: var(--icon-size-xl); overflow: visible; transform: rotate(-90deg); }
 .ringTrack { fill: none; stroke: currentColor; stroke-opacity: var(--lane-opacity-faint); stroke-width: var(--lane-icon-stroke); }

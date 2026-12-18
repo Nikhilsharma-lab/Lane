@@ -2,6 +2,18 @@
 
 Part of [the Arc source ledger](../arc-sources.md), which lists every part.
 
+### Dismiss is 32px again, with a 44px tap target on touch (2026-12-18)
+
+Nikhil's answer on #679: the icon buttons go back to 32px.
+
+- `src/components/arc/announcement-bar/announcement-bar.module.css` (local SHA-256
+  `7196f70f3fc2da3724dd9762e91b3231402ce4e7ed46287107e04a4264748c65`): `--icon` reads `--control-height-lg` in place of
+  `--space-8`. That's 32px with a mouse, upstream's size and what `--space-8` was until #634 made it 24px, and the theme's
+  touch size, 36px, on touch. On touch each icon button's `::before` reaches `--touch-target` (44px; 0px with a mouse), as
+  the list toolbar's icon buttons do, inside the bar's 6px padding. The bar is 45px with a mouse, as before, and 49px on
+  touch; `--icon` is also the message's least height, so the server's bar is still as tall as the hydrated one.
+  `e2e/beta-bar.spec.ts` measures Dismiss, its tap target and both heights.
+
 ### The bar is as tall before hydration as after (2026-12-18)
 
 - `src/components/arc/announcement-bar/announcement-bar.module.css` (local SHA-256
