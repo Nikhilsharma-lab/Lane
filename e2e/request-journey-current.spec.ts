@@ -150,20 +150,25 @@ test.describe("the Journey stays current (#278)", () => {
       });
       await expect.poll(() => hold.held()).toBeGreaterThan(0);
       await hold.release();
+      // Mark Done's hold goes on at once. Pick up asked for one read, now on its way, so the hold catches nothing of
+      // Pick up's: a second read, sent once the server row caught up, would be caught and, as Next sends one Server
+      // Action at a time, would keep Mark Done from being sent until the hold ends (#656's and #678's CI failures).
+      hold = await holdJourneyReads(page, reads);
       await expect(inProgress.getByRole("button", { name: "Close without a result", exact: true })).toBeVisible({
         timeout: 20_000,
       });
       await expect(inProgress.getByText(/^Picked up by .+ on /)).toBeVisible();
 
       // Mark Done: the Done step and its next steps at once; Record release once the reads agree.
-      hold = await holdJourneyReads(page, reads);
       await strip(page).getByRole("button", { name: "Mark Done", exact: true }).click();
+      // The prompt is modal, and it can open before the Done step is first read: the page behind it is inert, out of
+      // reach of getByRole. Once it closes, its reads still held, the Done step shows what the live Request alone says.
+      await answerIsItLive(page, "not yet");
       const done = journeyStep(page, "Done", "current step");
       await expect(done).toBeVisible();
       await expect(done).toContainText(
         "Record the release once the work reaches all users. Anyone working on this Request can record it.",
       );
-      await answerIsItLive(page, "not yet");
       await hold.release();
       await expect(done.getByRole("button", { name: "Record release", exact: true })).toBeVisible({ timeout: 20_000 });
       await expect(done.getByText(/^Marked Done on /)).toBeVisible();

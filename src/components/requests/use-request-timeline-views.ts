@@ -66,17 +66,19 @@ export function useRequestTimelineViews({
   }, [refresh]);
   // Pickup, Done and Reopen change status without changing the journey revision. Read again whenever the shown status
   // moves, once the move has answered (so the read sees it), in the same lifetime, deferred while a form is open.
+  // The server row catching up with that status afterwards reads nothing more (reloadFor).
   const liveStatus = live.status;
   const serverStatus = request.status;
   useEffect(() => {
+    const key = `${revision}:${liveStatus}`;
     // Nothing on its way: read now, as the page loads.
     if (liveStatus === serverStatus || !overlay) {
-      void refresh.reload();
+      void refresh.reloadFor(key);
       return;
     }
     let current = true;
     void overlay.settled(requestId).then(() => {
-      if (current) void refresh.reload();
+      if (current) void refresh.reloadFor(key);
     });
     return () => {
       current = false;

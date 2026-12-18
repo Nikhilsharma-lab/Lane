@@ -9,6 +9,8 @@ export function createJourneyRefresh<T>({ read, show }: { read: () => Promise<T>
   let pending = false;
   let deferred = false;
   let afterSave: (() => void) | undefined;
+  // What the latest reloadFor read was asked for (src/components/requests/use-request-timeline-views.ts).
+  let readFor: string | null = null;
 
   async function refresh() {
     if (!active) return false;
@@ -34,6 +36,7 @@ export function createJourneyRefresh<T>({ read, show }: { read: () => Promise<T>
     activate() {
       active = true;
       generation++;
+      readFor = null;
     },
     openForm() {
       afterSave = undefined;
@@ -53,6 +56,7 @@ export function createJourneyRefresh<T>({ read, show }: { read: () => Promise<T>
       generation++;
       pending = false;
       afterSave = undefined;
+      readFor = null;
     },
     saved(onCurrent?: () => void) {
       formOpen = false;
@@ -61,6 +65,16 @@ export function createJourneyRefresh<T>({ read, show }: { read: () => Promise<T>
       return refresh();
     },
     reload: refresh,
+    /**
+     * Reads for `key` (a status at a revision) unless the latest of these reads was already for it. A move's read goes
+     * out once the move answers; the server row then shows the same status, and that asks for nothing more. Next sends
+     * one Server Action at a time, so a second read would only hold up the person's next move behind it.
+     */
+    reloadFor(key: string) {
+      if (key === readFor) return Promise.resolve(false);
+      readFor = key;
+      return refresh();
+    },
   };
 }
 
