@@ -18,7 +18,7 @@
     "source": "https://uiarc.dev/r/announcement-bar.json",
     "file": "src/components/arc/announcement-bar/announcement-bar.module.css",
     "upstreamSha256": "ec7d91c1003bde390aa1d825da8887ee2c33e3b8ee0431162bf45ea7ef432310",
-    "localSha256": "d54e60d813e86631341510214692f245b66cead19bfd0e61af676edccbe115e7"
+    "localSha256": "29dbe3b091bfb258b017fb2900d3ba9129b56569f5b29df0cf708d8d51408404"
   },
   {
     "id": "announcement-bar",
