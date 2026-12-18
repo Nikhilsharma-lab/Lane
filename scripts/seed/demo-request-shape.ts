@@ -101,8 +101,6 @@ export type Seed = {
   affected?: string;
   evidence?: string;
   link?: string;
-  /** A Guest's submission, filed with no goal; `takenOn` is the Member who became its Requester, and when. */
-  guest?: { takenOn?: [Person, number] };
   followUpOf?: string;
   assignee?: Person;
   pickedUp?: number;
