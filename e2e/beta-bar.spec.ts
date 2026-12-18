@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "./helpers/test";
+import { cleanupTestWorkspace, provisionTestWorkspace } from "./helpers/cleanup";
 import { createRoleWorkspace, hydrated, seedRoleRequest } from "./helpers/role-workspace";
+import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";
 
 /**
  * #639 (spec #631, #599, #606 item 7): Lane's one beta note is Arc's Announcement bar at the top of the page pane,
@@ -105,4 +107,77 @@ test.describe("the beta bar, Bug reports on", () => {
       await team.close();
     }
   });
+});
+
+/** What the bar's size depends on: a mouse at a desktop width, a touch tablet, and a phone. */
+const SURFACES = [
+  { name: "mouse", viewport: { width: 1440, height: 900 }, touch: false, dismiss: 32 },
+  { name: "touch tablet", viewport: { width: 1024, height: 768 }, touch: true, dismiss: 36 },
+  { name: "phone", viewport: { width: 390, height: 844 }, touch: true, dismiss: 36 },
+] as const;
+
+/** Whether a press `dx`, `dy` from Dismiss's centre lands on Dismiss. */
+const pressesDismiss = (page: Page, dx: number, dy: number) =>
+  dismiss(page).evaluate(
+    (button, [x, y]) => {
+      const box = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2 + x, box.top + box.height / 2 + y);
+      return hit?.closest("button") === button;
+    },
+    [dx, dy],
+  );
+
+// Either half: Dismiss is the 32px icon button it was before #634 made --space-8 24px, the theme's touch size on touch
+// with a 44px tap target, and the bar is as tall in the server's HTML as once it hydrates (#679).
+test("Dismiss is 32px with a mouse and the touch size with a 44px tap target on touch; the bar keeps its height as it hydrates", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const owner = await createTestUser("beta-dismiss");
+  try {
+    const orgId = await provisionTestWorkspace({
+      userId: owner.id,
+      email: owner.email,
+      name: "Dismiss Measurer",
+      workspaceName: "Beta Dismiss",
+    });
+    for (const surface of SURFACES) {
+      const options = { viewport: surface.viewport, hasTouch: surface.touch, isMobile: surface.touch };
+      const live = await browser.newContext(options);
+      const html = await browser.newContext({ ...options, javaScriptEnabled: false });
+      try {
+        const page = await live.newPage();
+        await signInTestUser(page, owner, orgId);
+        await page.goto("/");
+        await hydrated(dismiss(page));
+        const box = (await dismiss(page).boundingBox())!;
+        expect([box.width, box.height], `${surface.name}: Dismiss's size`).toEqual([surface.dismiss, surface.dismiss]);
+        if (surface.touch) {
+          for (const [dx, dy] of [
+            [-21, 0],
+            [21, 0],
+            [0, -21],
+            [0, 21],
+          ])
+            expect(await pressesDismiss(page, dx, dy), `${surface.name}: a press ${dx}, ${dy} from its centre`).toBe(
+              true,
+            );
+        }
+        const hydratedHeight = (await bar(page).boundingBox())!.height;
+
+        // The server's HTML alone: no script measures the bar.
+        const serverPage = await html.newPage();
+        await signInTestUser(serverPage, owner, orgId);
+        await serverPage.goto("/");
+        await expect(bar(serverPage)).toBeVisible();
+        expect((await bar(serverPage).boundingBox())!.height, `${surface.name}: the server's bar`).toBe(hydratedHeight);
+      } finally {
+        await live.close();
+        await html.close();
+      }
+    }
+  } finally {
+    await cleanupTestWorkspace(owner.id);
+    await deleteTestUser(owner.id);
+  }
 });
