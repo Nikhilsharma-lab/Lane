@@ -3,7 +3,7 @@
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
+import { deleteGuestRows, localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
 import { rowCounts, schema, tableDigests } from "./test-kit-catalog";
 import { makeGnupg, sha256, type Gnupg } from "./test-kit-exports";
 import { makeWorkingFolder, runKit, stepLog } from "./test-kit-run";
@@ -43,6 +43,8 @@ describe("apply on a database at 0054 whose export was rehearsed", () => {
   let scratch: Scratch;
   beforeAll(async () => {
     scratch = await makeScratch({ stopBefore: "0055" });
+    // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
+    await deleteGuestRows(scratch.sql);
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
@@ -113,6 +115,8 @@ describe("apply that can't finish", () => {
   let scratch: Scratch;
   beforeAll(async () => {
     scratch = await makeScratch({ stopBefore: "0055" });
+    // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
+    await deleteGuestRows(scratch.sql);
   }, 60_000);
   afterAll(async () => scratch?.drop());
 

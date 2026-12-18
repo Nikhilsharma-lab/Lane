@@ -21,7 +21,8 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "result_due",
   "result_overdue",
   // #622 (0063): Release recorded, Closed, a handover, taken on and a waiting Guest submission; mentions (#623). The app
-  // writes no taken_on or guest_submitted since Guest submissions retired (#664); stored rows keep their kind.
+  // writes no taken_on or guest_submitted since Guest submissions retired (#664), and 0066 (#668) refuses them:
+  // notifications_retired_guest_kind_check. Postgres keeps enum values, so they stay listed.
   "mentioned",
   "release_recorded",
   "request_closed",
@@ -59,6 +60,10 @@ export const notifications = pgTable(
     retiredReminderCheck: check(
       "notifications_retired_reminder_check",
       sql`${table.type} NOT IN ('release_reminder','result_due_soon','result_due','result_overdue')`,
+    ),
+    retiredGuestKindCheck: check(
+      "notifications_retired_guest_kind_check",
+      sql`${table.type} NOT IN ('taken_on','guest_submitted')`,
     ),
   }),
 );

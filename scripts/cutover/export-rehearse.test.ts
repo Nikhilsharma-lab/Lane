@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { appendFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { MADE_UP_PASSWORD, localServerUrl, makeScratch, rewriteDump, type Scratch } from "./test-kit";
+import { deleteGuestRows, localServerUrl, MADE_UP_PASSWORD, makeScratch, rewriteDump, type Scratch } from "./test-kit";
 import { databaseExists, tableDigests } from "./test-kit-catalog";
 import {
   MADE_UP_PASSPHRASE,
@@ -30,6 +30,8 @@ let dir: string;
 
 beforeAll(async () => {
   source = await makeScratch({ stopBefore: "0055" });
+  // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
+  await deleteGuestRows(source.sql);
   gnupg = makeGnupg();
   await source.sql`insert into public.profiles (id, full_name, email, created_at, updated_at)
     values ('user_newest_412', 'Newest', 'newest-412@example.test', ${NEWEST}::text::timestamptz, ${NEWEST}::text::timestamptz)`;
@@ -156,6 +158,7 @@ const MIGRATION_SHA256 = Object.fromEntries(
     "0063": "0063_new_inbox_kinds.sql",
     "0064": "0064_notification_settings.sql",
     "0065": "0065_viewers_subscribed.sql",
+    "0066": "0066_drop_guest_schema.sql",
   }).map(([migration, file]) => [
     migration,
     sha256(readFileSync(path.resolve(__dirname, "../../src/db/migrations", file))),
@@ -196,7 +199,7 @@ async function alterExport(
 }
 
 describe("rehearse", () => {
-  it("restores the export into a throwaway copy that matches every count and checksum, drills the rollback on it as taken, brings the copy to 0055, then each later migration in order up to 0065, and drops it", async () => {
+  it("restores the export into a throwaway copy that matches every count and checksum, drills the rollback on it as taken, brings the copy to 0055, then each later migration in order up to 0066, and drops it", async () => {
     expect((await exportSource()).code).toBe(0);
     const { name, folder } = onlyExport(dir, "rehearsal");
     const record = JSON.parse(readFileSync(path.join(folder, "manifest.json"), "utf8"));
@@ -209,7 +212,7 @@ describe("rehearse", () => {
     // again. It runs as a role that owns the copy's tables and isn't a superuser, as Supabase's postgres, after
     // runbook 3.10's check. Then every migration the copy lacks, in order.
     expect(run.stdout).toMatch(
-      /Check the copy against the manifest: ok\nRunbook 3\.10's check, as lane_rehearsal_kit_\w+: tables \d+, not owned by you 0, functions you can't run 0\nRollback drill: hand the copy to a role that owns its tables and isn't a superuser, as Supabase's postgres: ok\nRollback drill: empty the copy: ok\nEmptied \d+ tables in public \(0 rows\) in one transaction\.\nRemoved 0 files from [^\n]+\.\nRestored the export's rows into the schema as it stands\.\nUploaded 2 files under their paths and content types\.\nRollback drill: restore the export into the copy and check it again: ok\nApply 0055 to the copy: ok\nApply 0056 to the copy: ok\nApply 0057 to the copy: ok\nApply 0058 to the copy: ok\nApply 0059 to the copy: ok\nApply 0060 to the copy: ok\nApply 0061 to the copy: ok\nApply 0062 to the copy: ok\nApply 0063 to the copy: ok\nApply 0064 to the copy: ok\nApply 0065 to the copy: ok\n/,
+      /Check the copy against the manifest: ok\nRunbook 3\.10's check, as lane_rehearsal_kit_\w+: tables \d+, not owned by you 0, functions you can't run 0\nRollback drill: hand the copy to a role that owns its tables and isn't a superuser, as Supabase's postgres: ok\nRollback drill: empty the copy: ok\nEmptied \d+ tables in public \(0 rows\) in one transaction\.\nRemoved 0 files from [^\n]+\.\nRestored the export's rows into the schema as it stands\.\nUploaded 2 files under their paths and content types\.\nRollback drill: restore the export into the copy and check it again: ok\nApply 0055 to the copy: ok\nApply 0056 to the copy: ok\nApply 0057 to the copy: ok\nApply 0058 to the copy: ok\nApply 0059 to the copy: ok\nApply 0060 to the copy: ok\nApply 0061 to the copy: ok\nApply 0062 to the copy: ok\nApply 0063 to the copy: ok\nApply 0064 to the copy: ok\nApply 0065 to the copy: ok\nApply 0066 to the copy: ok\n/,
     );
     expect(await leftBehind(run.stdout)).toEqual({
       copy: expect.stringMatching(/^lane_rehearsal_kit_/),
@@ -227,8 +230,8 @@ describe("rehearse", () => {
       counts: {
         tables: rows,
         files: 2,
-        copyMigration: "0065",
-        appliedToCopy: ["0055", "0056", "0057", "0058", "0059", "0060", "0061", "0062", "0063", "0064", "0065"],
+        copyMigration: "0066",
+        appliedToCopy: ["0055", "0056", "0057", "0058", "0059", "0060", "0061", "0062", "0063", "0064", "0065", "0066"],
       },
       sha256: { archive: record.archive.sha256, dump: record.dump.sha256, ...MIGRATION_SHA256 },
     });

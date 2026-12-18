@@ -26,6 +26,9 @@ export const FIXTURES_BEFORE: Record<string, string[]> = {
   "0062_request_subscriptions.sql": ["request-subscriptions-fixtures.sql"],
   "0063_new_inbox_kinds.sql": ["notification-kinds-fixtures.sql"],
   "0064_notification_settings.sql": ["notification-settings-fixtures.sql"],
+  // Not test data: the Guest delete script's SQL (#662), which removes the Guest rows earlier fixtures left, as an
+  // environment runs it before 0066 refuses them (#668).
+  "0066_drop_guest_schema.sql": ["../../scripts/guests/delete-guests.sql"],
 };
 
 const MIGRATION_FILE = /^\d{4}_[a-z0-9_]+\.sql$/;
