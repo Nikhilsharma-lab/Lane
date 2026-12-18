@@ -1,5 +1,6 @@
-// #662 (spec #660): what the Guest deletion's SQL tests share. Each test gets its own scratch copy of lane_test, owned by
-// a role that isn't a superuser, as Supabase's postgres isn't, and builders for the rows a Guest leaves behind.
+// #662 (spec #660): what the Guest deletion's SQL tests share. Each test gets its own scratch database built as
+// lane_test is, stopped before 0066 (#668), which drops the Guest-only schema; owned by a role that isn't a superuser,
+// as Supabase's postgres isn't; and builders for the rows a Guest leaves behind.
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach } from "vitest";
 import { handToOwner, makeScratch, type Owner, type Scratch } from "../cutover/test-kit";
@@ -7,10 +8,10 @@ import { postgresGuests } from "./clients.mts";
 
 let held: { scratch: Scratch; owner: Owner } | undefined;
 
-/** A fresh scratch database for each test in the file, dropped after it. */
+/** A fresh scratch database for each test in the file, as an environment stands before 0066, dropped after it. */
 export function scratchForEachTest() {
   beforeEach(async () => {
-    const scratch = await makeScratch();
+    const scratch = await makeScratch({ stopBefore: "0066" });
     held = { scratch, owner: await handToOwner(scratch) };
   }, 60_000);
   afterEach(async () => {
