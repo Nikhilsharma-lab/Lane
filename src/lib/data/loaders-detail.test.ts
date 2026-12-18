@@ -29,6 +29,7 @@ import {
   requestAttachments,
   requests,
 } from "@/db";
+import type { MemberAuth } from "@/lib/auth-guard";
 import type { Session } from "@/lib/session";
 import { REQUEST_PRIORITIES } from "@/lib/request-constants";
 import { GET as unreadCount } from "@/app/api/notifications/unread/route";
@@ -296,15 +297,18 @@ describe("the Inbox's counts", () => {
     expect(result).toBe(0);
   });
 
-  it("counts unread For-your-information items in one statement, hiding workspace-wide and other members' events from a guest", async () => {
+  // #666 (spec #660): nobody's For your information is narrowed, so a Viewer counts workspace-wide events and items about anyone's Request.
+  const reader: MemberAuth = { ...guest, role: "viewer" };
+
+  it("counts unread For-your-information items in one statement, never other members' events", async () => {
     const { result, statements } = await queryCounter.measure(() => countInboxUnread(admin));
     expect(statements).toBeLessThanOrEqual(1);
     expect(result).toBe(2);
-    expect(await countInboxUnread(guest)).toBe(1);
+    expect(await countInboxUnread(reader)).toBe(3);
   });
 
   it("serves both scoped counts through the current GET endpoint", async () => {
-    for (const auth of [admin, guest]) {
+    for (const auth of [admin, reader]) {
       session.current = { userId: auth.userId, orgId: auth.orgId, role: auth.role };
       const response = await unreadCount(
         new Request(`http://lane.test/api/notifications/unread?${new URLSearchParams({ org: ORG })}`),
@@ -312,7 +316,7 @@ describe("the Inbox's counts", () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({
         count: await countNeedsYou(auth),
-        unread: auth.role === "guest" ? 1 : 2,
+        unread: auth.role === "viewer" ? 3 : 2,
       });
     }
   });

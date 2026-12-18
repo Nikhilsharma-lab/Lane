@@ -205,12 +205,13 @@ describe("GET /api/notifications", () => {
     expect(inviteRow).toMatchObject({ requestNumber: null, reframedProblem: null, requestTitle: null });
   });
 
-  it("hides workspace-wide events from a guest", async () => {
-    actAs(GUEST, "guest");
+  // #666 (spec #660): nobody's For your information is narrowed, so a Viewer has workspace-wide events too.
+  it("shows a Viewer their unread items, a workspace-wide event included", async () => {
+    actAs(GUEST, "viewer");
     const ids = (await (await get(notificationList, "/api/notifications", { org: ORG })).json()).forYourInformation.map(
       (item: { id: string }) => item.id,
     );
-    expect(ids).toEqual([notificationIds[6]]);
+    expect(ids.sort()).toEqual([notificationIds[3], notificationIds[6]].sort());
   });
 });
 
@@ -230,12 +231,11 @@ describe("GET /api/notifications/unread", () => {
     expect(count).toEqual(expect.any(Number));
     // At least the pickup and the invite (other files may leave rows for this shared member).
     expect(fyi).toBeGreaterThanOrEqual(2);
-    actAs(GUEST, "guest");
-    // No Needs-you items for a Guest. The pickup on their own Request; not the read comment, and not the
-    // workspace-wide invite guests never see.
+    actAs(GUEST, "viewer");
+    // No Needs-you items for a Viewer. The pickup and the invite; not the read comment.
     expect(await (await get(unread, "/api/notifications/unread", { org: ORG })).json()).toEqual({
       count: 0,
-      unread: 1,
+      unread: 2,
     });
   });
 });

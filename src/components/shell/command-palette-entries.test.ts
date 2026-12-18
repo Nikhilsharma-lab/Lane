@@ -106,15 +106,21 @@ describe("paletteEntries", () => {
     ).toEqual(["copy-link", "copy-code"]);
   });
 
-  it("gives a guest My Requests and only the Settings sections a guest can open", () => {
+  it("gives a guest My Requests", () => {
     const entries = paletteEntries({ ...base, role: "guest" });
     expect(entries.find((entry) => entry.id === "view:all")?.label).toBe("My Requests");
+  });
+
+  // #666 (spec #660): Settings offers a Viewer everything but Members, Billing and Slack.
+  it("gives a Viewer only the Settings sections a Viewer can open", () => {
+    const entries = paletteEntries({ ...base, role: "viewer" });
     expect(entries.filter((entry) => entry.detail === "Settings").map((entry) => entry.label)).toEqual([
       "Profile",
       "Preferences",
       "Notifications",
       "Security & access",
       "Workspace details",
+      "Metrics",
       "Coming soon",
     ]);
   });
