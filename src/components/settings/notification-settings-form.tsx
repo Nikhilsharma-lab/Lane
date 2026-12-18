@@ -27,7 +27,7 @@ export type NotificationSettingsFormProps = {
   severalWorkspaces: boolean;
   /** Slack is connected to this workspace, so Send to is offered (#207). */
   slackConnected: boolean;
-  /** Viewers and Guests are asked for nothing, so only mentions are things for them. */
+  /** Viewers are asked for nothing, so only mentions are things for them. */
   role: WorkspacePermission;
   save: NotificationSaves;
 };

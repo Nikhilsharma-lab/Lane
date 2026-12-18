@@ -104,7 +104,7 @@ export type InboxScreenProps = {
   orgId: string;
   /** The page's server read of what needs the person, newest first. */
   initialNeedsYou: NeedsYouInboxItem[];
-  /** False for someone who is never asked to act (a Guest). */
+  /** False for someone who is never asked to act (a Viewer). */
   showNeedsYou: boolean;
   /** The page's server read: unread items, newest first. */
   initialItems: InboxItem[];
