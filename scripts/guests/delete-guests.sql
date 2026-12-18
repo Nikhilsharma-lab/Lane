@@ -1,6 +1,7 @@
 -- #662 (spec #660, "The delete script"): deletes today's Guests and everything they filed, in one transaction.
 -- scripts/guests/delete-guests.mts runs it after removing the Requests' attachment files from Storage; the test setup
--- loads it before the migration that drops the Guest-only schema, which refuses while any Guest row is left.
+-- loads it before 0066, the migration that drops the Guest-only schema (#668), which refuses while any Guest row is
+-- left.
 -- It is plain SQL for psql -f and for the Postgres client alike: no psql variables or meta-commands.
 -- Safe to repeat: a second run finds nothing and changes nothing.
 BEGIN;

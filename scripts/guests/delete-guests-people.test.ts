@@ -1,5 +1,5 @@
 // #662 (spec #660, "The delete script"): whose memberships, invitations and personal rows the deletion SQL takes, and
-// what it keeps, run as the script runs it on a scratch copy of lane_test (test-guests.ts).
+// what it keeps, run as the script runs it on a scratch database before 0066 (test-guests.ts).
 import { describe, expect, it } from "vitest";
 import {
   ALL_PERSONAL,

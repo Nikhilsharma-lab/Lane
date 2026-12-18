@@ -4,7 +4,7 @@
 import { appendFileSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
+import { deleteGuestRows, localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
 import { schema, tableDigests } from "./test-kit-catalog";
 import { type Gnupg, MADE_UP_PASSPHRASE, makeGnupg, sha256 } from "./test-kit-exports";
 import { type KitRun, makeWorkingFolder, runKit, stepLog } from "./test-kit-run";
@@ -16,7 +16,7 @@ const SHA = {
   "0059": sha256(readFileSync(path.join(MIGRATIONS, "0059_standard_metric_switches.sql"))),
   "0060": sha256(readFileSync(path.join(MIGRATIONS, "0060_archive_unused_starter_metrics.sql"))),
   "0061": sha256(readFileSync(path.join(MIGRATIONS, "0061_drop_two_argument_measurement_ready.sql"))),
-  "0065": sha256(readFileSync(path.join(MIGRATIONS, "0065_viewers_subscribed.sql"))),
+  "0066": sha256(readFileSync(path.join(MIGRATIONS, "0066_drop_guest_schema.sql"))),
 };
 /** Two workspaces' starter metrics, some used, one renamed, one archived by a person (#530's own fixture). */
 const STARTER_FIXTURES = path.resolve(__dirname, "../../src/test/starter-archive-fixtures.sql");
@@ -87,6 +87,8 @@ describe("0057–0061 that can't run", () => {
     let scratch: Scratch;
     beforeAll(async () => {
       scratch = await makeScratch({ stopBefore: "0057" });
+      // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
+      await deleteGuestRows(scratch.sql);
     }, 60_000);
     afterAll(async () => scratch?.drop());
 
@@ -144,6 +146,8 @@ describe("0057–0061 that can't run", () => {
     let scratch: Scratch;
     beforeAll(async () => {
       scratch = await makeScratch({ stopBefore: "0060" });
+      // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
+      await deleteGuestRows(scratch.sql);
       await scratch.sql.unsafe(readFileSync(STARTER_FIXTURES, "utf8"));
     }, 60_000);
     afterAll(async () => scratch?.drop());
@@ -173,6 +177,8 @@ describe("0057–0061 that can't run", () => {
     let scratch: Scratch;
     beforeAll(async () => {
       scratch = await makeScratch({ stopBefore: "0061" });
+      // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
+      await deleteGuestRows(scratch.sql);
     }, 60_000);
     afterAll(async () => scratch?.drop());
 
@@ -228,7 +234,7 @@ describe("0057–0061 that can't run", () => {
     }, 120_000);
   });
 
-  describe("at 0065, the last migration the kit knows", () => {
+  describe("at 0066, the last migration the kit knows", () => {
     let scratch: Scratch;
     beforeAll(async () => {
       scratch = await makeScratch();
@@ -241,14 +247,14 @@ describe("0057–0061 that can't run", () => {
       const run = await kit(scratch).apply();
 
       expect(run.code).toBe(0);
-      expect(printed(run)).toEqual(["rehearsal is already at 0065. Nothing was changed."]);
+      expect(printed(run)).toEqual(["rehearsal is already at 0066. Nothing was changed."]);
       expect(await unchanged(scratch)).toEqual(before);
       expect(stepLog(dir, "rehearsal")).toMatchObject([
         {
           step: "apply",
           result: "ok",
-          counts: { migration: "0065", alreadyAtLast: true },
-          sha256: { "0065": SHA["0065"] },
+          counts: { migration: "0066", alreadyAtLast: true },
+          sha256: { "0066": SHA["0066"] },
         },
       ]);
     }, 60_000);

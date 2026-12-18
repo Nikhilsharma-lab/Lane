@@ -5,7 +5,8 @@ A one-off from [Spec: the Viewer is the one free role, and Guest retires](https:
 released or Closed) with its Follow-ups and their attachment files, and each Guest's saved views, notification
 settings, first-run progress, subscriptions and notifications in that workspace. Profiles and accounts, Projects,
 Viewers and Free Request counts stay. The deletion is `delete-guests.sql`; the test setup loads the same file before
-the migration that drops the Guest-only schema.
+0066, the migration that drops the Guest-only schema (#668), which refuses while any Guest row is left. Run this
+script before applying 0066 through the cutover kit, and again if 0066 refuses.
 
 Run it on Lane Staging first, check it there, then on production. Run from the repository root.
 

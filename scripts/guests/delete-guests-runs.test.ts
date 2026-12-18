@@ -1,5 +1,5 @@
 // #662 (spec #660, "The delete script"): the deletion SQL run twice, failing part way, and loaded with psql as the test
-// setup loads a fixture, each on a scratch copy of lane_test (test-guests.ts).
+// setup loads a fixture, each on a scratch database before 0066 (test-guests.ts).
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { DELETION_SQL } from "./clients.mts";
@@ -61,7 +61,7 @@ describe("a failure part way", () => {
 
 describe("as a test fixture", () => {
   it("runs under psql, as the test setup loads a fixture, and leaves no Guest row anywhere in the database", async () => {
-    // lane_test's own fixtures already hold Guests and Guest submissions (request-subscriptions-fixtures.sql, say).
+    // The fixtures before 0066 already hold Guests and Guest submissions (request-subscriptions-fixtures.sql, say).
     const org = "org_guest_fixture";
     await workspace(org, { fixture_guest: "guest", fixture_member: "member" });
     await file(org, "fixture_guest", "Guest submission", { guest: true, takenOnBy: "fixture_member", state: "closed" });

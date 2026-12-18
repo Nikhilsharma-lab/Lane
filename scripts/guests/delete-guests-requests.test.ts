@@ -1,5 +1,5 @@
 // #662 (spec #660, "The delete script"): which Requests the deletion SQL takes, run as the script runs it on a scratch
-// copy of lane_test (test-guests.ts). Each test arranges its own workspace, runs it and checks which rows are left.
+// database before 0066 (test-guests.ts). Each test arranges its own workspace, runs it and checks which rows are left.
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { db, deleteGuests, file, guardsOn, scratchForEachTest, titles, workspace } from "./test-guests";

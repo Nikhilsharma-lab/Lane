@@ -1,5 +1,5 @@
 // #662 (spec #660, "The delete script"): the counts the dry run prints and the files a run removes, read on a scratch
-// copy of lane_test (test-guests.ts), with the same choice of Requests as the deletion SQL.
+// database before 0066 (test-guests.ts), with the same choice of Requests as the deletion SQL.
 import { describe, expect, it } from "vitest";
 import {
   attach,

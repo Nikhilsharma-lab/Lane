@@ -156,6 +156,20 @@ export async function makeScratch(options: { stopBefore?: CutoverMigration } = {
   };
 }
 
+/**
+ * Deletes the Guest rows a scratch database built before 0066 holds from its fixtures (free-requests-fixtures.sql,
+ * request-subscriptions-fixtures.sql), as an environment runs the Guest delete script before its export (#668). 0066
+ * refuses while any Guest submission, Guest member or Guest invitation is left, so a rehearsal of an export that holds
+ * one fails there. The fixtures' Guest submissions are neither released nor Closed, and nothing follows them up.
+ */
+export async function deleteGuestRows(sql: Scratch["sql"]): Promise<void> {
+  const [{ members }] = await sql<{ members: boolean }[]>`select to_regclass('public.member') is not null as members`;
+  await sql`delete from public.requests where guest_submission`;
+  if (!members) return;
+  await sql`delete from public.member where role = 'guest'`;
+  await sql`delete from public.invitation where role = 'guest'`;
+}
+
 export type Owner = Readonly<{
   /** The scratch database's connection string as its owner, as Nikhil would copy Supabase's for postgres. */
   url: string;
