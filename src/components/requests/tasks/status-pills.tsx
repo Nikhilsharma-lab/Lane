@@ -61,22 +61,21 @@ export function StatusPills({
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const measure = useRef<HTMLDivElement>(null);
-  const views = statusViews;
   // #296: the copy's check moves a frame after the click, so a click renders and measures one chip row, not two.
   const measuredSelection = useDeferredValue(filter);
-  const [fit, setFit] = useState(views.length);
+  const [fit, setFit] = useState(statusViews.length);
   const [measured, setMeasured] = useState(false);
 
-  const current = views.find((view) => view.value === filter) ?? views[0];
+  const current = statusViews.find((view) => view.value === filter) ?? statusViews[0];
   const visible =
-    fit >= views.length
-      ? views
+    fit >= statusViews.length
+      ? statusViews
       : (() => {
-          const shown = views.slice(0, fit);
+          const shown = statusViews.slice(0, fit);
           if (fit > 0 && !shown.includes(current)) shown[fit - 1] = current;
           return shown;
         })();
-  const hidden = views.filter((view) => !visible.includes(view));
+  const hidden = statusViews.filter((view) => !visible.includes(view));
 
   useLayoutEffect(() => {
     const node = frame.current,
@@ -89,12 +88,12 @@ export function StatusPills({
       );
       const trigger =
         sample.querySelector<HTMLElement>("[data-status-more] button")?.getBoundingClientRect().width ?? 0;
-      if (chips.length !== views.length || !trigger) return;
+      if (chips.length !== statusViews.length || !trigger) return;
       setMeasured(true);
       const available = node.clientWidth;
       const total = chips.reduce((sum, width, index) => sum + width + (index ? GAP : 0), 0);
       if (total <= available) {
-        setFit(views.length);
+        setFit(statusViews.length);
         return;
       }
       // Fold from the right until the shown chips and the menu trigger fit.
@@ -113,7 +112,7 @@ export function StatusPills({
     observer.observe(node);
     observer.observe(sample); // font swaps and selection changes resize the sample
     return () => observer.disconnect();
-  }, [views.length]);
+  }, []);
 
   const choose = (value: string) => {
     if (isRequestStatusFilter(value) && value !== filter) onStatusChange(value);
@@ -138,7 +137,7 @@ export function StatusPills({
     >
       {fit === 0 ? (
         <span data-status-more className={styles.statusMore}>
-          <DropdownMenu label={current.label} items={menu(views)} />
+          <DropdownMenu label={current.label} items={menu(statusViews)} />
         </span>
       ) : (
         <>
@@ -158,7 +157,7 @@ export function StatusPills({
         </>
       )}
       <div ref={measure} className={styles.statusMeasure} aria-hidden="true" inert>
-        <MeasureCopy views={views} selected={measuredSelection} />
+        <MeasureCopy views={statusViews} selected={measuredSelection} />
       </div>
     </div>
   );

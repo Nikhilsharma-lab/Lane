@@ -134,7 +134,6 @@ export async function saveNotificationChannel(person: MemberAuth, channel: Notif
 
 /** All activity, dated now when it goes from off (saved, or by default) to on. */
 export async function saveAllActivity(person: MemberAuth, on: boolean, now = new Date()) {
-  const byDefault = ALL_ACTIVITY_BY_DEFAULT;
   await db
     .insert(saved)
     .values({
@@ -142,7 +141,7 @@ export async function saveAllActivity(person: MemberAuth, on: boolean, now = new
       userId: person.userId,
       channel: DEFAULT_DELIVERY_CHOICE,
       allActivity: on,
-      allActivityOnSince: on && !byDefault ? now : null,
+      allActivityOnSince: on && !ALL_ACTIVITY_BY_DEFAULT ? now : null,
       updatedAt: now,
     })
     .onConflictDoUpdate({
@@ -150,7 +149,7 @@ export async function saveAllActivity(person: MemberAuth, on: boolean, now = new
       set: {
         allActivity: on,
         allActivityOnSince: on
-          ? sql`case when coalesce(${saved.allActivity}, ${byDefault}) then ${saved.allActivityOnSince} else ${now.toISOString()}::timestamptz end`
+          ? sql`case when coalesce(${saved.allActivity}, ${ALL_ACTIVITY_BY_DEFAULT}) then ${saved.allActivityOnSince} else ${now.toISOString()}::timestamptz end`
           : sql`${saved.allActivityOnSince}`,
         updatedAt: now,
       },
