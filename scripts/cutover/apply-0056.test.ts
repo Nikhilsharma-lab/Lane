@@ -4,7 +4,7 @@
 import { appendFileSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { deleteGuestRows, localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
+import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
 import { rowCounts, schema, tableDigests } from "./test-kit-catalog";
 import { MADE_UP_PASSPHRASE, makeGnupg, sha256, type Gnupg } from "./test-kit-exports";
 import { makeWorkingFolder, putFile, runKit, snapshotFolder, stepLog, type KitRun } from "./test-kit-run";
@@ -46,9 +46,7 @@ function expectNoSecret(...runs: KitRun[]): void {
 describe("0056 on a database at 0055 whose export was rehearsed", () => {
   let scratch: Scratch;
   beforeAll(async () => {
-    scratch = await makeScratch({ stopBefore: "0056" });
-    // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
-    await deleteGuestRows(scratch.sql);
+    scratch = await makeScratch({ stopBefore: "0056", withoutGuests: true });
     putFile(scratch.folder, "org_a/request_1/brief.pdf", "%PDF made-up 516", "application/pdf");
   }, 60_000);
   afterAll(async () => scratch?.drop());
@@ -154,9 +152,7 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
 describe("0056 that can't run", () => {
   let scratch: Scratch;
   beforeAll(async () => {
-    scratch = await makeScratch({ stopBefore: "0056" });
-    // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
-    await deleteGuestRows(scratch.sql);
+    scratch = await makeScratch({ stopBefore: "0056", withoutGuests: true });
   }, 60_000);
   afterAll(async () => scratch?.drop());
 

@@ -3,7 +3,7 @@
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { deleteGuestRows, localServerUrl, makeScratch, type Scratch } from "./test-kit";
+import { localServerUrl, makeScratch, type Scratch } from "./test-kit";
 import { tableDigests } from "./test-kit-catalog";
 import { MADE_UP_PASSPHRASE, makeGnupg, type Gnupg } from "./test-kit-exports";
 import { makeWorkingFolder, putFile, runKit, snapshotFolder, stepLog } from "./test-kit-run";
@@ -13,9 +13,7 @@ let gnupg: Gnupg;
 let dir: string;
 
 beforeAll(async () => {
-  scratch = await makeScratch({ stopBefore: "0055" });
-  // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
-  await deleteGuestRows(scratch.sql);
+  scratch = await makeScratch({ stopBefore: "0055", withoutGuests: true });
   gnupg = makeGnupg();
   dir = makeWorkingFolder();
   putFile(scratch.folder, "org_a/request_1/brief.pdf", "%PDF made-up 412", "application/pdf");
