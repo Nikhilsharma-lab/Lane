@@ -72,6 +72,8 @@ export function createPendingMutationsStore({
   let nextToken = 1;
   const listeners = new Set<() => void>();
   const inflight = new Map<string, Promise<boolean>>();
+  // Every tracked action not answered yet, two on one Request included: `inflight` keeps only the latest of those.
+  let saving = 0;
   // A patched row is rebuilt only when its server row or its layers change, so
   // repeated renders hand memoised rows the same object.
   const patchedRows = new WeakMap<object, { layers: Layer[]; row: object }>();
@@ -305,7 +307,9 @@ export function createPendingMutationsStore({
   function track(id: string, outcome: Promise<boolean>) {
     const settledOutcome = outcome.catch(() => false);
     inflight.set(id, settledOutcome);
+    saving += 1;
     void settledOutcome.then(() => {
+      saving -= 1;
       if (inflight.get(id) === settledOutcome) inflight.delete(id);
     });
   }
@@ -316,6 +320,9 @@ export function createPendingMutationsStore({
 
   return {
     getSnapshot: () => snapshot,
+    /** Whether a change hasn't reached the server yet: an action not answered, or a comment still sending. */
+    saving: () =>
+      saving > 0 || Object.values(snapshot.comments).some((list) => list.some((comment) => comment.id === undefined)),
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
@@ -327,3 +334,17 @@ export function createPendingMutationsStore({
 }
 
 export type PendingMutationsStore = ReturnType<typeof createPendingMutationsStore>;
+
+/**
+ * The beforeunload listener that asks before the page goes while a change is saving. A reload, closing the tab or
+ * leaving Lane then would cut the save off, or read the page before the save lands and show the old state (Lane
+ * Staging, 2026-12-17). A move inside Lane needs no prompt: the overlay sits above every page and the action goes on.
+ */
+export function askBeforeLeavingWhileSaving(store: Pick<PendingMutationsStore, "saving">) {
+  return (event: Pick<BeforeUnloadEvent, "preventDefault" | "returnValue">) => {
+    if (!store.saving()) return;
+    event.preventDefault();
+    // Older Chrome and Safari show the prompt only when returnValue is set.
+    event.returnValue = "";
+  };
+}
