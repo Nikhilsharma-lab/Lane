@@ -1,7 +1,7 @@
 import { createRoleWorkspace, hydrated, seedRoleRequest } from "./helpers/role-workspace";
 import { withE2EDatabase } from "./helpers/database";
 import { expect, test } from "./helpers/test";
-import { button, commentBox, openRequest } from "./workspace-roles-fixtures";
+import { button, commentBox, main, openRequest } from "./workspace-roles-fixtures";
 import type { Page } from "@playwright/test";
 
 // #623: @mentions in comments, in all four roles. The picker offers exactly the people who can see the Request and
@@ -12,8 +12,11 @@ const options = (page: Page) => picker(page).getByRole("option");
 /** The picker offers exactly these people, in this order. Each option also holds the avatar's hidden initials. */
 const offers = (page: Page, names: string[]) =>
   expect(options(page)).toHaveText(names.map((name) => new RegExp(`${name}$`)));
+/** In the page on screen: while it streams in, React can still hold a hidden copy of the thread. */
 const mention = (page: Page, name: string) =>
-  page.locator('[class*="mention"]').filter({ hasText: new RegExp(`^@${name}$`) });
+  main(page)
+    .locator('[class*="mention"]')
+    .filter({ hasText: new RegExp(`^@${name}$`) });
 const mentionedRow = (page: Page, actor: string, title: string) =>
   page
     .getByRole("region", { name: "For your information" })
@@ -84,7 +87,7 @@ test("a Member mentions a Viewer and the Guest by keyboard, and each sees “men
         sql`insert into comments (request_id, author_id, body) values (${adminsOwn}, ${admin.id}, ${"<@user_who_left> had a view on this"})`,
     );
     await openRequest(admin.page, adminsOwn, "Ada's request");
-    await expect(admin.page.getByText("@someone had a view on this")).toBeVisible();
+    await expect(main(admin.page).getByText("@someone had a view on this")).toBeVisible();
     await expect(admin.page.getByText("<@", { exact: false })).toHaveCount(0);
 
     // #621: a Viewer, never subscribed without asking, subscribes on the Request's page; it holds after a reload,
