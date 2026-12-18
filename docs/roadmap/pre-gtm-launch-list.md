@@ -3,10 +3,10 @@
 Part of `lane-roadmap.md` §3a, which sequences Lane's increments. Historical counts are not a current work estimate.
 
 The implemented foundation is distinct from open cutover/release gates. Source: DEFERRED.md pre-launch gate,
-AGENTS.md "FREE PILOT → FIRST PAYMENT", and the historical pre-GTM review. No payment is accepted until
+AGENTS.md "FREE BETA → FIRST PAYMENT", and the historical pre-GTM review. No payment is accepted until
 every must-build is done and every inline deferred decision in §3a is explicit (built, deleted,
 or trigger-gated). A 20–30-person free,
-non-commercial pilot is explicitly approved on free tiers; it exists to validate Requests, not bypass the
+non-commercial beta is explicitly approved on free tiers; it exists to validate Requests, not bypass the
 paid-launch gate.
 
 **Recorded launch checklist (historical counts are not a current work estimate):**
@@ -45,9 +45,9 @@ AGENTS.md infra (5):
       at `https://lane-staging.vercel.app`. Live verification covered signup, Resend confirmation, onboarding, the
       persistent invite step, invite acceptance, membership creation, and the shared Requests board. Until managed
       backups exist: manual verified export before every migration; staging first, then production.
-- [ ] Supabase Pro → deferred during the 20–30-person free pilot; required at the first payment/data-value trigger
+- [ ] Supabase Pro → deferred during the 20–30-person free beta; required at the first payment/data-value trigger
       for managed daily backups. PITR is a separate paid add-on requiring an explicit cost decision.
-- [ ] Vercel Pro → deferred during the free, non-commercial pilot; required before accepting the first payment.
+- [ ] Vercel Pro → deferred during the free, non-commercial beta; required before accepting the first payment.
 - [x] Custom domain → RESOLVED 2026-07-12: `app.uselane.app` is production; `www.uselane.app` returns a
       path-preserving permanent 308 redirect; Vercel app URL and Supabase Site URL/callback allowlist use `app`.
 - [x] Confirm workspace isolation with fresh second accounts → RESOLVED 2026-12-04: production's smoke test
