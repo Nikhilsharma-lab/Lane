@@ -269,7 +269,7 @@ it("forwards pre-write expiry through both the single and bulk adapters", async 
   }
 });
 it("never retries a real role denial containing the former matched phrase", async () => {
-  sessionQueue = [{ userId: SECOND_MEMBER_ID, orgId: WORKSPACE_ID, role: "guest" }];
+  sessionQueue = [{ userId: SECOND_MEMBER_ID, orgId: WORKSPACE_ID, role: null }];
   const { markDone } = await import("./actions");
   const run = vi.fn(() => markDone(REQUEST_ID, { orgId: WORKSPACE_ID }));
   const observed = await queryCounter.measure(() => callAction(run));

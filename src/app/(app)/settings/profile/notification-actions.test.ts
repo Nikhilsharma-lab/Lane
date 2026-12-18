@@ -6,7 +6,7 @@
  */
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { WORKSPACE_ROLES, type WorkspaceRole } from "@/lib/role-rules";
+import { WORKSPACE_ROLES, type WorkspacePermission } from "@/lib/role-rules";
 import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
@@ -54,8 +54,8 @@ afterAll(async () => {
 });
 
 const actions = () => import("./notification-actions");
-const as = (role: WorkspaceRole) => Object.assign(session, { userId: PEOPLE[role], role });
-const settingsOf = async (role: WorkspaceRole, orgId = ORG) =>
+const as = (role: WorkspacePermission) => Object.assign(session, { userId: PEOPLE[role], role });
+const settingsOf = async (role: WorkspacePermission, orgId = ORG) =>
   (await import("@/lib/delivery-preferences")).readNotificationSettings({ orgId, userId: PEOPLE[role], role });
 const at = (date: Date) => {
   vi.useFakeTimers({ toFake: ["Date"] });

@@ -1,31 +1,24 @@
-import type { WorkspacePermission } from "./auth-guard";
-
 /**
  * What each workspace role may do, safe in the browser (#210). The server guards in auth-guard.ts enforce the same
  * rules; screens read these only to hide controls a person can't use.
  *
  * - Admin and Member are paid seats and can change things.
- * - Guest is free and changes only their own Requests (request-access-rules.ts).
  * - Viewer is free: they read what a Member reads, except Members management, and comment, but change no Request.
  * - Everyone in the workspace reads every Request (#665); request-access states it.
  */
 
-/**
- * Every Lane role, in the order Settings lists them. #663 (spec #660): Guest left the list, so nobody is invited as
- * one or changed to one, and a stored `guest` role reads as no role and grants nothing. The role type keeps `guest`
- * until #667 takes it out.
- */
-export const WORKSPACE_ROLES = ["admin", "member", "viewer"] as const satisfies readonly WorkspacePermission[];
-/** A role in Lane's list: what invitations, role changes and anything that names a role to someone may use (#663). */
-export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
+/** Lane's three roles, in the order Settings lists them (#667, spec #660). */
+export const WORKSPACE_ROLES = ["admin", "member", "viewer"] as const;
+/** A workspace role. Roles come from the membership behind the session; profile labels never grant these. */
+export type WorkspacePermission = (typeof WORKSPACE_ROLES)[number];
 
-/** A Lane role, for a value that arrives as a string (a picker's value, a role prop). */
-export function isWorkspacePermission(value: string): value is WorkspaceRole {
+/** A Lane role, for a value that arrives as a string (a picker's value, a stored role). */
+export function isWorkspacePermission(value: string): value is WorkspacePermission {
   return (WORKSPACE_ROLES as readonly string[]).includes(value);
 }
 
 /** The Lane role a stored role names; null for none, or one Lane doesn't know, which grants nothing. */
-export const laneRole = (stored: string | null | undefined): WorkspaceRole | null =>
+export const laneRole = (stored: string | null | undefined): WorkspacePermission | null =>
   stored && isWorkspacePermission(stored) ? stored : null;
 
 /** Admin or Member. */
@@ -33,7 +26,7 @@ export function canChangeThings(role: WorkspacePermission): boolean {
   return role === "admin" || role === "member";
 }
 
-/** #215: the paid seats are the Admins and Members, who can change things; Guests and Viewers are free. */
+/** #215: the paid seats are the Admins and Members, who can change things; Viewers are free. */
 export const isPaidSeat = (role: WorkspacePermission | null): boolean => role !== null && canChangeThings(role);
 export const PAID_ROLES = WORKSPACE_ROLES.filter(isPaidSeat);
 export const FREE_ROLES = WORKSPACE_ROLES.filter((role) => !isPaidSeat(role));
@@ -57,25 +50,25 @@ export function canContribute(role: WorkspacePermission): boolean {
 }
 
 /**
- * #661 (spec #660): any active member comments on a Request they can see, Viewers included, and @mentions anyone who
- * can see it. Which Requests a person sees is request-access's rule. Commenting changes no Request, so it is its own
- * rule rather than canContribute, which also opens filing, uploads and edits.
+ * #661 (spec #660): every Lane role comments on a Request, Viewers included, and @mentions anyone in the workspace.
+ * Commenting changes no Request, so it is its own rule rather than canContribute, which also opens filing, uploads
+ * and edits. A role Lane doesn't know comments on nothing.
  */
-export function canComment(_role: WorkspacePermission): boolean {
-  return true;
+export function canComment(role: WorkspacePermission): boolean {
+  return isWorkspacePermission(role);
 }
 
 /**
  * #285: who can create Requests, the one rule behind every New Request (the list's Open group, /intake, Impact, the
- * sidebar, C and the palette). A Viewer files nothing. A Guest still files their own Requests until #314 changes it here.
+ * sidebar, C and the palette). A Viewer files nothing.
  */
 export function canCreateRequests(role: WorkspacePermission): boolean {
   return role !== "viewer";
 }
 
 /**
- * #269 (A113): the account menu's Members item. Admins and Members see the Members page (a Viewer and a Guest
- * don't); only an Admin invites people and changes their roles, so a Member's item says just "Members".
+ * #269 (A113): the account menu's Members item. Admins and Members see the Members page (a Viewer
+ * doesn't); only an Admin invites people and changes their roles, so a Member's item says just "Members".
  */
 export function membersItemLabel(role: WorkspacePermission): string | undefined {
   if (!canChangeThings(role)) return undefined;
@@ -86,6 +79,5 @@ export function membersItemLabel(role: WorkspacePermission): string | undefined 
 export const ROLE_NAMES: Record<WorkspacePermission, string> = {
   admin: "Admin",
   member: "Member",
-  guest: "Guest",
   viewer: "Viewer",
 };

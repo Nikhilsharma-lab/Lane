@@ -17,14 +17,12 @@ const REQUESTER = "rs_requester";
 const PICKER = "rs_picker";
 const TEAMMATE = "rs_teammate";
 const VIEWER = "rs_viewer";
-const GUEST = "rs_guest";
 const ROLES: Record<string, NonNullable<Session["role"]>> = {
   [ADMIN]: "admin",
   [REQUESTER]: "member",
   [PICKER]: "member",
   [TEAMMATE]: "member",
   [VIEWER]: "viewer",
-  [GUEST]: "guest",
 };
 const session = vi.hoisted(
   (): Session => ({ userId: "rs_requester", orgId: "org_request_subscriptions", role: "member" }),
@@ -297,11 +295,11 @@ describe("after a handover", () => {
 });
 
 describe("losing sight of a Request", () => {
-  it("ends the subscription: someone who became a Guest or left the workspace gets nothing from it", async () => {
+  it("ends the subscription: someone whose stored role Lane doesn't know, or who left the workspace, gets nothing from it", async () => {
     const id = await file(REQUESTER);
     await comment(TEAMMATE, id);
     await pickUp(PICKER, id);
-    await changeRole(TEAMMATE, "guest");
+    await addMembers(ORG, { [TEAMMATE]: "owner" });
     await removeMember(ORG, PICKER);
     const before = { teammate: await inbox(TEAMMATE, id), picker: await inbox(PICKER, id) };
     await comment(ADMIN, id);

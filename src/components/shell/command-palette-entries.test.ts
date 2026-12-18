@@ -55,7 +55,7 @@ describe("paletteEntries", () => {
 
   // #268 (A13): Impact is one of the three main places the sidebar shows, so the palette reaches it too.
   it("goes to the Impact page, next to the Inbox, for every role", () => {
-    for (const role of ["admin", "member", "viewer", "guest"] as const) {
+    for (const role of ["admin", "member", "viewer"] as const) {
       const found = ids({ ...base, role });
       expect(found.indexOf("impact")).toBe(found.indexOf("inbox") + 1);
     }

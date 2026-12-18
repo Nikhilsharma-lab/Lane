@@ -120,10 +120,8 @@ describe("Settings → Members (#210, #288)", () => {
   });
 
   it("offers Admin, Member and Viewer in every role picker, whatever the person's role is now (#393, #663)", () => {
-    render({
-      people: [...people, { userId: "user_guest", name: "Gale Guest", email: "gale@example.test", role: "guest" }],
-    });
-    for (const name of ["Morgan Member", "Vic Leader", "Gale Guest"]) {
+    render();
+    for (const name of ["Morgan Member", "Vic Leader"]) {
       const options = pickers.get(`Role for ${name}`);
       expect([name, options?.map((option) => option.label)]).toEqual([name, ["Admin", "Member", "Viewer"]]);
       expect([name, options?.some((option) => option.disabled)]).toEqual([name, false]);

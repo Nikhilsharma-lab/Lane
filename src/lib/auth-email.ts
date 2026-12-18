@@ -9,7 +9,7 @@ import { emailPause, type EmailPause } from "./email-pause";
 import { authEmail } from "./feature-switches";
 import { isResendRefusal, resendMessenger } from "./messenger";
 import { plainName } from "./name-rules";
-import type { WorkspaceRole } from "./role-rules";
+import type { WorkspacePermission } from "./role-rules";
 
 type CodeEmail = { to: string; code: string; expiresInMinutes: number };
 
@@ -23,7 +23,7 @@ export type AuthEmail =
       to: string;
       workspaceName: string;
       inviterName: string;
-      role: WorkspaceRole;
+      role: WorkspacePermission;
       /** The invitation's only link. */
       acceptUrl: string;
       expiresAt: Date;
@@ -46,7 +46,7 @@ const minutes = (count: number) => `${count} ${count === 1 ? "minute" : "minutes
 const IGNORE_IT = "If you didn’t ask for this code, you can ignore this email. Nothing changes.";
 
 /** Lane's workspace-role words (GLOSSARY.md), with their article. Never "Owner". */
-const AS_ROLE: Record<WorkspaceRole, string> = {
+const AS_ROLE: Record<WorkspacePermission, string> = {
   admin: "as an Admin",
   member: "as a Member",
   viewer: "as a Viewer",

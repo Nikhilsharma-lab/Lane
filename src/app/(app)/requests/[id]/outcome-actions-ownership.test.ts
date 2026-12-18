@@ -41,7 +41,7 @@ async function fixture({ impact = conversion as postgres.JSONValue, released = t
   }
   return row.id as string;
 }
-it("only the Requester closes; handover moves it, and admins, other members, guests, former Requesters and foreign workspaces cannot", async () => {
+it("only the Requester closes; handover moves it, and admins, other members, Viewers, former Requesters and foreign workspaces cannot", async () => {
   const api = await import("./outcome-actions");
   const releaseApi = await import("./release-actions");
   await at("2026-10-28T00:00:00Z");
@@ -68,7 +68,7 @@ it("only the Requester closes; handover moves it, and admins, other members, gue
     },
   });
   session.userId = "outcome_owner";
-  session.role = "guest";
+  session.role = "viewer";
   expect(await api.changeRequestOutcome(context(id, 1), measured)).toHaveProperty("error");
   session.role = "member";
   session.orgId = "org_outcome_foreign";

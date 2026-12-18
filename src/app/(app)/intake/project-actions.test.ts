@@ -32,9 +32,9 @@ beforeEach(() => {
 });
 
 describe("Project actions", () => {
-  it.each(["guest", "viewer"] as const)("refuses Project deletion for %s", async (role) => {
+  it("refuses Project deletion for a Viewer", async () => {
     const actions = await import("./project-actions");
-    boundary.session.role = role;
+    boundary.session.role = "viewer";
     expect(typeof actions.deleteProject).toBe("function");
     expect(await actions.deleteProject(PROJECT[0]!, { orgId: "org_a" })).toMatchObject({ success: false });
     expect(boundary.queries).toHaveLength(0);
@@ -73,9 +73,8 @@ describe("Project actions", () => {
     expect(boundary.queries[0].sql).not.toContain('"created_by"');
     expect(boundary.queries[0].params).toEqual(["org_a"]);
   });
-  it("allows a guest to create with session identity and normalized input", async () => {
+  it("allows a Member to create with session identity and normalized input", async () => {
     const { createProject } = await import("./project-actions");
-    boundary.session.role = "guest";
     boundary.responses = [[PROJECT]];
     const result = await createProject({ name: "  Website   ", createdBy: "forged" } as { name: string }, {
       orgId: "org_a",

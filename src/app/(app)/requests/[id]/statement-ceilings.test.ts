@@ -5,6 +5,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/session";
 import { queryCounter } from "@/db";
+import { VIEWER_REFUSAL } from "@/lib/auth-guard";
 
 // Reviewer-era progress checks add one ordered Request lock and two batched reads before
 // the existing transition/notification CTE. The ceiling includes BEGIN/COMMIT;
@@ -174,13 +175,13 @@ describe("statement ceilings per bulk Request mutation", () => {
     expect(statements).toBeLessThanOrEqual(7);
   });
 
-  it("refuses a guest bulk move without touching the database", async () => {
+  it("refuses a Viewer's bulk move without touching the database", async () => {
     const { pickUpRequests } = await api();
     const ids = await insertRequests(2);
-    session.role = "guest";
+    session.role = "viewer";
     try {
       const { result, statements } = await measure(() => pickUpRequests(ids, { orgId: ORG }));
-      expect(result.error).toBe("You can’t change Requests in this workspace.");
+      expect(result.error).toBe(VIEWER_REFUSAL);
       expect(result.moved).toEqual([]);
       expect(statements).toBe(0);
     } finally {

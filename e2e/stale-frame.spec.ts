@@ -3,7 +3,12 @@ import { expect, test, type Page } from "./helpers/test";
 import { finishFirstRuns } from "./helpers/cleanup";
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace, hydrated, seedRoleRequest, type Person } from "./helpers/role-workspace";
-import { createTestWorkspace, removeTestMember, setTestMemberRole, type WorkspaceRole } from "./helpers/workspaces";
+import {
+  createTestWorkspace,
+  removeTestMember,
+  setTestMemberRole,
+  type WorkspacePermission,
+} from "./helpers/workspaces";
 
 /**
  * #402 (#383 stories 59, 60 and 72): Next keeps the app frame across in-app moves, so after a removal, a role change
@@ -48,7 +53,7 @@ async function expectWholeLighthouse(page: Page) {
 /** A Harbour team whose Member, Mina, is also in Lighthouse, with a Request in each; Harbour is the one she has open. */
 async function teamWithMinaInTwo(
   browser: Parameters<typeof createRoleWorkspace>[0],
-  roles: WorkspaceRole[] = ["admin", "member"],
+  roles: WorkspacePermission[] = ["admin", "member"],
 ) {
   const team = await createRoleWorkspace(browser, "Harbour", roles);
   try {

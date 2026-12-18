@@ -38,7 +38,7 @@ import {
   createTestWorkspace,
   removeTestMember,
   setTestMemberRole,
-  type WorkspaceRole,
+  type WorkspacePermission,
 } from "../../e2e/helpers/workspaces";
 
 // The strangers these tests check the fixtures leave alone, and the clean-up of them.
@@ -149,14 +149,16 @@ describe("workspaces", () => {
     const orgId = await createTestWorkspace(admin.id, "Roles");
     // #663 (spec #660): Guest left Lane's roles, so the fixtures make no Guests either.
     for (const role of ["owner", "guest", "org:member", "admin,member", ""])
-      await expect(addTestMember(orgId, joiner.id, role as WorkspaceRole)).rejects.toThrow(/admin, member or viewer/);
+      await expect(addTestMember(orgId, joiner.id, role as WorkspacePermission)).rejects.toThrow(
+        /admin, member or viewer/,
+      );
     await addTestMember(orgId, joiner.id, "viewer");
     const browser = await browserFor(joiner, orgId);
     for (const role of ["admin", "member", "viewer"] as const) {
       await setTestMemberRole(orgId, joiner.id, role);
       expect(await sessionOf(browser)).toEqual({ userId: joiner.id, orgId, role });
     }
-    await expect(setTestMemberRole(orgId, joiner.id, "owner" as WorkspaceRole)).rejects.toThrow(
+    await expect(setTestMemberRole(orgId, joiner.id, "owner" as WorkspacePermission)).rejects.toThrow(
       /admin, member or viewer/,
     );
     await removeTestMember(orgId, joiner.id);

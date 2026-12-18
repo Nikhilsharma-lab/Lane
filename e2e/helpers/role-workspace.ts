@@ -5,11 +5,11 @@ import { cleanupTestWorkspace, finishFirstRuns, provisionTestWorkspace } from ".
 import { withE2EDatabase } from "./database";
 import { seedConversionStarter } from "./metric-definitions";
 import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "./test-user";
-import { addTestMember, type WorkspaceRole } from "./workspaces";
+import { addTestMember, type WorkspacePermission } from "./workspaces";
 
 export type Person = TestUser & { name: string; page: Page };
 
-const NAMES: Record<WorkspaceRole, string> = {
+const NAMES: Record<WorkspacePermission, string> = {
   admin: "Ada Admin",
   member: "Mina Member",
   viewer: "Vera Viewer",
@@ -40,7 +40,7 @@ const GOAL = {
 export async function createRoleWorkspace(
   browser: Browser,
   workspaceName: string,
-  roles: readonly WorkspaceRole[] = WORKSPACE_ROLES,
+  roles: readonly WorkspacePermission[] = WORKSPACE_ROLES,
 ) {
   const users: TestUser[] = [];
   const contexts: BrowserContext[] = [];
@@ -52,7 +52,7 @@ export async function createRoleWorkspace(
       await deleteTestUser(id);
     }
   };
-  async function person(role: WorkspaceRole): Promise<Person> {
+  async function person(role: WorkspacePermission): Promise<Person> {
     const user = await createTestUser(`role-${role}`);
     users.push(user);
     const context = await browser.newContext();
@@ -67,7 +67,7 @@ export async function createRoleWorkspace(
       name: admin.name,
       workspaceName,
     });
-    const people = { admin } as Record<WorkspaceRole, Person>;
+    const people = { admin } as Record<WorkspacePermission, Person>;
     for (const role of roles.filter((each) => each !== "admin")) {
       const teammate = await person(role);
       people[role] = teammate;

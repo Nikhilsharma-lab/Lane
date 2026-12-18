@@ -4,7 +4,7 @@ import { captureAction, sendAs } from "./helpers/captured-action";
 import { finishFirstRuns } from "./helpers/cleanup";
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace, hydrated, seedComment, seedRoleRequest } from "./helpers/role-workspace";
-import { createTestWorkspace, type WorkspaceRole } from "./helpers/workspaces";
+import { createTestWorkspace, type WorkspacePermission } from "./helpers/workspaces";
 
 /**
  * #402 (#383 stories 53–60): removing someone, changing their role, leaving and renaming, as the people involved meet
@@ -61,7 +61,7 @@ async function changeRole(admin: Page, name: string, from: string, to: string) {
 }
 
 /** A team whose Member, Mina, is in Lighthouse too, with a Request in each; Harbour is the one she has open. */
-async function teamWithMinaInTwo(browser: Browser, roles: WorkspaceRole[]) {
+async function teamWithMinaInTwo(browser: Browser, roles: WorkspacePermission[]) {
   const team = await createRoleWorkspace(browser, "Harbour", roles);
   try {
     const { member } = team.people;

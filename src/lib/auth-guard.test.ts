@@ -64,23 +64,6 @@ describe("workspace guards", () => {
     await expect(requireOwnerOrAdmin("org_lane")).resolves.toBeNull();
   });
 
-  it("honors the Guest role", async () => {
-    session = {
-      userId: "user_guest",
-      orgId: "org_lane",
-      role: "guest",
-    };
-    const { requireActiveMember, requireCanChange, requireCanContribute } = await import("./auth-guard");
-
-    await expect(requireActiveMember("org_lane")).resolves.toEqual({
-      userId: "user_guest",
-      orgId: "org_lane",
-      role: "guest",
-    });
-    await expect(requireCanContribute("org_lane")).resolves.toMatchObject({ role: "guest" });
-    await expect(requireCanChange("org_lane")).resolves.toBeNull();
-  });
-
   // #210: a Viewer reads everything a Member reads and changes nothing.
   it("lets a Viewer read but never change things", async () => {
     session = { userId: "user_viewer", orgId: "org_lane", role: "viewer" };
@@ -131,7 +114,6 @@ describe("action guard classification", () => {
     { userId: "real", orgId: null, role: "member" },
     { userId: "real", orgId: "other", role: "admin" },
     { userId: "real", orgId: "org_lane", role: null },
-    { userId: "real", orgId: "org_lane", role: "guest" },
   ])("never marks workspace or role denial as expiry: %o", async (denied) => {
     session = denied;
     const { guardCanChange } = await import("./auth-guard");
@@ -139,12 +121,12 @@ describe("action guard classification", () => {
   });
 });
 
-it("keeps Viewer personal state and Guest contributions distinct from replayable expiry in one session read", async () => {
+it("keeps Viewer refusals and Member contributions distinct from replayable expiry in one session read", async () => {
   const { readSession } = await import("./session");
   const { guardActiveMember, guardCanChange, guardCanContribute, guardOwnerOrAdmin, VIEWER_REFUSAL } = await import(
     "./auth-guard"
   );
-  for (const role of ["guest", "viewer", "member", "admin"] as const) {
+  for (const role of ["viewer", "member", "admin"] as const) {
     session = { userId: "person", orgId: "org_lane", role };
     for (const guard of [guardActiveMember, guardCanContribute, guardCanChange, guardOwnerOrAdmin]) {
       vi.mocked(readSession).mockClear();

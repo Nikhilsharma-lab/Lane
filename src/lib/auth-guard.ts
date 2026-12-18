@@ -1,9 +1,8 @@
 import type { ActionFailure } from "./action-session-failure";
-import { canChangeThings, canComment } from "./role-rules";
+import { canChangeThings, canComment, type WorkspacePermission } from "./role-rules";
 import { readSession, type Session } from "./session";
 
-/** Roles come from the workspace membership behind the session. Profile labels never grant these capabilities. */
-export type WorkspacePermission = "admin" | "member" | "guest" | "viewer";
+export type { WorkspacePermission };
 export type MemberAuth = { userId: string; orgId: string; role: WorkspacePermission };
 export type AdminAuth = MemberAuth & { role: "admin" };
 export type WorkspaceScope = Pick<MemberAuth, "orgId">;
@@ -53,7 +52,7 @@ export async function guardCanComment(orgId: string, copy: string): Promise<Memb
   return canComment(membership.role) ? membership : { error: copy };
 }
 
-/** Guests may contribute to their own Requests; request-access enforces ownership. */
+/** Admin or Member may file, upload and change their own Requests; a Viewer is refused. */
 export async function guardCanContribute(orgId: string, copy: string): Promise<MemberAuth | ActionFailure> {
   const membership = await guardActiveMember(orgId, copy);
   if ("error" in membership) return membership;

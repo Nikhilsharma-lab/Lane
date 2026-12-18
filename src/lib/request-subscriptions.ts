@@ -62,7 +62,7 @@ const personName = sql`coalesce(nullif(trim(p.full_name), ''), p.email)`;
 
 /**
  * Whether member row `m` is an active member, who sees every Request in the workspace (#666, spec #660): a role in
- * Lane's list. A role Lane doesn't know, such as a leftover `guest`, grants nothing.
+ * Lane's list. A role Lane doesn't know grants nothing.
  */
 const activeMember = sql`m.role in (${sql.join(
   WORKSPACE_ROLES.map((role) => sql`${role}`),

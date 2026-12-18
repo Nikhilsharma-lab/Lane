@@ -29,14 +29,12 @@ const WS_ID = "00000000-0000-4000-a000-00000000f001";
 const REQUESTER_ID = "00000000-0000-4000-a000-00000000f010";
 const PICKER_ID = "00000000-0000-4000-a000-00000000f020";
 const THIRD_PARTY_ID = "00000000-0000-4000-a000-00000000f030";
-const GUEST_ID = "00000000-0000-4000-a000-00000000f040";
 
 const REQ_PICKUP = "00000000-0000-4000-a000-00000000f101";
 const REQ_DONE = "00000000-0000-4000-a000-00000000f102";
 const REQ_COMMENT = "00000000-0000-4000-a000-00000000f103";
 const REQ_SELF = "00000000-0000-4000-a000-00000000f104";
 const REQ_BOTH = "00000000-0000-4000-a000-00000000f105";
-const REQ_GUEST = "00000000-0000-4000-a000-00000000f106";
 
 beforeAll(async () => {
   await db
@@ -50,7 +48,6 @@ beforeAll(async () => {
       { id: REQUESTER_ID, fullName: "Requester", email: "requester@notify.test", role: "pm" },
       { id: PICKER_ID, fullName: "Picker", email: "picker@notify.test", role: "designer" },
       { id: THIRD_PARTY_ID, fullName: "Third Party", email: "third@notify.test", role: "developer" },
-      { id: GUEST_ID, fullName: "Guest User", email: "guest@notify.test", role: "designer" },
     ])
     .onConflictDoNothing();
   await addMembers(WS_ID, { [REQUESTER_ID]: "member", [PICKER_ID]: "member", [THIRD_PARTY_ID]: "member" });
@@ -87,15 +84,6 @@ beforeAll(async () => {
         assignedTo: PICKER_ID,
         createdBy: REQUESTER_ID,
       },
-      {
-        id: REQ_GUEST,
-        orgId: WS_ID,
-        title: "Guest comment test",
-        description: "d",
-        status: "in_progress",
-        assignedTo: PICKER_ID,
-        createdBy: GUEST_ID,
-      },
     ])
     .onConflictDoNothing();
   // #621: activity goes to each Request's subscribers. Filing subscribed the creator; the assignee is subscribed as
@@ -103,7 +91,7 @@ beforeAll(async () => {
   await db
     .insert(requestSubscriptions)
     .values(
-      [REQ_DONE, REQ_COMMENT, REQ_BOTH, REQ_GUEST].map((requestId) => ({
+      [REQ_DONE, REQ_COMMENT, REQ_BOTH].map((requestId) => ({
         orgId: WS_ID,
         requestId,
         userId: PICKER_ID,
@@ -118,12 +106,10 @@ afterAll(async () => {
   await db.delete(comments).where(eq(comments.requestId, REQ_COMMENT));
   await db.delete(comments).where(eq(comments.requestId, REQ_SELF));
   await db.delete(comments).where(eq(comments.requestId, REQ_BOTH));
-  await db.delete(comments).where(eq(comments.requestId, REQ_GUEST));
   await db.delete(requests).where(eq(requests.orgId, WS_ID));
   await db.delete(profiles).where(eq(profiles.id, REQUESTER_ID));
   await db.delete(profiles).where(eq(profiles.id, PICKER_ID));
   await db.delete(profiles).where(eq(profiles.id, THIRD_PARTY_ID));
-  await db.delete(profiles).where(eq(profiles.id, GUEST_ID));
   await db.delete(workspaces).where(eq(workspaces.id, WS_ID));
 });
 
@@ -221,20 +207,6 @@ describe("addComment → notification", () => {
     const recipientIds = rows.map((r) => r.userId).sort();
     expect(recipientIds).toEqual([REQUESTER_ID, PICKER_ID].sort());
     expect(rows.every((r) => r.actorId === THIRD_PARTY_ID)).toBe(true);
-  });
-
-  it("guest comments on own request → notifies assignee", async () => {
-    mockSession = { userId: GUEST_ID, orgId: WS_ID, role: "guest" };
-    const { addComment } = await import("@/app/(app)/requests/[id]/actions");
-    const formData = new FormData();
-    formData.set("body", "guest comment");
-    const result = await addComment(REQ_GUEST, formData, { orgId: WS_ID });
-    expect(result).toHaveProperty("success", true);
-
-    const rows = await getNotifications(REQ_GUEST);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].userId).toBe(PICKER_ID);
-    expect(rows[0].actorId).toBe(GUEST_ID);
   });
 
   it("third party comments where createdBy === assignedTo → notifies that person", async () => {
