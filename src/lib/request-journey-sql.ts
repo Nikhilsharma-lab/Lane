@@ -6,7 +6,7 @@
  *
  * Use with any query on `requests`: `db.select().from(requests).where(and(seeable(auth), journeyStatusCondition("measuring")))`.
  */
-import { and, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, isNotNull, isNull, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { requests } from "@/db/schema/requests";
 import { DUE_SOON_DAYS, type JourneyStatus } from "./request-journey";
 import { utcDay } from "./utc-day";
@@ -48,9 +48,13 @@ export const closedWithoutResultCondition: SQL = and(
   isNotNull(requests.exceptionClosure),
 )!;
 
-/** Each Request's current Requester as a column: the database twin of `requesterOf` (the release record's, after a
- * handover, else whoever filed it). */
-export const requesterColumn = sql<string>`coalesce(${requests.releaseState}->>'ownerId', ${requests.createdBy})`;
+/** A Request's current Requester as SQL on `table` (the requests table or an alias): the database twin of
+ * `requesterOf` (the release record's, after a handover, else whoever filed it). */
+export const requesterOn = (table: { releaseState: AnyColumn; createdBy: AnyColumn }) =>
+  sql<string>`coalesce(${table.releaseState}->>'ownerId', ${table.createdBy})`;
+
+/** Each Request's current Requester as a column. */
+export const requesterColumn = requesterOn(requests);
 
 /** Measuring Requests due within `DUE_SOON_DAYS`, due today or overdue, on `now`'s UTC date (the row tag's rule). */
 export function dueSoonOrOverdueCondition(now: Date): SQL {

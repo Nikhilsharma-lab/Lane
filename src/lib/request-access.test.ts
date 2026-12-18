@@ -5,7 +5,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MemberAuth } from "./auth-guard";
 import type { Session } from "./session";
-import { canChange, canSee } from "./request-access-rules";
+import { canChange } from "./request-access-rules";
 
 /**
  * The access rules through every surface that reads or changes a Request:
@@ -227,11 +227,6 @@ describe("the rules on a loaded row", () => {
   it("match the query rules", () => {
     const own = { createdBy: MEMBER },
       other = { createdBy: ADMIN };
-    expect(([MEMBER, ADMIN, VIEWER] as const).map((userId) => canSee({ userId, role: ROLES[userId] }, other))).toEqual([
-      true,
-      true,
-      true,
-    ]);
     expect([
       canChange({ userId: MEMBER, role: "member" }, own),
       canChange({ userId: MEMBER, role: "member" }, other),

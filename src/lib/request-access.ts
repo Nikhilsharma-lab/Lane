@@ -1,8 +1,9 @@
 import { and, eq, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { requests } from "@/db";
 import type { MemberAuth } from "./auth-guard";
+import { requesterOn } from "./request-journey-sql";
 
-export { canChange, canSee } from "./request-access-rules";
+export { canChange } from "./request-access-rules";
 
 /**
  * Who can see a Request and who can change it. Every query, statement and
@@ -14,17 +15,14 @@ export { canChange, canSee } from "./request-access-rules";
  *   filed it) or a workspace admin, never a Viewer (#210). Which status allows
  *   which change stays with each change.
  *
- * Each rule comes as a Drizzle condition (`seeable`, `changeable`), a raw SQL
- * fragment for hand-written statements (`seeableSql`), and a check on a row
- * already loaded (`canSee`, `canChange`), all built from the same facts.
+ * Each rule comes as a Drizzle condition (`seeable`, `changeable`); seeing also as a raw SQL
+ * fragment for hand-written statements (`seeableSql`), and changing as a check on a row
+ * already loaded (`canChange`), all built from the same facts.
  */
 
 type Access = Pick<MemberAuth, "orgId" | "userId" | "role">;
 /** The `requests` table or an alias of it. */
 type RequestColumns = { orgId: AnyColumn; createdBy: AnyColumn; releaseState: AnyColumn };
-
-/** The Requester as SQL on `table`: the twin of `requesterOf`. */
-const requesterOn = (table: RequestColumns) => sql`coalesce(${table.releaseState}->>'ownerId', ${table.createdBy})`;
 
 /** Requests `auth` can see, as a condition on `table` (the requests table or an alias). */
 export function seeable(auth: Pick<Access, "orgId">, table: Pick<RequestColumns, "orgId"> = requests): SQL {
