@@ -17,7 +17,7 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
 ## GUEST INTAKE — invited Guest filing retired; public / anonymous deferred
 
 - **Invited Guest filing retired with #660.** Lane has three roles, Admin, Member and Viewer, and nobody files
-  for free: only Admins and Members file Requests. Migration 0066 drops the Guest-only schema, after
+  for free. Only Admins and Members file Requests. Migration 0066 drops the Guest-only schema, after
   `scripts/guests/` deletes the Guests and what they filed.
 - **Public / anonymous Intake remains deferred.** A requester with no invited workspace membership would
   need a separate token-scoped or public auth path. Trigger and Plane reference live in **GUEST / EXTERNAL
