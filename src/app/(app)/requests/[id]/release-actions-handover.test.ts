@@ -51,7 +51,9 @@ it("hands over only from a departed Requester to an active member, retains autho
   const transfer = { kind: "transfer", recipientId: "release_next", reason: "Original owner left the workspace" };
   expect(await api.changeRequestRelease(context(id), transfer)).toHaveProperty("error");
   await removeMember(orgId, "release_owner");
-  expect(await api.changeRequestRelease(context(id), { ...transfer, recipientId: "unknown" })).toHaveProperty("error");
+  expect(await api.changeRequestRelease(context(id), { ...transfer, recipientId: "unknown" })).toEqual({
+    error: "Choose an active Admin or Member of this workspace.",
+  });
   const ctx = context(id);
   const result = await api.changeRequestRelease(ctx, transfer);
   expect(result).toEqual({ success: true, revision: 1 });
@@ -79,7 +81,7 @@ it("hands over only from a departed Requester to an active member, retains autho
     true,
   );
 });
-it("names a departed owner and every history actor from saved profiles, for guests too", async () => {
+it("names a departed owner and every history actor from saved profiles, for Viewers too", async () => {
   const api = await import("./release-actions");
   const id = await fixture();
   await connection`update profiles set full_name='Maya Chen' where id='release_owner'`;
@@ -97,9 +99,9 @@ it("names a departed owner and every history actor from saved profiles, for gues
       reason: "Owner left",
     });
     session.userId = "release_owner";
-    session.role = "guest";
-    const guest = await api.readRequestRelease(id, { orgId });
-    expect(guest).toMatchObject({
+    session.role = "viewer";
+    const viewer = await api.readRequestRelease(id, { orgId });
+    expect(viewer).toMatchObject({
       requesterName: "release_next",
       names: { release_owner: "Maya Chen", release_admin: "Ana Admin", release_next: "release_next" },
     });

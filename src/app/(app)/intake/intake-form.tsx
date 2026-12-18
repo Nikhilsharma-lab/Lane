@@ -86,7 +86,7 @@ export default function RequestEditor({
     saveInBackground?: (save: BackgroundSave) => void;
     refused?: RefusedSave | null;
   };
-  /** #78: non-guests can ask people to review while creating. Not offered when editing. */
+  /** #78: Admins and Members can ask people to review while creating. Not offered when editing. */
   canAddReviewers?: boolean;
 }) {
   // The closed composer stays mounted: a URL change must not re-render it (#296).

@@ -131,7 +131,7 @@ export type JourneyViewer = {
 export type JourneyPeople = {
   /** Shown in reasons: "Only the Requester, <name>, can close this." Use FORMER_MEMBER if unknown. */
   requesterName: string;
-  /** Whether the current Requester is still an active non-guest member. Handover needs this to be false. */
+  /** Whether the current Requester is still an active Admin or Member. Handover needs this to be false. */
   requesterActive: boolean;
 };
 
