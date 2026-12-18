@@ -12,19 +12,12 @@ import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_prd_file";
-const [REQUESTER, ADMIN, MEMBER, VIEWER, GUEST] = [
-  "prdf_requester",
-  "prdf_admin",
-  "prdf_member",
-  "prdf_viewer",
-  "prdf_guest",
-];
+const [REQUESTER, ADMIN, MEMBER, VIEWER] = ["prdf_requester", "prdf_admin", "prdf_member", "prdf_viewer"];
 const ROLES: Record<string, NonNullable<Session["role"]>> = {
   [REQUESTER]: "member",
   [ADMIN]: "admin",
   [MEMBER]: "member",
   [VIEWER]: "viewer",
-  [GUEST]: "guest",
 };
 const MB = 1024 * 1024;
 const LINK = "https://docs.example.test/prd";
@@ -93,8 +86,8 @@ function as(userId: string) {
   session.role = ROLES[userId];
 }
 async function request(createdBy = REQUESTER) {
-  const [row] = await sql`insert into requests(org_id,title,description,created_by,guest_submission)
-    values (${ORG},'Invoices are hard to find','Customers can’t find their invoices.',${createdBy},${createdBy === GUEST})
+  const [row] = await sql`insert into requests(org_id,title,description,created_by)
+    values (${ORG},'Invoices are hard to find','Customers can’t find their invoices.',${createdBy})
     returning id`;
   return row.id as string;
 }
@@ -260,30 +253,6 @@ describe("Who may add a PRD file, and when", () => {
     as(VIEWER);
     expect(await upload(id)).toMatchObject({ success: false, error: { message: expect.stringContaining("Viewer") } });
     expect(await filesOf(id)).toHaveLength(1);
-  });
-
-  it("lets a Guest add one to their own until it is taken on, then the Member who took it on", async () => {
-    const id = await request(GUEST);
-    as(GUEST);
-    expect(await upload(id)).toMatchObject({ success: true });
-    // One prepared before take-on doesn't land after it.
-    const { prepareAttachmentUpload, finalizeAttachmentUpload } = await actions();
-    const late = await prepareAttachmentUpload(
-      { requestId: id, fileName: "late.pdf", mimeType: "application/pdf", sizeBytes: MB, prd: true },
-      context,
-    );
-    if (!late.success) throw new Error("Not prepared");
-    storage.objects.set(storage.uploads.get(late.signedUrl)!, { size: MB, contentType: "application/pdf" });
-    await sql`update requests set taken_on_by = ${MEMBER}, taken_on_at = now() where id = ${id}`;
-    expect(await finalizeAttachmentUpload({ requestId: id, attachmentId: late.attachmentId }, context)).toMatchObject({
-      success: false,
-      error: { message: "Request unavailable." },
-    });
-    expect(await upload(id)).toMatchObject({ success: false, error: { message: "Request unavailable." } });
-    as(MEMBER);
-    const taker = await upload(id, { name: "taker.pdf" });
-    if (!taker.success) throw new Error("Not uploaded");
-    expect((await prdOf(id)).prd_attachment_id).toBe(taker.attachmentId);
   });
 
   it("refuses everyone after pickup, an upload that lands after it included", async () => {

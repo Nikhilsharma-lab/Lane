@@ -4,7 +4,7 @@
  * Whole org views), plus a Metric definition's uses (#203). Spec #151, #195.
  *
  * Screens render what this returns and compute no totals of their own. Visibility is applied here as well as
- * in the database query (src/lib/data/impact.ts), so a guest never receives another person's Request.
+ * in the database query (src/lib/data/impact.ts), so nobody receives another workspace's Request.
  *
  * Rules, all enforced here:
  * - A total is only ever a sum of results that share a Metric definition, audience (platform included) and window
@@ -31,7 +31,7 @@ import type { ImpactPeriod, Quarter } from "./impact-period";
 import { entryOf, learnedOf, visibleTo } from "./impact-read-model-entries";
 import { buildOutcomeReport, type OutcomeReport } from "./impact-read-model-outcome-report";
 
-/** A Viewer (#210) reads exactly what a Member reads; only a Guest is narrowed to their own Requests. */
+/** Every role reads the whole workspace (#666, spec #660); a Viewer (#210) reads exactly what a Member reads. */
 export type ImpactViewer = { userId: string; orgId: string; role: WorkspacePermission };
 export type ImpactOptions = {
   /** The time the page is read at. Time is a parameter: the read model never reads the clock. */
@@ -53,8 +53,6 @@ export type ImpactRow = {
   /** The problem the Request states: its reframed problem, else its description. */
   problem: string;
   createdBy: string;
-  /** The Member who took a Guest submission on (#212): the Requester unless it was handed over since. */
-  takenOnBy: string | null;
   assignedTo: string | null;
   projectId: string | null;
   projectName: string | null;
@@ -211,10 +209,10 @@ export type RequestEntry = {
  */
 export type MyWorkEntry = RequestEntry & { role: "requester" | "picker" | "both"; learned: LearnedLine | null };
 
-/** The Impact page (#208): My work for everyone, and the Outcome report for everyone except a guest (null for a guest). */
+/** The Impact page (#208): My work and the Outcome report, for everyone. */
 export type ImpactDashboard = {
   myWork: { requests: MyWorkEntry[] };
-  outcomeReport: OutcomeReport | null;
+  outcomeReport: OutcomeReport;
 };
 
 /** When a Request was closed, with or without a result; null while it is open. */
@@ -246,28 +244,26 @@ function entriesForPerson(visible: ImpactRow[], personId: string, now: Date): My
 }
 
 /**
- * A teammate's list (spec story 12): the same entries as My work, for one person, shown to a non-guest viewer.
- * Null for a guest, who has no view of anyone else's Requests. Holds no totals, averages, scores or rankings.
+ * A teammate's list (spec story 12): the same entries as My work, for one person, shown to any viewer. Holds no
+ * totals, averages, scores or rankings.
  */
 export function buildTeammateWork(
   viewer: ImpactViewer,
   rows: ImpactRow[],
   personId: string,
   options: ImpactOptions,
-): MyWorkEntry[] | null {
-  if (viewer.role === "guest") return null;
+): MyWorkEntry[] {
   return entriesForPerson(visibleTo(viewer, rows), personId, options.now);
 }
 
-/** A person a non-guest may open a list for, by name. */
+/** A person a viewer may open a list for, by name. */
 export type Teammate = { id: string; name: string };
 
 /**
  * The people a viewer may open a list for (spec story 12): everyone who requested or picked up a Request the viewer
- * can see, except the viewer. Null for a guest, who has no view of anyone else. Sorted and without repeats.
+ * can see, except the viewer. Sorted and without repeats.
  */
-export function teammateIdsOf(viewer: ImpactViewer, rows: ImpactRow[]): string[] | null {
-  if (viewer.role === "guest") return null;
+export function teammateIdsOf(viewer: ImpactViewer, rows: ImpactRow[]): string[] {
   const people = new Set<string>();
   for (const row of visibleTo(viewer, rows)) {
     people.add(requesterOf(row));

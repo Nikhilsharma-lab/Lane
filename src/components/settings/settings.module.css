@@ -220,7 +220,7 @@
 
 /* #287: row groups (Arc Pro settings-page Group on Lane tokens). A small label over a bordered box of rows; each row is
    its label and hint on the left and its control on the right. Content under the rows (alerts, forms, lists) is padded
-   like a row. Sections stack their groups and loose lines (a back link, the pilot line) with one gap. */
+   like a row. Sections stack their groups and loose lines (a back link, the beta line) with one gap. */
 .section > :not(.sectionHead) + * {
   margin-top: var(--space-6);
 }

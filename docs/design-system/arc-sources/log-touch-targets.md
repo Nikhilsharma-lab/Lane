@@ -20,3 +20,9 @@ removed, and the components read the theme's values.
   keep the toolbar icon size (32px on touch) with a `::after` reaching 44px, in place of the visible 44px.
 - `src/components/arc/context-menu/context-menu.module.css`: menu rows keep `--menu-row-height` (36px on touch) with
   a `::after` reaching 44px, and sit `--touch-target` less the row apart, in place of the visible 44px.
+
+### The filter panel's comment names no retired option (#667, 2026-12-18)
+
+- `src/components/arc/filter-toolbar/filter-toolbar.module.css`: A227's comment on `.filterPopover` no longer names
+  "Waiting to be taken on", an option that went with Guest submissions (#664); the panel still fits its longest option
+  with its count. Only the comment changed.

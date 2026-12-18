@@ -6,19 +6,19 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
 
 - **Saved Request codes/priority and additional context-menu capabilities.** The 2026-10-08 Linear preview uses illustrative IDs and in-memory edits. Nikhil explicitly chose to plan extra statuses/features separately. Resolve the decisions in [Request properties follow-up](../superpowers/plans/2026-10-08-request-properties-follow-up.md) before any schema/action work. The production three-status lifecycle and REQUIREMENTS.md remain authoritative; no unsupported Linear menu action is implicitly approved. The plan now includes the live Filter/Display/list-summary audit, status-to-outcome mapping, multi-value filters, preference persistence, completed recency, sub-grouping and explicit adoption/refusal gates.
 
-## GUEST ROLE-CHANGE — when assignment cleanup is needed
+## VIEWER ROLE-CHANGE — when assignment cleanup is needed
 
-- **Demoting an assigned member to guest leaves in-progress assignments dangling.** The guest cannot pick up
+- **Demoting an assigned Member to Viewer leaves in-progress assignments dangling.** The Viewer cannot pick up
   or mark Done, but an assignment may remain. The older claim of a shipped Owner reassignment action was not
   verified and must not be used as a recovery guarantee. The confirmed target allows attributable admin
   reassignment; this is not implemented yet. Specify recovery in an assignment plan; automatic unassignment remains a separately scoped choice.
-  — Guest role-change increment.
+  — Guest role-change increment; the Guest role retired in #660 and the same gap is the Viewer's.
 
-## GUEST INTAKE — invited shipped; public / anonymous deferred
+## GUEST INTAKE — invited Guest filing retired; public / anonymous deferred
 
-- **Invited Guest is shipped.** A Guest is an active limited workspace member, so `requireActiveMember`
-  correctly permits `runTriage` / `saveRequest`; own-only board, detail, and comment scoping are implemented.
-  The prior claim that Guest requesters would not be workspace members was stale.
+- **Invited Guest filing retired with #660.** Lane has three roles, Admin, Member and Viewer, and nobody files
+  for free. Only Admins and Members file Requests. Migration 0066 drops the Guest-only schema, after
+  `scripts/guests/` deletes the Guests and what they filed.
 - **Public / anonymous Intake remains deferred.** A requester with no invited workspace membership would
   need a separate token-scoped or public auth path. Trigger and Plane reference live in **GUEST / EXTERNAL
   INTAKE** below.
@@ -34,8 +34,8 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
 ## GUEST / EXTERNAL INTAKE — when external requesters are added
 
 - **Public/anonymous intake (Plane deploy-board style).** What: allow non-invited users to submit
-  requests via a public link, without workspace membership. Why: invited-guest-only shipped and
-  is sufficient for MVP. Plane ref: Plane's deploy board / intake with status filtering
+  requests via a public link, without workspace membership. Why: free filing was a way round paid seats, so
+  invited Guest filing retired in #660 and only Admins and Members file. Plane ref: Plane's deploy board / intake with status filtering
   (`issue_intake__status__in=[0, 2, -2]` in notification views). Trigger: decision to accept
   non-invited submissions.
 
@@ -63,13 +63,13 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
   a team wants to report as released operational work, or Nikhil's decision, whichever comes first.
   — #309, recorded by the Builds 5 and 6 handoff (#256), 2026-11-15.
 
-## SCORE UNIT — when a pilot team asks for NPS or SUS
+## SCORE UNIT — when a beta team asks for NPS or SUS
 
 - **Net Promoter Score and System Usability Scale as Standard metrics.** What: add NPS (−100 to 100) and SUS (0
   to 100) to the Standard metrics list. Why deferred: neither is a percentage, count or time, and
   `metric_definitions.unit` allows only percent, count, seconds and minutes. A "score" unit is a schema change and
   also changes how results read ("+8 points") and whether they add up. The first list of seven fits today's units.
-  Trigger: the first pilot team that asks to measure NPS or SUS, or Nikhil's decision, whichever comes first.
+  Trigger: the first beta team that asks to measure NPS or SUS, or Nikhil's decision, whichever comes first.
   — [#494](https://github.com/Nikhilsharma-lab/Lane/issues/494), Nikhil, 2026-12-05.
 
 ## NEEDS A PRD VIEW — when people ask to find the Requests that need a PRD

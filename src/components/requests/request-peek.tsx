@@ -59,7 +59,6 @@ export type RequestPeekProps = {
   /** The list's server row for this Request (before the overlay): its moves and priority keep the preview level with the row. */
   serverRow: OverviewRequest | null;
   orgId: string;
-  isGuest: boolean;
   viewer: PeekViewer;
   /** The Inbox's Esc and Close preview, which put focus back on its item. The Requests list's preview doesn't close
    * (#636): Space folds it, and its bar leads with the stepper. */

@@ -1,7 +1,7 @@
 /**
  * #626 seam 4 (spec #620, "The email digest"): what may leave Lane: things for you against All activity, the since
- * times, Off, and each of the four roles. Delivery runs with the recording messenger, the in-memory email pause and a
- * controlled `now`, against the real test database with member rows in all four roles; nothing touches the network.
+ * times, Off, and each of the three roles. Delivery runs with the recording messenger, the in-memory email pause and a
+ * controlled `now`, against the real test database with member rows in all three roles; nothing touches the network.
  */
 import { describe, expect, it, vi } from "vitest";
 import { addMembers } from "@/test/member-fixtures";
@@ -14,7 +14,7 @@ const {
   ADMIN,
   MEMBER,
   VIEWER,
-  GUEST,
+  UNKNOWN,
   SAM,
   connection,
   request,
@@ -29,7 +29,7 @@ const {
 } = digestWorkspace("leaves");
 
 describe("what may leave Lane", () => {
-  /** Every kind of item for `userId` on one Request, from T0 on, a minute apart. */
+  /** Every kind of item Lane stores for `userId` on one Request, from T0 on, a minute apart (0066 refuses Guest kinds). */
   async function everyKind(userId: string, from = 0) {
     const id = await request("Every kind");
     const kinds = [
@@ -40,8 +40,6 @@ describe("what may leave Lane", () => {
       "request_closed",
       "review_looks_good",
       "handed_over",
-      "taken_on",
-      "guest_submitted",
       "invite_accepted",
       "mentioned",
     ];
@@ -51,8 +49,7 @@ describe("what may leave Lane", () => {
       else await item(userId, kind, id, minutes(from + n));
     return id;
   }
-  const events = (text: string) =>
-    text.split("\n").filter((line) => line.startsWith("Sam Lee") || line.startsWith("A Guest"));
+  const events = (text: string) => text.split("\n").filter((line) => line.startsWith("Sam Lee"));
 
   it("sends things for you only by default: Needs you and mentions", async () => {
     await everyKind(MEMBER);
@@ -69,7 +66,6 @@ describe("what may leave Lane", () => {
     const [digest] = to((await run(minutes(90))).messages, MEMBER);
     expect(events(digest.text).sort()).toEqual(
       [
-        "A Guest submitted a Request",
         "Sam Lee closed it",
         "Sam Lee commented",
         "Sam Lee handed this Request to you",
@@ -79,7 +75,6 @@ describe("what may leave Lane", () => {
         "Sam Lee picked it up",
         "Sam Lee recorded the release",
         "Sam Lee said it looks good",
-        "Sam Lee took it on",
       ].sort(),
     );
     expect(digest.text).not.toContain("accepted your invite");
@@ -115,13 +110,12 @@ describe("what may leave Lane", () => {
     expect(to((await run(minutes(60))).messages, MEMBER)).toEqual([]);
   });
 
-  it("never asks a Viewer or a Guest to act, even on Requests they filed or were asked to review", async () => {
+  it("never asks a Viewer to act, even on Requests they filed or were asked to review", async () => {
     await request("Viewer's ask", MEMBER, { reviewers: [review(VIEWER)] });
-    await request("Guest's ask", GUEST, { reviewers: [review(GUEST)] });
     await connection`insert into requests(org_id,title,description,created_by,status,done_at,created_at)
       values (${ORG},'Viewer filed this','Fixture',${VIEWER},'done',${JOINED},${JOINED})`;
     const { messages } = await run(minutes(60));
-    expect([...to(messages, VIEWER), ...to(messages, GUEST)]).toEqual([]);
+    expect(to(messages, VIEWER)).toEqual([]);
   });
 
   it("gives a Viewer a mention", async () => {
@@ -133,15 +127,11 @@ describe("what may leave Lane", () => {
     expect(digest.text).toContain(`Sam Lee mentioned you\nLAN-${await code(id)} · Search filters keep resetting`);
   });
 
-  it("gives a Guest on the default taken on and Closed for their own submission, and nothing about anyone else's", async () => {
-    const own = await request("Dark mode for the dashboard", GUEST);
-    const theirs = await request("Someone else's Request", MEMBER);
-    await item(GUEST, "taken_on", own, T0);
-    await item(GUEST, "request_closed", own, minutes(1), SAM, "without_result");
-    await item(GUEST, "comment_added", theirs, minutes(2));
-    const [digest] = to((await run(minutes(31))).messages, GUEST);
-    expect(events(digest.text)).toEqual(["Sam Lee closed it without a result", "Sam Lee took it on"]);
-    expect(digest.text).not.toContain("Someone else's Request");
+  it("sends someone whose role Lane doesn't know nothing, even about their own Request", async () => {
+    const own = await request("Dark mode for the dashboard", UNKNOWN);
+    await item(UNKNOWN, "comment_added", own, T0);
+    await item(UNKNOWN, "request_closed", own, minutes(1), SAM, "without_result");
+    expect(to((await run(minutes(31))).messages, UNKNOWN)).toEqual([]);
   });
 
   it("sends nothing to someone who left the workspace or holds a role Lane doesn't know", async () => {

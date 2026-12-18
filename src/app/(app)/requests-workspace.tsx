@@ -22,7 +22,7 @@ export async function RequestsWorkspace() {
   // Plan items 1.7 and 1.10: the server no longer reads the status view or the
   // Project filter. The list loads every active Request (capped) plus the
   // latest Done, and the browser filters it. The loader keeps the workspace
-  // and guest guards (src/lib/data/requests.ts).
+  // guard (src/lib/data/requests.ts).
   // #217: the first run is read after getWorkspace, whose workspace name it shows, and
   // alongside the list.
   // #219: the person's own saved views (the layout's read, shared within this render).
@@ -44,19 +44,12 @@ export async function RequestsWorkspace() {
       activeCapped={list.activeCapped}
       hasOlderFinished={list.hasOlderFinished}
       finishedCounts={list.finishedCounts}
-      isGuest={member.role === "guest"}
       readOnly={member.role === "viewer"}
       role={member.role}
       canCreate={canCreateRequests(member.role)}
       // The welcome is about the workspace, never about the current filter. It renders here, on the server, so the
       // list's own code stays lighter (Build 4 size cut); the list still swaps it in and out in the browser.
-      welcome={
-        <RequestsWelcome
-          canInvite={member.role === "admin"}
-          isGuest={member.role === "guest"}
-          readOnly={member.role === "viewer"}
-        />
-      }
+      welcome={<RequestsWelcome canInvite={member.role === "admin"} readOnly={member.role === "viewer"} />}
       context={{ orgId: member.orgId }}
       viewer={{
         id: member.userId,

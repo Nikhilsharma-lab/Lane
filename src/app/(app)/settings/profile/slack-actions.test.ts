@@ -7,7 +7,7 @@
 import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { SESSION_ENDED } from "@/lib/auth-guard";
+import { SESSION_ENDED, VIEWER_REFUSAL } from "@/lib/auth-guard";
 import type { NotificationChannel } from "@/lib/delivery-preference-rules";
 import { requireTestDatabase } from "@/test/test-database";
 
@@ -137,11 +137,11 @@ describe("connecting Slack", () => {
     slack.exchange = { ...slack.exchange, team: { id: "T0ACME", name: "Acme Slack" } };
   });
 
-  it("refuses a Member, a Guest, another workspace and a signed-out caller", async () => {
+  it("refuses a Member, a Viewer, another workspace and a signed-out caller", async () => {
     session.role = "member";
     expect(await start()).toEqual({ error: "Only Admins can connect Slack to this workspace." });
-    session.role = "guest";
-    expect(await start()).toEqual({ error: "Only Admins can connect Slack to this workspace." });
+    session.role = "viewer";
+    expect(await start()).toEqual({ error: VIEWER_REFUSAL });
     session.role = "admin";
     expect(await start(OTHER)).toEqual({ error: "Only Admins can connect Slack to this workspace." });
     session.userId = null;
@@ -195,12 +195,12 @@ describe("disconnecting Slack", () => {
     ]);
   });
 
-  it("refuses a Member and a Guest, and leaves Slack connected", async () => {
+  it("refuses a Member and a Viewer, and leaves Slack connected", async () => {
     await connectAsAdmin();
     session.role = "member";
     expect(await disconnect()).toEqual({ error: "Only Admins can disconnect Slack from this workspace." });
-    session.role = "guest";
-    expect(await disconnect()).toEqual({ error: "Only Admins can disconnect Slack from this workspace." });
+    session.role = "viewer";
+    expect(await disconnect()).toEqual({ error: VIEWER_REFUSAL });
     expect(await connected()).not.toBeNull();
   });
 

@@ -180,7 +180,6 @@ it("the Requester column names each Request's Requester as requesterOf does (bel
       title: requests.title,
       column: requesterColumn,
       createdBy: requests.createdBy,
-      takenOnBy: requests.takenOnBy,
       releaseState: requests.releaseState,
     })
     .from(requests)

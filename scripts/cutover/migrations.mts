@@ -1,7 +1,7 @@
 // Which migrations a database has, and 0055, the migration the cutover applies (#410 "apply"): Better Auth's
 // tables and columns, after the duplicate-email check (#369), through psql in the file's own transaction, which
 // stops at its first error and has a lock timeout. A failure leaves the database as it was. Increment 7's 0056 runs
-// the same way (avatar-url.mts), and so do 0057–0064 (prd-and-metrics.mts).
+// the same way (avatar-url.mts), and so do 0057–0066 (prd-and-metrics.mts).
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -10,7 +10,19 @@ import type { DatabaseTarget } from "./environments.mts";
 import { pgConnection, runTool } from "./tools.mts";
 
 /** The migrations the cutover kit runs itself, through `apply` and `rehearse`. */
-export type CutoverMigration = "0055" | "0056" | "0057" | "0058" | "0059" | "0060" | "0061" | "0062" | "0063" | "0064";
+export type CutoverMigration =
+  | "0055"
+  | "0056"
+  | "0057"
+  | "0058"
+  | "0059"
+  | "0060"
+  | "0061"
+  | "0062"
+  | "0063"
+  | "0064"
+  | "0065"
+  | "0066";
 
 /** Migrations that change only rows, so they leave nothing for SIGNS to probe. */
 export const ROWS_ONLY: readonly string[] = ["0040", "0044"];
@@ -34,8 +46,9 @@ export const SIGNS: Readonly<Record<string, string>> = {
   "0042":
     "select count(*) from information_schema.tables where table_schema='public' and table_name='slack_connections'",
   "0043": "select count(*) from information_schema.tables where table_schema='public' and table_name='quarter_notes'",
+  // 0045 adds requests.guest_submission, which 0066 drops: its sign is the column, or 0066's check.
   "0045":
-    "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='guest_submission'",
+    "select count(*) from information_schema.columns where table_schema='public' and table_name='requests' and column_name='guest_submission' or exists (select 1 from pg_constraint where conname='notifications_retired_guest_kind_check')",
   "0046":
     "select count(*) from information_schema.tables where table_schema='public' and table_name='workspace_billing'",
   "0047":
@@ -81,6 +94,11 @@ export const SIGNS: Readonly<Record<string, string>> = {
   // 0064 adds four columns to delivery_preferences; its sign is the last of them.
   "0064":
     "select count(*) from information_schema.columns where table_schema='public' and table_name='delivery_preferences' and column_name='all_activity_on_since'",
+  // 0065 lets an action subscribe a Viewer: its sign is 'viewer' in subscribe_to_request's body.
+  "0065":
+    "select count(*) from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname='subscribe_to_request' and p.prosrc like '%''viewer''%'",
+  // 0066 drops the Guest-only schema: its sign is the check it adds, which refuses the retired Guest kinds.
+  "0066": "select count(*) from pg_constraint where conname='notifications_retired_guest_kind_check'",
 };
 
 /** The migrations whose signs are present, in order. */

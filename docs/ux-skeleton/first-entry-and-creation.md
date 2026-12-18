@@ -10,7 +10,7 @@ Part of `phase-0-ux-skeleton.md` Part B. Its intro and the checks applied to eve
 | E2  | Invitation branch          | Signed out versus signed in; matching versus wrong email; new versus existing account; verification; valid, expired, revoked and already-accepted invitation; active membership; interrupted return. No separate Lane accept-invite route.         |
 | E3  | Workspace setup in Clerk   | Create/join choices available to the account; invited organization activation; submission/failure; active organization; reload/interrupted task resumed at `/login`. Membership is required before Lane onboarding.                                |
 | E4  | Role `/onboarding`         | No selection; PM/Designer/Developer selected; saving; error/retry; existing role skips setup; missing active membership returns to login. Role labels do not grant access.                                                                         |
-| E5  | First Requests landing `/` | Loading; workspace has no Requests; guest has no own Requests; New Request CTA; admin invite entry; data-load failure. Keep first-use separate from a filter returning zero matches.                                                               |
+| E5  | First Requests landing `/` | Loading; workspace has no Requests; New Request CTA (none for a Viewer); admin invite entry; data-load failure. Keep first-use separate from a filter returning zero matches.                                                                      |
 
 ### B2 — Create the first Request, in interaction order
 

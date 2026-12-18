@@ -20,7 +20,7 @@ Enterprise-grade means trustworthy operation, not maximum feature count.
 - A verified manual export precedes every migration until managed backups exist.
 - Failures are observable and recoverable without exposing sensitive details.
 - Production and staging remain separate Supabase and Vercel projects.
-- Vercel and Supabase must be upgraded before the first payment under the recorded pilot decision.
+- Vercel and Supabase must be upgraded before the first payment under the recorded beta decision.
 
 ### Accessibility and interaction
 

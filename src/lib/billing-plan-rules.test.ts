@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BILLING_PERIODS,
-  BILLING_PILOT_LINE,
+  BILLING_BETA_LINE,
   foundingDiscountFor,
   foundingEndsAt,
   money,
@@ -10,10 +10,10 @@ import {
   seatPrice,
 } from "./billing-plan-rules";
 
-describe("the pilot's words (#287)", () => {
-  it("refuses a checkout asked for in the pilot in the pilot line's words", () => {
+describe("the beta's words (#287)", () => {
+  it("refuses a checkout asked for in the beta in the beta line's words", () => {
     expect(NOTHING_TO_PAY).toBe("Lane is free during the beta, so there’s nothing to pay.");
-    expect(BILLING_PILOT_LINE.startsWith("Lane is free during the beta.")).toBe(true);
+    expect(BILLING_BETA_LINE.startsWith("Lane is free during the beta.")).toBe(true);
   });
 });
 

@@ -119,24 +119,22 @@ describe("Settings → Members (#210, #288)", () => {
     expect(html).toMatch(/<details(?![^>]*\bopen\b)[^>]*><summary>/);
   });
 
-  it("offers all four roles in every role picker, whatever the person's role is now (#393)", () => {
-    render({
-      people: [...people, { userId: "user_guest", name: "Gale Guest", email: "gale@example.test", role: "guest" }],
-    });
-    for (const name of ["Morgan Member", "Vic Leader", "Gale Guest"]) {
+  it("offers Admin, Member and Viewer in every role picker, whatever the person's role is now (#393, #663)", () => {
+    render();
+    for (const name of ["Morgan Member", "Vic Leader"]) {
       const options = pickers.get(`Role for ${name}`);
-      expect([name, options?.map((option) => option.label)]).toEqual([name, ["Admin", "Member", "Guest", "Viewer"]]);
+      expect([name, options?.map((option) => option.label)]).toEqual([name, ["Admin", "Member", "Viewer"]]);
       expect([name, options?.some((option) => option.disabled)]).toEqual([name, false]);
     }
   });
 
-  it("explains all four roles from the shared rules, with none called unavailable (#393)", () => {
+  it("explains the three roles from the shared rules, with none called unavailable (#393, #663)", () => {
     const html = render();
     expect(html).toMatch(
-      /<table[\s\S]*<th scope="col">Admin<\/th><th scope="col">Member<\/th><th scope="col">Guest<\/th><th scope="col">Viewer<\/th>/,
+      /<table[\s\S]*<th scope="col">Admin<\/th><th scope="col">Member<\/th><th scope="col">Viewer<\/th><\/tr>/,
     );
     expect(html).toMatch(
-      /<th scope="row">Invite people and change roles<\/th><td>Yes<\/td><td>No<\/td><td>No<\/td><td>No<\/td>/,
+      /<th scope="row">Invite people and change roles<\/th><td>Yes<\/td><td>No<\/td><td>No<\/td><\/tr>/,
     );
     expect(html).toMatch(/role="region" aria-label="What each role can do" tabindex="0"/);
     expect(text(html)).not.toContain("available");
@@ -176,20 +174,20 @@ describe("Invite people (#288)", () => {
       ),
     );
 
-  it("offers all four roles, each explained, with Guests and Viewers called free (D28, #393)", () => {
+  it("offers Admin, Member and Viewer, each explained, with Viewers called free (D28, #393, #663)", () => {
     const html = form();
     expect(html).toContain(">Email address<");
     expect(
       [...html.matchAll(/<input[^>]*type="radio"[^>]*>/g)].map(([radio]) => /value="([^"]*)"/.exec(radio)?.[1]),
-    ).toEqual(["admin", "member", "guest", "viewer"]);
+    ).toEqual(["admin", "member", "viewer"]);
     for (const words of [
       "Paid seat. Everything a Member does",
       "Paid seat. Files, reviews",
-      "Free. Files Requests",
-      "Free. Reads everything a Member reads",
+      "Free. Reads everything a Member reads, including Impact, and comments, but doesn’t change a Request.",
     ])
       expect(html).toContain(words);
-    expect(text(html)).toContain("Admins and Members are paid seats. Guests and Viewers are free.");
+    expect(text(html)).toContain("Admins and Members are paid seats. Viewers are free.");
+    expect(text(html)).not.toContain("Guest");
     expect(text(html)).not.toContain("available");
     expect(html).toMatch(/<button[^>]*_secondary[^>]*type="button"[^>]*>(?:<span[^>]*>)+Cancel</);
     expect(html).toContain(">Send invitation<");

@@ -79,15 +79,12 @@ export function NewRequestProvider({
   context,
   draftOwnerId,
   canAddReviewers = false,
-  withoutPrediction = false,
 }: {
   children: ReactNode;
   context: { orgId: string };
   draftOwnerId: string;
-  /** #78: guests create Requests but can't ask for reviews. */
+  /** #78: Admins and Members ask for reviews while creating. */
   canAddReviewers?: boolean;
-  /** #212: a Guest files without a prediction; the Member who takes it on writes it. */
-  withoutPrediction?: boolean;
 }) {
   const router = useStableRouter();
   const { toast } = useToastStack();
@@ -284,7 +281,6 @@ export function NewRequestProvider({
             context={context}
             draftOwnerId={draftOwnerId}
             canAddReviewers={canAddReviewers}
-            withoutPrediction={withoutPrediction}
             guided={guided}
             keepsBackup={backup}
             initialProjectId={initialProjectId}

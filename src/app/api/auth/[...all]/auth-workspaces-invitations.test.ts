@@ -1,5 +1,5 @@
 /**
- * #373 (spec #369): workspaces, Lane's four roles and invitations on Better Auth's organization plugin, with no Owner.
+ * #373 (spec #369): workspaces, Lane's three roles and invitations on Better Auth's organization plugin, with no Owner.
  * A browser's own calls go to `/api/auth/[...all]` as it sends them; the ones it can't make there (auth-routes.test.ts)
  * go through Lane's server door, as Lane's Server Actions make them. On a local lane_test database, with only outbound
  * HTTP faked.
@@ -140,9 +140,9 @@ describe("workspaces on Better Auth", () => {
       const { browser: admin } = await signedIn(outbound, "resender");
       await createWorkspace(admin);
       const invitee = person("resent");
-      const first = await invite(admin, invitee.email, "guest");
+      const first = await invite(admin, invitee.email, "viewer");
       await connection`update invitation set expires_at = now() + interval '1 day' where id = ${invitationId(first)}`;
-      const again = await invite(admin, invitee.email, "guest", { resend: true });
+      const again = await invite(admin, invitee.email, "viewer", { resend: true });
       expect(invitationId(again)).toBe(invitationId(first));
       const emails = outbound.emailsTo(invitee.email);
       expect(emails).toHaveLength(2);

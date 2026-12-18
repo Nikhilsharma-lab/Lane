@@ -9,7 +9,7 @@
 > **2026-10-21:** optional reviewers replace trio alignment and every later trio plan (`REQUIREMENTS.md` §4.4).
 > **2026-10-25:** the before-launch sequence is the approved consolidated spec, GitHub #195: Metrics library →
 > Inbox with email and Slack DM → Outcome report → Roles → Pricing and billing → First-run onboarding → Related
-> links → Saved views. Pilot teams get the first three before anyone is charged. Nikhil chose to build all eight
+> links → Saved views. Beta teams get the first three before anyone is charged. Nikhil chose to build all eight
 > together on one integration branch (PR #220), with paid services switched off until each is approved;
 > after-launch items wait for real teams to ask (`docs/product-vision-spec.md`).
 
@@ -41,8 +41,9 @@ Profile/Preferences, Exports.
 - **Insights (≈ Analytics).** Adopt analytics _only_ as problem-pattern insight (which problems recur, where
   friction clusters) — never throughput or velocity dashboards. The name is a landmine;
   the definition must be locked when built.
-- **Guest (≈ Guest).** External requester who sees only their own requests (confirmed on-thesis from Plane's
-  own model).
+- **Viewer (≈ Guest).** Plane's Guest is an external requester who sees only their own requests. Lane built that
+  as its Guest role and retired it in #660, because free filing let a company run its whole intake through a few
+  paid seats. Lane's one free role is the Viewer, who reads everything and comments.
 - **Feature toggles.** Plane gates features per project; Lane can use feature flags to _roll apps out
   incrementally_, never to _gate by role_. Feature-gating yes, role-gating never.
 
@@ -89,9 +90,9 @@ second app earns its place through validation. Nothing is shown merely to signal
 ## 3. The incremental sequence
 
 **Phase 0 — Foundation. FUNCTIONAL LOOP SHIPPED; BETTER AUTH IN PRODUCTION SINCE 2026-12-04.** App shell +
-settings IA; the **Requests** app — board, detail, lifecycle, comments, guest enforcement, and Profile settings.
+settings IA; the **Requests** app — board, detail, lifecycle, comments, the free Viewer role, and Profile settings.
 Better Auth, inside Lane (ADR 0008), owns accounts, sessions, workspaces, memberships, roles and invitations, and
-every workspace can invite all four roles. Production moved from Clerk at the cutover (increment 6, accepted
+every workspace can invite all three roles. Production moved from Clerk at the cutover (increment 6, accepted
 2026-12-04); increment 7 retired Clerk on 2026-12-09 and ended the Clerk rollback. The production freeze ends
 when the closing docs PR (#548) merges; from then on production takes feature work again.
 
@@ -102,7 +103,7 @@ planning can proceed separately; no feature release bypasses operational verific
 **Current bounded increment — MVP launch plan, Phase 0 (accepted 2026-10-10).** Nikhil accepted
 `docs/superpowers/plans/2026-10-10-mvp-launch-linear.md` with its default decisions: finish and land the
 Requests list polish on a green, protected baseline (Phase 0); co-locate the server with the database and
-simplify every mutation (Phase 1); cut production over early for one or two pilot teams; then migrate the
+simplify every mutation (Phase 1); cut production over early for one or two beta teams; then migrate the
 remaining pages to the Linear-style system one small increment at a time. That plan now carries the
 sequence, the budgets and the open decisions; this section records only the selections.
 
@@ -117,10 +118,10 @@ replaced the #58 named-trio agreement before it shipped. Reviewers are optional,
 pickup; each answers Looks good or Raise a concern with a reason. Editing the Request resets every answer.
 Reviews never block pickup; open concerns or unanswered reviews ask for confirmation. After pickup the list
 is read-only. Hosted backup, migration and staging acceptance remain separate gates. Local checks do not
-establish a production release or real pilot use.
+establish a production release or real beta use.
 
 **Acceptance for the reviewers increment:** concerns and unanswered reviews reach the person picking up,
-single and bulk; edits reset answers and tell reviewers who had answered; guests and the requester cannot be
+single and bulk; edits reset answers and tell reviewers who had answered; Viewers and the requester cannot be
 reviewers. Verify tenant isolation, recovery and accessibility alongside the user journey. Real design leads
 validate its usefulness.
 
@@ -145,7 +146,7 @@ separate candidates. Only the explicit 2026-10-08 feature-first selection above 
 
 ### 3a. Pre-GTM launch list
 
-Moved to `docs/roadmap/pre-gtm-launch-list.md`: the payment gate, the free-pilot approval and the recorded launch checklist. Launch-gate items are added and updated there; increment notes stay here.
+Moved to `docs/roadmap/pre-gtm-launch-list.md`: the payment gate, the free-beta approval and the recorded launch checklist. Launch-gate items are added and updated there; increment notes stay here.
 
 ---
 

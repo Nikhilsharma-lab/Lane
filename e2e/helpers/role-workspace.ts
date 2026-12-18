@@ -5,14 +5,13 @@ import { cleanupTestWorkspace, finishFirstRuns, provisionTestWorkspace } from ".
 import { withE2EDatabase } from "./database";
 import { seedConversionStarter } from "./metric-definitions";
 import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "./test-user";
-import { addTestMember, type WorkspaceRole } from "./workspaces";
+import { addTestMember, type WorkspacePermission } from "./workspaces";
 
 export type Person = TestUser & { name: string; page: Page };
 
-const NAMES: Record<WorkspaceRole, string> = {
+const NAMES: Record<WorkspacePermission, string> = {
   admin: "Ada Admin",
   member: "Mina Member",
-  guest: "Gita Guest",
   viewer: "Vera Viewer",
 };
 
@@ -35,13 +34,13 @@ const GOAL = {
 };
 
 /**
- * #402: one workspace with a person in each of Lane's four roles (or `roles`; the Admin always), each signed in in a
+ * #402: one workspace with a person in each of Lane's three roles (or `roles`; the Admin always), each signed in in a
  * browser of their own, their first run behind them. `close` deletes everyone and everything in it.
  */
 export async function createRoleWorkspace(
   browser: Browser,
   workspaceName: string,
-  roles: readonly WorkspaceRole[] = WORKSPACE_ROLES,
+  roles: readonly WorkspacePermission[] = WORKSPACE_ROLES,
 ) {
   const users: TestUser[] = [];
   const contexts: BrowserContext[] = [];
@@ -53,7 +52,7 @@ export async function createRoleWorkspace(
       await deleteTestUser(id);
     }
   };
-  async function person(role: WorkspaceRole): Promise<Person> {
+  async function person(role: WorkspacePermission): Promise<Person> {
     const user = await createTestUser(`role-${role}`);
     users.push(user);
     const context = await browser.newContext();
@@ -68,7 +67,7 @@ export async function createRoleWorkspace(
       name: admin.name,
       workspaceName,
     });
-    const people = { admin } as Record<WorkspaceRole, Person>;
+    const people = { admin } as Record<WorkspacePermission, Person>;
     for (const role of roles.filter((each) => each !== "admin")) {
       const teammate = await person(role);
       people[role] = teammate;
@@ -86,20 +85,18 @@ export async function createRoleWorkspace(
   }
 }
 
-/** A person's Open Request with a measured goal; a Guest's is filed as a Guest files one, with no goal. With `prd` it
- * also has a PRD link, so it is ready for pickup (#534). Returns its id. */
+/** A person's Open Request with a measured goal. With `prd` it also has a PRD link, so it is ready for pickup (#534).
+ * Returns its id. */
 export async function seedRoleRequest(
   orgId: string,
   author: Pick<Person, "id">,
   title: string,
-  { guestSubmission = false, prd = false } = {},
+  { prd = false } = {},
 ): Promise<string> {
   return withE2EDatabase(async (sql) => {
     // The goal's older plan names the built-in "conversion": the workspace has its starter metric, as before #530.
-    if (!guestSubmission) await seedConversionStarter(sql, orgId);
-    const goal = guestSubmission
-      ? { guest_submission: true }
-      : { expected_impact: sql.json(GOAL), ...(prd ? { prd_url: "https://docs.example.test/prd" } : {}) };
+    await seedConversionStarter(sql, orgId);
+    const goal = { expected_impact: sql.json(GOAL), ...(prd ? { prd_url: "https://docs.example.test/prd" } : {}) };
     const [{ id }] = await sql<{ id: string }[]>`
       insert into requests ${sql({ org_id: orgId, title, description: "Returning customers give up when checkout asks for their card again.", created_by: author.id, ...goal })}
       returning id`;

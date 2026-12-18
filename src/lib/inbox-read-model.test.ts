@@ -64,7 +64,6 @@ function request(over: Partial<InboxRequest> = {}): InboxRequest {
     doneAt: null,
     reviewers: [],
     reviewAskedAt: null,
-    takenOnBy: null,
     ...over,
   };
 }
@@ -352,10 +351,6 @@ describe("Inbox read model: who gets Needs-you items", () => {
       "review req_review",
     ]);
     expect(kinds({ userId: "user_x", role: "member" }, records)).toHaveLength(2);
-  });
-
-  it("gives a Guest none, even on their own submission", () => {
-    expect(kinds({ userId: "user_x", role: "guest" }, records)).toEqual([]);
   });
 
   it("gives a Viewer none", () => {

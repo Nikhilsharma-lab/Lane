@@ -1,11 +1,12 @@
 /**
  * #218: Same problem links. Admins and Members link two Requests as Same problem, at any status, Closed included,
  * without changing either record. Linking joins the whole group (two groups combine); removing a link takes only that
- * Request out; both are in the Request's history. Deleting an Open Request removes its membership. Guests see no
- * links; Viewers see them all. Real database, faked session seam.
+ * Request out; both are in the Request's history. Deleting an Open Request removes its membership. Every role reads
+ * the links; Viewers change none. Real database, faked session seam.
  */
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { VIEWER_REFUSAL } from "@/lib/auth-guard";
 import type { Session } from "@/lib/session";
 import { requireTestDatabase } from "@/test/test-database";
 
@@ -13,7 +14,6 @@ const ORG = "org_same_problem";
 const OTHER = "org_same_problem_other";
 const ADMIN = "same_problem_admin",
   MEMBER = "same_problem_member",
-  GUEST = "same_problem_guest",
   VIEWER = "same_problem_viewer";
 const session = vi.hoisted(
   (): Session => ({ userId: "same_problem_member", orgId: "org_same_problem", role: "member" }),
@@ -45,7 +45,7 @@ async function request(title: string, over: { createdBy?: string; org?: string }
 /** The numbers of a Request's Iterations, in order, as its page lists them. */
 async function iterationsOf(requestId: string) {
   const view = await read(requestId);
-  if (!("shown" in view) || !view.shown) throw new Error("No Iterations shown");
+  if ("error" in view) throw new Error(view.error);
   return view.iterations?.iterations.map((entry) => entry.title) ?? [];
 }
 const groupOf = async (requestId: string) =>
@@ -57,7 +57,6 @@ beforeAll(async () => {
   for (const [id, name] of [
     [ADMIN, "Ada Admin"],
     [MEMBER, "Mo Member"],
-    [GUEST, "Gil Guest"],
     [VIEWER, "Vi Viewer"],
   ]) {
     await connection`insert into profiles(id,full_name,email) values (${id},${name},${id + "@same-problem.test"})`;
@@ -77,7 +76,6 @@ describe("linking Requests as Same problem", () => {
     expect(await link(second, first)).toEqual({ success: true });
     const view = await read(second);
     expect(view).toMatchObject({
-      shown: true,
       canChange: true,
       iterations: { current: { number: 2, label: "2nd iteration" } },
     });
@@ -170,7 +168,7 @@ describe("removing a Same problem link", () => {
     await link(c, b);
     expect(await remove(b)).toEqual({ success: true });
     expect(await iterationsOf(a)).toEqual(["Pricing A", "Pricing C"]);
-    expect(await read(b)).toMatchObject({ shown: true, iterations: null });
+    expect(await read(b)).toMatchObject({ iterations: null });
   });
 
   it("ends a group of two, since one Request is no group", async () => {
@@ -198,7 +196,7 @@ describe("history", () => {
     await remove(a);
     const lines = async (id: string) => {
       const view = await read(id);
-      return "shown" in view && view.shown
+      return !("error" in view)
         ? view.history.map((line) => [line.kind, line.actorName, line.other?.requestNumber ?? null])
         : null;
     };
@@ -233,28 +231,23 @@ describe("deleting an Open Request", () => {
 });
 
 describe("who sees and changes links", () => {
-  it("shows a guest no links and lets them change none, even on their own Request", async () => {
-    const own = await request("Guest's own", { createdBy: GUEST }),
-      other = await request("Guest link target");
-    await link(own, other);
-    as(GUEST, "guest");
-    expect(await read(own)).toEqual({ shown: false });
-    expect(await link(own, other)).toEqual({ error: "Guests can’t link Requests in this workspace." });
-    expect(await remove(own)).toEqual({ error: "Guests can’t link Requests in this workspace." });
-    expect(await groupOf(own)).not.toBeNull();
-  });
-
-  it("shows a Viewer every link and its history, with nothing to change", async () => {
-    const a = await request("Viewer A"),
-      b = await request("Viewer B");
+  it("shows a Viewer every link and its history, and lets them change none, even on a Request they filed", async () => {
+    const a = await request("Viewer A", { createdBy: VIEWER }),
+      b = await request("Viewer B"),
+      c = await request("Viewer C");
     await link(a, b);
     as(VIEWER, "viewer");
-    expect(await read(a)).toMatchObject({
-      shown: true,
+    expect(await read(a)).toEqual({
       canChange: false,
-      iterations: { iterations: [{ title: "Viewer A" }, { title: "Viewer B" }] },
-      history: [{ kind: "linked" }],
+      iterations: expect.objectContaining({
+        iterations: [expect.objectContaining({ title: "Viewer A" }), expect.objectContaining({ title: "Viewer B" })],
+      }),
+      history: [expect.objectContaining({ kind: "linked" })],
     });
+    expect(await link(a, c)).toEqual({ error: VIEWER_REFUSAL });
+    expect(await remove(a)).toEqual({ error: VIEWER_REFUSAL });
+    expect(await groupOf(a)).not.toBeNull();
+    expect(await groupOf(c)).toBeNull();
   });
 
   it("refuses a Request it can't find", async () => {

@@ -151,13 +151,11 @@ export function MetricPopupList({
       </div>
       <div className={styles.footer}>
         <span>{library.status === "ready" && `${count} in the Metrics library`}</span>
-        {library.canOpenLibrary && (
-          <a className={styles.libraryLink} href={METRICS_PAGE} target="_blank" rel="noopener noreferrer">
-            Metrics library
-            <ArrowUpRight data-icon-size="sm" aria-hidden="true" />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        )}
+        <a className={styles.libraryLink} href={METRICS_PAGE} target="_blank" rel="noopener noreferrer">
+          Metrics library
+          <ArrowUpRight data-icon-size="sm" aria-hidden="true" />
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
       </div>
     </div>
   );

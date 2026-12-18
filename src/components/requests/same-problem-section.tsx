@@ -88,14 +88,12 @@ export const preloadSameProblemView = () => {
 const LOAD_FAILED = "Couldn’t load the Iterations. Try again.";
 const CHANGE_FAILED = "Couldn’t change the link. Try again.";
 
-/** The section's state from the read, or null when there is nothing to show this reader (a guest). Never throws. */
-async function readView(requestId: string, orgId: string): Promise<SameProblemState | null> {
+/** The section's state from the read. Never throws. */
+async function readView(requestId: string, orgId: string): Promise<SameProblemState> {
   try {
     const view = await callAction(() => readSameProblem(requestId, { orgId }));
     if ("error" in view) return { kind: "error", message: LOAD_FAILED };
-    return view.shown
-      ? { kind: "ready", iterations: view.iterations, history: view.history, canChange: view.canChange }
-      : null;
+    return { kind: "ready", iterations: view.iterations, history: view.history, canChange: view.canChange };
   } catch {
     return { kind: "error", message: LOAD_FAILED };
   }
@@ -103,7 +101,7 @@ async function readView(requestId: string, orgId: string): Promise<SameProblemSt
 
 /**
  * "Iterations of this problem" on Request detail (#218): reads the group and its history, and lets Admins and Members
- * link and remove. Not rendered for a guest, who sees no links (the server refuses them too).
+ * link and remove. Every role reads it (#665); a Viewer links nothing (the server refuses them too).
  */
 export function SameProblemSection({
   requestId,
@@ -117,7 +115,6 @@ export function SameProblemSection({
   canLink: boolean;
 }) {
   const [state, setState] = useState<SameProblemState>({ kind: "loading" });
-  const [hidden, setHidden] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   // Mounted on first open and kept, so closing animates and returns focus to "Link a Request".
   const [linkMounted, setLinkMounted] = useState(false);
@@ -128,27 +125,23 @@ export function SameProblemSection({
   const generation = useRef(0);
   const toasts = useToastStack();
 
-  const show = useCallback((next: SameProblemState | null) => {
-    if (next) setState(next);
-    else setHidden(true);
-  }, []);
   // Only the latest read counts: a later load (or leaving the page) makes an earlier answer stale.
   const load = useCallback(async () => {
     const current = ++generation.current;
     const next = await readView(requestId, orgId);
-    if (current === generation.current) show(next);
-  }, [requestId, orgId, show]);
+    if (current === generation.current) setState(next);
+  }, [requestId, orgId]);
 
   useEffect(() => {
     let active = true;
     const current = ++generation.current;
     readView(requestId, orgId).then((next) => {
-      if (active && current === generation.current) show(next);
+      if (active && current === generation.current) setState(next);
     });
     return () => {
       active = false;
     };
-  }, [requestId, orgId, show]);
+  }, [requestId, orgId]);
 
   async function link(candidate: LinkCandidate): Promise<string | null> {
     try {
@@ -226,7 +219,6 @@ export function SameProblemSection({
 
   const linkDialog = usePopupCode(linkDialogCode, linkOpen, () => couldNotOpen("same-problem-link", setLinkOpen));
   const viewCode = useViewCode();
-  if (hidden) return null;
   const linkedIds = state.kind === "ready" ? (state.iterations?.iterations.map((entry) => entry.requestId) ?? []) : [];
   return (
     <CanLink value={canLink}>

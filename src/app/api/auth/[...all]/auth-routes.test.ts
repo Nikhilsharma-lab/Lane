@@ -126,7 +126,7 @@ describe("workspaces, asked for at the route itself", () => {
     sent: outbound.emails().length,
   });
 
-  it("refuses a Guest, a Viewer, a Member and an Admin alike: nothing is told and nothing changes", async () => {
+  it("refuses a Viewer, a Member and an Admin alike: nothing is told and nothing changes", async () => {
     const admin = await signedIn(outbound, "admin");
     const workspaceId = await createWorkspace(admin.browser);
     const others = await Promise.all(
@@ -135,7 +135,7 @@ describe("workspaces, asked for at the route itself", () => {
     const target = await join(outbound, admin.browser, "member", "target");
     const waiting = `waiting@${domain}`;
     const [{ id: invitationId }] =
-      await connection`insert into invitation (id, organization_id, email, role, status, expires_at, inviter_id) values (${`inv-${workspaceId}`}, ${workspaceId}, ${waiting}, 'guest', 'pending', now() + interval '1 day', ${admin.userId}) returning id`;
+      await connection`insert into invitation (id, organization_id, email, role, status, expires_at, inviter_id) values (${`inv-${workspaceId}`}, ${workspaceId}, ${waiting}, 'member', 'pending', now() + interval '1 day', ${admin.userId}) returning id`;
     const [{ token }] = await connection`select token from session where user_id = ${target.userId} limit 1`;
     const people = [admin.userId, target.userId, ...others.map(({ userId }) => userId)];
     const before = await stored(workspaceId, people);

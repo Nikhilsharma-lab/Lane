@@ -8,7 +8,6 @@ import {
   contextFor,
   designer,
   developer,
-  guest,
   member,
   orgId,
   other,
@@ -108,11 +107,10 @@ it("a member adds reviewers; everyone sees them with their profile role and no a
   });
 });
 
-it("only Admins and Members can be Reviewers: Guests, Viewers, email addresses and pending invitations are refused", async () => {
+it("only Admins and Members can be Reviewers: Viewers, email addresses and pending invitations are refused", async () => {
   const id = await freshRequest();
   const PAID_SEATS_ONLY = { error: "Only Admins and Members can be Reviewers." };
   for (const role of ["member", "admin"] as const) {
-    expect(await add(id, [member(guest)], other, role)).toEqual(PAID_SEATS_ONLY);
     expect(await add(id, [member(viewer)], other, role)).toEqual(PAID_SEATS_ONLY);
     expect(await add(id, [invite], other, role)).toEqual(PAID_SEATS_ONLY);
     expect(await add(id, [{ kind: "email", email: "someone@example.test" }], other, role)).toEqual(PAID_SEATS_ONLY);
@@ -128,7 +126,7 @@ it("only Admins and Members can be Reviewers: Guests, Viewers, email addresses a
   expect((await reviewersOf(id)).map((r) => r.nominee)).toEqual([member(developer), member(designer)]);
 });
 
-it("the picker offers only Admins and Members, never Guests, Viewers or pending invitations", async () => {
+it("the picker offers only Admins and Members, never Viewers or pending invitations", async () => {
   const api = await import("./reviewer-actions");
   await addMembers(orgId, { [other]: "admin" });
   for (const role of ["member", "admin"] as const) {
@@ -145,15 +143,14 @@ it("the picker offers only Admins and Members, never Guests, Viewers or pending 
       ),
     );
   }
-  as(guest, "guest");
+  as(viewer, "viewer");
   expect(await api.loadReviewerPeople({ orgId })).toHaveProperty("error");
 });
 
-it("the person adding and the requester can't be added, nor anyone twice; Guests and Viewers can't add", async () => {
+it("the person adding and the requester can't be added, nor anyone twice; Viewers can't add", async () => {
   const id = await freshRequest();
   expect(await add(id, [member(designer)], designer)).toEqual({ error: "You can’t add yourself as a reviewer." });
   expect(await add(id, [member(owner)], designer)).toEqual({ error: "The Requester can’t review their own Request." });
-  expect(await add(id, [member(developer)], guest, "guest")).toHaveProperty("error");
   expect(await add(id, [member(developer)], viewer, "viewer")).toHaveProperty("error");
   expect(await reviewersOf(id)).toEqual([]);
   expect(await add(id, [member(developer)], designer)).toMatchObject({ success: true });
@@ -204,7 +201,7 @@ it("adding reviewers asks each of them, with the optional question on their row 
   expect(
     await api.addReviewers(contextFor(id, 0), { nominees: [member(developer), member(other)], note: question }),
   ).toMatchObject({ success: true });
-  expect(await api.addReviewers(contextFor(id, 1), { nominees: [member(guest)], note: "x".repeat(501) })).toEqual({
+  expect(await api.addReviewers(contextFor(id, 1), { nominees: [member(viewer)], note: "x".repeat(501) })).toEqual({
     error: "Choose people to review.",
   });
   expect(await notificationsFor(id)).toEqual([

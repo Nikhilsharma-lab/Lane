@@ -1,6 +1,6 @@
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorkspacePermission } from "@/lib/auth-guard";
+import { VIEWER_REFUSAL, type WorkspacePermission } from "@/lib/auth-guard";
 import { seedStarterMetrics } from "@/test/starter-metrics";
 import { requireTestDatabase } from "@/test/test-database";
 import { createTriageToken } from "@/lib/triage-token";
@@ -150,7 +150,6 @@ describe("who can add inline", () => {
     expect(await canCreate("admin")).toBe(true);
     expect(await canCreate("member")).toBe(false);
     expect(await canCreate("viewer")).toBe(false);
-    expect(await canCreate("guest")).toBe(false);
   });
 
   it("refuses a Member's own metric and adds nothing (2026-12-12)", async () => {
@@ -161,12 +160,10 @@ describe("who can add inline", () => {
     expect(await definitionsNamed("Member metric")).toHaveLength(0);
   });
 
-  it("refuses Guests and adds nothing", async () => {
-    as("guest");
-    expect(await add({ name: "Guest metric", unit: "count" })).toEqual({
-      error: "Guests can’t add metrics to the Metrics library. Pick one that’s there, or ask a Member to add it.",
-    });
-    expect(await definitionsNamed("Guest metric")).toHaveLength(0);
+  it("refuses Viewers and adds nothing", async () => {
+    as("viewer");
+    expect(await add({ name: "Viewer metric", unit: "count" })).toEqual({ error: VIEWER_REFUSAL });
+    expect(await definitionsNamed("Viewer metric")).toHaveLength(0);
   });
 
   it("refuses a workspace other than the session's", async () => {

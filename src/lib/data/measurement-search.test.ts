@@ -7,7 +7,7 @@ import { loadWorkspaceSearch } from "./search";
 const ORG = "org_measurement_search",
   OTHER = "org_measurement_search_other";
 const OWNER = "user_measurement_search_owner",
-  GUEST = "user_measurement_search_guest";
+  VIEWER = "user_measurement_search_viewer";
 const base = {
   kind: "measurement",
   version: 2,
@@ -22,7 +22,7 @@ beforeAll(async () => {
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(url.toString(), { max: 1, prepare: false });
   await connection`insert into organizations(id,name,slug) values (${ORG},'Measurement search','measurement-search'),(${OTHER},'Other','measurement-search-other')`;
-  for (const user of [OWNER, GUEST])
+  for (const user of [OWNER, VIEWER])
     await connection`insert into profiles(id,full_name,email) values(${user},'Search',${user + "@example.test"})`;
   const snapshots = [
     base,
@@ -102,12 +102,12 @@ let defined: (name: { from: string; to: string }) => Promise<unknown>;
 afterAll(async () => {
   if (!connection) return;
   await connection`delete from organizations where id in (${ORG},${OTHER})`;
-  await connection`delete from profiles where id in (${OWNER},${GUEST})`;
+  await connection`delete from profiles where id in (${OWNER},${VIEWER})`;
   await connection.end();
 });
-async function search(query: string, guest = false) {
+async function search(query: string, viewer = false) {
   return loadWorkspaceSearch(
-    { userId: guest ? GUEST : OWNER, orgId: ORG, role: guest ? "guest" : "member" },
+    { userId: viewer ? VIEWER : OWNER, orgId: ORG, role: viewer ? "viewer" : "member" },
     { query, requestsPage: 0, projectsPage: 0 },
   );
 }
@@ -129,9 +129,9 @@ describe("measurement search on saved Request data", () => {
     expect(result.requests.total).toBe(1);
     expect(result.requests.items.map((item) => item.id)).toEqual([ids[Number(index)]]);
   });
-  it("does not expose another submitter's measurement through guest results or totals", async () => {
+  it("finds another submitter's measurement for a Viewer, in results and totals", async () => {
     const result = await search("conversion rate", true);
-    expect(result.requests).toMatchObject({ items: [], total: 0 });
+    expect(result.requests).toMatchObject({ items: [{ id: ids[0] }], total: 1 });
   });
   it("keeps SQL-looking and wildcard query text literal", async () => {
     expect((await search("%' OR 1=1 --")).requests.total).toBe(0);
@@ -168,7 +168,7 @@ describe("search by Metric definition names (#201)", () => {
   });
 });
 
-it("finds custom result answers while keeping guest and workspace boundaries", async () => {
+it("finds custom result answers for every role, inside the workspace", async () => {
   const snapshot = {
     ...base,
     version: 5,
@@ -189,6 +189,6 @@ it("finds custom result answers while keeping guest and workspace boundaries", a
     await connection`insert into requests(org_id,title,description,created_by,expected_impact) values(${ORG},'Request','Plain description',${OWNER},${connection.json(snapshot)}) returning id`;
   for (const query of ["download an invoice", "choose download", "pdf matches"]) {
     expect((await search(query)).requests.items.map((item) => item.id)).toEqual([row.id]);
-    expect((await search(query, true)).requests.total).toBe(0);
+    expect((await search(query, true)).requests.items.map((item) => item.id)).toEqual([row.id]);
   }
 });

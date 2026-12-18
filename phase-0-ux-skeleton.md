@@ -46,9 +46,9 @@ tracks the invitation. Resend, revoke, membership changes, and role changes stay
 **J7 · Change your role label**
 Settings → Profile → role dropdown → persists; board/actions unchanged (label ≠ permission).
 
-**J8 · Invited Guest submits a request** _(implemented; paid Clerk role required in production)_
-Clerk `org:guest` invite → join as guest → sees only a "my requests" view → submit (through the gate) →
-sees own request + status. No full board, pickup, or Members access.
+**J8 · Invited Viewer reads and comments** _(replaces the invited Guest journey, retired in #660)_
+Invite as Viewer → join → sees the full board and Impact → opens a Request → comments. No filing, pickup,
+or Members access.
 
 ---
 
@@ -69,7 +69,7 @@ Earlier signup/onboarding work remains on the full-journey checklist; it is not 
 The checklist moved to two files: B1–B2 (first entry, creating the first Request) in `docs/ux-skeleton/first-entry-and-creation.md`, and B3–B4 (finding, working and discussing Requests; settings and returning-user branches) in `docs/ux-skeleton/work-and-supporting-branches.md`. Screen-state rows are added and updated in the part that holds their B section; journeys, the target and the checks applied to every row stay here.
 
 **Applied to every relevant row:** desktop/light and phone/dark; keyboard and focus; accessible labels
-and feedback; long/empty content and zoom; reload/back/deep link; current member/admin/guest access;
+and feedback; long/empty content and zoom; reload/back/deep link; current admin/member/viewer access;
 session or workspace changes; pending/error/retry without lost or duplicated data. Mark user acceptance,
 local verification and hosted release evidence separately. This inventory does not declare production ready.
 
@@ -128,7 +128,7 @@ states are not approved enum names or a claim that they are already implemented.
 **Target states to design when the increment is selected:** awaiting participants/alignment; a specific
 concern and its resolution; material agreement revision; participant replacement; assigned-but-not-started;
 readiness incomplete/complete; released-and-measuring; truthful exception closure; immutable closed history;
-follow-up creation/linkage. These describe UX cases, not approved database enum names. No guest access or
+follow-up creation/linkage. These describe UX cases, not approved database enum names. No Viewer access or
 functional-label permissions may be broadened implicitly while designing them.
 
 ---

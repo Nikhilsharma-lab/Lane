@@ -6,7 +6,7 @@ import { sourceRequestType } from "@/lib/request-labels";
 import { and, eq } from "drizzle-orm";
 import * as z from "zod";
 import { db, requests } from "@/db";
-import { guardCanContribute } from "@/lib/auth-guard";
+import { guardCanChange } from "@/lib/auth-guard";
 import { canUseProject } from "@/lib/project-access";
 import { requestEditSchema, requestEditSnapshot } from "@/lib/request-edit";
 import {
@@ -47,7 +47,7 @@ export async function saveRequestEdits(
     }
 > {
   if (!z.uuid().safeParse(requestId).success) return { error: "Request unavailable." };
-  const auth = await guardCanContribute(context.orgId, "Request unavailable.");
+  const auth = await guardCanChange(context.orgId, "Request unavailable.");
   if ("error" in auth) return auth;
   const parsed = editSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -113,9 +113,6 @@ export async function saveRequestEdits(
         impactColumnsOf(storedImpact),
         JSON.parse(JSON.stringify(impactColumnsOf(nextState))),
       );
-      // #212: a Guest files without a prediction; the Member who takes it on writes it.
-      if (auth.role === "guest" && (impactChanged || impactStorage.measurementDraft !== null))
-        return { error: "A Member sets the goal once they take this on." };
       // A changed description needs a fresh review of this Request, which sets the
       // classification and the suggested change; the review was run with the title
       // being saved. Anything else, a title-only change included (#280, B8), keeps the

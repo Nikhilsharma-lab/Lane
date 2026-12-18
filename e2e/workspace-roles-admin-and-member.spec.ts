@@ -21,7 +21,7 @@ import {
 } from "./workspace-roles-fixtures";
 
 /**
- * #402 (#383 stories 57–60, 68–72): what an Admin, a Member, a Guest and a Viewer read, change and invite, as
+ * #402 (#383 stories 57–60, 68–72): what an Admin, a Member and a Viewer read, change and invite, as
  * REQUIREMENTS.md §2 says and their own screens show; then the same writes sent straight to the server, where only
  * the role stands in their way.
  */
@@ -53,14 +53,14 @@ test("an Admin reads everything, changes others' Requests, and invites people an
 
     await test.step("sees everyone, changes a role, and invites", async () => {
       await openMembers(page);
-      await expect(people(page).getByRole("listitem")).toHaveCount(4);
-      for (const { name } of [team.people.member, team.people.guest, team.people.viewer])
+      await expect(people(page).getByRole("listitem")).toHaveCount(3);
+      for (const { name } of [team.people.member, team.people.viewer])
         await expect(people(page).getByRole("button", { name: `Remove ${name}`, exact: true })).toBeVisible();
       await expect(roleOf(page, "Ada Admin", "Admin")).toBeDisabled();
 
-      await roleOf(page, "Gita Guest", "Guest").click();
+      await roleOf(page, "Mina Member", "Member").click();
       await page.getByRole("option", { name: /^Viewer/ }).click();
-      await expect(roleOf(page, "Gita Guest", "Viewer")).toBeVisible();
+      await expect(roleOf(page, "Mina Member", "Viewer")).toBeVisible();
 
       const invited = testEmail("invited-by-admin");
       const dialog = await openInvite(page, invited, "Viewer");
@@ -71,7 +71,7 @@ test("an Admin reads everything, changes others' Requests, and invites people an
       await expect(invitations(page)).toContainText(invited);
       await page.reload();
       await expect(invitations(page)).toContainText(invited);
-      await expect(roleOf(page, "Gita Guest", "Viewer")).toBeVisible();
+      await expect(roleOf(page, "Mina Member", "Viewer")).toBeVisible();
     });
 
     await test.step("opens the Admin's sections of Settings", async () => {
@@ -116,7 +116,7 @@ test("a Member reads everything and works on Requests, and invites no one", asyn
 
     await test.step("sees everyone and their roles, with nothing to invite, change or remove", async () => {
       await openMembers(page);
-      await expect(people(page).getByRole("listitem")).toHaveCount(4);
+      await expect(people(page).getByRole("listitem")).toHaveCount(3);
       await expect(button(page, "Invite people")).toHaveCount(0);
       await expect(people(page).getByRole("combobox")).toHaveCount(0);
       await expect(people(page).getByRole("button")).toHaveCount(0);

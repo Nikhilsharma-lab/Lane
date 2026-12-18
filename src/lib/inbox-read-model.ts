@@ -10,18 +10,17 @@
  * - one "Record the release" 3 days after Done, until the Release is recorded;
  * - one Result due on the measurement due date, until the Request is Closed.
  * "Your Request" means you are its current Requester, so a handover moves the items to the new one.
- * Only Admins and Members get Needs-you items: a Guest follows their own submissions, and anyone else (a
- * future Viewer included) is never asked to act.
+ * Only Admins and Members get Needs-you items: a Viewer is never asked to act.
  *
  * For-your-information items come from the stored notifications with their read state: picked up, Done,
- * comments, Looks good, invite accepted and, since #622, Release recorded, Closed, a handover to you, a Guest
- * submission taken on, a Guest submission waiting for an Admin, a mention (#623), and a Concern for whoever asked
+ * comments, Looks good, invite accepted and, since #622, Release recorded, Closed, a handover to you, a mention
+ * (#623), and a Concern for whoever asked
  * for the review when that isn't the Requester (the Requester's Concern is Needs you). A read item has cleared and
- * is not in the Inbox. A Guest gets only items about their own submissions.
+ * is not in the Inbox. Everyone sees every Request (#666, spec #660), so every item addressed to a person is theirs.
  */
 import type { WorkspacePermission } from "./auth-guard";
 import { journeyStatus, requesterOf, type JourneyFacts } from "./request-journey";
-import { canChangeThings, readsWholeWorkspace } from "./role-rules";
+import { canChangeThings } from "./role-rules";
 import type { Reviewer } from "./request-reviewer-rules";
 import { DAY_MS, daysUntil } from "./utc-day";
 
@@ -37,8 +36,6 @@ export const FOR_YOUR_INFORMATION_KINDS = [
   "release_recorded",
   "request_closed",
   "handed_over",
-  "taken_on",
-  "guest_submitted",
   "mentioned",
 ] as const;
 export type ForYourInformationKind = (typeof FOR_YOUR_INFORMATION_KINDS)[number];
@@ -51,15 +48,13 @@ export const REVIEW_ASK_KINDS = ["review_requested", "review_reset"] as const;
 
 export type InboxViewer = { userId: string; role: WorkspacePermission };
 
-/** One stored notification as the loader reads it, with the Request's author for the Guest rule. */
+/** One stored notification as the loader reads it. */
 export type StoredNotification = {
   id: string;
   /** The recipient. */
   userId: string;
   type: string;
   requestId: string | null;
-  /** Who submitted the Request (null for an invite, which has none). */
-  requestCreatedBy: string | null;
   readAt: Date | null;
   createdAt: Date;
   actorName: string | null;
@@ -72,7 +67,7 @@ export type StoredNotification = {
 };
 
 /** A For-your-information item: what its row says, and the Request it opens. */
-export type ForYourInformationItem = Omit<StoredNotification, "userId" | "requestCreatedBy">;
+export type ForYourInformationItem = Omit<StoredNotification, "userId">;
 
 /** A Request as the Needs-you rules read it: its journey facts, Requester, Reviewers and when work reached Done. */
 export type InboxRequest = JourneyFacts & {
@@ -81,8 +76,6 @@ export type InboxRequest = JourneyFacts & {
   title: string | null;
   reframedProblem: string | null;
   createdBy: string;
-  /** The Member who took a Guest submission on (#212); the Requester unless it was handed over since. */
-  takenOnBy: string | null;
   createdAt: Date;
   /** When the work was last marked Done (null unless Done). */
   doneAt: Date | null;
@@ -128,12 +121,6 @@ export const isForYourInformation = (type: string): type is ForYourInformationKi
 
 /** Whether the person is ever asked to act: Admins and Members only. */
 export const getsNeedsYou = (viewer: Pick<InboxViewer, "role">) => canChangeThings(viewer.role);
-
-/** A Guest follows only their own submissions; everyone else, anything addressed to them. */
-function visibleTo(viewer: InboxViewer, row: StoredNotification) {
-  if (readsWholeWorkspace(viewer.role)) return true;
-  return row.requestId !== null && row.requestCreatedBy === viewer.userId;
-}
 
 /** Record the release appears this long after the work reached Done (an exact instant, not a calendar day). */
 export const RECORD_RELEASE_AFTER_DAYS = 3;
@@ -220,10 +207,7 @@ export function buildInbox(
   const forYourInformation = records.notifications
     .filter(
       (row) =>
-        row.userId === viewer.userId &&
-        (row.readAt === null || row.id === keep) &&
-        isForYourInformation(row.type) &&
-        visibleTo(viewer, row),
+        row.userId === viewer.userId && (row.readAt === null || row.id === keep) && isForYourInformation(row.type),
     )
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .map(

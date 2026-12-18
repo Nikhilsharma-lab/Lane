@@ -25,10 +25,10 @@ beforeEach(async () => {
   await addMembers(ORG, {
     [id("admin")]: "admin",
     [id("member")]: "member",
-    [id("guest")]: "guest",
+    [id("unknown")]: "owner",
     [id("viewer")]: "viewer",
   });
-  await addMembers(OTHER, { [id("elsewhere")]: "admin", [id("guest")]: "admin" });
+  await addMembers(OTHER, { [id("elsewhere")]: "admin", [id("unknown")]: "admin" });
 });
 afterAll(async () => {
   await connection`delete from organizations where id in (${ORG}, ${OTHER})`;
@@ -42,7 +42,7 @@ const rolesById = async (orgId: string) =>
 describe("the workspace's roster", () => {
   it("is the asked workspace's Admins and Members, with Lane's roles", async () => {
     expect(await rolesById(ORG)).toEqual({ [id("admin")]: "admin", [id("member")]: "member" });
-    expect(await rolesById(OTHER)).toEqual({ [id("elsewhere")]: "admin", [id("guest")]: "admin" });
+    expect(await rolesById(OTHER)).toEqual({ [id("elsewhere")]: "admin", [id("unknown")]: "admin" });
     expect(await rolesById("org_roster_unknown")).toEqual({});
   });
 
@@ -117,23 +117,20 @@ describe("the workspace's roster", () => {
 });
 
 describe("one person's membership", () => {
-  it.each(["admin", "member", "guest", "viewer"])(
-    "is their Lane role here and their email, in one query (%s)",
-    async (role) => {
-      const { result, statements } = await queryCounter.measure(() => workspaceMember(ORG, id(role)));
-      expect(result).toEqual({ role, email: `${id(role)}@example.test` });
-      expect(statements).toBe(1);
-    },
-  );
+  it.each(["admin", "member", "viewer"])("is their Lane role here and their email, in one query (%s)", async (role) => {
+    const { result, statements } = await queryCounter.measure(() => workspaceMember(ORG, id(role)));
+    expect(result).toEqual({ role, email: `${id(role)}@example.test` });
+    expect(statements).toBe(1);
+  });
 
-  it("is the role in the asked workspace, for someone in two", async () => {
-    expect(await workspaceMember(ORG, id("guest"))).toMatchObject({ role: "guest" });
-    expect(await workspaceMember(OTHER, id("guest"))).toMatchObject({ role: "admin" });
+  it("is the role in the asked workspace, for someone in two: none for a role Lane doesn't know here, Admin there", async () => {
+    expect(await workspaceMember(ORG, id("unknown"))).toBeNull();
+    expect(await workspaceMember(OTHER, id("unknown"))).toMatchObject({ role: "admin" });
   });
 
   it("is null for someone who isn't a member of the asked workspace", async () => {
     expect(await workspaceMember(ORG, id("elsewhere"))).toBeNull();
-    await removeMember(ORG, id("guest"));
-    expect(await workspaceMember(ORG, id("guest"))).toBeNull();
+    await removeMember(ORG, id("unknown"));
+    expect(await workspaceMember(ORG, id("unknown"))).toBeNull();
   });
 });

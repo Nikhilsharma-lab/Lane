@@ -21,7 +21,7 @@ type Seeded = {
   open: string;
   done: string;
   inProgress: string;
-  waiting: string;
+  needsPrd: string;
 };
 
 export async function seed(orgId: string, userId: string): Promise<Seeded> {
@@ -64,8 +64,34 @@ export async function seed(orgId: string, userId: string): Promise<Seeded> {
       picked_up_at: new Date(),
       assigned_to: userId,
     });
-    const waiting = await insert("Guest asks for invoices in PDF", { guest_submission: true });
-    return { project, emptyProject, open, done, inProgress, waiting };
+    // A measured goal and no PRD: the row shows "Needs a PRD or brief" (#534).
+    const needsPrd = await insert("Invoices download as PDF only", {
+      expected_impact: sql.json({
+        kind: "measurement",
+        version: 4,
+        primary: {
+          key: "conversion",
+          name: "",
+          unit: "percent",
+          current: 62,
+          target: 80,
+          noBaseline: false,
+          check: "",
+        },
+        measurement: {
+          audience: "all",
+          audienceName: "",
+          platform: "all",
+          platformName: "",
+          windowDays: 30,
+          exactDates: false,
+          startDate: "",
+          endDate: "",
+        },
+        guardrails: [],
+      }),
+    });
+    return { project, emptyProject, open, done, inProgress, needsPrd };
   });
 }
 

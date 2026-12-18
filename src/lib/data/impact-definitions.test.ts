@@ -82,8 +82,8 @@ const definition = async (name: string, unit = "count") =>
 
 async function lines() {
   const { dashboard } = await loadImpactPage(auth(), { now: NOW, period: { kind: "quarter", year: 2026, quarter: 3 } });
-  return dashboard
-    .outcomeReport!.totals!.map((line) => ({
+  return dashboard.outcomeReport
+    .totals!.map((line) => ({
       metric: line.metric,
       unit: line.unit,
       titles: line.results.map((result) => result.title).sort(),
@@ -156,7 +156,7 @@ describe("Impact totals by Metric definition", () => {
 });
 
 describe("Outcome report through the Impact loader (#208)", () => {
-  it("shows each Released Request's problem under its current Project, and gives a guest nothing", async () => {
+  it("shows each Released Request's problem under its current Project, the same to a Viewer", async () => {
     ORG = ORGS[3];
     const [project] =
       await connection`insert into projects (org_id,name,created_by) values (${ORG},'Checkout',${USER}) returning id`;
@@ -165,8 +165,8 @@ describe("Outcome report through the Impact loader (#208)", () => {
       projectId: project.id,
       reframedProblem: "Shoppers cannot find the coupon field",
     });
-    const report = (await loadImpactPage(auth(), { now: NOW, period: { kind: "month", year: 2026, month: 8 } }))
-      .dashboard.outcomeReport!;
+    const august = { kind: "month", year: 2026, month: 8 } as const;
+    const report = (await loadImpactPage(auth(), { now: NOW, period: august })).dashboard.outcomeReport;
     expect(
       report.projects.map((section) => [section.name, section.requests.map((entry) => [entry.title, entry.problem])]),
     ).toEqual([
@@ -174,7 +174,9 @@ describe("Outcome report through the Impact loader (#208)", () => {
       ["No Project", [["No reframe", "Fixture"]]],
     ]);
     expect(report.totals).toBeNull();
-    expect((await loadImpactPage({ ...auth(), role: "guest" }, { now: NOW })).dashboard.outcomeReport).toBeNull();
+    expect(
+      (await loadImpactPage({ ...auth(), role: "viewer" }, { now: NOW, period: august })).dashboard.outcomeReport,
+    ).toEqual(report);
   });
 });
 
@@ -187,7 +189,7 @@ describe("Quarter notes through the Impact loader (#209)", () => {
     await note(ORG, 3, "Checkout rebuilt");
     await note(ORGS[0], 2, "Another workspace's note");
     const year = (await loadImpactPage(auth(), { now: NOW, period: { kind: "year", year: 2026 } })).dashboard
-      .outcomeReport!;
+      .outcomeReport;
     expect(year.quarterNotes.map((slot) => [slot.label, slot.note])).toEqual([
       ["Q1 2026", { text: "Winter", editorName: "Impact", editedAt: "2026-09-30T10:00:00.000Z" }],
       ["Q2 2026", null],
@@ -195,7 +197,7 @@ describe("Quarter notes through the Impact loader (#209)", () => {
       ["Q4 2026", null],
     ]);
     const quarter = (await loadImpactPage(auth(), { now: NOW, period: { kind: "quarter", year: 2026, quarter: 3 } }))
-      .dashboard.outcomeReport!;
+      .dashboard.outcomeReport;
     expect(quarter.quarterNotes.map((slot) => slot.note?.text)).toEqual(["Checkout rebuilt"]);
   });
 });

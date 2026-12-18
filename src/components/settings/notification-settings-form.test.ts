@@ -99,14 +99,14 @@ describe("Settings → Notifications", () => {
     expect(words(fresh({ role }))).toContain(`All activity ${THINGS_FOR_YOU}`);
   });
 
-  it.each<WorkspacePermission>(["viewer", "guest"])("tells a %s that only mentions leave Lane", (role) => {
-    const html = fresh({ role });
+  it("tells a Viewer that only mentions leave Lane", () => {
+    const html = fresh({ role: "viewer" });
     expect(words(html)).toContain(`All activity ${MENTIONS_ONLY}`);
     expect(words(html)).not.toContain(THINGS_FOR_YOU);
   });
 
   it("says what All activity adds once it is on, for any role", () => {
-    for (const role of ["member", "guest"] as const) {
+    for (const role of ["member", "viewer"] as const) {
       const html = fresh({ role, settings: { ...base.settings, allActivity: true } });
       expect(switches(html)).toContainEqual({ name: "All activity", on: true });
       expect(words(html)).toContain(`All activity ${ALL_ON}`);

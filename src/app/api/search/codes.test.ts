@@ -7,17 +7,17 @@ import type { WorkspaceSearchResponse } from "@/lib/workspace-search";
 const session = vi.hoisted(() => ({
   userId: "user_code_search_member",
   orgId: "org_code_search_a",
-  role: "member" as "member" | "guest",
+  role: "member" as "member" | "viewer",
 }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 
 const ORG_A = "org_code_search_a";
 const ORG_B = "org_code_search_b";
 const MEMBER = "user_code_search_member";
-const GUEST = "user_code_search_guest";
+const VIEWER = "user_code_search_viewer";
 let connection: ReturnType<typeof postgres>;
 let memberRequestId: string;
-let guestRequestId: string;
+let secondRequestId: string;
 
 async function search(query: string) {
   const params = new URLSearchParams({ org: ORG_A, q: query });
@@ -31,15 +31,15 @@ beforeAll(async () => {
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(databaseUrl, { max: 1, prepare: false });
   await connection`insert into profiles (id,full_name,email) values
-    (${MEMBER},'Member','member-code@example.test'), (${GUEST},'Guest','guest-code@example.test')`;
+    (${MEMBER},'Member','member-code@example.test'), (${VIEWER},'Viewer','viewer-code@example.test')`;
   await connection`insert into organizations (id,name,slug) values
     (${ORG_A},'Code search A','code-search-a'), (${ORG_B},'Code search B','code-search-b')`;
   const [member] = await connection`insert into requests (org_id,title,description,created_by)
     values (${ORG_A},'Member Request','Private member context',${MEMBER}) returning id`;
   memberRequestId = member.id;
-  const [guest] = await connection`insert into requests (org_id,title,description,created_by)
-    values (${ORG_A},'Guest Request','Guest submitted context',${GUEST}) returning id`;
-  guestRequestId = guest.id;
+  const [second] = await connection`insert into requests (org_id,title,description,created_by)
+    values (${ORG_A},'Second Request','More member context',${MEMBER}) returning id`;
+  secondRequestId = second.id;
   await connection`insert into requests (org_id,title,description,created_by)
     values (${ORG_B},'Other workspace Request','Other private context',${MEMBER})`;
 });
@@ -52,7 +52,7 @@ beforeEach(() => {
 afterAll(async () => {
   if (!connection) return;
   await connection`delete from organizations where id in (${ORG_A},${ORG_B})`;
-  await connection`delete from profiles where id in (${MEMBER},${GUEST})`;
+  await connection`delete from profiles where id in (${MEMBER},${VIEWER})`;
   await connection.end();
 });
 
@@ -66,21 +66,12 @@ describe("saved code retrieval with actual workspace data", () => {
     if (result.success) expect(result.requests.items).toHaveLength(1);
   });
 
-  it("does not expose another submitter's Request or its total when a guest knows its code", async () => {
-    session.userId = GUEST;
-    session.role = "guest";
-    expect(await search("LAN-1")).toMatchObject({
-      success: true,
-      requests: { items: [], total: 0, hasMore: false },
-    });
-  });
-
-  it("lets a guest retrieve their own Request by code using the UUID detail identity", async () => {
-    session.userId = GUEST;
-    session.role = "guest";
+  it("lets a Viewer retrieve someone else's Request by code using the UUID detail identity", async () => {
+    session.userId = VIEWER;
+    session.role = "viewer";
     expect(await search("LAN-2")).toMatchObject({
       success: true,
-      requests: { total: 1, items: [{ id: guestRequestId, requestNumber: 2 }] },
+      requests: { total: 1, items: [{ id: secondRequestId, requestNumber: 2 }] },
     });
   });
 });

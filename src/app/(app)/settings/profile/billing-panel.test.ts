@@ -1,5 +1,5 @@
 /**
- * #287 Settings → Billing for an Admin, as the page composes it: while billing isn't enforced, the pilot line, the
+ * #287 Settings → Billing for an Admin, as the page composes it: while billing isn't enforced, the beta line, the
  * plan and then the Free Requests, and the seats and invoices are neither shown nor read; once it is, today's order
  * per plan state. Billing's reads are mocked at the billing module; nothing is rendered past the panel's own parts.
  */
@@ -41,9 +41,9 @@ const panel = async (role: "admin" | "member" = "admin") => {
 };
 const parts = (node: ReactNode) =>
   (Array.isArray(node) ? node : [node]).filter(isValidElement) as ReactElement<Record<string, unknown>>[];
-/** What each part is: the pilot line's words, the plan card, the Free Requests card, or the seats and invoices. */
+/** What each part is: the beta line's words, the plan card, the Free Requests card, or the seats and invoices. */
 const names = (node: ReactNode) =>
-  parts(node).map((part) => (part.key === "pilot" ? `pilot: ${part.props.title}` : part.key));
+  parts(node).map((part) => (part.key === "beta" ? `beta: ${part.props.title}` : part.key));
 
 beforeEach(() => {
   reads.planState = "free";
@@ -56,7 +56,7 @@ describe("Settings → Billing while Lane is free", () => {
   it("says so once, then shows the plan and then the Free Requests", async () => {
     vi.stubEnv("LANE_BILLING_ENFORCED", "");
     expect(names(await panel())).toEqual([
-      "pilot: Lane is free during the beta. These are the prices once paying starts.",
+      "beta: Lane is free during the beta. These are the prices once paying starts.",
       "plan",
       "free",
     ]);

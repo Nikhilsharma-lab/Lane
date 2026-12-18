@@ -9,7 +9,7 @@ import { zoneFreeDay } from "@/lib/dates";
 export type AccountSeats = BillingAccountCardProps["seats"];
 
 /**
- * Admins and Members on the live roster (Guests and Viewers are free; #215 counts them), or null when it can't be
+ * Admins and Members on the live roster (Viewers are free; #215 counts them), or null when it can't be
  * read. Never rejects. The Billing section asks for it as soon as it starts and hands the answer down to the
  * streamed card.
  */

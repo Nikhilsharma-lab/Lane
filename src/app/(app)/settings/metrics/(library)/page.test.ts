@@ -249,10 +249,5 @@ describe("Settings → Metrics", () => {
     expect(html).not.toContain('id="settings-members"');
   });
 
-  it("keeps a guest out", async () => {
-    session.workspace = as("guest");
-    await expect(open()).rejects.toThrow("redirect:/");
-  });
-
   // Signed out, or with no workspace: src/app/member-less-visitors.test.ts.
 });

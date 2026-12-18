@@ -38,7 +38,7 @@ import {
   createTestWorkspace,
   removeTestMember,
   setTestMemberRole,
-  type WorkspaceRole,
+  type WorkspacePermission,
 } from "../../e2e/helpers/workspaces";
 
 // The strangers these tests check the fixtures leave alone, and the clean-up of them.
@@ -144,21 +144,21 @@ describe("workspaces", () => {
     });
   });
 
-  it("take Lane's four roles and no other, and a change or a removal applies on the next read", async () => {
+  it("take Lane's three roles and no other, and a change or a removal applies on the next read", async () => {
     const [admin, joiner] = [await makeUser("roles-admin"), await makeUser("roles-joiner")];
     const orgId = await createTestWorkspace(admin.id, "Roles");
     for (const role of ["owner", "org:member", "admin,member", ""])
-      await expect(addTestMember(orgId, joiner.id, role as WorkspaceRole)).rejects.toThrow(
-        /admin, member, guest or viewer/,
+      await expect(addTestMember(orgId, joiner.id, role as WorkspacePermission)).rejects.toThrow(
+        /admin, member or viewer/,
       );
-    await addTestMember(orgId, joiner.id, "guest");
+    await addTestMember(orgId, joiner.id, "viewer");
     const browser = await browserFor(joiner, orgId);
-    for (const role of ["admin", "member", "viewer", "guest"] as const) {
+    for (const role of ["admin", "member", "viewer"] as const) {
       await setTestMemberRole(orgId, joiner.id, role);
       expect(await sessionOf(browser)).toEqual({ userId: joiner.id, orgId, role });
     }
-    await expect(setTestMemberRole(orgId, joiner.id, "owner" as WorkspaceRole)).rejects.toThrow(
-      /admin, member, guest or viewer/,
+    await expect(setTestMemberRole(orgId, joiner.id, "owner" as WorkspacePermission)).rejects.toThrow(
+      /admin, member or viewer/,
     );
     await removeTestMember(orgId, joiner.id);
     expect(await sessionOf(browser)).toEqual({ userId: joiner.id, orgId: null, role: null });
@@ -173,7 +173,7 @@ describe("workspaces", () => {
     for (const attempt of [
       () => addTestMember(theirs, user.id, "member"),
       () => addTestMember(ours, stranger.userId, "member"),
-      () => setTestMemberRole(theirs, stranger.userId, "guest"),
+      () => setTestMemberRole(theirs, stranger.userId, "viewer"),
       () => removeTestMember(theirs, stranger.userId),
       () => createTestWorkspace(stranger.userId, "Not theirs"),
     ])

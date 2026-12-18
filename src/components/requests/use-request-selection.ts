@@ -46,7 +46,6 @@ export function useRequestSelection(
   scope: string,
   rows: OverviewRequest[],
   context?: { orgId: string },
-  isGuest = false,
   readOnly = false,
 ) {
   const refresh = useServerRefresh();
@@ -155,7 +154,7 @@ export function useRequestSelection(
   }
 
   // The bulk bar offers a move only when every selected row allows the same one (plan item 2.4).
-  const offered = context ? selected.map((row) => availableMove(row, { isGuest, readOnly })?.move ?? null) : [];
+  const offered = context ? selected.map((row) => availableMove(row, { readOnly })?.move ?? null) : [];
   const availableAction: LifecycleMove | null =
     offered.length && offered.every((move) => move !== null && move === offered[0]) ? offered[0] : null;
   const action = current.pending && current.pending.kind !== "copy" ? current.pending.kind : availableAction;
@@ -174,14 +173,10 @@ export function useRequestSelection(
           status: row.status,
           agreementBlocked: row.agreementBlocked,
           pickupBlockedReason: row.pickupBlockedReason,
-          requester: pickupRequester(
-            { guestSubmission: row.guestSubmission ?? null, creatorName: row.creatorName },
-            Boolean(row.canEdit),
-          ),
+          requester: pickupRequester({ creatorName: row.creatorName }, Boolean(row.canEdit)),
         })),
         availableAction,
         {
-          isGuest,
           readOnly,
           current,
           onStart: (count) => {

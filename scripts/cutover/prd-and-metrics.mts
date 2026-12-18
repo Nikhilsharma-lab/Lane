@@ -7,7 +7,11 @@
 // function: it changes no rows, but the build before #523 can't pick up a Request on it, so it ends the deployment
 // rollback to that build. 0062–0064 (#630, spec #620) are Notifications': each Request's subscriber list, with its
 // one-time backfill and the filing trigger (0062), six new Inbox kinds (0063), and Settings → Notifications' columns on
-// delivery_preferences (0064). The build before #630 runs on all three: they add, and change nothing it reads.
+// delivery_preferences (0064). The build before #630 runs on all three: they add, and change nothing it reads. 0065
+// (#661, spec #660) lets an action subscribe a Viewer, as it does an Admin or Member; it changes no rows, and the build
+// before #661 runs on it. 0066 (#668, spec #660) drops the Guest-only schema and refuses while any Guest row is left,
+// so the Guest delete script runs first, before the code without Guest is deployed (spec #660's rollout); a build
+// before #664 reads the columns it drops, so it ends the deployment rollback to that build.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { readOnly, rolledBack, type Sql } from "./database.mts";
@@ -15,7 +19,18 @@ import type { DatabaseTarget } from "./environments.mts";
 import { migrationSha256, runMigrationFile, SIGNS } from "./migrations.mts";
 
 /** The migrations after 0056, in the order `apply` and `rehearse` run them. */
-export const LATER_MIGRATIONS = ["0057", "0058", "0059", "0060", "0061", "0062", "0063", "0064"] as const;
+export const LATER_MIGRATIONS = [
+  "0057",
+  "0058",
+  "0059",
+  "0060",
+  "0061",
+  "0062",
+  "0063",
+  "0064",
+  "0065",
+  "0066",
+] as const;
 export type LaterMigration = (typeof LATER_MIGRATIONS)[number];
 
 const FILES: Readonly<Record<LaterMigration, string>> = {
@@ -27,6 +42,8 @@ const FILES: Readonly<Record<LaterMigration, string>> = {
   "0062": "0062_request_subscriptions.sql",
   "0063": "0063_new_inbox_kinds.sql",
   "0064": "0064_notification_settings.sql",
+  "0065": "0065_viewers_subscribed.sql",
+  "0066": "0066_drop_guest_schema.sql",
 };
 
 export const laterMigrationFile = (migration: LaterMigration): string =>
@@ -130,8 +147,33 @@ async function savedChannels(target: DatabaseTarget): Promise<PreCheck> {
 }
 
 /**
- * What `apply` reads and prints before each migration runs. 0058, 0059 and 0063 add only a function, an empty table
- * and enum values.
+ * 0066 refuses while any Guest row is left, so it says how many are; and since a build before #664 reads the columns it
+ * drops, it says where a deployment rollback can go once it has run.
+ */
+async function guestRowsLeft(target: DatabaseTarget): Promise<PreCheck> {
+  const left = await readOnly(target, async (sql) => {
+    const [row] = await sql<{ submissions: number; members: number; invitations: number }[]>`
+      select (select count(*)::int from public.requests where guest_submission) as submissions,
+        (select count(*)::int from public.member where role = 'guest') as members,
+        (select count(*)::int from public.invitation where role = 'guest') as invitations`;
+    return row;
+  });
+  return {
+    lines: [
+      `0066 deletes no rows. Guest rows left, which stop it at anything but 0: ${left.submissions} Guest submission(s), ${left.members} Guest member(s), ${left.invitations} Guest invitation(s).`,
+      "Once 0066 has run, a build before #664 can't run on the schema: roll the deployment back only to #664's build or later.",
+    ],
+    counts: {
+      guestSubmissions: left.submissions,
+      guestMembers: left.members,
+      guestInvitations: left.invitations,
+    },
+  };
+}
+
+/**
+ * What `apply` reads and prints before each migration runs. 0058, 0059, 0063 and 0065 add or change only a function,
+ * an empty table and enum values.
  */
 export function preCheck(target: DatabaseTarget, migration: LaterMigration): Promise<PreCheck> {
   if (migration === "0057") return requestAttachments(target);
@@ -139,6 +181,7 @@ export function preCheck(target: DatabaseTarget, migration: LaterMigration): Pro
   if (migration === "0061") return Promise.resolve(ROLLBACK_ENDS);
   if (migration === "0062") return requestsToBackfill(target);
   if (migration === "0064") return savedChannels(target);
+  if (migration === "0066") return guestRowsLeft(target);
   return Promise.resolve({ lines: [], counts: {} });
 }
 

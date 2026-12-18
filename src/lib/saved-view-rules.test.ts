@@ -21,13 +21,19 @@ describe("a saved view's filters", () => {
     expect(savedViewFilters({ status: "all", project: "none" })).toEqual({ status: "all", project: "none" });
   });
 
-  it("keeps the list of Guest submissions waiting to be taken on", () => {
-    expect(savedViewFilters({ status: "waiting", project: "all" })).toEqual({ status: "waiting", project: "all" });
-    expect(readSavedViewFilters({ status: "waiting", project: WEBSITE })).toEqual({
-      status: "waiting",
-      project: WEBSITE,
+  // #660: the list lost its Waiting to be taken on view with Guest. A view saved on it keeps what it still can.
+  it("reads a view saved on the retired Waiting to be taken on list as every status, keeping its Project and title, and saves none", () => {
+    expect(readSavedViewFilters({ status: "waiting", project: WEBSITE })).toEqual({ status: "all", project: WEBSITE });
+    expect(readSavedViewFilters({ status: "waiting", project: "none", title: " checkout " })).toEqual({
+      status: "all",
+      project: "none",
+      title: "checkout",
     });
-    expect(savedViewHref({ status: "waiting", project: "all" })).toBe("/?status=waiting");
+    expect(readSavedViewFilters({ status: "waiting", project: "not-a-project" })).toEqual({
+      status: "all",
+      project: "all",
+    });
+    expect(savedViewFilters({ status: "waiting", project: "all" })).toBeNull();
   });
 
   it("reads back what was saved", () => {

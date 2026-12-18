@@ -27,7 +27,6 @@ export function requestRow(
   const pickedUp = r.pickedUp === undefined ? null : at(r.pickedUp, 11);
   const done = r.done === undefined ? null : at(r.done, 16);
   const status = done ? "done" : pickedUp ? "in_progress" : "open";
-  const requester = r.guest?.takenOn ? r.guest.takenOn[0] : r.by;
   const goal = r.goal ?? null;
 
   let releaseState: ReleaseState | null = null;
@@ -54,7 +53,7 @@ export function requestRow(
     };
     releaseState = {
       version: 1,
-      ownerId: personId[requester],
+      ownerId: personId[r.by],
       release,
       history: [
         {
@@ -65,8 +64,8 @@ export function requestRow(
           input: change,
           previousRelease: null,
           release,
-          previousOwnerId: personId[requester],
-          ownerId: personId[requester],
+          previousOwnerId: personId[r.by],
+          ownerId: personId[r.by],
           revision: 1,
         },
       ],
@@ -93,8 +92,8 @@ export function requestRow(
       outcome = {
         version: 1,
         kind: "measured",
-        actorId: personId[requester],
-        ownerId: personId[requester],
+        actorId: personId[r.by],
+        ownerId: personId[r.by],
         closedAt: closedAt.toISOString(),
         operationId: randomUUID(),
         fingerprint: sha256({ requestId: id, change }),
@@ -138,9 +137,6 @@ export function requestRow(
     affected_people: r.affected ?? null,
     observed_evidence: r.evidence ?? null,
     useful_link: r.link ?? null,
-    guest_submission: !!r.guest,
-    taken_on_by: r.guest?.takenOn ? personId[r.guest.takenOn[0]] : null,
-    taken_on_at: r.guest?.takenOn ? at(r.guest.takenOn[1], 12) : null,
     follow_up_of: r.followUpOf ? requestIds[r.followUpOf] : null,
     status,
     assigned_to: r.assignee ? personId[r.assignee] : null,

@@ -11,15 +11,14 @@ import {
 import type { ReleaseState } from "./request-release";
 import type { RequestPriority, RequestType } from "./request-properties";
 import type { RequestProjectFilter, RequestStatusFilter } from "./request-workspace";
-import { WAITING_TO_BE_TAKEN_ON, type PickupBlock } from "@/lib/guest-submission";
+import type { PickupBlock } from "./request-pickup";
 import { NEEDS_PRD } from "./request-prd";
 
 export type OverviewRequest = {
   agreementBlocked?: boolean;
   /** Why it can't be picked up yet (measurementReadiness), from the loader. */
   pickupBlockedReason?: PickupBlock | null;
-  /** #534: Open, measured and without a PRD, so the row shows "Needs a PRD or brief". From the loader, which leaves
-   * it false on a Guest submission waiting to be taken on: that row shows "Waiting to be taken on" instead. */
+  /** #534: Open, measured and without a PRD, so the row shows "Needs a PRD or brief". From the loader. */
   needsPrd?: boolean;
   /** Saved reviews: open concerns and the unanswered count (#77). Optional only for older fixtures. */
   reviewState?: import("@/lib/request-reviewer-rules").ReviewState | null;
@@ -34,8 +33,8 @@ export type OverviewRequest = {
   createdAt: string;
   canEdit?: boolean;
   creatorName: string | null;
-  /** #636: the Requester as the side panel's card names them (requesterOf's person, or "Former member"): the Member
-   * once a Guest submission is taken on. From the list read; absent on composer rows and older fixtures. */
+  /** #636: the Requester as the side panel's card names them (requesterOf's person, or "Former member"): whoever
+   * it was handed over to, else whoever filed it. From the list read; absent on composer rows and older fixtures. */
   requesterName?: string | null;
   assigneeName: string | null;
   assignedTo?: string | null;
@@ -47,8 +46,6 @@ export type OverviewRequest = {
   priority?: RequestPriority;
   /** #286: shown by the composer while saveRequest runs; the saved row, with its number, replaces it. */
   sending?: boolean;
-  /** #212: a Guest submission waiting to be taken on, or taken on. Absent or null: not a Guest submission. */
-  guestSubmission?: import("./guest-submission").GuestSubmissionState | null;
   /** The journey facts (#133): the release record and the closures. Absent means none saved. */
   releaseState?: ReleaseState | null;
   outcomeClosure?: SavedClosure | null;
@@ -60,9 +57,8 @@ export function rowJourney(row: OverviewRequest): Journey {
   return journeyStatus(journeyFactsOf(row));
 }
 
-/** The one tag a row shows while it waits on someone (#212, #534): "Waiting to be taken on", or "Needs a PRD or brief". */
-export function rowBlockedTag(row: OverviewRequest): { property: "waiting" | "needs-prd"; label: string } | null {
-  if (row.guestSubmission === "waiting") return { property: "waiting", label: WAITING_TO_BE_TAKEN_ON };
+/** The one tag a row shows while it waits on someone (#534): "Needs a PRD or brief". */
+export function rowBlockedTag(row: OverviewRequest): { property: "needs-prd"; label: string } | null {
   return row.needsPrd ? { property: "needs-prd", label: NEEDS_PRD } : null;
 }
 
@@ -204,10 +200,9 @@ export function matchesListFilters(row: OverviewRequest, filters: ListFilters, n
   return filtersHiding(row, filters, now).length === 0;
 }
 
-/** Whether a row belongs in a status view: its journey status, "due" for a row with a due tag, or "waiting" for a Guest submission waiting to be taken on. */
+/** Whether a row belongs in a status view: its journey status, or "due" for a row with a due tag. */
 export function matchesStatusView(row: OverviewRequest, view: RequestStatusFilter, now: Date): boolean {
   if (view === "all") return true;
   if (view === "due") return rowDue(row, now).kind !== "none";
-  if (view === "waiting") return row.guestSubmission === "waiting";
   return rowJourney(row).status === view;
 }

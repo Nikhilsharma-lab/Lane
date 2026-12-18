@@ -17,7 +17,6 @@ export const PICKER = "ie_picker";
 export const TEAMMATE = "ie_teammate";
 export const REVIEWER = "ie_reviewer";
 export const VIEWER = "ie_viewer";
-export const GUEST = "ie_guest";
 export const ROLES: Record<string, NonNullable<Session["role"]>> = {
   [ADMIN]: "admin",
   [OTHER_ADMIN]: "admin",
@@ -26,7 +25,6 @@ export const ROLES: Record<string, NonNullable<Session["role"]>> = {
   [TEAMMATE]: "member",
   [REVIEWER]: "member",
   [VIEWER]: "viewer",
-  [GUEST]: "guest",
 };
 export const EVERYONE = Object.keys(ROLES);
 
@@ -38,7 +36,7 @@ export const connection = postgres(requireTestDatabase(process.env.DATABASE_URL)
 let roles = { ...ROLES };
 let session: Session;
 
-/** The workspace and its people in all four roles, reset before each test; `mocked` is the test file's session. */
+/** The workspace and its people in all three roles, reset before each test; `mocked` is the test file's session. */
 export function setUpInboxEventsWorkspace(mocked: Session) {
   session = mocked;
   beforeAll(async () => {
@@ -90,10 +88,7 @@ export const prediction = { kind: "no_measurable_impact" as const, reason: "Keep
 export async function file(userId: string) {
   const intake = await import("@/app/(app)/intake/actions");
   as(userId);
-  const reviewed = await intake.runTriage(
-    roles[userId] === "guest" ? draft : { ...draft, expectedImpact: prediction },
-    { orgId: ORG },
-  );
+  const reviewed = await intake.runTriage({ ...draft, expectedImpact: prediction }, { orgId: ORG });
   if (!reviewed.success) throw new Error(JSON.stringify(reviewed));
   const saved = await intake.saveRequest({ token: reviewed.token, editedProblemText: null }, { orgId: ORG });
   if (!saved.success) throw new Error(JSON.stringify(saved));
@@ -183,11 +178,6 @@ export async function handOver(userId: string, requestId: string, recipient: str
     reason: "The Requester moved on",
   });
 }
-export async function takeOn(userId: string, requestId: string) {
-  const { takeOnGuestSubmission } = await import("@/app/(app)/requests/[id]/take-on-actions");
-  as(userId);
-  return takeOnGuestSubmission(await changeContext(requestId));
-}
 export async function askToReview(userId: string, requestId: string, reviewer: string) {
   const { addReviewers } = await import("@/app/(app)/requests/[id]/reviewer-actions");
   as(userId);
@@ -222,7 +212,7 @@ export async function fyi(userId: string, requestId: string) {
 export async function needsYou(userId: string, requestId: string) {
   return (await inboxOf(userId)).needsYou.filter((item) => item.requestId === requestId).map((item) => item.kind);
 }
-/** Everyone, in all four roles, whose Inbox holds a `kind` item about `requestId`. */
+/** Everyone, in all three roles, whose Inbox holds a `kind` item about `requestId`. */
 export async function whoGets(requestId: string, kind: string) {
   const people: string[] = [];
   for (const person of EVERYONE)

@@ -220,7 +220,7 @@ describe("AI gate failures in the composer (plan item 2.3)", () => {
 
   it("says an Admin needs to pay once the Free Requests are used (#213), and keeps the draft", () => {
     const message =
-      "This workspace has used its 4 Free Requests. An Admin needs to pay for Lane before anyone here can create a new Request or take on a Guest submission. Everything already filed keeps working.";
+      "This workspace has used its 4 Free Requests. An Admin needs to pay for Lane before anyone here can create a new Request. Everything already filed keeps working.";
     expect(gateFailureNotice({ code: "billing_blocked", message })).toEqual({
       tone: "warning",
       title: "An Admin needs to pay",

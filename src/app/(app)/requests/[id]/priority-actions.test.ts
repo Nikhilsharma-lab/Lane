@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { requireTestDatabase } from "@/test/test-database";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { VIEWER_REFUSAL } from "@/lib/auth-guard";
 import type { Session } from "@/lib/session";
 
 const session = vi.hoisted((): Session => ({ userId: "", orgId: "", role: "member" }));
@@ -11,7 +12,7 @@ vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 const ORG = "org_priority_actions_a",
   FOREIGN_ORG = "org_priority_actions_b";
 const MEMBER = "user_priority_member",
-  GUEST = "user_priority_guest",
+  VIEWER = "user_priority_viewer",
   FOREIGN = "user_priority_foreign";
 let connection: ReturnType<typeof postgres>;
 let requestId: string;
@@ -32,7 +33,7 @@ beforeAll(async () => {
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(databaseUrl, { max: 2, prepare: false });
   await connection`insert into organizations (id,name,slug) values (${ORG},'Priority actions','priority-actions-a'),(${FOREIGN_ORG},'Other workspace','priority-actions-b')`;
-  for (const id of [MEMBER, GUEST, FOREIGN])
+  for (const id of [MEMBER, VIEWER, FOREIGN])
     await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
 });
 beforeEach(async () => {
@@ -43,7 +44,7 @@ beforeEach(async () => {
 afterAll(async () => {
   if (!connection) return;
   await connection`delete from organizations where id in (${ORG},${FOREIGN_ORG})`;
-  await connection`delete from profiles where id in (${MEMBER},${GUEST},${FOREIGN})`;
+  await connection`delete from profiles where id in (${MEMBER},${VIEWER},${FOREIGN})`;
   await connection.end();
 });
 
@@ -65,13 +66,12 @@ describe("setRequestPriority", () => {
     expect((await saved()).priority).toBe("none");
   });
 
-  it("denies a guest on someone else's Request, members of other workspaces and a forged workspace context", async () => {
+  it("denies a Viewer, members of other workspaces and a forged workspace context", async () => {
     const { setRequestPriority } = await api();
-    // A guest sets priority only on a Request they created (request-access.ts),
-    // so someone else's reads as missing. A workspace context that is not the
-    // session's names the permission.
-    actAs(GUEST, "guest");
-    expect(await setRequestPriority(requestId, "urgent", { orgId: ORG })).toEqual({ error: "Request not found" });
+    // A Viewer changes no Request. Someone else's workspace's Request reads as missing, and a workspace context that
+    // is not the session's names the permission.
+    actAs(VIEWER, "viewer");
+    expect(await setRequestPriority(requestId, "urgent", { orgId: ORG })).toEqual({ error: VIEWER_REFUSAL });
     actAs(FOREIGN, "member", FOREIGN_ORG);
     expect(await setRequestPriority(requestId, "urgent", { orgId: FOREIGN_ORG })).toEqual({
       error: "Request not found",

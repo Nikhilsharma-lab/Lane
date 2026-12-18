@@ -3,9 +3,9 @@ import { expect, test, type Page } from "./helpers/test";
 import { createRoleWorkspace, seedRoleRequest } from "./helpers/role-workspace";
 
 // #532 (#496): the "PRD or brief" field sits under the Goal cards for a Metric or a Pass/fail check only, with its hint
-// and its own button. No measurable impact hides it and keeps the link. A Guest's form has it without the hint. The
-// Request page asks the Requester for one on an Open, measured Request. Once one is set, its row has Remove, and the
-// button reads "Change PRD or brief"; Remove hands focus to that button.
+// and its own button. No measurable impact hides it and keeps the link. The Request page asks the Requester for one on
+// an Open, measured Request. Once one is set, its row has Remove, and the button reads "Change PRD or brief"; Remove
+// hands focus to that button.
 
 const LINK = "https://docs.google.com/document/d/invoices-prd";
 const HINT = "Needed before this can be picked up. A file or a link.";
@@ -21,9 +21,9 @@ test("#532: the PRD field shows only for measured goals, keeps its link, and the
   browser,
 }) => {
   test.setTimeout(300_000);
-  const workspace = await createRoleWorkspace(browser, "PRD field", ["admin", "guest"]);
+  const workspace = await createRoleWorkspace(browser, "PRD field", ["admin"]);
   try {
-    const { admin, guest } = workspace.people;
+    const { admin } = workspace.people;
     const composer = await openComposer(admin.page);
     const cards = composer.getByRole("radiogroup", { name: "Goal", exact: true });
     const card = (name: string) => cards.getByRole("radio", { name, exact: true });
@@ -71,14 +71,6 @@ test("#532: the PRD field shows only for measured goals, keeps its link, and the
       await expect(admin.page.getByRole("dialog", { name: "PRD or brief link" })).toHaveCount(0);
       await expect(field.getByRole("button", { name: "Remove PRD or brief", exact: true })).toHaveCount(0);
       await expect(field.getByRole("button", { name: "Add PRD or brief", exact: true })).toBeFocused();
-    });
-
-    await test.step("a Guest's form has the same field, without the hint", async () => {
-      const guestComposer = await openComposer(guest.page);
-      const guestField = guestComposer.getByRole("group", { name: "PRD or brief", exact: true });
-      await expect(guestField).toBeVisible();
-      await expect(guestField.getByRole("button", { name: "Add PRD or brief", exact: true })).toBeVisible();
-      await expect(guestField).not.toContainText(HINT);
     });
 
     await test.step("the Request page asks the Requester for one, and shows the link once added", async () => {

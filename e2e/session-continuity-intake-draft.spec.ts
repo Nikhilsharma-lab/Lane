@@ -55,7 +55,7 @@ test("an expired session signs back in to the exact Intake review without anothe
         description: "Customers lose confidence when the original need and later framing are separated.",
         affectedPeople: "Customers reviewing reframed Requests",
         desiredChange: "Keep the original need visible.",
-        observedEvidence: "Pilot users asked what had changed.",
+        observedEvidence: "Beta users asked what had changed.",
         uncertainty: "Showing both versions may improve trust.",
         usefulLink: "",
         projectId: null,
@@ -64,7 +64,7 @@ test("an expired session signs back in to the exact Intake review without anothe
         expectedImpact: {
           kind: "verification" as const,
           result: "Customers can see why a Request changed after they submitted it.",
-          source: "Pilot walk-through with three submitters",
+          source: "Beta walk-through with three submitters",
           reviewAfterDays: 14,
         },
       };

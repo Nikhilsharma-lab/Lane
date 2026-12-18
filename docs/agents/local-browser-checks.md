@@ -1,6 +1,6 @@
 # Signed-in browser checks on a local database
 
-How to walk a change in the running app, signed in as any of Lane's four roles, without touching Lane Staging.
+How to walk a change in the running app, signed in as any of Lane's three roles, without touching Lane Staging.
 Use it for the browser half of "Verify production components in the running app".
 
 Hard limits for every walk:
@@ -78,7 +78,7 @@ its rate-limit counts there. Until 2026-12-10 the main checkout's `.env.local` h
 
 Feature switches (`LANE_BILLING_ENFORCED`, … see `.env.example`) go in `.env.local` only for the walk.
 
-## 3. Walk as each of the four roles
+## 3. Walk as each of the three roles
 
 A walk is a throwaway Playwright spec that uses the e2e helpers, so the safety check, the fixtures, their clean-up
 and the crash tripwire (`e2e/helpers/test.ts`, #552) are the suites' own. Put it at `e2e/walk-<ticket>.spec.ts` and delete it before you commit:
@@ -89,12 +89,12 @@ import { createRoleWorkspace } from "./helpers/role-workspace";
 
 test("walk", async ({ browser }) => {
   test.setTimeout(0);
-  // One workspace; an Admin, a Member, a Guest and a Viewer, each signed in in a browser of their own.
+  // One workspace; an Admin, a Member and a Viewer, each signed in in a browser of their own.
   const team = await createRoleWorkspace(browser, "Walk Harbour");
   try {
     for (const { page, name } of Object.values(team.people)) {
       await page.goto("/");
-      // The frame names the workspace for every role; the page's heading is "My Requests" for a Guest.
+      // The frame names the workspace for every role.
       await expect(
         page.getByRole("complementary", { name: "Workspace sidebar" }).getByRole("heading", { name: "Walk Harbour" }),
       ).toBeVisible();
@@ -236,8 +236,8 @@ Playwright's phone spec (`e2e/request-metric-popup-phone.spec.ts`) fakes the key
 an Android phone (Chrome). A phone can't open the Mac's `localhost`, so walk it on Lane Staging once the release is
 there.
 
-Walk it twice on each phone, signed in as a Member and as an Admin. Viewers and Guests never reach a Goal form: a
-Viewer changes nothing, and a Guest files without a goal (#212), so they have nothing to walk here.
+Walk it twice on each phone, signed in as a Member and as an Admin. Viewers never reach a Goal form, because a
+Viewer files and edits no Request, so they have nothing to walk here.
 
 1. New Request, choose Metric, press its field. The popup opens as a second sheet over the form's, with the keyboard
    down, and shows 5 or 6 metrics.

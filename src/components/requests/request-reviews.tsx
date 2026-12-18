@@ -32,14 +32,12 @@ const addCode = popupCode(() => import("./add-reviewer-popover"));
 export function RequestReviews({
   requestId,
   orgId,
-  isGuest,
   revision,
   expected,
   deferred = false,
 }: {
   requestId: string;
   orgId: string;
-  isGuest: boolean;
   revision?: number;
   /** What the Request already says about its reviewers and this reader, so the loading state holds their shape (#295). */
   expected?: { reviewers: ReviewerOutline[]; open: boolean; canAdd: boolean; canRemove: boolean };
@@ -67,7 +65,7 @@ export function RequestReviews({
   const held = busy || undefined;
   const answerForm = usePopupCode(answerCode, answerOpen, () => couldNotOpen("review-answer", setAnswerOpen));
   const [addPressed, setAddPressed] = useState(false);
-  useEffect(() => (isGuest ? undefined : afterPageLoad(addCode.preload)), [isGuest]);
+  useEffect(() => afterPageLoad(addCode.preload), []);
   const addPopover = usePopupCode(addCode, addPressed, () => couldNotOpen("add-reviewer", setAddPressed), {
     ahead: true,
   });
@@ -99,7 +97,6 @@ export function RequestReviews({
           Reviewers
         </SectionHeading>
         {view.canAdd &&
-          !isGuest &&
           (addPopover ? (
             <addPopover.AddReviewerPopover
               orgId={orgId}

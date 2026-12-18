@@ -10,15 +10,15 @@ const session = vi.hoisted(() => ({
   orgId: "org_create_reviewers",
   role: "member" as WorkspacePermission,
 }));
-const users = ["create_owner", "create_design", "create_dev", "create_guest", "create_viewer"];
+const users = ["create_owner", "create_design", "create_dev", "create_viewer"];
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ readSession: async () => ({ ...session }) }));
 
 const connection = postgres(requireTestDatabase(process.env.DATABASE_URL).url, { max: 2, prepare: false });
 const orgId = "org_create_reviewers";
-const [owner, designer, developer, guest, viewer] = users;
+const [owner, designer, developer, viewer] = users;
 /** Everyone's role to start with; a person without a member row has left the workspace. */
-const roles = Object.fromEntries(users.map((id) => [id, id === guest ? "guest" : id === viewer ? "viewer" : "member"]));
+const roles = Object.fromEntries(users.map((id) => [id, id === viewer ? "viewer" : "member"]));
 const member = (userId: string) => ({ kind: "member", userId });
 const invite = { kind: "invitation", invitationId: "inv_create", email: "invited@example.test" };
 const impact = {
@@ -138,18 +138,10 @@ it("an invalid reviewer is rejected and the Request is not created", async () =>
   }
 });
 
-it("a guest can create a Request but can't add reviewers", async () => {
-  const { result, requestId } = await create([member(designer)], guest, "guest");
-  expect(result).toMatchObject({ success: false, error: { code: "validation", field: "reviewers" } });
-  expect(await requestExists(requestId)).toBe(false);
-  expect(await create([], guest, "guest")).toMatchObject({ result: { success: true } });
-});
-
-it("only Admins and Members can be Reviewers: Guests, Viewers, email addresses and invitations are refused and nothing is created", async () => {
+it("only Admins and Members can be Reviewers: Viewers, email addresses and invitations are refused and nothing is created", async () => {
   await addMembers(orgId, { [developer]: "admin" });
   for (const role of ["member", "admin"] as const)
     for (const reviewers of [
-      [member(guest)],
       [member(viewer)],
       [invite],
       [{ kind: "email", email: "someone@example.test" }],

@@ -34,7 +34,7 @@ cutover log, #420.
 6. Members and invitations: Better Auth, inside Lane (§2), holds invitations, roles and memberships; Lane
    emails each invitation. Lane supplies no parallel invite tokens or membership mutations.
 7. Profile settings: editable functional label and browser-local System / Light / Dark preference.
-8. Invited-guest isolation and lightweight in-app notifications supporting the Requests loop.
+8. Free Viewers, who read and comment, and lightweight in-app notifications supporting the Requests loop.
 
 ### Approved — target contract, confirmed 2026-09-28; not fully implemented
 
@@ -82,7 +82,7 @@ Existing at_most and at_least retain inclusive meanings. No automatic monitoring
 **Metrics library supersession — 2026-10-25 (#195, approved by Nikhil):** the "no catalogue table or route" line above is
 superseded. Each workspace has a Metrics library of Metric definitions (name, unit, optional link, optional how-it's-counted
 line) with an append-only history, owned by one module (`src/lib/metrics-library.ts`). Built so far (#196): the two tables
-(migration 0037) and Settings → Metrics (`/settings/metrics`, Members and Admins; Guests are refused) listing active
+(migration 0037) and Settings → Metrics (`/settings/metrics`, every role; Viewers only read) listing active
 definitions, showing "Add where this lives" when there is no link.
 Goals still save names in the Request JSON until the picker work in #195 lands.
 **Standard metrics and the empty library — 2026-12-05 (#494, approved by Nikhil; built in spec #523):** a new workspace's
@@ -92,7 +92,7 @@ Retention rate; wording in #495). A Standard metric is a way of counting, never 
 Members and Admins see them in the goal's metric popup, below the workspace's own metrics, and in Settings → Metrics (each
 with its own Add since 2026-12-12, below). Picking one asks one question, suggests a name the person can change, and saves
 an ordinary Metric definition through the library's add path; if an active definition has that name, Lane offers it
-instead (Settings refuses it, as its other add does). Viewers and Guests are offered none.
+instead (Settings refuses it, as its other add does). Viewers are offered none.
 This replaces the seven starter metrics (Conversion rate, Action count and others) that Lane filled on a workspace's first
 read from #196: nothing writes a starter any more. In existing workspaces migration 0060 archived each starter that no
 Request's goal or guardrail used and nobody had renamed, with a history entry saying Lane archived it. Starters in use, or
@@ -100,7 +100,7 @@ renamed, stay as they are for their Admins to archive or merge, and every starte
 Inline add (#199) supersedes the 2026-10-20 inline "Create metric" with no name or unit form: when the picker finds no
 metric with the typed name, Admins (Members too until 2026-12-12) add one from the picker with a name and a unit only. It is
 added to the library with a history entry and selected on the main metric or guardrail. An active definition with that name
-is offered instead. Members, Viewers and Guests can't.
+is offered instead. Members and Viewers can't.
 **Standard metrics and Custom metrics — 2026-12-12 (approved by Nikhil; reverses parts of #195, #197, #199, #523 and
 #531):** Settings → Metrics has two sections only. **Standard metrics** ("Add one to use it on Requests.") lists the seven
 Standard metrics as a read-only reference, each name with its line; Members and Admins get an Add on each row, which asks
@@ -121,7 +121,7 @@ its due date once released, never as zero; a Request closed without a result sho
 this one brings its Requests; a merged-away definition's page points to the one they now count under. Nothing is grouped,
 totalled or ranked by person.
 Merging (#202): on a definition's page an Admin merges it with another definition in the same unit and chooses which one
-is kept; different units are refused, and Members and Guests are refused on the server and see no merge controls. The kept
+is kept; different units are refused, and Members and Viewers are refused on the server and see no merge controls. The kept
 definition is unchanged; the other is marked "merged into" it, leaves the picker and the main list, and links to the kept
 one. Both histories record the merge. Requests are not rewritten: their metrics resolve through the link, so Impact totals
 combine at once. There is no unmerge, and a merged-away definition can't be merged again. An archived definition can be

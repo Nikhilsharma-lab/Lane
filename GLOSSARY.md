@@ -20,8 +20,8 @@ _Avoid_: Functional tag, permission, tier
 
 ## Workspace roles
 
-Every person in a workspace has exactly one of these four roles. Roles never mix: someone who needs to see
-everything and also file Requests is a Member.
+Every person in a workspace has exactly one of these three roles. Roles never mix: someone who needs to file
+Requests is a Member.
 
 **Admin**:
 A Member who also manages the workspace's people and settings. Takes a paid seat.
@@ -32,17 +32,13 @@ A person who files and works Requests: picks them up, reviews them, records Rele
 paid seat.
 _Avoid_: User, seat (when meaning the person)
 
-**Guest**:
-A free person who files Requests and sees only their own. A Member takes each submission on as its Requester.
-_Avoid_: Submitter, external requester, contributor
-
 **Viewer**:
-A free person who sees everything a Member sees, except managing people, and changes nothing: no filing,
-commenting or reviewing. Nothing ever needs a Viewer.
-_Avoid_: View-only member, observer, read-only member, stakeholder
+A free person who reads everything a Member reads, except managing people, and comments on Requests. A Viewer
+changes no Request: no filing or reviewing. Nothing ever needs a Viewer.
+_Avoid_: Guest, view-only member, observer, read-only member, stakeholder
 
 **Paid seat**:
-What each Admin and Member takes. Guests and Viewers are free and unlimited.
+What each Admin and Member takes. Viewers are free and unlimited.
 _Avoid_: License, creator, maker
 
 **Free Requests**:
@@ -73,8 +69,7 @@ _Avoid_: Reframed problem, problem statement
 **Goal**:
 What a Request aims for, set before it is picked up: the end value of a metric (such as "80%, from 62%"), or a
 Pass/fail check. A Request with nothing to measure says No measurable impact instead, with a reason. A result reads
-plainly against its goal ("4 points above the goal"), never as a pass or a miss. For a Guest submission, the Member
-who takes it on sets the goal.
+plainly against its goal ("4 points above the goal"), never as a pass or a miss.
 _Avoid_: Prediction, Expected impact, target, forecast
 _Note_: decided in #235 (2026-10-26) and built in #261. Stored names keep the old words (the `expected_impact`
 column, the first-run `prediction` step key); nothing people see says them.
@@ -138,7 +133,7 @@ _Avoid_: Parent
 **Same problem link**:
 A link a Member or Admin makes by hand to say two Requests tackle the same problem. Linked Requests form one
 group: joining any Request in it joins them all. It can be added at any status and never changes a closed record.
-Guests never see it.
+Everyone in the workspace sees it.
 _Avoid_: Related link, duplicate, parent
 
 **Iteration**:
@@ -150,7 +145,7 @@ _Avoid_: Attempt, try, version, round
 ## Reviewing a Request
 
 **Reviewer** (detail):
-A workspace member or admin on a paid seat, asked to look at a Request before work starts. Guests and
+A workspace member or admin on a paid seat, asked to look at a Request before work starts. Viewers and
 email addresses without a seat cannot be Reviewers. Optional; a Request may have none.
 _Avoid_: approver, agreement seat, participant
 
@@ -279,6 +274,13 @@ The named PM/Designer/Developer gate that Reviewers replaced on 2026-10-21. Say 
 
 **Prediction** / **Expected impact**:
 What a Request aims for, renamed Goal on 2026-10-26 because "goal" is the standard analytics word. Say Goal.
+
+**Guest**:
+The free role that filed Requests and saw only its own, retired in #660. Nobody files for free now, and the
+one free role is the Viewer. Say Viewer.
+
+**Pilot**:
+The old name for Lane's free period. Say beta.
 
 **Design review** / **Ask for review**:
 Lane's former in-app design feedback rounds, retired on 2026-10-18. Saved rounds keep only their Design link.

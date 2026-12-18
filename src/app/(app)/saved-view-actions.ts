@@ -17,7 +17,7 @@ import {
 
 /**
  * #219: a person's own saved views of the Requests list. Saving one is personal state, like the profile label and
- * the first run, so every role may keep their own, Viewers and Guests included (guardActiveMember). The workspace
+ * the first run, so every role may keep their own, Viewers included (guardActiveMember). The workspace
  * comes from the page; the owner only from the session. A view is found by id, workspace and owner together, so
  * nobody reaches anyone else's.
  */

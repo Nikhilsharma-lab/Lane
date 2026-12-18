@@ -132,7 +132,7 @@ export const AUTH_ERROR_COPY = {
   YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION:
     "Only an Admin can rename the workspace. Ask an Admin of this workspace to rename it.",
   // Proposed for Nikhil (#373): a role Lane doesn't have, such as an owner or several roles at once.
-  ROLE_NOT_IN_LANE: "Lane has no such role. Choose Admin, Member, Guest or Viewer.",
+  ROLE_NOT_IN_LANE: "Lane has no such role. Choose Admin, Member or Viewer.",
   // Invitations (#373).
   INVITATION_LIMIT_REACHED:
     "This workspace already has 100 invitations waiting. Cancel some on the Members page in Settings, then invite again.",

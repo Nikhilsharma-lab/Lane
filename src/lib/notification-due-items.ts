@@ -24,7 +24,7 @@ import { laneRole } from "./role-rules";
  * The email digest (inbox-delivery.ts) and Slack DM (#627) both send from here, so they send by the same rules.
  */
 
-/** Someone on the workspace's live roster, in any of the four roles, with their notification settings filled in. */
+/** Someone on the workspace's live roster, in any of the three roles, with their notification settings filled in. */
 export type DeliveryPerson = NotificationSettings & {
   userId: string;
   email: string;
@@ -32,8 +32,8 @@ export type DeliveryPerson = NotificationSettings & {
 };
 
 /**
- * The workspace's people (all four roles) with their settings, or just `only` of them. Someone who left, or holds a
- * role Lane doesn't know, isn't here. No saved row is the defaults: Email, All activity by role, since joining.
+ * The workspace's people (all three roles) with their settings, or just `only` of them. Someone who left, or holds a
+ * role Lane doesn't know, isn't here. No saved row is the defaults: Email, All activity off, since joining.
  */
 export async function deliveryPeople(orgId: string, only?: readonly string[]): Promise<DeliveryPerson[]> {
   if (only && !only.length) return [];
@@ -55,7 +55,7 @@ export async function deliveryPeople(orgId: string, only?: readonly string[]): P
   return rows.flatMap((row) => {
     const role = laneRole(row.role);
     if (!role || !row.email) return [];
-    return [{ ...settingsOf(row, role, row.joined), userId: row.userId, email: row.email.toLowerCase(), role }];
+    return [{ ...settingsOf(row, row.joined), userId: row.userId, email: row.email.toLowerCase(), role }];
   });
 }
 

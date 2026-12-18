@@ -1,7 +1,7 @@
 /**
  * #213 (spec #195, seam 1): the Free Requests block, through the actions people use. Real database, faked session seam,
  * member rows, roles switched per call. The first 4 Requests are free; once they are used (and there is no paid plan), creating a
- * new Request, a follow-up, or taking on a Guest submission is refused with "an Admin needs to pay", and nothing else
+ * new Request or a follow-up is refused with "an Admin needs to pay", and nothing else
  * is. All of it only while `LANE_BILLING_ENFORCED` is on; with it off no workspace is ever blocked.
  */
 import { randomUUID } from "node:crypto";
@@ -11,21 +11,12 @@ import type { WorkspacePermission } from "@/lib/auth-guard";
 import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
-const ORGS = [
-  "org_fr_block",
-  "org_fr_race",
-  "org_fr_deleted",
-  "org_fr_guests",
-  "org_fr_follow",
-  "org_fr_off",
-  "org_fr_paid",
-] as const;
+const ORGS = ["org_fr_block", "org_fr_race", "org_fr_deleted", "org_fr_follow", "org_fr_off", "org_fr_paid"] as const;
 type Org = (typeof ORGS)[number];
-const [MEMBER, OTHER, GUEST, ADMIN] = ["fr_member", "fr_other", "fr_guest", "fr_admin"];
+const [MEMBER, OTHER, ADMIN] = ["fr_member", "fr_other", "fr_admin"];
 const ROLES: Record<string, WorkspacePermission> = {
   [MEMBER]: "member",
   [OTHER]: "member",
-  [GUEST]: "guest",
   [ADMIN]: "admin",
 };
 const session = vi.hoisted(() => ({
@@ -89,10 +80,7 @@ const intake = () => import("./actions");
 
 async function review(orgId: Org, userId = MEMBER) {
   as(userId, orgId);
-  return (await intake()).runTriage(
-    { ...draft, ...(userId === GUEST ? {} : { expectedImpact: prediction }) },
-    { orgId },
-  );
+  return (await intake()).runTriage({ ...draft, expectedImpact: prediction }, { orgId });
 }
 async function save(orgId: Org, token: string, userId = MEMBER) {
   as(userId, orgId);
@@ -185,41 +173,6 @@ describe("the 5th Request", () => {
     await recordPaymentEvent(paid.event);
     await fileMany("org_fr_paid", 2);
     expect(await requestCount("org_fr_paid")).toBe(6);
-  });
-});
-
-describe("Guest submissions", () => {
-  const takeOn = async (id: string, userId = MEMBER) => {
-    const { takeOnGuestSubmission } = await import("../requests/[id]/take-on-actions");
-    const [row] = await connection`select agreement_revision from requests where id=${id}`;
-    as(userId, "org_fr_guests");
-    return takeOnGuestSubmission({
-      orgId: "org_fr_guests",
-      requestId: id,
-      expectedRevision: row.agreement_revision,
-      operationId: randomUUID(),
-    });
-  };
-  const left = async () =>
-    (await (await import("@/lib/billing-free-requests")).readFreeRequests({ orgId: "org_fr_guests" })).free.left;
-
-  it("count once taken on, and taking one on is refused once the Free Requests are used", async () => {
-    await fileMany("org_fr_guests", 2);
-    const filed = [];
-    for (let i = 0; i < 3; i++) filed.push(await file("org_fr_guests", GUEST));
-    const waiting = filed.map((saved) => (saved as { requestId: string }).requestId);
-    // Filing as a Guest uses nothing: the submissions wait.
-    expect(await left()).toBe(2);
-    expect(await takeOn(waiting[0])).toMatchObject({ success: true });
-    expect(await left()).toBe(1);
-    expect(await takeOn(waiting[1], OTHER)).toMatchObject({ success: true });
-    expect(await left()).toBe(0);
-    expect(await takeOn(waiting[2])).toEqual({
-      error: expect.stringMatching(/^This workspace has used its 4 Free Requests\. An Admin needs to pay/),
-    });
-    expect((await connection`select taken_on_by from requests where id=${waiting[2]}`)[0].taken_on_by).toBeNull();
-    // A Guest can still file: a submission waiting to be taken on isn't a new Request yet.
-    expect(await file("org_fr_guests", GUEST)).toMatchObject({ success: true });
   });
 });
 

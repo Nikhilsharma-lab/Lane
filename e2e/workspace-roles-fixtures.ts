@@ -2,7 +2,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
 
 import { createRoleWorkspace, hydrated, seedRoleRequest } from "./helpers/role-workspace";
 
-export const TITLES = ["Ada's request", "Mina's request", "Gita's request", "Vera's request"];
+export const TITLES = ["Ada's request", "Mina's request", "Vera's request"];
 
 export const main = (page: Page) => page.getByRole("main");
 export const requestLink = (page: Page, title: string) => main(page).getByRole("link", { name: title, exact: true });
@@ -18,15 +18,14 @@ export const roleOf = (page: Page, name: string, role: string) =>
 export const settingsLink = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name, exact: true });
 
-/** All four roles in one workspace, with a Request from each; the Viewer's dates from before they were one. */
+/** All three roles in one workspace, with a Request from each; the Viewer's dates from before they were one. */
 export async function teamWithRequests(browser: Browser) {
   const team = await createRoleWorkspace(browser, "Harbour");
   try {
-    const { admin, member, guest, viewer } = team.people;
+    const { admin, member, viewer } = team.people;
     const requests = {
       admin: await seedRoleRequest(team.orgId, admin, "Ada's request", { prd: true }),
       member: await seedRoleRequest(team.orgId, member, "Mina's request", { prd: true }),
-      guest: await seedRoleRequest(team.orgId, guest, "Gita's request", { guestSubmission: true }),
       viewer: await seedRoleRequest(team.orgId, viewer, "Vera's request"),
     };
     return { ...team, requests };

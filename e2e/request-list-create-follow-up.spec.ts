@@ -259,12 +259,12 @@ test("a follow-up created from a row's menu stays on the list, focused under its
   }
 });
 
-test("Members see the item; Guests and Viewers never do (#565)", async ({ browser }) => {
+test("Members see the item; Viewers never do (#565)", async ({ browser }) => {
   test.setTimeout(300_000);
   const team = await createRoleWorkspace(browser, "Follow-up roles");
   try {
-    const { admin, member, guest, viewer } = team.people;
-    const [o, g] = [randomUUID(), randomUUID()];
+    const { admin, member, viewer } = team.people;
+    const o = randomUUID();
     await withE2EDatabase(async (sql) => {
       const seeded = (id: string, by: string, title: string) => ({
         id,
@@ -275,16 +275,12 @@ test("Members see the item; Guests and Viewers never do (#565)", async ({ browse
         assigned_to: admin.id,
         status: "done",
       });
-      await sql`INSERT INTO requests ${sql([
-        seeded(o, admin.id, TITLE),
-        seeded(g, guest.id, "Guest: receipts miss the VAT line"),
-      ])}`;
-      await sql`UPDATE requests SET release_state = ${sql.json(release(admin.id))} WHERE id IN ${sql([o, g])}`;
+      await sql`INSERT INTO requests ${sql(seeded(o, admin.id, TITLE))}`;
+      await sql`UPDATE requests SET release_state = ${sql.json(release(admin.id))} WHERE id = ${o}`;
     });
     for (const [person, id, offered] of [
       [member, o, true],
       [viewer, o, false],
-      [guest, g, false],
     ] as const) {
       await person.page.goto("/");
       await streamedIn(person.page);

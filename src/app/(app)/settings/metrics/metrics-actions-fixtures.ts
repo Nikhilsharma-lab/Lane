@@ -1,8 +1,8 @@
 export const PREFIX = "org_metrics_actions_";
 export const ADMIN = "user_metrics_actions_admin",
   MEMBER = "user_metrics_actions_member",
-  GUEST = "user_metrics_actions_guest";
-export const ROLES = { admin: [ADMIN, "admin"], member: [MEMBER, "member"], guest: [GUEST, "guest"] } as const;
+  VIEWER = "user_metrics_actions_viewer";
+export const ROLES = { admin: [ADMIN, "admin"], member: [MEMBER, "member"], viewer: [VIEWER, "viewer"] } as const;
 
 export const actions = () => import("./actions");
 export const library = () => import("@/lib/metrics-library");

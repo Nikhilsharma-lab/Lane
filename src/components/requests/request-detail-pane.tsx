@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { canChange } from "@/lib/request-access-rules";
+import { canComment, roleOfFlags } from "@/lib/role-rules";
 import { pickupRequester } from "@/lib/request-lifecycle";
 import { CommentForm } from "@/app/(app)/requests/[id]/comment-form";
 import { AttachmentDownload } from "@/app/(app)/requests/[id]/attachment-download";
@@ -13,7 +14,6 @@ import { PrdLinkControl, PrdRemoveControl } from "@/app/(app)/requests/[id]/prd-
 import { ParentPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
 import { RequestPrdSection } from "./request-prd-section";
 import { RequestTimeline } from "./request-timeline";
-import { GuestSubmissionNotice } from "./guest-submission-notice";
 import { SameProblemSection } from "./same-problem-section";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import {
@@ -29,7 +29,7 @@ import {
  * the Request page (a server render) and the list's peek (a client render,
  * loaded on demand). Both apply the same rules: pickup readiness, Edit and
  * Delete only for an Open Request's creator or an admin, no lifecycle action
- * for a guest, and the journey timeline (#134), so the peek shows exactly
+ * for a Viewer, and the journey timeline (#134), so the peek shows exactly
  * what the page shows. Reviews never block pickup.
  */
 export function RequestDetailPane({
@@ -49,11 +49,10 @@ export function RequestDetailPane({
   attachments: RequestAttachment[];
   returnHref: string;
   orgId: string;
-  isGuest: boolean;
   currentUserId: string;
   viewerName: string;
   isAdmin: boolean;
-  /** A Viewer (#210): the Request reads in full, with no move, edit, delete, comment box or journey action. */
+  /** A Viewer (#210): the Request reads in full, with the comment box (#661), and no move, edit, delete or journey step. */
   readOnly?: boolean;
   /** The peek's bar, in place of the page's (plan item 2.12). */
   peekStrip?: (slots: PeekBarSlots) => ReactNode;
@@ -64,66 +63,12 @@ export function RequestDetailPane({
   /** #635: the list's default order for the page's stepper, streamed (loadDefaultRequestOrder). */
   defaultOrder?: Promise<string[]>;
 }) {
-  const { request, isGuest } = props;
+  const { request } = props;
   const pickupBlockedReason = request.pickupBlockedReason ?? null;
   // Whoever can edit the plan is told what to fix; anyone else is told who can (as in the list).
-  const changes = canChange(
-    { userId: currentUserId, role: readOnly ? "viewer" : isAdmin ? "admin" : "member" },
-    request,
-  );
-  // #212: who filed a Guest submission and who took it on; the Member who took it on is asked for its prediction.
-  const reader = {
-    userId: currentUserId,
-    role: readOnly
-      ? ("viewer" as const)
-      : isGuest
-        ? ("guest" as const)
-        : isAdmin
-          ? ("admin" as const)
-          : ("member" as const),
-  };
-  const guestSubmission = request.guestSubmission ? (
-    <GuestSubmissionNotice
-      requestId={request.id}
-      orgId={orgId}
-      revision={request.agreementRevision ?? 0}
-      view={request.guestSubmission}
-      reader={reader}
-      hasPrediction={Boolean(request.expectedImpact || request.noMeasurableImpactReason)}
-      writePrediction={
-        request.status === "open" && changes
-          ? {
-              offered: (
-                <EditRequest
-                  key="offered"
-                  request={request}
-                  orgId={orgId}
-                  draftOwnerId={currentUserId}
-                  writePrediction={{ open: false }}
-                />
-              ),
-              asked: (
-                <EditRequest
-                  key="asked"
-                  request={request}
-                  orgId={orgId}
-                  draftOwnerId={currentUserId}
-                  writePrediction={{ open: true }}
-                />
-              ),
-            }
-          : null
-      }
-    />
-  ) : undefined;
-  const requester = pickupRequester(
-    {
-      guestSubmission: request.guestSubmission?.state ?? null,
-      creatorName: request.creatorName,
-      takenOnByName: request.guestSubmission?.takenOnByName ?? null,
-    },
-    changes,
-  );
+  const reader = { userId: currentUserId, role: roleOfFlags({ readOnly, isAdmin }) };
+  const changes = canChange(reader, request);
+  const requester = pickupRequester(request, changes);
   const closure = closureLabel(request);
   // #532: the PRD is the Requester's or an Admin's to change, only while Open (the database refuses a closure before
   // pickup); Open measured Requests need one.
@@ -183,25 +128,16 @@ export function RequestDetailPane({
       defaultOrder={defaultOrder}
       dockPanel={dockPanel}
       requestPanels={
-        <RequestTimeline
-          key={request.id}
-          request={request}
-          orgId={orgId}
-          isGuest={isGuest}
-          readOnly={readOnly}
-          reader={reader}
-        />
+        <RequestTimeline key={request.id} request={request} orgId={orgId} readOnly={readOnly} reader={reader} />
       }
       relatedRequests={
-        !isGuest && (
-          <SameProblemSection
-            key={`iterations-${request.id}`}
-            requestId={request.id}
-            requestNumber={request.requestNumber}
-            orgId={orgId}
-            canLink={!readOnly}
-          />
-        )
+        <SameProblemSection
+          key={`iterations-${request.id}`}
+          requestId={request.id}
+          requestNumber={request.requestNumber}
+          orgId={orgId}
+          canLink={!readOnly}
+        />
       }
       lifecycleActions={
         request.agreementBlocked ? (
@@ -211,7 +147,6 @@ export function RequestDetailPane({
             requestId={request.id}
             status={request.status}
             context={{ orgId }}
-            isGuest={isGuest}
             pickupBlockedReason={pickupBlockedReason}
             pickupRequester={requester}
           />
@@ -226,17 +161,16 @@ export function RequestDetailPane({
           />
         )
       }
-      guestSubmission={guestSubmission}
       prd={prd}
       editRequest={
         request.status === "open" && changes ? (
           <>
-            <EditRequest request={request} orgId={orgId} draftOwnerId={currentUserId} withoutPrediction={isGuest} />
+            <EditRequest request={request} orgId={orgId} draftOwnerId={currentUserId} />
             <DeleteRequest requestId={request.id} title={request.title} orgId={orgId} />
           </>
         ) : undefined
       }
-      commentForm={readOnly ? null : <CommentForm requestId={request.id} context={{ orgId }} />}
+      commentForm={canComment(reader.role) ? <CommentForm requestId={request.id} context={{ orgId }} /> : null}
       attachmentAction={(attachment) => (
         <AttachmentDownload attachmentId={attachment.id} fileName={attachment.fileName} context={{ orgId }} />
       )}

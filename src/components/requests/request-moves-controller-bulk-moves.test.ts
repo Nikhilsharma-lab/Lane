@@ -18,7 +18,7 @@ it("mixed readiness asks once for ready Requests and keeps partial saved moves w
     { ...request, id: "r3", name: "LAN-3", status: "open" as const, requester: null },
   ];
   const onStart = vi.fn();
-  const move = a.moves.moveMany(targets, "pick-up", { isGuest: false, current: () => true, onStart });
+  const move = a.moves.moveMany(targets, "pick-up", { current: () => true, onStart });
   expect(a.asked()?.requests.map((item) => item.name)).toEqual(["LAN-1", "LAN-3"]);
   expect(a.calls).toHaveLength(0);
   a.confirmation.settle(true);
@@ -57,7 +57,7 @@ it("bulk Done owns one independent Undo for moved IDs and preserves partial reve
     status: "in_progress" as const,
     requester: null,
   }));
-  const bulk = a.moves.moveMany(targets, "done", { isGuest: false, current: () => true });
+  const bulk = a.moves.moveMany(targets, "done", { current: () => true });
   const forward = await a.sent(1);
   expect(forward.name).toBe("markDoneMany");
   forward.response.resolve({ moved: ["r1", "r2"], failed: [{ id: "r3", error: "Already Done." }] });
@@ -103,7 +103,7 @@ it("sets a Request without its PRD aside before Pick up anyway?, naming who adds
       requester: "Ana",
     },
   ];
-  const move = a.moves.moveMany(targets, "pick-up", { isGuest: false, current: () => true });
+  const move = a.moves.moveMany(targets, "pick-up", { current: () => true });
   expect(a.asked()?.requests.map((item) => item.name)).toEqual(["LAN-1"]);
   a.confirmation.settle(true);
   const call = await a.sent();
@@ -128,7 +128,7 @@ it("all-unready bulk pickup explains what to complete without confirmation or op
       },
     ],
     "pick-up",
-    { isGuest: false, current: () => true },
+    { current: () => true },
   );
   expect(result).toEqual({
     status: "success",
@@ -149,7 +149,6 @@ it.each(["navigation", "selection", "cancel"] as const)(
     let selection = Symbol();
     const original = selection;
     const move = a.moves.moveMany([{ ...request, status: "open", requester: null }], "pick-up", {
-      isGuest: false,
       current: () => selection === original,
     });
     if (reason === "navigation") {
@@ -167,7 +166,7 @@ it.each(["navigation", "selection", "cancel"] as const)(
     // Releasing the abandoned operation does not leave the same Request permanently busy.
     const retry = a
       .bind()
-      .moveMany([{ ...request, status: "open", requester: null }], "pick-up", { isGuest: false, current: () => true });
+      .moveMany([{ ...request, status: "open", requester: null }], "pick-up", { current: () => true });
     a.confirmation.settle(true);
     (await a.sent()).response.resolve({ moved: ["r1"] });
     expect(await retry).toMatchObject({ status: "success", moved: ["r1"] });
@@ -177,8 +176,8 @@ it.each(["navigation", "selection", "cancel"] as const)(
 it("a second bulk invocation cannot supersede the confirmation already owned by those Requests", async () => {
   const a = app();
   const targets = [{ ...request, status: "open" as const, requester: null }];
-  const first = a.moves.moveMany(targets, "pick-up", { isGuest: false, current: () => true });
-  expect(await a.bind().moveMany(targets, "pick-up", { isGuest: false, current: () => true })).toEqual({
+  const first = a.moves.moveMany(targets, "pick-up", { current: () => true });
+  expect(await a.bind().moveMany(targets, "pick-up", { current: () => true })).toEqual({
     status: "busy",
   });
   a.confirmation.settle(true);
@@ -191,7 +190,6 @@ it.each([false, true])(
   async (failed) => {
     const a = app();
     const move = a.moves.moveMany([{ ...request, status: "in_progress", requester: null }], "done", {
-      isGuest: false,
       current: () => true,
     });
     const call = await a.sent();
@@ -209,7 +207,6 @@ it.each([false, true])(
 it("an uncertain batch failure retains attempted IDs without inventing per-Request refusal reasons", async () => {
   const a = app();
   const move = a.moves.moveMany([{ ...request, status: "in_progress", requester: null }], "done", {
-    isGuest: false,
     current: () => true,
   });
   (await a.sent()).response.reject(new Error("lost response"));
@@ -228,7 +225,6 @@ it("an uncertain batch failure retains attempted IDs without inventing per-Reque
 it("bulk Undo skipped behind a failed Release ends once and refreshes without sending a reversal", async () => {
   const a = app();
   const forward = a.moves.moveMany([{ ...request, status: "in_progress", requester: null }], "done", {
-    isGuest: false,
     current: () => true,
   });
   (await a.sent()).response.resolve({ moved: ["r1"] });
@@ -252,7 +248,6 @@ it("bulk Undo skipped behind a failed Release ends once and refreshes without se
 it("a bulk move whose session ended is sent once, rolls back and says to sign in again", async () => {
   const a = app();
   const move = a.moves.moveMany([{ ...request, status: "in_progress", requester: null }], "done", {
-    isGuest: false,
     current: () => true,
   });
   const call = await a.sent();

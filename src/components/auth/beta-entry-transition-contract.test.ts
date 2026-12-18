@@ -21,7 +21,7 @@ const PROFILE_LOADING = source("src/app/(app)/settings/profile/loading.tsx");
 // Plan item 2.0: every skeleton is also rendered inside the shell by
 // src/app/(app)/app-frame.test.ts. This file keeps the Arc Skeleton contract
 // they rely on and the destination-specific waits.
-describe("Pilot entry and transition contract", () => {
+describe("Beta entry and transition contract", () => {
   it("announces every skeleton wait and honors reduced motion", () => {
     expect(SKELETON).toContain('role="status"');
     expect(SKELETON).toContain("aria-label={label}");

@@ -3,7 +3,12 @@ import { expect, test, type Page } from "./helpers/test";
 import { finishFirstRuns } from "./helpers/cleanup";
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace, hydrated, seedRoleRequest, type Person } from "./helpers/role-workspace";
-import { createTestWorkspace, removeTestMember, setTestMemberRole, type WorkspaceRole } from "./helpers/workspaces";
+import {
+  createTestWorkspace,
+  removeTestMember,
+  setTestMemberRole,
+  type WorkspacePermission,
+} from "./helpers/workspaces";
 
 /**
  * #402 (#383 stories 59, 60 and 72): Next keeps the app frame across in-app moves, so after a removal, a role change
@@ -48,7 +53,7 @@ async function expectWholeLighthouse(page: Page) {
 /** A Harbour team whose Member, Mina, is also in Lighthouse, with a Request in each; Harbour is the one she has open. */
 async function teamWithMinaInTwo(
   browser: Parameters<typeof createRoleWorkspace>[0],
-  roles: WorkspaceRole[] = ["admin", "member"],
+  roles: WorkspacePermission[] = ["admin", "member"],
 ) {
   const team = await createRoleWorkspace(browser, "Harbour", roles);
   try {
@@ -171,13 +176,6 @@ for (const [to, changed] of [
       await expect(newRequest(page)).toHaveCount(0);
     },
   ],
-  [
-    "guest",
-    async (page: Page) => {
-      await expect(page.getByRole("heading", { name: "My Requests", level: 1 })).toBeVisible();
-      await expect(page.getByText("Harbour request")).toHaveCount(0);
-    },
-  ],
 ] as const) {
   test(`a Member made a ${to} has that role's app from their next in-app click`, async ({ browser }) => {
     test.setTimeout(180_000);
@@ -200,7 +198,7 @@ for (const [to, changed] of [
         await changed(page);
         await sidebarLink(page, "Impact").click();
         await expect(page).toHaveURL(/\/impact$/);
-        await sidebarLink(page, to === "guest" ? "My Requests" : "All Requests").click();
+        await sidebarLink(page, "All Requests").click();
         await changed(page);
         expect(seen.loads, "no other full load").toBe(1);
       });

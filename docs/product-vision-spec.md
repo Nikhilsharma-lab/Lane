@@ -18,7 +18,7 @@ below makes that loop part of people's daily routine, worth paying for, and easy
 
 ## Before launch
 
-What must exist before the first team pays. Pilot teams get items 1–3 first, so we learn from real
+What must exist before the first team pays. Beta teams get items 1–3 first, so we learn from real
 use before charging anyone.
 
 1. **[Metrics library](https://github.com/Nikhilsharma-lab/Lane/issues/192).** Saved metric
@@ -37,7 +37,7 @@ use before charging anyone.
    _Why:_ the payoff a leader sees, and the reason to pay. Needs the Metrics library.
 4. **Roles: adding Viewer, and Reviewers on a paid seat**
    (from [Pricing, plans and the view-only role](https://github.com/Nikhilsharma-lab/Lane/issues/190)).
-   _Why:_ pricing depends on the four roles. Free Viewers are how the Outcome report reaches the
+   _Why:_ pricing depends on the roles (three since Guest retired in #660). Free Viewers are how the Outcome report reaches the
    whole company and brings in new teams.
 5. **[Pricing and billing](https://github.com/Nikhilsharma-lab/Lane/issues/190).** 4 Free Requests,
    one plan at $30 per seat yearly or $36 monthly, a 3-seat minimum, the founding discount, and
@@ -71,7 +71,7 @@ Loosely ordered. Each one waits until real teams pull for it.
 3. **Rich Figma context**, using Figma's embed only, not thumbnails.
    _Why:_ show the design next to the Request. It's lower priority because the saved Design link
    already does most of this. _Approval needed:_ lifts the "Figma integration" ban.
-4. **Public request form** with no account. Kept deferred; Guests cover free submitters for now.
+4. **Public request form** with no account. Kept deferred. Nobody files for free: invited Guest filing retired in #660.
 5. **Enterprise extras** (SSO, audit log, custom roles). Not ranked: built only when a customer
    asks. The pricing page shows "talk to us".
 6. **Agents.** Their own map after launch: rules for what agents may do on their own, the

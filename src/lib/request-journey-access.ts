@@ -16,7 +16,7 @@ import {
 } from "./request-journey";
 import type { ReleaseState } from "./request-release";
 
-/** This person's live roster entry as an active non-guest member, or undefined. */
+/** This person's live roster entry as an active Admin or Member, or undefined. */
 export const rosterMember = (roster: readonly RosterPerson[] | null, id: string) =>
   roster?.find((p) => p.nominee.kind === "member" && p.nominee.userId === id);
 
@@ -26,7 +26,7 @@ export const rosterMember = (roster: readonly RosterPerson[] | null, id: string)
  * so every action is refused rather than guessed.
  */
 export function journeyViewer(auth: MemberAuth, roster: readonly RosterPerson[] | null): JourneyViewer {
-  if (auth.role === "guest" || auth.role === "viewer") return { id: auth.userId, role: auth.role, active: false };
+  if (auth.role === "viewer") return { id: auth.userId, role: auth.role, active: false };
   const entry = rosterMember(roster, auth.userId);
   return {
     id: auth.userId,
@@ -40,8 +40,7 @@ export function journeyViewer(auth: MemberAuth, roster: readonly RosterPerson[] 
  * and the reads (to show) make, so they always agree. `requesterName` names the Requester in reasons.
  */
 export function journeyActionsFor(
-  request: JourneyFacts &
-    JourneyGoal & { createdBy: string; takenOnBy: string | null; releaseState: ReleaseState | null },
+  request: JourneyFacts & JourneyGoal & { createdBy: string; releaseState: ReleaseState | null },
   auth: MemberAuth,
   roster: readonly RosterPerson[] | null,
   requesterName: string,
@@ -58,7 +57,7 @@ export function allow(action: ActionAvailability): void {
 
 /**
  * People's names for reasons and history, by id: the live roster first, then their saved profile (which covers
- * departed people and guests, who get no roster), else FORMER_MEMBER. One query, only for ids the roster lacks.
+ * departed people and Viewers, who get no roster), else FORMER_MEMBER. One query, only for ids the roster lacks.
  */
 export async function peopleNames(
   reader: RequestTx | typeof db,

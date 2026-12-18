@@ -4,11 +4,11 @@ import {
   NOW,
   ADMIN,
   MEMBER,
-  GUEST,
+  READER,
   ADMIN_VIEWER,
   MEMBER_VIEWER,
   LEADER_VIEWER,
-  GUEST_VIEWER,
+  READER_VIEWER,
   plan,
   RELEASE_AUG,
   RELEASE_OCT,
@@ -35,7 +35,7 @@ describe("impact read model: Requests that used a Metric definition (#203)", () 
       closedRow("d", 4, trials, 140, [definedAs(TRIALS)], { projectId: "p1", projectName: "Growth" }),
       closedRow("e", 5, trials, 100, [definedAs(ADOPTERS)], { projectId: "p1", projectName: "Growth" }),
     ];
-    const uses = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW })!;
+    const uses = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW });
     expect(uses.main.map((group) => [group.name, group.uses.map((use) => use.requestNumber)])).toEqual([
       ["Growth", [2, 4]],
       ["Onboarding", [1]],
@@ -96,7 +96,7 @@ describe("impact read model: Requests that used a Metric definition (#203)", () 
         definitions: [definedAs(TRIALS)],
       }),
     ];
-    const [group] = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW })!.main;
+    const [group] = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW }).main;
     expect(group.uses.map((use) => use.outcome)).toEqual([
       { kind: "still_due", due: { dueDate: "2026-10-31", dueLabel: "Due in 8 days" } },
       { kind: "still_due", due: null },
@@ -143,7 +143,7 @@ describe("impact read model: Requests that used a Metric definition (#203)", () 
         definitions: [conversion, definedAs(TRIALS, 1)],
       }),
     ];
-    const uses = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW })!;
+    const uses = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW });
     expect(uses.main.flatMap((group) => group.uses.map((use) => use.requestNumber))).toEqual([1]);
     expect(uses.guardrails.map((group) => [group.name, group.uses.map((use) => use.requestNumber)])).toEqual([
       ["Growth", [2]],
@@ -160,17 +160,17 @@ describe("impact read model: Requests that used a Metric definition (#203)", () 
     });
   });
 
-  it("gives every non-guest the same list, keeps it inside the workspace, and gives a guest none", () => {
+  it("gives every role the same list, and keeps it inside the workspace", () => {
     const rows = [
       closedRow("a", 1, trials, 130, [definedAs(TRIALS)], { createdBy: ADMIN, assignedTo: MEMBER }),
-      closedRow("b", 2, trials, 120, [definedAs(TRIALS)], { createdBy: GUEST }),
+      closedRow("b", 2, trials, 120, [definedAs(TRIALS)], { createdBy: READER }),
       closedRow("c", 3, trials, 120, [definedAs(TRIALS)], { orgId: "org_other" }),
     ];
-    const admin = buildDefinitionUses(ADMIN_VIEWER, rows, TRIALS.id, { now: NOW })!;
+    const admin = buildDefinitionUses(ADMIN_VIEWER, rows, TRIALS.id, { now: NOW });
     expect(admin.main.flatMap((group) => group.uses.map((use) => use.requestNumber))).toEqual([1, 2]);
     expect(buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW })).toEqual(admin);
     expect(buildDefinitionUses(LEADER_VIEWER, rows, TRIALS.id, { now: NOW })).toEqual(admin);
-    expect(buildDefinitionUses(GUEST_VIEWER, rows, TRIALS.id, { now: NOW })).toBeNull();
+    expect(buildDefinitionUses(READER_VIEWER, rows, TRIALS.id, { now: NOW })).toEqual(admin);
   });
 
   it("names, groups and totals nobody", () => {
@@ -192,7 +192,7 @@ describe("impact read model: Requests that used a Metric definition (#203)", () 
         definitions: [definedAs(TRIALS)],
       }),
     ];
-    const uses = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW })!;
+    const uses = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW });
     expect(
       keysOf(uses).filter((key) =>
         /total|average|score|rank|mean|sum|person|people|user|createdBy|assignedTo|owner|actor|role/i.test(key),
@@ -216,7 +216,7 @@ describe("impact read model: Requests that used a Metric definition (#203)", () 
       closedRow("a", 1, trials, 130, [definedAs(TRIALS)]),
       closedRow("b", 2, typed, 125, [definedAs(TRIALS)]),
     ];
-    const [group] = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW })!.main;
+    const [group] = buildDefinitionUses(MEMBER_VIEWER, rows, TRIALS.id, { now: NOW }).main;
     expect(group.uses.map((use) => [use.requestNumber, use.predicted.metric])).toEqual([
       [1, "Trials started"],
       [2, "Trials started"],

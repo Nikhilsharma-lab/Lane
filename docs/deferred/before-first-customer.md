@@ -63,3 +63,13 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
   what such a workspace is told and whether its count stands. Why deferred: nothing is enforced during
   beta. Trigger: `LANE_BILLING_ENFORCED` is turned on, or before the first payment.
   — [#596](https://github.com/Nikhilsharma-lab/Lane/issues/596), Nikhil, 2026-12-13.
+- **Lane's pricing after beta.** What: decide and build Lane's pricing when beta ends: seats and free seats, the
+  seat minimum, how Free Requests fit with seats, what running out does, and whether Viewers stay free or everyone
+  is billed. Start from [Lane's pricing model after beta](https://github.com/Nikhilsharma-lab/Lane/issues/653),
+  which holds Nikhil's leanings (Viewers free, or everyone billed, Linear-style),
+  [When beta ends: what an existing workspace sees, and when it must pay](https://github.com/Nikhilsharma-lab/Lane/issues/655),
+  [Ask for a seat](https://github.com/Nikhilsharma-lab/Lane/issues/654) and
+  [the pricing research](https://github.com/Nikhilsharma-lab/Lane/issues/649). Why deferred: the Viewer spec
+  (#660) changed no price, seat count or constant; Viewers stay free and Admins and Members stay paid seats.
+  Trigger: `LANE_BILLING_ENFORCED` is turned on, or before the first payment.
+  — [#660](https://github.com/Nikhilsharma-lab/Lane/issues/660), Nikhil, 2026-12-18.
