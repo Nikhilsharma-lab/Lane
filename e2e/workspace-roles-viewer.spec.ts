@@ -18,7 +18,7 @@ import {
 
 /**
  * #402 (#383 stories 57–60, 68–72): what a Viewer reads, changes and invites, as REQUIREMENTS.md §2 says and their own
- * screens show. #663 (spec #660): the Guest half went with the Guest role.
+ * screens show.
  */
 
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "Workspace sidebar" });
