@@ -4,7 +4,7 @@
 import { appendFileSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
+import { deleteGuestRows, localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
 import { schema, tableDigests } from "./test-kit-catalog";
 import { type Gnupg, MADE_UP_PASSPHRASE, makeGnupg, sha256 } from "./test-kit-exports";
 import { type KitRun, makeWorkingFolder, runKit, stepLog } from "./test-kit-run";
@@ -87,6 +87,8 @@ describe("0057–0061 that can't run", () => {
     let scratch: Scratch;
     beforeAll(async () => {
       scratch = await makeScratch({ stopBefore: "0057" });
+      // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
+      await deleteGuestRows(scratch.sql);
     }, 60_000);
     afterAll(async () => scratch?.drop());
 
@@ -144,6 +146,8 @@ describe("0057–0061 that can't run", () => {
     let scratch: Scratch;
     beforeAll(async () => {
       scratch = await makeScratch({ stopBefore: "0060" });
+      // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
+      await deleteGuestRows(scratch.sql);
       await scratch.sql.unsafe(readFileSync(STARTER_FIXTURES, "utf8"));
     }, 60_000);
     afterAll(async () => scratch?.drop());
@@ -173,6 +177,8 @@ describe("0057–0061 that can't run", () => {
     let scratch: Scratch;
     beforeAll(async () => {
       scratch = await makeScratch({ stopBefore: "0061" });
+      // The Guest delete script's work, before any export: 0066 refuses the fixtures' Guest rows.
+      await deleteGuestRows(scratch.sql);
     }, 60_000);
     afterAll(async () => scratch?.drop());
 
