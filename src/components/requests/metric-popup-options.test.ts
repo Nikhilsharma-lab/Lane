@@ -10,6 +10,8 @@ import {
   MetricOptionList,
   metricPickerOptions,
 } from "./metric-popup-options";
+import { MetricPopupList } from "./metric-popup-list";
+import type { MetricLibrary } from "./use-metric-library";
 
 // #198: the metric popup (#526) offers the Metrics library.
 const choice = (over: Partial<MetricChoice>): MetricChoice => ({
@@ -195,5 +197,40 @@ describe("what inline add offers to add", () => {
   it("finds the active definition that already has a name, so it is offered instead", () => {
     expect(activeMetricNamed(library, "signups ")).toBe(SIGNUPS);
     expect(activeMetricNamed(library, "Old signups")).toBeNull();
+  });
+});
+
+// #666 (spec #660): everyone reads the Metrics library, so the popup's footer links every role to it.
+describe("the popup's footer", () => {
+  const popup = (over: Partial<MetricLibrary>) =>
+    renderToStaticMarkup(
+      createElement(MetricPopupList, {
+        library: {
+          status: "ready",
+          metrics: library,
+          saved: [],
+          canCreateMetrics: false,
+          standardMetrics: [],
+          error: null,
+          reload: () => {},
+          add: async () => ({ error: "unused" }),
+          addStandard: async () => ({ error: "unused" }),
+          ...over,
+        },
+        query: "",
+        onQueryChange: () => {},
+        selectedId: null,
+        guardrail: false,
+        searchRef: { current: null },
+        onPick: () => {},
+        onStandard: () => {},
+        onAdd: () => {},
+      }),
+    );
+
+  it("counts the library and links to it for someone who can't add to it, a Viewer included", () => {
+    const html = popup({});
+    expect(text(html)).toContain("3 in the Metrics library");
+    expect(html).toMatch(/<a[^>]*href="\/settings\/metrics"[^>]*target="_blank"[^>]*>Metrics library/);
   });
 });

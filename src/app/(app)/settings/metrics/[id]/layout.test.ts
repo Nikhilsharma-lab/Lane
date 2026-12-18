@@ -40,10 +40,8 @@ describe("a Metric's Settings page", () => {
     boundary.rsc = true;
     expect(await open()).toBe("page");
     boundary.rsc = false;
-    for (const workspace of [null, { ...member, role: "guest" }]) {
-      boundary.workspace = workspace;
-      expect(await open()).toBe("page");
-    }
+    boundary.workspace = null;
+    expect(await open()).toBe("page");
     expect(boundary.reads).toBe(0);
   });
 });

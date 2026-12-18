@@ -396,7 +396,7 @@ describe("what a Viewer still reads", () => {
       canCreate: false,
     });
     const metrics = await (await import("./intake/metric-actions")).listPredictionMetrics({ impact: null }, ctx);
-    expect(metrics).toMatchObject({ canOpenLibrary: true, canCreateMetrics: false, standardMetrics: [] });
+    expect(metrics).toMatchObject({ canCreateMetrics: false, standardMetrics: [] });
   });
 
   it("keeps a Viewer's own profile label theirs to change", async () => {

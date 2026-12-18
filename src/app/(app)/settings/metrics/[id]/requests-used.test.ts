@@ -111,7 +111,7 @@ beforeEach(() => {
 });
 
 describe("A Metric definition's page: Requests that used it", () => {
-  it.each(["member", "admin"] as const)(
+  it.each(["member", "admin", "viewer"] as const)(
     "shows a %s every Request that used it, by Project, a merged definition's included",
     async (role) => {
       session.workspace = as(role);
@@ -135,10 +135,5 @@ describe("A Metric definition's page: Requests that used it", () => {
 
   it("says so when no Request has used it yet", async () => {
     expect(text(await open(unused))).toContain("No Requests have used this metric yet");
-  });
-
-  it("keeps a guest out", async () => {
-    session.workspace = as("guest");
-    await expect(open(kept)).rejects.toThrow("redirect:/");
   });
 });

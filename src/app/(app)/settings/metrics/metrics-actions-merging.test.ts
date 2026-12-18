@@ -1,11 +1,12 @@
 /**
  * #197: the Metrics library's actions on Settings → Metrics, against the real test database, with the
- * session's role switched between Admin, Member and Guest. Results are read back through the library.
+ * session's role switched between Admin, Member and Viewer. Results are read back through the library.
  */
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { VIEWER_REFUSAL } from "@/lib/auth-guard";
 import { requireTestDatabase } from "@/test/test-database";
-import { actions, ADMIN, GUEST, library, MEMBER, PREFIX, ROLES, trialStarts } from "./metrics-actions-fixtures";
+import { actions, ADMIN, VIEWER, library, MEMBER, PREFIX, ROLES, trialStarts } from "./metrics-actions-fixtures";
 
 const libraryPredictions = () => import("@/lib/metrics-library-predictions");
 const libraryResolve = () => import("@/lib/metrics-library-resolve");
@@ -44,7 +45,7 @@ beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL!);
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(url.toString(), { max: 1, prepare: false });
-  for (const id of [ADMIN, MEMBER, GUEST])
+  for (const id of [ADMIN, MEMBER, VIEWER])
     await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
 });
 beforeEach(async () => {
@@ -55,7 +56,7 @@ beforeEach(async () => {
 afterAll(async () => {
   if (!connection) return;
   await connection`delete from organizations where id like ${PREFIX + "%"}`;
-  await connection`delete from profiles where id in (${ADMIN},${MEMBER},${GUEST})`;
+  await connection`delete from profiles where id in (${ADMIN},${MEMBER},${VIEWER})`;
   await connection.end();
 });
 
@@ -132,15 +133,12 @@ describe("Merging Metric definitions", () => {
     expect(await historyOf(other)).toHaveLength(1);
   });
 
-  it.each(["member", "guest"] as const)("refuses a merge from a %s, even when asked directly", async (role) => {
+  it.each(["member", "viewer"] as const)("refuses a merge from a %s, even when asked directly", async (role) => {
     const kept = await add({ ...trialStarts, name: "Trials started" });
     const merged = await add();
     actAs(role);
     expect(await (await actions()).mergeMetricDefinitions({ keptId: kept, mergedId: merged }, context())).toEqual({
-      error:
-        role === "member"
-          ? "Only Admins can merge metrics."
-          : "You can’t change the Metrics library in this workspace.",
+      error: role === "member" ? "Only Admins can merge metrics." : VIEWER_REFUSAL,
     });
     expect(await named("Trial starts")).toMatchObject({ mergedIntoId: null });
     expect(await historyOf(merged)).toHaveLength(1);

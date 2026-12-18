@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { timePage, timed } from "@/lib/request-timings";
 import { canChangeThings, createsOwnMetrics } from "@/lib/role-rules";
 import { membersPanel } from "../../members/members-panel";
@@ -24,7 +23,7 @@ export const metadata = settingsMetadata;
  * Settings → Metrics (#196), two sections (2026-12-12). "Standard metrics": the seven in code, each with its line, and
  * for Members and Admins an Add that saves it to the workspace's list (#529). "Custom metrics": the workspace's own
  * Metric definitions, each opening its page (#197). Only Admins create their own ("Add metric") and see archived ones,
- * which "Show archived" adds under the rest (`?show=archived`). Viewers read both sections; Guests are sent away.
+ * which "Show archived" adds under the rest (`?show=archived`). Viewers read both sections.
  */
 export default async function MetricsPage({
   searchParams,
@@ -34,8 +33,6 @@ export default async function MetricsPage({
   void timePage("Settings: Metrics");
   const workspace = await getWorkspace();
   if (!workspace) return sendAwayMemberless();
-  if (workspace.role === "guest") redirect("/");
-
   const { section, show } = await searchParams;
   // #210: a Viewer reads the library and adds or edits nothing.
   const canEdit = canChangeThings(workspace.role);

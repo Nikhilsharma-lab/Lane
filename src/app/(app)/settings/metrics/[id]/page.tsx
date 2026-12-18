@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { timePage, timed } from "@/lib/request-timings";
 import { ArrowLeft } from "lucide-react";
 import { MetricDefinitionFacts } from "@/components/metrics/metric-definition-list";
@@ -32,13 +32,13 @@ import { settingsMetadata } from "../../settings-metadata";
  */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const [{ id }, workspace] = await Promise.all([params, getWorkspace()]);
-  if (!workspace || workspace.role === "guest") return settingsMetadata;
+  if (!workspace) return settingsMetadata;
   return (await readMetricPage(workspace, id)) ? settingsMetadata : { title: "Page not found" };
 }
 
 /**
  * One Metric definition under Settings → Metrics (#197): edit it, archive, restore or merge it (Admins, #202),
- * and read its history. Members and Admins only.
+ * and read its history. Every role reads it; Viewers change nothing.
  */
 export default async function MetricDefinitionPage({
   params,
@@ -50,8 +50,6 @@ export default async function MetricDefinitionPage({
   void timePage("Settings: a Metric");
   const workspace = await getWorkspace();
   if (!workspace) return sendAwayMemberless();
-  if (workspace.role === "guest") redirect("/");
-
   const [{ id }, { section }] = await Promise.all([params, searchParams]);
   const library = workspace;
   // #265: the shared Settings sections are read alongside the definition, not after it.

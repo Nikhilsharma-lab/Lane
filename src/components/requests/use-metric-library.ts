@@ -18,10 +18,9 @@ export type MetricLibrary = {
   metrics: MetricChoice[];
   /** By position (0 the main metric, then guardrails): the definition each metric of the form's prediction resolved to. */
   saved: (MetricChoice | null)[];
-  canOpenLibrary: boolean;
   /** Whether this person can create their own metric from the form ("Add 'X'", #199): Admins only (2026-12-12). */
   canCreateMetrics: boolean;
-  /** The Standard metrics listed under the library (#529): none for Viewers and Guests, as the server sends them. */
+  /** The Standard metrics listed under the library (#529): none for Viewers, as the server sends them. */
   standardMetrics: StandardMetricKey[];
   error: string | null;
   reload: () => void;
@@ -63,7 +62,6 @@ export function useMetricLibrary(orgId: string | undefined, impact: unknown): Me
     status: "loading",
     metrics: [],
     saved: [],
-    canOpenLibrary: false,
     canCreateMetrics: false,
     standardMetrics: [],
     error: null,
@@ -89,7 +87,6 @@ export function useMetricLibrary(orgId: string | undefined, impact: unknown): Me
             status: "ready",
             metrics: result.metrics,
             saved: result.saved,
-            canOpenLibrary: result.canOpenLibrary,
             canCreateMetrics: result.canCreateMetrics,
             standardMetrics: result.standardMetrics,
             error: null,
