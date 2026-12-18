@@ -18,8 +18,8 @@ const ADMIN = "cm_admin";
 const REQUESTER = "cm_requester";
 const MEMBER = "cm_member";
 const VIEWER = "cm_viewer";
-/** #663 (spec #660): a `guest` membership left behind holds a role Lane doesn't know, so it is no active member. */
-const LEFTOVER_GUEST = "cm_leftover_guest";
+/** A member row holding a role Lane doesn't know is no active member. */
+const UNKNOWN_ROLE = "cm_unknown_role";
 const OUTSIDER = "cm_outsider";
 const ROLES: Record<string, NonNullable<Session["role"]>> = {
   [ADMIN]: "admin",
@@ -41,7 +41,7 @@ const NAMES: Record<string, string> = {
   [REQUESTER]: "Rae Requester",
   [MEMBER]: "Mina Member",
   [VIEWER]: "Vera Viewer",
-  [LEFTOVER_GUEST]: "Gita Guest",
+  [UNKNOWN_ROLE]: "Olive Owner",
   [OUTSIDER]: "Omar Outsider",
 };
 
@@ -52,7 +52,7 @@ beforeAll(async () => {
     await connection`insert into profiles(id,full_name,email) values (${id},${name},${id + "@example.test"})`;
 });
 beforeEach(async () => {
-  await setMembers(ORG, { ...ROLES, [LEFTOVER_GUEST]: "guest" });
+  await setMembers(ORG, { ...ROLES, [UNKNOWN_ROLE]: "owner" });
   await setMembers(OTHER_ORG, { [OUTSIDER]: "member" });
 });
 afterAll(async () => {
@@ -185,10 +185,10 @@ describe("a Viewer's comment", () => {
 });
 
 describe("a forged mention", () => {
-  it("of a leftover Guest, someone outside the workspace or a made-up id notifies no one", async () => {
+  it("of someone whose role Lane doesn't know, someone outside the workspace or a made-up id notifies no one", async () => {
     const id = await file(REQUESTER);
     expect(await choose(REQUESTER, id, false)).toEqual({ success: true, subscribed: false });
-    const body = [LEFTOVER_GUEST, OUTSIDER, "cm_nobody"].map(mentionToken).join(" ");
+    const body = [UNKNOWN_ROLE, OUTSIDER, "cm_nobody"].map(mentionToken).join(" ");
     expect(await comment(MEMBER, id, body)).toMatchObject({ success: true });
     expect(await anyoneNotified(id)).toEqual([]);
   });
@@ -215,8 +215,8 @@ describe("the Request page", () => {
   });
 
   it("names no one a forged token carries, so it shows as text", async () => {
-    const id = await file(LEFTOVER_GUEST);
-    const body = [LEFTOVER_GUEST, OUTSIDER, "cm_nobody", MEMBER].map(mentionToken).join(" ");
+    const id = await file(UNKNOWN_ROLE);
+    const body = [UNKNOWN_ROLE, OUTSIDER, "cm_nobody", MEMBER].map(mentionToken).join(" ");
     await comment(ADMIN, id, body);
     expect(await shownMentions(VIEWER, id)).toEqual([{ [MEMBER]: "Mina Member" }]);
   });
@@ -236,9 +236,9 @@ describe("the @ picker's people", () => {
   ];
 
   // #666 (spec #660): everyone sees every Request, so the people a mention may name are every active member.
-  it("are every active member, by name, and never a leftover Guest, even on a Request they filed", async () => {
+  it("are every active member, by name, and never someone whose role Lane doesn't know, even on a Request they filed", async () => {
     expect(await people(ADMIN, await file(REQUESTER))).toEqual({ people: everyone });
-    expect(await people(MEMBER, await file(LEFTOVER_GUEST))).toEqual({ people: everyone });
+    expect(await people(MEMBER, await file(UNKNOWN_ROLE))).toEqual({ people: everyone });
   });
 
   // #661: a Viewer has the comment box, so the picker serves them too.

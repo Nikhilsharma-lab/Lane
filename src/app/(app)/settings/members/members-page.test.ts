@@ -157,12 +157,9 @@ describe("the members read", () => {
       return id;
     };
     const unknown = await add("Olive Owner", "owner");
-    // #663 (spec #660): a leftover Guest reads as a role Lane doesn't know.
-    const leftover = await add("Gita Guest", "guest");
     const nameless = await add("", "viewer");
     expect((await loadMembers(here, "member")).people).toEqual([
       { userId: nameless, name: `${nameless}@${domain}`, email: `${nameless}@${domain}`, role: "viewer" },
-      { userId: leftover, name: "Gita Guest", email: `${leftover}@${domain}`, role: null },
       { userId: unknown, name: "Olive Owner", email: `${unknown}@${domain}`, role: null },
       { userId: here.userId, name: here.person.name, email: here.person.email, role: "admin" },
     ]);

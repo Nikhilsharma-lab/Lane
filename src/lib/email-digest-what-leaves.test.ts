@@ -14,7 +14,7 @@ const {
   ADMIN,
   MEMBER,
   VIEWER,
-  GUEST,
+  UNKNOWN,
   SAM,
   connection,
   request,
@@ -127,12 +127,11 @@ describe("what may leave Lane", () => {
     expect(digest.text).toContain(`Sam Lee mentioned you\nLAN-${await code(id)} · Search filters keep resetting`);
   });
 
-  // #663 (spec #660): Guest left Lane's roles, so a leftover Guest holds a role Lane doesn't know and gets nothing.
-  it("sends a leftover Guest nothing, even about their own submission", async () => {
-    const own = await request("Dark mode for the dashboard", GUEST);
-    await item(GUEST, "comment_added", own, T0);
-    await item(GUEST, "request_closed", own, minutes(1), SAM, "without_result");
-    expect(to((await run(minutes(31))).messages, GUEST)).toEqual([]);
+  it("sends someone whose role Lane doesn't know nothing, even about their own Request", async () => {
+    const own = await request("Dark mode for the dashboard", UNKNOWN);
+    await item(UNKNOWN, "comment_added", own, T0);
+    await item(UNKNOWN, "request_closed", own, minutes(1), SAM, "without_result");
+    expect(to((await run(minutes(31))).messages, UNKNOWN)).toEqual([]);
   });
 
   it("sends nothing to someone who left the workspace or holds a role Lane doesn't know", async () => {

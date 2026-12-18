@@ -186,7 +186,7 @@ describe("the session read", () => {
   });
 
   // #663 (spec #660): a leftover Guest is one of these, as Guest left Lane's roles.
-  it.each(["owner", "guest"])("has no role for a member row whose role Lane doesn't know: %s", async (role) => {
+  it.each(["owner", "superuser"])("has no role for a member row whose role Lane doesn't know: %s", async (role) => {
     const admin = await signedIn(outbound, `unknown-role-${role}`);
     const workspaceId = await createWorkspace(admin.browser);
     await connection`update member set role = ${role} where user_id = ${admin.userId}`;

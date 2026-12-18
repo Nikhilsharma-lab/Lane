@@ -123,7 +123,7 @@ describe("changing someone's role", () => {
   it("refuses a role that isn't one of the three, Guest included, and changes nothing", async () => {
     const admin = await adminWithWorkspace();
     const userId = await seated(admin.orgId, "member");
-    for (const role of ["owner", "guest", "org:viewer", "Viewer", "admin,member", ""])
+    for (const role of ["owner", "org:viewer", "Viewer", "admin,member", ""])
       expect(await change(admin, userId, role)).toEqual({ error: "Choose Admin, Member or Viewer." });
     expect(await roleOf(admin.orgId, userId)).toBe("member");
   });

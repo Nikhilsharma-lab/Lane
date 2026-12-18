@@ -1,7 +1,7 @@
 /**
  * Plan item 1.16: the read-only GET route handlers. Each route is called
  * directly with a Request; identity comes from the faked session seam, so
- * the guards, the org scoping and the guest scoping are exercised against
+ * the guards and the org scoping are exercised against
  * lane_test rows.
  *
  * ISOLATION: seeds its own Requests, Project and notifications inside the
@@ -10,12 +10,13 @@
  */
 import { randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
+import type { WorkspacePermission } from "@/lib/role-rules";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const session = vi.hoisted(() => ({
   userId: null as string | null,
   orgId: null as string | null,
-  role: null as "admin" | "member" | "guest" | "viewer" | null,
+  role: null as WorkspacePermission | null,
 }));
 // The session seam answers null for anyone signed out.
 vi.mock("@/lib/session", () => ({ readSession: async () => (session.userId ? { ...session } : null) }));

@@ -96,7 +96,7 @@ async function seated(orgId: string, count: number): Promise<string[]> {
     Array.from({ length: count }, async () => {
       const userId = `user_${randomUUID()}`;
       await connection`insert into profiles (id, full_name, email) values (${userId}, 'Seated', ${`${userId}@${domain}`})`;
-      await connection`insert into member (id, organization_id, user_id, role, created_at) values (${randomUUID()}, ${orgId}, ${userId}, 'guest', now())`;
+      await connection`insert into member (id, organization_id, user_id, role, created_at) values (${randomUUID()}, ${orgId}, ${userId}, 'viewer', now())`;
       return userId;
     }),
   );

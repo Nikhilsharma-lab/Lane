@@ -26,9 +26,9 @@ beforeEach(() => {
   state.queries = [];
   state.responses = [];
 });
-it("denies guest label creation and a mismatched workspace before querying", async () => {
+it("denies a Viewer's label creation and a mismatched workspace before querying", async () => {
   const { createLabel } = await import("./label-actions");
-  state.role = "guest";
+  state.role = "viewer";
   expect(await createLabel({ name: "Feedback", colour: "green" }, { orgId: "org_a" })).toMatchObject({
     success: false,
   });

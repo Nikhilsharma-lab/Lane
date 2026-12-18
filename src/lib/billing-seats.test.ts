@@ -1,7 +1,7 @@
 /**
  * #215 (spec #195, seam 5: billing). Automatic seat counting through the billing module, against the real test
  * database and its member rows, with the payment provider as a stand-in. Seats are
- * Admins plus Members, at least 3; Guests and Viewers are free. A paying workspace's seats follow its
+ * Admins plus Members, at least 3; Viewers are free. A paying workspace's seats follow its
  * memberships: an added seat is charged part-month from that day, a removed one lowers the next bill.
  */
 import postgres from "postgres";
@@ -80,8 +80,8 @@ async function pay(orgId: string, provider = recordingPaymentProvider()) {
 }
 
 describe("counting seats", () => {
-  it("counts Admins and Members as paid seats, and Guests and Viewers as free", async () => {
-    await team(COUNTED, 2, 3, ["guest", "viewer", "viewer"]);
+  it("counts Admins and Members as paid seats, and Viewers as free", async () => {
+    await team(COUNTED, 2, 3, ["viewer", "viewer", "viewer"]);
     expect(await (await billing()).readSeats({ orgId: COUNTED })).toEqual({
       adminsAndMembers: 5,
       paid: 5,
@@ -103,7 +103,7 @@ describe("counting seats", () => {
   });
 
   it("pays for the seats counted at checkout, and knows that is what the provider bills", async () => {
-    await team(PAYING, 1, 3, ["guest"]);
+    await team(PAYING, 1, 3, ["viewer"]);
     const provider = await pay(PAYING);
     expect(provider.checkouts[0].seats).toBe(4);
     expect(await (await billing()).readSeats({ orgId: PAYING })).toEqual({ adminsAndMembers: 4, paid: 4, billed: 4 });
@@ -112,7 +112,7 @@ describe("counting seats", () => {
 
 describe("following membership changes", () => {
   it("charges an added seat part-month from that day, once", async () => {
-    await team(PAYING, 1, 4, ["guest"]);
+    await team(PAYING, 1, 4, ["viewer"]);
     const { followSeatChanges, readSeats } = await billing();
     const provider = recordingPaymentProvider();
     const at = new Date("2026-11-10T09:00:00Z");
@@ -130,7 +130,7 @@ describe("following membership changes", () => {
   });
 
   it("lowers the next bill when a seat is removed or a Member is made a Viewer, with nothing charged now", async () => {
-    await team(PAYING, 1, 3, ["guest", "viewer"]);
+    await team(PAYING, 1, 3, ["viewer", "viewer"]);
     const { followSeatChanges } = await billing();
     const provider = recordingPaymentProvider();
     expect(await followSeatChanges({ orgId: PAYING }, { provider })).toEqual({ kind: "removed", from: 5, to: 4 });

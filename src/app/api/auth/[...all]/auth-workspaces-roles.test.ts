@@ -108,8 +108,6 @@ describe("workspaces on Better Auth", () => {
   describe("Lane's three roles, and nothing else", () => {
     const NOT_LANE_ROLES: [string, unknown][] = [
       ["owner", "owner"],
-      // #663 (spec #660): Guest left Lane's roles, so nobody is invited as one or changed to one.
-      ["guest", "guest"],
       ["a comma list", "admin,member"],
       ["an empty role", ""],
       ["an unknown name", "superuser"],

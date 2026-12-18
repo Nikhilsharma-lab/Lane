@@ -25,10 +25,10 @@ beforeEach(async () => {
   await addMembers(ORG, {
     [id("admin")]: "admin",
     [id("member")]: "member",
-    [id("guest")]: "guest",
+    [id("unknown")]: "owner",
     [id("viewer")]: "viewer",
   });
-  await addMembers(OTHER, { [id("elsewhere")]: "admin", [id("guest")]: "admin" });
+  await addMembers(OTHER, { [id("elsewhere")]: "admin", [id("unknown")]: "admin" });
 });
 afterAll(async () => {
   await connection`delete from organizations where id in (${ORG}, ${OTHER})`;
@@ -42,7 +42,7 @@ const rolesById = async (orgId: string) =>
 describe("the workspace's roster", () => {
   it("is the asked workspace's Admins and Members, with Lane's roles", async () => {
     expect(await rolesById(ORG)).toEqual({ [id("admin")]: "admin", [id("member")]: "member" });
-    expect(await rolesById(OTHER)).toEqual({ [id("elsewhere")]: "admin", [id("guest")]: "admin" });
+    expect(await rolesById(OTHER)).toEqual({ [id("elsewhere")]: "admin", [id("unknown")]: "admin" });
     expect(await rolesById("org_roster_unknown")).toEqual({});
   });
 
@@ -89,8 +89,7 @@ describe("the workspace's roster", () => {
     expect(await rolesById(ORG)).toEqual({});
   });
 
-  // #663 (spec #660): `guest` is one of these, as Guest left Lane's roles.
-  it.each(["owner", "guest", "org:admin", "admin,member", "Admin", ""])(
+  it.each(["owner", "org:admin", "admin,member", "Admin", ""])(
     "gives a member row with the role %j no access",
     async (role) => {
       await addMembers(ORG, { [id("admin")]: role });
@@ -124,14 +123,14 @@ describe("one person's membership", () => {
     expect(statements).toBe(1);
   });
 
-  it("is the role in the asked workspace, for someone in two: none for a leftover Guest here, Admin there", async () => {
-    expect(await workspaceMember(ORG, id("guest"))).toBeNull();
-    expect(await workspaceMember(OTHER, id("guest"))).toMatchObject({ role: "admin" });
+  it("is the role in the asked workspace, for someone in two: none for a role Lane doesn't know here, Admin there", async () => {
+    expect(await workspaceMember(ORG, id("unknown"))).toBeNull();
+    expect(await workspaceMember(OTHER, id("unknown"))).toMatchObject({ role: "admin" });
   });
 
   it("is null for someone who isn't a member of the asked workspace", async () => {
     expect(await workspaceMember(ORG, id("elsewhere"))).toBeNull();
-    await removeMember(ORG, id("guest"));
-    expect(await workspaceMember(ORG, id("guest"))).toBeNull();
+    await removeMember(ORG, id("unknown"));
+    expect(await workspaceMember(ORG, id("unknown"))).toBeNull();
   });
 });

@@ -48,13 +48,13 @@ beforeAll(async () => {
     .values([
       { id: ANA, fullName: "Ana Admin", email: "side-panel-ana@test.local", role: "pm" },
       { id: MINA, fullName: "Mina Member", email: "side-panel-mina@test.local", role: "designer" },
-      { id: GUS, fullName: "Gus Guest", email: "side-panel-gus@test.local", role: "developer" },
+      { id: GUS, fullName: "Gus Grant", email: "side-panel-gus@test.local", role: "developer" },
       { id: VIC, fullName: "Vic Viewer", email: "side-panel-vic@test.local", role: "pm" },
       // Leo filed a Request and has since left the workspace: a profile, no member row.
       { id: LEO, fullName: "Leo Left", email: "side-panel-leo@test.local", role: "developer" },
     ])
     .onConflictDoNothing();
-  await addMembers(ORG, { [ANA]: "admin", [MINA]: "member", [GUS]: "guest", [VIC]: "viewer" });
+  await addMembers(ORG, { [ANA]: "admin", [MINA]: "member", [GUS]: "member", [VIC]: "viewer" });
   const row = (id: string, day: number, facts: Partial<typeof requests.$inferInsert> = {}) => ({
     id,
     orgId: ORG,
@@ -148,7 +148,7 @@ describe("the Request side panel (#635)", () => {
 
   it("shows whoever filed it when nothing was handed over, with the other Requests they're the Requester of", async () => {
     const panel = await loadRequestSidePanel(member, ids.gusFiled);
-    expect(panel!.requester).toEqual({ name: "Gus Guest", label: "Developer", former: false });
+    expect(panel!.requester).toEqual({ name: "Gus Grant", label: "Developer", former: false });
     expect(codesOf(panel!.others)).toEqual([ids.gusFiledToo]);
   });
 
@@ -174,7 +174,7 @@ describe("the Request side panel (#635)", () => {
       expect(named(id), id).toBe((await loadRequestSidePanel(member, id))!.requester.name);
     // The one handed over to Mina names Mina, not Gus who filed it; Leo, who left, is a Former member.
     expect(named(ids.handedOver)).toBe("Mina Member");
-    expect(named(ids.gusFiled)).toBe("Gus Guest");
+    expect(named(ids.gusFiled)).toBe("Gus Grant");
     expect(named(ids.leosRequest)).toBe("Former member");
   });
 

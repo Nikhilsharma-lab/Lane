@@ -15,7 +15,7 @@ import { recordingMessenger, type Messenger, type OutgoingMessage } from "./mess
 
 vi.mock("./session", () => ({ readSession: vi.fn(async () => null) }));
 
-const { ORG, ADMIN, MEMBER, VIEWER, GUEST, SAM, connection, request, code, item, commented, review, prefer, to } =
+const { ORG, ADMIN, MEMBER, VIEWER, UNKNOWN, SAM, connection, request, code, item, commented, review, prefer, to } =
   digestWorkspace("slack_dm");
 
 const TOKEN = "xoxb-7777-8888-slackdmtoken";
@@ -142,17 +142,16 @@ describe("each item as its own DM right after the action", () => {
     ]);
   });
 
-  // #663 (spec #660): Guest left Lane's roles, so a leftover Guest holds a role Lane doesn't know and gets nothing.
-  it("gives a Viewer their mention by DM, and a leftover Guest nothing, even on their own submission", async () => {
+  it("gives a Viewer their mention by DM, and someone whose role Lane doesn't know nothing, even on their own Request", async () => {
     await connectSlack();
     await onSlack(VIEWER);
-    await onSlack(GUEST);
-    const own = await request("Guest's own", GUEST);
-    await commented([VIEWER, GUEST], "mentioned", own, T0, "Both of you");
+    await onSlack(UNKNOWN);
+    const own = await request("Their own", UNKNOWN);
+    await commented([VIEWER, UNKNOWN], "mentioned", own, T0, "Both of you");
     const s = standIns();
     await afterAction(s, [own], minutes(1));
     expect(slackTo(s, VIEWER)).toHaveLength(1);
-    expect(slackTo(s, GUEST)).toEqual([]);
+    expect(slackTo(s, UNKNOWN)).toEqual([]);
   });
 
   it("sends Off nothing, by DM or email", async () => {

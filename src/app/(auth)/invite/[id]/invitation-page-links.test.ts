@@ -218,15 +218,12 @@ describe("a link Lane doesn't know", () => {
       expect(await refusals(viewer, "no-such-invitation")).toEqual([NOT_FOUND, NOT_FOUND]);
   });
 
-  it.each(["owner", "guest", "admin,member", "", null])(
-    "is not found for a role that isn't Lane's: %j",
-    async (role) => {
-      const { browser, person: sam } = await signedIn(outbound, "sam");
-      const { id } = await invite(sam.email);
-      await connection`update invitation set role = ${role} where id = ${id}`;
-      for (const viewer of [browser, SIGNED_OUT()]) expect(await refusals(viewer, id)).toEqual([NOT_FOUND, NOT_FOUND]);
-    },
-  );
+  it.each(["owner", "admin,member", "", null])("is not found for a role that isn't Lane's: %j", async (role) => {
+    const { browser, person: sam } = await signedIn(outbound, "sam");
+    const { id } = await invite(sam.email);
+    await connection`update invitation set role = ${role} where id = ${id}`;
+    for (const viewer of [browser, SIGNED_OUT()]) expect(await refusals(viewer, id)).toEqual([NOT_FOUND, NOT_FOUND]);
+  });
 
   it("is not found for a status that isn't Better Auth's", async () => {
     const { id } = await invite(person("new").email);

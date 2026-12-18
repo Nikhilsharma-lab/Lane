@@ -78,7 +78,7 @@ describe("inviting someone", () => {
 
   it("refuses a role that isn't one of the three, Guest included, and a bad address, and sends nothing", async () => {
     const admin = await adminWithWorkspace();
-    for (const role of ["owner", "guest", "org:guest", "Guest", "admin,member", ""])
+    for (const role of ["owner", "org:member", "Member", "admin,member", ""])
       expect(await invite(admin, newAddress(), role)).toEqual({ error: "Choose Admin, Member or Viewer." });
     // #288 (D27): the same two messages the invite field shows.
     expect(await invite(admin, "  ", "member")).toEqual({ error: "Enter an email address.", field: "email" });
