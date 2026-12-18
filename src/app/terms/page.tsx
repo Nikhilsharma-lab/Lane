@@ -7,7 +7,7 @@ import styles from "../privacy/privacy.module.css";
 
 export const metadata: Metadata = {
   title: "Terms of service",
-  description: "The terms that apply when you use Lane, a free pilot for teams that plan and track design work.",
+  description: "The terms that apply when you use Lane, a free beta for teams that plan and track design work.",
 };
 
 const contact = <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
@@ -21,7 +21,7 @@ export default function TermsPage() {
       <header>
         <h1>Terms of service</h1>
         <p>Effective 4 December 2026</p>
-        <p>The terms for using Lane during its free pilot.</p>
+        <p>The terms for using Lane during its free beta.</p>
       </header>
       <section>
         <h2>1. About these terms</h2>
@@ -38,7 +38,7 @@ export default function TermsPage() {
       <section>
         <h2>2. Who may use Lane</h2>
         <p>
-          Lane is a free pilot for teams that plan and track design work. It is intended for people aged 18 or older
+          Lane is a free beta for teams that plan and track design work. It is intended for people aged 18 or older
           using it for work.
         </p>
         <p>
@@ -49,7 +49,7 @@ export default function TermsPage() {
         <h2>3. Accounts and workspaces</h2>
         <p>
           Lane handles sign-in, sessions, workspaces, memberships and invitations. Each workspace has at least one
-          Admin, and may have Members, Guests and Viewers:
+          Admin, and may have Members and Viewers:
         </p>
         <ul>
           <li>
@@ -59,10 +59,7 @@ export default function TermsPage() {
             <strong>Members</strong> see and work on the workspace’s Requests.
           </li>
           <li>
-            <strong>Guests</strong> can submit Requests, and see and comment on only their own.
-          </li>
-          <li>
-            <strong>Viewers</strong> see the workspace’s Requests, and cannot change anything.
+            <strong>Viewers</strong> see the workspace’s Requests and comment on them, and cannot change anything.
           </li>
         </ul>
         <p>Your PM, Designer or Developer role is a label. It does not change what you can see or do.</p>
@@ -118,10 +115,10 @@ export default function TermsPage() {
         <p>Only add content you are entitled to share, and only share access with people who should see it.</p>
       </section>
       <section>
-        <h2>7. Availability during the pilot</h2>
-        <p>Lane is free during the pilot and does not accept payment.</p>
+        <h2>7. Availability during the beta</h2>
+        <p>Lane is free during the beta and does not accept payment.</p>
         <p>
-          Because Lane is a pilot, features may change, pause or be removed, and Lane may sometimes be unavailable.
+          Because Lane is in beta, features may change, pause or be removed, and Lane may sometimes be unavailable.
           Saving a Request needs the AI check, so new Requests may have to wait while it is unavailable. We do not
           promise any level of availability. Keep your own copy of anything you cannot afford to lose, or email{" "}
           {contact} for a copy of your information.
@@ -132,12 +129,12 @@ export default function TermsPage() {
         <p>You can stop using Lane at any time. To close your account, follow section 9.</p>
         <p>
           We may suspend or end access to an account or a workspace if someone breaks these terms, to protect other
-          people or the service, or when the pilot ends. Where practical, we tell the people affected, and why, before
+          people or the service, or when the beta ends. Where practical, we tell the people affected, and why, before
           access stops.
         </p>
         <p>
-          If the pilot ends, we email workspace administrators at least 30 days before Lane closes, so they can ask for
-          a copy of their workspace’s information first.
+          If the beta ends, we email workspace administrators at least 30 days before Lane closes, so they can ask for a
+          copy of their workspace’s information first.
         </p>
       </section>
       <section>
