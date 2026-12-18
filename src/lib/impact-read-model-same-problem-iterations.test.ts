@@ -5,10 +5,8 @@ import { buildOutcomeReport } from "./impact-read-model-outcome-report";
 import {
   NOW,
   MEMBER,
-  GUEST,
   viewer,
   MEMBER_VIEWER,
-  GUEST_VIEWER,
   plan,
   RELEASE_AUG,
   RELEASE_OCT,
@@ -162,12 +160,10 @@ describe("Same problem iterations (#218)", () => {
     expect(buildIterations(MEMBER_VIEWER, attempts(), "d", { now: NOW })).toBeNull();
   });
 
-  it("shows a Viewer every link, and a guest none", () => {
+  it("shows a Viewer every link a Member sees", () => {
     expect(buildIterations(VIEWER_ROLE, attempts(), "a", { now: NOW })).toEqual(
       buildIterations(MEMBER_VIEWER, attempts(), "a", { now: NOW }),
     );
-    const own = attempts().map((entry) => ({ ...entry, createdBy: GUEST }));
-    expect(buildIterations(GUEST_VIEWER, own, "a", { now: NOW })).toBeNull();
   });
 
   it("names no person in the list", () => {
@@ -181,7 +177,7 @@ describe("Same problem iterations (#218)", () => {
     const report = buildOutcomeReport(MEMBER_VIEWER, [...attempts(), closedRow("f", 6, plan(), 44, [])], {
       now: NOW,
       period: YEAR_2026,
-    })!;
+    });
     const entries = report.projects.flatMap((section) => section.requests);
     expect(entries.map((entry) => [entry.requestNumber, entry.iteration])).toEqual([
       [3, { number: 3, label: "3rd iteration" }],

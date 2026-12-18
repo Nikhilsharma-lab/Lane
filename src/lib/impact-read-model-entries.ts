@@ -74,9 +74,7 @@ function followUpsOf(row: ImpactRow, visible: ImpactRow[]): RequestRef[] {
 }
 
 function visibleTo(viewer: ImpactViewer, rows: ImpactRow[]): ImpactRow[] {
-  return rows.filter(
-    (row) => row.orgId === viewer.orgId && (viewer.role !== "guest" || row.createdBy === viewer.userId),
-  );
+  return rows.filter((row) => row.orgId === viewer.orgId);
 }
 
 function byRequestNumber<T extends { requestNumber: number }>(items: T[]): T[] {

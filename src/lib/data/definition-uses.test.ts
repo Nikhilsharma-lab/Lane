@@ -114,7 +114,9 @@ describe("Requests that used a Metric definition", () => {
     const merging = await mergeMetricDefinitions({ orgId: ORG }, USER, { keptId: kept, mergedId: duplicate });
     expect(merging).toEqual({ changed: true });
 
-    const uses = (await loadDefinitionUses(member, kept, { now: NOW }))!;
+    const uses = await loadDefinitionUses(member, kept, { now: NOW });
+    // #666 (spec #660): a Viewer reads the same uses a Member does.
+    expect(await loadDefinitionUses({ ...member, role: "viewer" }, kept, { now: NOW })).toEqual(uses);
     expect(uses.main.map((group) => [group.name, group.uses.map((use) => [use.title, use.outcome.kind])])).toEqual([
       ["Growth", [["Kept", "measured"]]],
       [
@@ -130,7 +132,7 @@ describe("Requests that used a Metric definition", () => {
       uses.guardrails.map((group) => [group.name, group.uses.map((use) => [use.title, use.mainMetric, use.outcome])]),
     ).toEqual([["Growth", [["Guarded", "Orders", { kind: "measured", actual: 25, held: false }]]]]);
     expect(
-      (await loadDefinitionUses(member, errors, { now: NOW }))!.guardrails.flatMap((group) =>
+      (await loadDefinitionUses(member, errors, { now: NOW })).guardrails.flatMap((group) =>
         group.uses.map((use) => use.title),
       ),
     ).toEqual(["Waiting"]);
@@ -139,11 +141,5 @@ describe("Requests that used a Metric definition", () => {
       main: [],
       guardrails: [],
     });
-  });
-
-  it("gives a guest nothing", async () => {
-    expect(
-      await loadDefinitionUses({ ...member, role: "guest" }, "00000000-0000-4000-8000-000000000000", { now: NOW }),
-    ).toBeNull();
   });
 });

@@ -24,7 +24,7 @@ import { buildIterations, type Iterations } from "@/lib/impact-read-model-iterat
 import { resolveSavedMetrics, type ResolvedSavedMetric } from "@/lib/metrics-library-resolve";
 import { FORMER_MEMBER } from "@/lib/request-journey";
 
-// Loads the Requests the viewer may see (every Request in the workspace, or only the guest's own) and hands
+// Loads the Requests the viewer may see (every Request in the workspace) and hands
 // them to the impact read model. Identity and workspace come from the guard's session-derived `auth`, never
 // from the client. Visibility is applied twice: here in SQL (seeable) and again in the read model.
 
@@ -48,7 +48,7 @@ export async function loadImpactPage(
   const sharedOptions = { ...options, now, period, quarterNotes: notes };
   const viewer = viewerOf(auth);
   const dashboard = buildImpactDashboard(viewer, rows, sharedOptions);
-  const ids = teammateIdsOf(viewer, rows) ?? [];
+  const ids = teammateIdsOf(viewer, rows);
   const names =
     ids.length > 0
       ? await db
@@ -67,11 +67,10 @@ export async function loadImpactPage(
 }
 
 /**
- * The Quarter notes a period's report ends with (#209), each with its last editor's name. None for a guest, who gets
- * no Outcome report, and none for a month.
+ * The Quarter notes a period's report ends with (#209), each with its last editor's name. None for a month.
  */
 async function loadQuarterNotes(auth: MemberAuth, period: ImpactPeriod): Promise<QuarterNote[]> {
-  if (auth.role === "guest" || quartersOf(period).length === 0) return [];
+  if (quartersOf(period).length === 0) return [];
   const notes = await db
     .select({
       year: quarterNotes.year,
@@ -146,20 +145,19 @@ function definitionsOf(metrics: ResolvedSavedMetric[]): ImpactDefinition[] {
 
 /**
  * Every Request the viewer may see that used one Metric definition (#203), for its page in the Metrics library.
- * Null for a guest. The same rows and rules as the Impact page, so visibility and results never differ.
+ * The same rows and rules as the Impact page, so visibility and results never differ.
  */
 export async function loadDefinitionUses(
   auth: MemberAuth,
   definitionId: string,
   options: ImpactOptions,
-): Promise<DefinitionUses | null> {
-  if (auth.role === "guest") return null;
+): Promise<DefinitionUses> {
   return buildDefinitionUses(viewerOf(auth), await loadImpactRows(auth), definitionId, options);
 }
 
 /**
  * "Iterations of this problem" for one Request (#218): only its Same problem group's rows are read, with the same
- * rows and rules as the Impact page. Null for a guest (who sees no links) and for a Request in no group.
+ * rows and rules as the Impact page. Null for a Request in no group.
  */
 export async function loadIterations(
   auth: MemberAuth,
@@ -167,7 +165,7 @@ export async function loadIterations(
   groupId: string | null,
   options: ImpactOptions,
 ): Promise<Iterations | null> {
-  if (auth.role === "guest" || !groupId) return null;
+  if (!groupId) return null;
   const rows = await loadImpactRows(auth, eq(sameProblemMembers.groupId, groupId));
   return buildIterations(viewerOf(auth), rows, requestId, options);
 }

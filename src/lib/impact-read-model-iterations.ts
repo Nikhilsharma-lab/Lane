@@ -69,7 +69,7 @@ function iterationOutcome(row: ImpactRow, now: Date): IterationOutcome {
  * "Iterations of this problem" for one Request (#218, spec stories 153–155): its Same problem group, oldest first,
  * each with its status, prediction and result (or reason, when Closed without a result), the Request being read
  * marked with its number. Follow-ups are never iterations unless also linked as Same problem. Null for a Request in
- * no group, and for a guest, who sees no links. Nothing by person.
+ * no group. Nothing by person.
  */
 export function buildIterations(
   viewer: ImpactViewer,
@@ -77,7 +77,6 @@ export function buildIterations(
   requestId: string,
   options: ImpactOptions,
 ): Iterations | null {
-  if (viewer.role === "guest") return null;
   const { now } = options;
   const visible = visibleTo(viewer, rows);
   const group = visible.find((row) => row.id === requestId)?.sameProblemGroup;

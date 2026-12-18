@@ -14,13 +14,13 @@ import { preloadOutcomeReport } from "./outcome-report-lazy";
 // New Request reads the list's Project from the address.
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 
-// The Impact screen (#159, #283): tabs, the guest rule, Showing and the empty My work. Rendered as markup and checked there.
+// The Impact screen (#159, #283): tabs, a Viewer's view, Showing and the empty My work. Rendered as markup and checked there.
 
 const NOW = new Date("2026-10-23T12:00:00.000Z");
 const ORG = "org_impact";
 const ADMIN: ImpactViewer = { userId: "user_admin", orgId: ORG, role: "admin" };
 const MEMBER: ImpactViewer = { userId: "user_member", orgId: ORG, role: "member" };
-const GUEST: ImpactViewer = { userId: "user_guest", orgId: ORG, role: "guest" };
+const VIEWER: ImpactViewer = { userId: "user_viewer", orgId: ORG, role: "viewer" };
 
 function row(over: Partial<ImpactRow> & Pick<ImpactRow, "id" | "requestNumber" | "title" | "createdBy">): ImpactRow {
   return {
@@ -45,7 +45,7 @@ function row(over: Partial<ImpactRow> & Pick<ImpactRow, "id" | "requestNumber" |
 }
 
 const ROWS: ImpactRow[] = [
-  row({ id: "g", requestNumber: 1, title: "Guest's own request", createdBy: GUEST.userId }),
+  row({ id: "a", requestNumber: 1, title: "Admin's request", createdBy: ADMIN.userId }),
   row({ id: "m", requestNumber: 2, title: "Member's request", createdBy: MEMBER.userId, assignedTo: ADMIN.userId }),
 ];
 
@@ -69,25 +69,22 @@ const selectedTab = (markup: string) =>
     (match) => match[1],
   );
 
-describe("Impact screen: the guest rule", () => {
-  it("shows a guest only My work, with their own Requests, and no tabs, org view or other people's Requests", () => {
-    const markup = screen(GUEST);
-    expect(markup).toContain("Guest&#x27;s own request");
-    expect(markup).not.toContain("Member&#x27;s request");
-    expect(markup).not.toContain('role="tablist"');
-    expect(markup).not.toContain("Outcome report");
-    expect(markup).not.toContain("At a glance");
-    expect(markup).not.toContain("Up to date as of");
+// #666 (spec #660): every role gets both tabs; nobody has a My work-only Impact.
+describe("Impact screen: a Viewer", () => {
+  it("gives a Viewer both tabs, My work and Outcome report, as everyone else", () => {
+    const markup = screen(VIEWER);
+    expect(markup).toContain('role="tablist"');
+    expect(tabs(markup)).toEqual(["My work", "Outcome report"]);
   });
 
   it("shows Showing only when the read model returns teammates", () => {
-    expect(screen(GUEST)).not.toContain("Showing");
+    expect(screen(VIEWER)).not.toContain("Showing");
     expect(screen(MEMBER)).not.toContain("Showing");
   });
 });
 
 describe("Impact screen: My work and Outcome report tabs (#208, #283)", () => {
-  it("gives a non-guest two Arc tabs, My work and Outcome report, with the address's tab selected", () => {
+  it("gives two Arc tabs, My work and Outcome report, with the address's tab selected", () => {
     const markup = screen(MEMBER);
     expect(markup).toContain('role="tablist"');
     expect(markup).toContain('aria-label="Impact views"');
@@ -128,7 +125,7 @@ describe("Impact screen: Showing (#283, C4)", () => {
     const person = {
       id: "user_admin",
       name: "Maya",
-      entries: buildTeammateWork(MEMBER, ROWS, ADMIN.userId, { now: NOW })!,
+      entries: buildTeammateWork(MEMBER, ROWS, ADMIN.userId, { now: NOW }),
     };
     const markup = screen(MEMBER, { teammates, person });
     expect(markup).toMatch(/role="combobox"[^>]*>.*>Maya</);

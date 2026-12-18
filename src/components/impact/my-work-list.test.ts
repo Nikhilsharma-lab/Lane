@@ -160,7 +160,7 @@ describe("My work rows (#155)", () => {
 
   it("names the teammate in the role marks of a teammate's list", () => {
     const rows = [row({ id: "a", requestNumber: 1, createdBy: JO, assignedTo: ME })];
-    const entries = buildTeammateWork(viewer(ME), rows, JO, { now: NOW })!;
+    const entries = buildTeammateWork(viewer(ME), rows, JO, { now: NOW });
     const out = text(renderToStaticMarkup(createElement(TeammateWorkList, { name: "Jo Lee", entries })));
     expect(out).toContain("Requested by Jo Lee");
     expect(out).not.toContain("by you");

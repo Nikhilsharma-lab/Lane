@@ -189,7 +189,7 @@ function html(
 ) {
   return renderToStaticMarkup(
     createElement(OutcomeReportView, {
-      report: buildOutcomeReport(MEMBER, rows, { now: NOW, period, quarterNotes: extra.quarterNotes })!,
+      report: buildOutcomeReport(MEMBER, rows, { now: NOW, period, quarterNotes: extra.quarterNotes }),
       quarterNoteEditor: extra.quarterNoteEditor ?? null,
     }),
   );
