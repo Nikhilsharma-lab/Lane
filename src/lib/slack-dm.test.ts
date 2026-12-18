@@ -2,7 +2,7 @@
  * #627 seam 4 (spec #620, "Slack (real time)"): people who chose Slack DM get every due item as its own DM, by the
  * same rules as email. An action's items go right after it (`deliverRequestDms`, which `deliverAfterResponse` runs);
  * Record the release and Result due go from the digest job's run. What Slack can't deliver joins the email digest,
- * waiting from the item's own time, and never goes both ways. The real test database with member rows in all four
+ * waiting from the item's own time, and never goes both ways. The real test database with member rows in all three
  * roles, both messengers swapped for recording stand-ins, and a controlled `now`; nothing touches the network or Slack.
  */
 import { randomBytes } from "node:crypto";

@@ -1,5 +1,5 @@
 /**
- * #622 (spec #620, decided in #612): who gets an Inbox item for each step of a Request's journey, for all four roles.
+ * #622 (spec #620, decided in #612): who gets an Inbox item for each step of a Request's journey, for all three roles.
  * Driven through the actions people use against the real test database; what's asserted is what each person's Inbox
  * holds (the read model's loader). Shared setup is in inbox-events-fixtures.ts.
  *

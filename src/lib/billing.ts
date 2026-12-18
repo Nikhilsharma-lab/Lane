@@ -93,7 +93,7 @@ export async function newRequestBlock(ws: Workspace, tx?: RequestTx): Promise<st
 }
 
 export type WorkspaceSeats = {
-  /** Admins and Members right now. Guests and Viewers are free. */
+  /** Admins and Members right now. Viewers are free. */
   adminsAndMembers: number;
   /** The paid seats: Admins and Members, at least 3. */
   paid: number;

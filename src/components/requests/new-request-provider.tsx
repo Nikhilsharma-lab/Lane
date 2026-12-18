@@ -83,7 +83,7 @@ export function NewRequestProvider({
   children: ReactNode;
   context: { orgId: string };
   draftOwnerId: string;
-  /** #78: guests create Requests but can't ask for reviews. */
+  /** #78: Admins and Members ask for reviews while creating. */
   canAddReviewers?: boolean;
 }) {
   const router = useStableRouter();

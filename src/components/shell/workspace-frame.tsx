@@ -28,7 +28,7 @@ export type WorkspaceFrameProps = {
   orgId: string;
   userId: string;
   role: PaletteRole;
-  /** #269 (A113): the account menu's Members item, named by the server's role rules; none for a Viewer or a Guest. */
+  /** #269 (A113): the account menu's Members item, named by the server's role rules; none for a Viewer. */
   membersLabel?: string;
   workspaceName: string;
   fullName: string;

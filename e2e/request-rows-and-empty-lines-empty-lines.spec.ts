@@ -9,7 +9,7 @@ import { row, SCHEMES, scheme, seed, shot } from "./request-rows-and-empty-lines
  * Build 5.3 of #256 (#274): Request rows, status pills, empty lines and toolbar menus, driven as a person would.
  * A22 chips never overlap at 768 and 1024; A25 selected rows and the active Project keep their colours; A28 menu
  * icons; A213 priority at every status, changeable only while Open; A228 greyed statuses say why; chip text is at
- * least 11px and the Guest badge passes contrast in light and dark; phone titles take two lines; a slow tap shows
+ * least 11px and the Needs a PRD badge passes contrast in light and dark; phone titles take two lines; a slow tap shows
  * it is working. A224 each pill's own empty line; A215 chips and the match bar only for added filters, and Clear all
  * keeps the page's Project; A226 and A227 the Display and Add filter popovers.
  */

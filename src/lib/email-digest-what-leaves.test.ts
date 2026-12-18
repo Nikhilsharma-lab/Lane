@@ -1,7 +1,7 @@
 /**
  * #626 seam 4 (spec #620, "The email digest"): what may leave Lane: things for you against All activity, the since
- * times, Off, and each of the four roles. Delivery runs with the recording messenger, the in-memory email pause and a
- * controlled `now`, against the real test database with member rows in all four roles; nothing touches the network.
+ * times, Off, and each of the three roles. Delivery runs with the recording messenger, the in-memory email pause and a
+ * controlled `now`, against the real test database with member rows in all three roles; nothing touches the network.
  */
 import { describe, expect, it, vi } from "vitest";
 import { addMembers } from "@/test/member-fixtures";

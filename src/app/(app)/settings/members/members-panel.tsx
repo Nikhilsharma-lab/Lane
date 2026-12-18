@@ -10,8 +10,8 @@ type MembersWorkspace = Pick<WorkspaceContext, "orgId" | "userId" | "role" | "wo
 
 /**
  * #210 Settings → Members, as every Settings page renders it. Admins and Members see the people and their roles;
- * an Admin also invites, changes roles, revokes invitations and removes people. Viewers and Guests get no Members
- * section. Admin, Member and Viewer are offered in every workspace (#393; #663 took Guest out).
+ * an Admin also invites, changes roles, revokes invitations and removes people. Viewers get no Members section.
+ * Admin, Member and Viewer, Lane's three roles, are offered in every workspace (#393).
  * While billing is enforced, an Admin confirms each paid seat before adding it (#215).
  * #396: the lists are read on the server and streamed, so they hold up no Settings page.
  */

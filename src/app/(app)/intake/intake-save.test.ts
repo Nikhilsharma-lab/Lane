@@ -90,7 +90,7 @@ it("New is sent once when the session ended, and the retry after signing in carr
   expect(runTriage).not.toHaveBeenCalled();
 });
 
-it("New sends an ambiguous save once or add picks for a Guest", async () => {
+it("New sends an ambiguous save once, with no reviewers when none are offered", async () => {
   vi.mocked(saveRequest).mockRejectedValueOnce(new Error("Response lost after commit"));
   await expect(
     saveNewIntake({ ...review, offerReviewers: false, reviewers: [], reviewQuestion: "" }, context),

@@ -1,7 +1,7 @@
 /**
  * #626 seam 4 (spec #620, "The email digest"): the email itself: subject, body, footer and both headers, for one item,
  * several and an overflow. Delivery runs with the recording messenger, the in-memory email pause and a controlled
- * `now`, against the real test database with member rows in all four roles; nothing touches the network.
+ * `now`, against the real test database with member rows in all three roles; nothing touches the network.
  */
 import { describe, expect, it, vi } from "vitest";
 import { APP, JOINED, T0, address, digestWorkspace, minutes } from "@/test/digest-fixtures";

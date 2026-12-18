@@ -1,5 +1,5 @@
 /**
- * #626 seam 4: one workspace for the email digest's tests, with a person in each of the four roles (and Sam, the
+ * #626 seam 4: one workspace for the email digest's tests, with a person in each of the three roles (and Sam, the
  * Member whose actions make the items), all joined long before the items. Each test file names its own workspace, so
  * the files run side by side on the one test database. The caller mocks the session module (`vi.mock`), as every
  * delivery test does.

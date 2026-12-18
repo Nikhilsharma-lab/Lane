@@ -147,7 +147,6 @@ describe("workspaces", () => {
   it("take Lane's three roles and no other, and a change or a removal applies on the next read", async () => {
     const [admin, joiner] = [await makeUser("roles-admin"), await makeUser("roles-joiner")];
     const orgId = await createTestWorkspace(admin.id, "Roles");
-    // #663 (spec #660): Guest left Lane's roles, so the fixtures make no Guests either.
     for (const role of ["owner", "org:member", "admin,member", ""])
       await expect(addTestMember(orgId, joiner.id, role as WorkspacePermission)).rejects.toThrow(
         /admin, member or viewer/,

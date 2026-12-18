@@ -184,7 +184,7 @@ describe("what inline add offers to add", () => {
     expect(inlineAddName(library, "Old signups")).toBe("Old signups");
   });
 
-  // #526 (story 25): Viewers and Guests see the list with no way to add; since 2026-12-12 Members add only Standard
+  // #526 (story 25): Viewers see the list with no way to add; since 2026-12-12 Members add only Standard
   // metrics, so "Add 'X'" is an Admin's. The server says who can (canCreateMetrics).
   it("is offered only to someone who can create metrics, once the library has loaded", () => {
     const ready = { status: "ready" as const, metrics: library, canCreateMetrics: true };

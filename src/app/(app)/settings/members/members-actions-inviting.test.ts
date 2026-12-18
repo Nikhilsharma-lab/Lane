@@ -76,7 +76,7 @@ describe("inviting someone", () => {
     expect(outbound.emails().map((sent) => sent.to)).toEqual([[email]]);
   });
 
-  it("refuses a role that isn't one of the three, Guest included, and a bad address, and sends nothing", async () => {
+  it("refuses a role that isn't one of the three, and a bad address, and sends nothing", async () => {
     const admin = await adminWithWorkspace();
     for (const role of ["owner", "org:member", "Member", "admin,member", ""])
       expect(await invite(admin, newAddress(), role)).toEqual({ error: "Choose Admin, Member or Viewer." });

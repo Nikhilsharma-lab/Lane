@@ -120,7 +120,7 @@ describe("changing someone's role", () => {
     expect(await history()).toEqual({ requests: 1, comments: 1 });
   });
 
-  it("refuses a role that isn't one of the three, Guest included, and changes nothing", async () => {
+  it("refuses a role that isn't one of the three, and changes nothing", async () => {
     const admin = await adminWithWorkspace();
     const userId = await seated(admin.orgId, "member");
     for (const role of ["owner", "org:viewer", "Viewer", "admin,member", ""])

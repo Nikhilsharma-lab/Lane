@@ -185,7 +185,6 @@ describe("the session read", () => {
     expect(await read(removed.browser)).toEqual({ userId: removed.userId, orgId: null, role: null });
   });
 
-  // #663 (spec #660): a leftover Guest is one of these, as Guest left Lane's roles.
   it.each(["owner", "superuser"])("has no role for a member row whose role Lane doesn't know: %s", async (role) => {
     const admin = await signedIn(outbound, `unknown-role-${role}`);
     const workspaceId = await createWorkspace(admin.browser);

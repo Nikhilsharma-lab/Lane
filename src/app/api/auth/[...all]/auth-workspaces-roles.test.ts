@@ -1,5 +1,5 @@
 /**
- * #373 (spec #369): workspaces, Lane's three roles (#663: Guest left them) and invitations on Better Auth's organization plugin, with no Owner.
+ * #373 (spec #369): workspaces, Lane's three roles and invitations on Better Auth's organization plugin, with no Owner.
  * A browser's own calls go to `/api/auth/[...all]` as it sends them; the ones it can't make there (auth-routes.test.ts)
  * go through Lane's server door, as Lane's Server Actions make them. On a local lane_test database, with only outbound
  * HTTP faked.

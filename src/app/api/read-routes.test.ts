@@ -32,10 +32,10 @@ const ORG = "org_test_a",
 const ADMIN = "user_test_admin_a",
   MEMBER = "user_test_member_a",
   OTHER_ADMIN = "user_test_admin_b";
-const GUEST = "user_read_routes_guest";
+const VIEWER = "user_read_routes_viewer";
 const MARK = `Read route probe ${randomUUID().slice(0, 8)}`;
 const memberRequest = randomUUID(),
-  guestRequest = randomUUID(),
+  secondRequest = randomUUID(),
   foreignRequest = randomUUID(),
   project = randomUUID();
 const notificationIds = Array.from({ length: 8 }, () => randomUUID());
@@ -51,7 +51,7 @@ const get = (handler: (request: Request) => Promise<Response>, path: string, par
 beforeAll(async () => {
   await db
     .insert(profiles)
-    .values({ id: GUEST, fullName: "Read Route Guest", email: "read-route-guest@test.local", role: "designer" })
+    .values({ id: VIEWER, fullName: "Read Route Viewer", email: "read-route-viewer@test.local", role: "designer" })
     .onConflictDoNothing();
   await db.insert(requests).values([
     {
@@ -63,11 +63,11 @@ beforeAll(async () => {
       reframedProblem: `${MARK} reframed problem`,
     },
     {
-      id: guestRequest,
+      id: secondRequest,
       orgId: ORG,
-      title: `${MARK} guest`,
+      title: `${MARK} second`,
       description: "Seeded by read-routes.test.ts",
-      createdBy: GUEST,
+      createdBy: VIEWER,
     },
     {
       id: foreignRequest,
@@ -96,7 +96,7 @@ beforeAll(async () => {
       requestId: foreignRequest,
       actorId: OTHER_ADMIN,
     },
-    { id: notificationIds[3], userId: GUEST, orgId: ORG, type: "invite_accepted", requestId: null, actorId: ADMIN },
+    { id: notificationIds[3], userId: VIEWER, orgId: ORG, type: "invite_accepted", requestId: null, actorId: ADMIN },
     // #204: a read item has cleared, and a review ask is not For your information.
     {
       id: notificationIds[4],
@@ -117,18 +117,18 @@ beforeAll(async () => {
     },
     {
       id: notificationIds[6],
-      userId: GUEST,
+      userId: VIEWER,
       orgId: ORG,
       type: "request_picked_up",
-      requestId: guestRequest,
+      requestId: secondRequest,
       actorId: ADMIN,
     },
     {
       id: notificationIds[7],
-      userId: GUEST,
+      userId: VIEWER,
       orgId: ORG,
       type: "comment_added",
-      requestId: guestRequest,
+      requestId: secondRequest,
       actorId: ADMIN,
       readAt: new Date(),
     },
@@ -137,9 +137,9 @@ beforeAll(async () => {
 beforeEach(() => actAs(MEMBER));
 afterAll(async () => {
   await db.delete(notifications).where(inArray(notifications.id, notificationIds));
-  await db.delete(requests).where(inArray(requests.id, [memberRequest, guestRequest, foreignRequest]));
+  await db.delete(requests).where(inArray(requests.id, [memberRequest, secondRequest, foreignRequest]));
   await db.delete(projects).where(inArray(projects.id, [project]));
-  await db.delete(profiles).where(inArray(profiles.id, [GUEST]));
+  await db.delete(profiles).where(inArray(profiles.id, [VIEWER]));
 });
 
 describe("GET /api/search", () => {
@@ -159,7 +159,7 @@ describe("GET /api/search", () => {
     expect(body.success).toBe(true);
     const ids = body.requests.items.map((item: { id: string }) => item.id);
     expect(ids).toContain(memberRequest);
-    expect(ids).toContain(guestRequest);
+    expect(ids).toContain(secondRequest);
     expect(ids).not.toContain(foreignRequest);
     expect(body.projects.items.map((item: { id: string }) => item.id)).toContain(project);
   });
@@ -168,7 +168,7 @@ describe("GET /api/search", () => {
     actAs(ADMIN, "viewer");
     const body = await (await get(search, "/api/search", { org: ORG, q: MARK })).json();
     expect(body.requests.items.map((item: { id: string }) => item.id).sort()).toEqual(
-      [memberRequest, guestRequest].sort(),
+      [memberRequest, secondRequest].sort(),
     );
     expect(body.projects.items.map((item: { id: string }) => item.id)).toEqual([project]);
     expect((await get(search, "/api/search", { org: ORG, q: MARK, requestsPage: "-1" })).status).toBe(400);
@@ -211,7 +211,7 @@ describe("GET /api/notifications", () => {
 
   // #666 (spec #660): nobody's For your information is narrowed, so a Viewer has workspace-wide events too.
   it("shows a Viewer their unread items, a workspace-wide event included", async () => {
-    actAs(GUEST, "viewer");
+    actAs(VIEWER, "viewer");
     const ids = (await (await get(notificationList, "/api/notifications", { org: ORG })).json()).forYourInformation.map(
       (item: { id: string }) => item.id,
     );
@@ -235,7 +235,7 @@ describe("GET /api/notifications/unread", () => {
     expect(count).toEqual(expect.any(Number));
     // At least the pickup and the invite (other files may leave rows for this shared member).
     expect(fyi).toBeGreaterThanOrEqual(2);
-    actAs(GUEST, "viewer");
+    actAs(VIEWER, "viewer");
     // No Needs-you items for a Viewer. The pickup and the invite; not the read comment.
     expect(await (await get(unread, "/api/notifications/unread", { org: ORG })).json()).toEqual({
       count: 0,
