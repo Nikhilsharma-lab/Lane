@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from "./helpers/
 import { cleanupTestWorkspace, e2eDatabase } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
+import { settled } from "./helpers/settled";
 import { streamedIn } from "./helpers/streamed";
 
 /**
@@ -58,14 +59,6 @@ async function seed(orgId: string, userId: string) {
   } finally {
     await sql.end();
   }
-}
-
-/** A panel that slides in has landed: its transform is back to none. */
-async function settled(panel: Locator) {
-  await expect(panel).toBeVisible();
-  await expect
-    .poll(() => panel.evaluate((element) => getComputedStyle(element).transform))
-    .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
 }
 
 /** No row of the list reaches into `panel`. */
@@ -165,6 +158,10 @@ test("the Requests list in the Triage layout (#636)", async ({ page, browser }, 
       await row(3).focus();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(new RegExp(`/requests/${ids[3]}$`));
+      // The address changes before the page arrives. Back from the page once it is there: it is the page that
+      // remembers which row to hand focus back to, and on a slow database it isn't there yet when the address is.
+      await expect(page.getByRole("heading", { level: 1, name: TITLES[3], exact: true })).toBeVisible();
+      await expect(page.locator('[data-slot="request-workspace-keyboard"][data-ready="true"]')).toHaveCount(1);
       await page.goBack();
       await expect(row(3)).toBeFocused();
       await expect(preview).toHaveAttribute("data-request-id", ids[3]);

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase } from "./helpers/cleanup";
+import { loadedActionId } from "./helpers/held-action";
 import { answerIsItLive } from "./helpers/journey";
-import { runningActionManifestPath } from "./helpers/server-action-identity";
+import { streamedIn } from "./helpers/streamed";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 
@@ -46,23 +46,11 @@ async function seedRequest(orgId: string, userId: string, title: string, current
   }
 }
 
-/** The compiled id of one of the moves in the app this checkout's Playwright config launched. */
-async function moveActionId(exportedName: "pickUpRequest" | "markDone") {
-  const manifest: { node: Record<string, { filename?: string; exportedName?: string }> } = JSON.parse(
-    await readFile(runningActionManifestPath(), "utf8"),
-  );
-  const [id] =
-    Object.entries(manifest.node).find(
-      ([, item]) => item.filename === "src/app/(app)/requests/[id]/actions.ts" && item.exportedName === exportedName,
-    ) ?? [];
-  if (!id) throw new Error(`No compiled ${exportedName}`);
-  return id;
-}
-
 /** Holds this Request's next `move` until `release`, then fails it as a lost response would. The page's own reads
- * (the Journey, Iterations) are server actions too, so only the move's compiled id is held. */
+ * (the Journey, Iterations) are server actions too, so only the move's id is held: the one the page loaded, since a
+ * local build's manifest names other ids than Lane Staging's, and a hold on those never sees the move. */
 async function holdNextAction(page: Page, requestId: string, move: "pickUpRequest" | "markDone") {
-  const action = await moveActionId(move);
+  const action = await loadedActionId(page, move);
   const path = `**/requests/${requestId}**`;
   const released = Promise.withResolvers<void>();
   const seen = Promise.withResolvers<void>();
@@ -132,6 +120,8 @@ test("a greyed Pick up says why in an Alert under the title, not only on hover (
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/requests/${id}`);
+      // Until the streamed page is swapped in, its hidden copy holds a second Alert, title and strip.
+      await streamedIn(page);
       const pickUp = strip(page).getByRole("button", { name: "Pick up", exact: true });
       await expect(pickUp).toBeDisabled();
       await expect(pickUp).toHaveAccessibleDescription("Add the metric’s current value before pickup.");
@@ -188,7 +178,7 @@ test("Pick up and Mark Done show the next state at once and roll back on a refus
     await held.seen;
     await expect(markDone).toHaveAttribute("aria-busy", "true");
     // The double-submit guard: pressing the new Mark Done sends nothing.
-    const markDoneId = await moveActionId("markDone");
+    const markDoneId = await loadedActionId(page, "markDone");
     let doneSent = 0;
     const watchDone = (request: import("@playwright/test").Request) => {
       if (request.method() === "POST" && request.headers()["next-action"] === markDoneId) doneSent++;

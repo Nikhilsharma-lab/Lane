@@ -10,6 +10,10 @@
 
 /* Faces overlap in place; the entering one reports its height and the viewport springs to it. */
 .face { position: absolute; top: 0; right: 0; left: 0; display: flex; min-height: var(--icon); align-items: center; justify-content: center; }
+/* Lane adaptation: a face alone sits in the flow, so the server's HTML is as tall as the hydrated bar. Out of the flow,
+   the viewport was only its min-height until the face reported its height; that was 8px short once --space-8 became
+   24px (#634), and the page under the bar moved down as it hydrated. Two faces (a rotation) still overlap. */
+.face:only-child { position: relative; }
 .message { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: calc(var(--space-1) / 2) var(--space-3); margin: 0; padding: calc(var(--space-1) * 1.5) 0; font-size: var(--text-sm); line-height: var(--leading-body); text-align: center; text-wrap: balance; }
 .text { min-width: 0; }
 
