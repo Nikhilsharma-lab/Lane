@@ -17,6 +17,7 @@ import {
   type PortalFlow,
 } from "@/lib/billing-plan-rules";
 import type { PlanState } from "@/lib/free-request-rules";
+import { FREE_ROLES_NOTE } from "@/lib/member-role-rules";
 import { SettingsBlock, SettingsGroup, SettingsRow } from "./settings-group";
 import styles from "./settings.module.css";
 import plan from "./billing-plan-card.module.css";
@@ -136,7 +137,7 @@ export function BillingPlanCard({
     ? `This workspace pays for Lane, billed ${period ?? "yearly"}.`
     : waiting
       ? `This workspace’s plan is billed ${period ?? "yearly"}.`
-      : `One plan with all of Lane. You pay for each Admin and Member, with at least ${PAID_SEAT_MINIMUM} seats. Guests and Viewers are free.`;
+      : `One plan with all of Lane. You pay for each Admin and Member, with at least ${PAID_SEAT_MINIMUM} seats. ${FREE_ROLES_NOTE}`;
   const back =
     result === "cancelled"
       ? "Checkout was cancelled. Nothing was charged."

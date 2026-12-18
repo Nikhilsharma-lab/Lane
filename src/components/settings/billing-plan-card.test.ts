@@ -94,7 +94,7 @@ describe("the Lane plan card", () => {
 describe("the plan text (#287)", () => {
   it("names the seat minimum from the shared rule", () => {
     expect(text(render({ checkout: "not_charging" }))).toContain(
-      `One plan with all of Lane. You pay for each Admin and Member, with at least ${PAID_SEAT_MINIMUM} seats. Guests and Viewers are free.`,
+      `One plan with all of Lane. You pay for each Admin and Member, with at least ${PAID_SEAT_MINIMUM} seats. Viewers are free.`,
     );
   });
 });
