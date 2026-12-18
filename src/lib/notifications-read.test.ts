@@ -278,8 +278,6 @@ describe("markNotificationUnread — own-scoped writes", () => {
   });
 });
 
-// #666 (spec #660): every role sees every Request in its workspace, so a role change hides nothing there; an item
-// about another workspace's Request is never read or changed.
 describe("notification visibility after a member becomes a Viewer", () => {
   const downgradedUser = "00000000-0000-4000-b000-00000000f040";
   const otherWorkspace = "00000000-0000-4000-b000-00000000f002";
@@ -290,7 +288,7 @@ describe("notification visibility after a member becomes a Viewer", () => {
   const workspaceNotification = "00000000-0000-4000-b000-00000000f207";
   const mismatchedRequestNotification = "00000000-0000-4000-b000-00000000f208";
   const foreignNotification = "00000000-0000-4000-b000-00000000f209";
-  const VISIBLE = [ownNotification, otherRequestNotification, workspaceNotification].sort();
+  const visible = [ownNotification, otherRequestNotification, workspaceNotification].sort();
 
   beforeAll(async () => {
     await db
@@ -375,11 +373,13 @@ describe("notification visibility after a member becomes a Viewer", () => {
     expect(await readUnreadCount({ orgId: WS_ID })).toEqual({ count: 3 });
   });
 
-  it("a Viewer keeps every notification in the workspace, about any Request or none", async () => {
+  it("a Viewer keeps the workspace's notifications, and still never reads another workspace's Request (#665)", async () => {
     const result = await readNotifications({ orgId: WS_ID });
-    expect(result.forYourInformation.map((row) => row.id).sort()).toEqual(
-      [ownNotification, otherRequestNotification, workspaceNotification].sort(),
-    );
+    expect(result.forYourInformation.map((row) => row.id).sort()).toEqual(visible);
+    expect(result.forYourInformation.find((row) => row.id === ownNotification)?.requestTitle).toBe("Still visible");
+  });
+
+  it("the Viewer's unread count includes only the workspace's notifications", async () => {
     expect(await readUnreadCount({ orgId: WS_ID })).toEqual({ count: 3 });
   });
 
@@ -400,7 +400,7 @@ describe("notification visibility after a member becomes a Viewer", () => {
         .filter((row) => row.readAt !== null)
         .map((row) => row.id)
         .sort(),
-    ).toEqual(VISIBLE);
+    ).toEqual(visible);
   });
 
   it("mark-unread does not mutate hidden notifications", async () => {
@@ -424,10 +424,10 @@ describe("notification visibility after a member becomes a Viewer", () => {
         .filter((row) => row.readAt === null)
         .map((row) => row.id)
         .sort(),
-    ).toEqual(VISIBLE);
+    ).toEqual(visible);
   });
 
-  it("mark-all-read mutates exactly the notifications the Viewer can see", async () => {
+  it("mark-all-read mutates exactly the Viewer's visible notifications", async () => {
     const { markAllNotificationsRead } = await import("@/app/(app)/notifications/actions");
     await markAllNotificationsRead({ orgId: WS_ID });
     const rows = await db.select().from(notifications).where(eq(notifications.userId, downgradedUser));
@@ -436,7 +436,7 @@ describe("notification visibility after a member becomes a Viewer", () => {
         .filter((row) => row.readAt !== null)
         .map((row) => row.id)
         .sort(),
-    ).toEqual(VISIBLE);
+    ).toEqual(visible);
     expect(await readUnreadCount({ orgId: WS_ID })).toEqual({ count: 0 });
   });
 });

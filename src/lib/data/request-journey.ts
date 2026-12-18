@@ -30,12 +30,10 @@ async function loadContext(requestId: string, orgId: string, part: "release" | "
     .where(and(eq(requests.id, requestId), seeable(auth)));
   if (!request) return { error: copy };
   let roster: Awaited<ReturnType<typeof workspaceRoster>> | null = null;
-  if (auth.role !== "guest") {
-    try {
-      roster = await workspaceRoster(auth.orgId);
-    } catch {
-      /* Saved history stays readable; membership cannot be guessed. */
-    }
+  try {
+    roster = await workspaceRoster(auth.orgId);
+  } catch {
+    /* Saved history stays readable; membership cannot be guessed. */
   }
   const requesterId = requesterOf(request);
   const closure = request.outcomeClosure ?? request.exceptionClosure;
@@ -179,7 +177,7 @@ export async function loadRequestJourney(requestId: string, context: { orgId: st
     return {
       release: releaseView(loaded),
       outcome: await outcomeView(loaded),
-      rosterUnavailable: loaded.auth.role !== "guest" && loaded.roster === null,
+      rosterUnavailable: loaded.roster === null,
     };
   } catch {
     return { error: JOURNEY_FAILED };

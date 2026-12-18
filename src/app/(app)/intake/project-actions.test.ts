@@ -62,16 +62,16 @@ describe("Project actions", () => {
     expect(boundary.queries[0].sql).toContain('"projects"."org_id" = $1');
     expect(boundary.queries[0].params).toEqual(["org_a"]);
   });
-  it("restricts guest lists to created or own-Request-referenced projects", async () => {
+  it("lists every Project in the workspace for a Viewer, as for a Member", async () => {
     const { listProjects } = await import("./project-actions");
-    boundary.session.role = "guest";
-    await listProjects({ orgId: "org_a" });
-    const query = boundary.queries[0];
-    expect(query.sql).toContain('"projects"."created_by"');
-    expect(query.sql).toContain('"requests"."created_by"');
-    expect(query.sql).toContain('"requests"."org_id"');
-    expect(query.sql).toContain('"requests"."project_id" = "projects"."id"');
-    expect(query.params).toEqual(["org_a", "user_member", "org_a", "user_member"]);
+    boundary.session.role = "viewer";
+    boundary.responses = [[PROJECT]];
+    expect(await listProjects({ orgId: "org_a" })).toEqual({
+      success: true,
+      projects: [{ id: PROJECT[0], name: "Website", description: null }],
+    });
+    expect(boundary.queries[0].sql).not.toContain('"created_by"');
+    expect(boundary.queries[0].params).toEqual(["org_a"]);
   });
   it("allows a guest to create with session identity and normalized input", async () => {
     const { createProject } = await import("./project-actions");
@@ -138,15 +138,5 @@ describe("Project actions", () => {
     });
     expect(await createProject({ name: "a".repeat(80) }, { orgId: "org_a" })).toMatchObject({ success: false });
     expect(boundary.queries.filter((query) => query.sql.startsWith("insert"))).toHaveLength(1);
-  });
-  it("does not disclose a hidden project on a guest duplicate", async () => {
-    const { createProject } = await import("./project-actions");
-    boundary.session.role = "guest";
-    boundary.responses = [[], []];
-    expect(await createProject({ name: "Website" }, { orgId: "org_a" })).toMatchObject({
-      success: false,
-      error: { code: "conflict" },
-    });
-    expect(boundary.queries[1].sql).toContain('"requests"."created_by"');
   });
 });

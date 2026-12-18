@@ -6,9 +6,9 @@ export type LifecycleMove = "pick-up" | "done";
 export type AllowedMove = { move: LifecycleMove; to: "in_progress" | "done"; label: "Pick up" | "Mark Done" };
 /** An offered move, and why it can't be made yet when it can't. */
 export type AvailableMove = AllowedMove & { blockedReason: PickupBlock | null };
-/** Who asks. Profile labels never gate actions (AGENTS.md); only the workspace role does: a Guest and a Viewer
- * (`readOnly`, #210) make no lifecycle move. */
-export type MoveViewer = { isGuest: boolean; readOnly?: boolean };
+/** Who asks. Profile labels never gate actions (AGENTS.md); only the workspace role does: a Viewer
+ * (`readOnly`, #210) makes no lifecycle move. */
+export type MoveViewer = { readOnly?: boolean };
 
 /**
  * The edit rule (priority and the Request's own fields): Open, and the viewer can change it
@@ -65,7 +65,7 @@ const offered = (move: LifecycleMove): AllowedMove => ({ move, to: MOVES[move].t
  * (`moveRefusal`).
  */
 export function availableMove(request: LifecycleRequest, viewer: MoveViewer): AvailableMove | null {
-  if (request.agreementBlocked || viewer.isGuest || viewer.readOnly) return null;
+  if (request.agreementBlocked || viewer.readOnly) return null;
   if (request.status === "open") return { ...offered("pick-up"), blockedReason: request.pickupBlockedReason ?? null };
   if (request.status === "in_progress") return { ...offered("done"), blockedReason: null };
   return null;

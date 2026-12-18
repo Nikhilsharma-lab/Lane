@@ -15,14 +15,14 @@ describe("canEditRequest", () => {
   });
 });
 
-const member = { isGuest: false };
+const member = {};
 const NOT_READY = { code: "plan" as const, reason: "Add the metric’s current value before pickup." };
 const unlocked = { exceptionClosure: null, outcomeClosure: null, pickupBlockedReason: null };
 
 describe("availableMove", () => {
-  it("gives a guest no move", () => {
+  it("gives a Viewer no move", () => {
     for (const status of ["open", "in_progress", "done"] as const)
-      expect(availableMove({ status }, { isGuest: true })).toBeNull();
+      expect(availableMove({ status }, { readOnly: true })).toBeNull();
   });
   it("picks up an Open Request", () => {
     expect(availableMove({ status: "open" }, member)).toEqual({

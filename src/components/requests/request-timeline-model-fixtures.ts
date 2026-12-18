@@ -39,7 +39,7 @@ const NAMES: Record<string, string> = { ana: "Ana", dev: "Dev", sam: "Sam" };
 const ANA: JourneyViewer = { id: "ana", role: "member", active: true };
 const DEV: JourneyViewer = { id: "dev", role: "member", active: true };
 const ADMIN: JourneyViewer = { id: "sam", role: "admin", active: true };
-const GUEST: JourneyViewer = { id: "ana", role: "guest", active: false };
+const VIEWER: JourneyViewer = { id: "ana", role: "viewer", active: false };
 
 type Facts = {
   status: RequestStatus;
@@ -66,7 +66,7 @@ function input(
   return {
     journey: journeyStatus(saved),
     workStatus: facts.status,
-    isGuest: viewer.role === "guest",
+    readOnly: viewer.role === "viewer",
     audience: "All shoppers",
     requesterName: "Ana",
     requestedBy: "Ana",
@@ -98,4 +98,4 @@ const actionsOf = (s: Pick<TimelineStep, "actions">) =>
 /** The More menu's items, in order; the one set apart from the rest says so. */
 const moreOf = (s: Pick<TimelineStep, "more">) => s.more.map((a) => (a.separated ? `${a.label} (set apart)` : a.label));
 
-export { ADMIN, ANA, DEV, GUEST, NOW, actionsOf, input, moreOf, release, releaseState, said, step, type Facts };
+export { ADMIN, ANA, DEV, NOW, VIEWER, actionsOf, input, moreOf, release, releaseState, said, step, type Facts };

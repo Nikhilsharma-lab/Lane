@@ -178,7 +178,6 @@ export const WelcomeNewRequest = ({ className, children }: { className: string; 
 
 export function RequestsOverview({
   requests,
-  isGuest,
   readOnly = false,
   role,
   canCreate = false,
@@ -196,7 +195,6 @@ export function RequestsOverview({
   /** #217: the person's first run, rendered by the server. The first Request guide is an empty workspace's welcome. */
   firstRun?: { node: ReactNode; replacesWelcome: boolean };
   requests: OverviewRequest[];
-  isGuest: boolean;
   /** A Viewer (#210): the whole workspace's list, with no moves. */
   readOnly?: boolean;
   /** The reader's workspace role: the row menu offers a follow-up by the Journey's rule (#565). */
@@ -243,13 +241,12 @@ export function RequestsOverview({
     project !== "all" &&
     project !== "none" &&
     (!isUuid(project) || !sharedProjects.projects.some((item) => item.id === project));
-  // #219: anyone may keep views, Viewers and Guests included; an empty workspace has nothing to filter yet.
+  // #219: anyone may keep views, Viewers included; an empty workspace has nothing to filter yet.
   const viewTools = context && !workspaceEmpty ? <SavedViewMenu views={savedViews} orgId={context.orgId} /> : undefined;
   if (projectUnavailable) return <ProjectUnavailable tools={viewTools} />;
 
   const openView = openSavedView(savedViews, listContext?.savedView);
-  const heading =
-    openView?.name ?? projectName ?? (project === "none" ? "No Project" : isGuest ? "My Requests" : "Requests");
+  const heading = openView?.name ?? projectName ?? (project === "none" ? "No Project" : "Requests");
   const viewNote =
     openView && savedViewChanged(openView.filters, listContext)
       ? "Filters changed since you saved this view."
@@ -278,7 +275,7 @@ export function RequestsOverview({
       <PageStrip
         title={heading}
         heading
-        note={viewNote ?? (isGuest ? "Only Requests you submit appear here." : undefined)}
+        note={viewNote}
         tools={viewTools}
         // The one labelled way in; the sidebar glyph and the Open group's plus share its name and the C shortcut.
         // An empty workspace has exactly one Intake link, the welcome's (docs/superpowers/plans/2026-09-29-requests-welcome.md):
@@ -308,13 +305,12 @@ export function RequestsOverview({
       {/* Plan item 2.4: the list's one polite region, mounted empty so its first message is heard. */}
       <ListAnnouncerProvider>
         {context ? (
-          <RequestRowActions requests={rows} context={context} isGuest={isGuest} readOnly={readOnly} role={role}>
+          <RequestRowActions requests={rows} context={context} readOnly={readOnly} role={role}>
             <DataTable
               data={rows}
               columns={columns}
               projectName={projectName}
               context={context}
-              isGuest={isGuest}
               canCreate={canCreate}
               footer={footer}
               welcome={welcome}
@@ -329,7 +325,6 @@ export function RequestsOverview({
             columns={columns}
             projectName={projectName}
             context={context}
-            isGuest={isGuest}
             footer={footer}
             welcome={welcome}
             finishedCounts={finishedCounts}

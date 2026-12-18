@@ -14,7 +14,7 @@ import type { ShellSurface } from "./shell-openers";
 
 /**
  * Spec #101 ("One entry list"): the ⌘K palette's entries, built from data only
- * so guest filtering and ordering stay unit-testable. Each entry carries an
+ * so role filtering and ordering stay unit-testable. Each entry carries an
  * action descriptor; the palette maps it to the same handler as its button.
  */
 export type PaletteRole = WorkspacePermission;
@@ -72,13 +72,12 @@ function anywhereKeys(label: string): string[] {
 }
 
 function requestEntries(request: PaletteRequest | null, undo: PaletteUndo | null, role: PaletteRole): PaletteEntry[] {
-  const isGuest = role === "guest";
   // A Viewer (#210) is offered nothing that changes a Request, not even one they filed before.
   const readOnly = role === "viewer";
   const group = "Request";
   // The latest Mark Done may be another Request than the current one; it stays undoable either way.
   const undoEntry: PaletteEntry[] =
-    undo && !isGuest && !readOnly
+    undo && !readOnly
       ? [
           {
             id: "undo-mark-done",
@@ -92,7 +91,7 @@ function requestEntries(request: PaletteRequest | null, undo: PaletteUndo | null
   if (!request) return undoEntry;
   // The row menu and the detail strip offer the same move (plan item 2.4). A pickup that isn't ready is
   // left out here: the Request page's Alert (#591) and the row menu say why, and the palette has no room for the reason.
-  const next = availableMove(request, { isGuest, readOnly });
+  const next = availableMove(request, { readOnly });
   const move = next && !next.blockedReason ? next : null;
   const entries: PaletteEntry[] = [];
   if (move)
@@ -105,7 +104,7 @@ function requestEntries(request: PaletteRequest | null, undo: PaletteUndo | null
     });
   entries.push(...undoEntry);
   // The row menu's rule: priority changes only on a Request the viewer may edit now (canEditRequest: Open, and
-  // theirs or an admin's, a guest's own included).
+  // theirs or an admin's).
   if (request.canEdit && !readOnly)
     entries.push({
       id: "change-priority",
@@ -136,7 +135,7 @@ export function paletteEntries({ role, request, undo, projects }: PaletteInput):
   const views = REQUEST_STATUS_FILTERS.map(
     (filter): PaletteEntry => ({
       id: `view:${filter}`,
-      label: filter === "all" && role === "guest" ? "My Requests" : VIEW_LABELS[filter],
+      label: VIEW_LABELS[filter],
       group: "Go to",
       detail: "Requests",
       keys: [],

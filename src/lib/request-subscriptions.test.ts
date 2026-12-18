@@ -276,15 +276,6 @@ describe("Viewers", () => {
   });
 });
 
-describe("Guests", () => {
-  it("can't subscribe to a Request that isn't theirs", async () => {
-    const id = await file(REQUESTER);
-    expect(await choose(GUEST, id, true)).toEqual({ error: "Request not found." });
-    await comment(TEAMMATE, id);
-    expect(await inbox(GUEST, id)).toEqual([]);
-  });
-});
-
 describe("after a handover", () => {
   it("sends comments to the new Requester, and to the original creator only while they're subscribed", async () => {
     const id = await file(REQUESTER);

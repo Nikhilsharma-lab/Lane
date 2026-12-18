@@ -118,7 +118,6 @@ const render = (comments: RequestComment[], readOnly = false) =>
           attachments: [],
           returnHref: "/",
           orgId: "org_test",
-          isGuest: false,
           currentUserId: "user_reader",
           viewerName: "Robin",
           isAdmin: false,

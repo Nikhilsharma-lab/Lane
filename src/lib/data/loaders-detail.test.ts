@@ -3,7 +3,7 @@
  * 1.9 and 1.15a). Every loader takes the session-derived MemberAuth explicitly,
  * and the count route also exercises session-derived authorization.
  *
- * ISOLATION: seeds its own guest, Projects, Requests, comments, attachments
+ * ISOLATION: seeds its own viewer, Projects, Requests, comments, attachments
  * and notifications inside the shared org_test_a / org_test_b fixtures and
  * removes them all in afterAll. Assertions on the shared workspace use
  * containment, never exact row counts, because other files seed org_test_a.
@@ -29,7 +29,6 @@ import {
   requestAttachments,
   requests,
 } from "@/db";
-import type { MemberAuth } from "@/lib/auth-guard";
 import type { Session } from "@/lib/session";
 import { REQUEST_PRIORITIES } from "@/lib/request-constants";
 import { GET as unreadCount } from "@/app/api/notifications/unread/route";
@@ -46,11 +45,11 @@ import {
   foreignDone,
   foreignProject,
   foreignRequest,
-  GUEST,
-  guest,
-  guestDone,
-  guestProject,
-  guestRequest,
+  VIEWER,
+  viewer,
+  viewerDone,
+  viewerProject,
+  viewerRequest,
   MEMBER,
   member,
   memberProject,
@@ -68,13 +67,13 @@ import {
 beforeAll(async () => {
   await db
     .insert(profiles)
-    .values({ id: GUEST, fullName: "Loader Guest", email: "loader-guest@test.local", role: "designer" })
+    .values({ id: VIEWER, fullName: "Loader Viewer", email: "loader-viewer@test.local", role: "designer" })
     .onConflictDoNothing();
   // The reviewers below still count while they are on a paid seat here.
-  await addMembers(ORG, { [ADMIN]: "admin", [MEMBER]: "member", [OTHER_ADMIN]: "member", [GUEST]: "guest" });
+  await addMembers(ORG, { [ADMIN]: "admin", [MEMBER]: "member", [OTHER_ADMIN]: "member", [VIEWER]: "viewer" });
   await db.insert(projects).values([
     { id: memberProject, orgId: ORG, name: "Loader member project", createdBy: MEMBER },
-    { id: guestProject, orgId: ORG, name: "Loader guest project", createdBy: GUEST },
+    { id: viewerProject, orgId: ORG, name: "Loader viewer project", createdBy: VIEWER },
     { id: foreignProject, orgId: OTHER_ORG, name: "Loader foreign project", createdBy: OTHER_ADMIN },
   ]);
   await db.insert(requests).values([
@@ -89,12 +88,12 @@ beforeAll(async () => {
       assignedTo: ADMIN,
     },
     {
-      id: guestRequest,
+      id: viewerRequest,
       orgId: ORG,
-      title: "Loader guest Request",
+      title: "Loader viewer Request",
       description: "Seeded by loaders.test.ts",
-      createdBy: GUEST,
-      projectId: guestProject,
+      createdBy: VIEWER,
+      projectId: viewerProject,
     },
     {
       id: reviewedRequest,
@@ -129,12 +128,12 @@ beforeAll(async () => {
       status: "done" as const,
       createdAt: new Date(Date.UTC(2099, 0, 1)),
     },
-    ...guestDone.map((id, index) => ({
+    ...viewerDone.map((id, index) => ({
       id,
       orgId: ORG,
-      title: `Loader guest Done ${index}`,
+      title: `Loader viewer Done ${index}`,
       description: "Seeded by loaders.test.ts",
-      createdBy: GUEST,
+      createdBy: VIEWER,
       status: "done" as const,
       createdAt: new Date(Date.UTC(2080, 0, index + 1)),
     })),
@@ -144,7 +143,7 @@ beforeAll(async () => {
     orgId: ORG,
     reviewers: [
       reviewer(ADMIN, "Test Admin", { kind: "concern", reason: "The API cannot page this yet." }),
-      reviewer(GUEST, "Loader Guest", { kind: "looks_good", reason: "" }),
+      reviewer(VIEWER, "Loader Viewer", { kind: "looks_good", reason: "" }),
       reviewer(OTHER_ADMIN, "Other Admin", null),
     ],
   });
@@ -204,45 +203,45 @@ beforeAll(async () => {
       requestId: null,
       actorId: MEMBER,
     },
-    // Guest: only the event on their own Request is visible.
+    // Viewer: their own unread events, workspace-wide ones included.
     {
       id: notificationIds[4],
-      userId: GUEST,
+      userId: VIEWER,
       orgId: ORG,
       type: "request_picked_up",
-      requestId: guestRequest,
+      requestId: viewerRequest,
       actorId: MEMBER,
     },
     {
       id: notificationIds[5],
-      userId: GUEST,
+      userId: VIEWER,
       orgId: ORG,
       type: "comment_added",
       requestId: memberRequest,
       actorId: MEMBER,
     },
-    { id: notificationIds[6], userId: GUEST, orgId: ORG, type: "invite_accepted", requestId: null, actorId: MEMBER },
+    { id: notificationIds[6], userId: VIEWER, orgId: ORG, type: "invite_accepted", requestId: null, actorId: MEMBER },
   ]);
 });
 
 afterAll(async () => {
-  for (const id of [ADMIN, MEMBER, OTHER_ADMIN, GUEST]) await removeMember(ORG, id);
+  for (const id of [ADMIN, MEMBER, OTHER_ADMIN, VIEWER]) await removeMember(ORG, id);
   await db.delete(notifications).where(inArray(notifications.id, notificationIds));
   await db
     .delete(requests)
     .where(
       inArray(requests.id, [
         memberRequest,
-        guestRequest,
+        viewerRequest,
         reviewedRequest,
         foreignRequest,
         foreignDone,
         ...doneRequests,
-        ...guestDone,
+        ...viewerDone,
       ]),
     );
-  await db.delete(projects).where(inArray(projects.id, [memberProject, guestProject, foreignProject]));
-  await db.delete(profiles).where(inArray(profiles.id, [GUEST]));
+  await db.delete(projects).where(inArray(projects.id, [memberProject, viewerProject, foreignProject]));
+  await db.delete(profiles).where(inArray(profiles.id, [VIEWER]));
 });
 
 describe("loadShell", () => {
@@ -269,17 +268,15 @@ describe("loadProjects", () => {
     expect(statements).toBeLessThanOrEqual(1);
     const ids = result.map((project) => project.id);
     expect(ids).toContain(memberProject);
-    expect(ids).toContain(guestProject);
+    expect(ids).toContain(viewerProject);
     expect(ids).not.toContain(foreignProject);
     expect(result).toEqual([...result].sort((a, b) => a.name.localeCompare(b.name)));
   });
 
-  it("limits a guest to the Projects they created or submitted a Request to", async () => {
-    const { result, statements } = await queryCounter.measure(() => loadProjects(guest));
+  it("lists every Project in the workspace for a Viewer, as for a member", async () => {
+    const { result, statements } = await queryCounter.measure(() => loadProjects(viewer));
     expect(statements).toBeLessThanOrEqual(1);
-    const ids = result.map((project) => project.id);
-    expect(ids).toContain(guestProject);
-    expect(ids).not.toContain(memberProject);
+    expect(result).toEqual(await loadProjects(member));
   });
 });
 
@@ -291,24 +288,21 @@ describe("the Inbox's counts", () => {
     expect(result).toBeGreaterThanOrEqual(0);
   });
 
-  it("gives a guest no Needs-you items and runs no read for them", async () => {
-    const { result, statements } = await queryCounter.measure(() => countNeedsYou(guest));
+  it("gives a viewer no Needs-you items and runs no read for them", async () => {
+    const { result, statements } = await queryCounter.measure(() => countNeedsYou(viewer));
     expect(statements).toBe(0);
     expect(result).toBe(0);
   });
 
-  // #666 (spec #660): nobody's For your information is narrowed, so a Viewer counts workspace-wide events and items about anyone's Request.
-  const reader: MemberAuth = { ...guest, role: "viewer" };
-
-  it("counts unread For-your-information items in one statement, never other members' events", async () => {
+  it("counts each person's own unread For-your-information items in one statement, workspace-wide ones included", async () => {
     const { result, statements } = await queryCounter.measure(() => countInboxUnread(admin));
     expect(statements).toBeLessThanOrEqual(1);
     expect(result).toBe(2);
-    expect(await countInboxUnread(reader)).toBe(3);
+    expect(await countInboxUnread(viewer)).toBe(3);
   });
 
   it("serves both scoped counts through the current GET endpoint", async () => {
-    for (const auth of [admin, reader]) {
+    for (const auth of [admin, viewer]) {
       session.current = { userId: auth.userId, orgId: auth.orgId, role: auth.role };
       const response = await unreadCount(
         new Request(`http://lane.test/api/notifications/unread?${new URLSearchParams({ org: ORG })}`),
@@ -404,13 +398,11 @@ describe("loadRequestDetail", () => {
     expect(result).toBeNull();
   });
 
-  it("keeps the workspace and guest ownership guards", async () => {
-    // A guest's parallel comment and attachment reads join back to the Request's guards.
-    const blocked = await queryCounter.measure(() => loadRequestDetail(guest, memberRequest));
+  it("keeps the workspace guard, and opens any Request in it to a Viewer", async () => {
+    // The parallel comment and attachment reads join back to the Request's guard.
+    const blocked = await queryCounter.measure(() => loadRequestDetail(member, foreignRequest));
     expect(blocked.result).toBeNull();
     expect(blocked.statements).toBeLessThanOrEqual(3);
-    expect(await loadRequestDetail(member, foreignRequest)).toBeNull();
-    expect(await loadRequestDetail(guest, memberRequest)).toBeNull();
-    expect((await loadRequestDetail(guest, guestRequest))?.request.id).toBe(guestRequest);
+    expect((await loadRequestDetail(viewer, memberRequest))?.request.id).toBe(memberRequest);
   });
 });

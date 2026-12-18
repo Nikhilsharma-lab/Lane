@@ -225,7 +225,7 @@ export async function loadWorkspaceSearch(
       .limit(WORKSPACE_SEARCH_PAGE_SIZE)
       .offset(projectsPage * WORKSPACE_SEARCH_PAGE_SIZE),
     db.select({ total: count() }).from(projects).where(projectWhere),
-    // Disjunctive facet counts: omit only this group's filter, never tenant or guest guards.
+    // Disjunctive facet counts: omit only this group's filter, never the tenant guard.
     db
       .select({ value: journeyStatusColumn, total: count() })
       .from(requests)

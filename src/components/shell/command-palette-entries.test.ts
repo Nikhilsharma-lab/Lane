@@ -106,11 +106,6 @@ describe("paletteEntries", () => {
     ).toEqual(["copy-link", "copy-code"]);
   });
 
-  it("gives a guest My Requests", () => {
-    const entries = paletteEntries({ ...base, role: "guest" });
-    expect(entries.find((entry) => entry.id === "view:all")?.label).toBe("My Requests");
-  });
-
   // #666 (spec #660): Settings offers a Viewer everything but Members, Billing and Slack.
   it("gives a Viewer only the Settings sections a Viewer can open", () => {
     const entries = paletteEntries({ ...base, role: "viewer" });
@@ -204,14 +199,6 @@ describe("paletteEntries", () => {
     it("hides Copy code for a Request with no code", () => {
       expect(actions({ request: { ...request, code: null } })).toEqual(["pick-up", "change-priority", "copy-link"]);
     });
-    it("gives a guest no move, and priority only on an Open Request of their own", () => {
-      expect(actions({ role: "guest", request })).toEqual(["change-priority", "copy-link", "copy-code"]);
-      for (const status of ["open", "in_progress", "done"] as const)
-        expect(actions({ role: "guest", request: { ...request, status, canEdit: false } })).toEqual([
-          "copy-link",
-          "copy-code",
-        ]);
-    });
     it("describes each action as data", () => {
       const byId = Object.fromEntries(paletteEntries({ ...base, request }).map((entry) => [entry.id, entry]));
       expect(byId["pick-up"]).toMatchObject({
@@ -254,8 +241,8 @@ describe("paletteEntries", () => {
         action: { kind: "undo-done", requestId: "r1" },
       });
     });
-    it("is never offered to a guest", () => {
-      expect(ids({ ...base, role: "guest", request: done, undo })).not.toContain("undo-mark-done");
+    it("is never offered to a Viewer", () => {
+      expect(ids({ ...base, role: "viewer", request: done, undo })).not.toContain("undo-mark-done");
     });
     it("comes after the move and before priority", () => {
       expect(

@@ -8,8 +8,8 @@ export { canChange, canSee } from "./request-access-rules";
  * Who can see a Request and who can change it. Every query, statement and
  * permission flag reads these, so the rules live in one place:
  *
- * - **See:** everyone in the Request's workspace, except a guest, who sees
- *   only the Requests they created. Anything else reads as missing.
+ * - **See:** everyone in the Request's workspace, a Viewer included (#665).
+ *   A Request in another workspace reads as missing.
  * - **Change:** its Requester (whoever an Admin handed it over to, else whoever
  *   filed it) or a workspace admin, never a Viewer (#210). Which status allows
  *   which change stays with each change.
@@ -27,15 +27,13 @@ type RequestColumns = { orgId: AnyColumn; createdBy: AnyColumn; releaseState: An
 const requesterOn = (table: RequestColumns) => sql`coalesce(${table.releaseState}->>'ownerId', ${table.createdBy})`;
 
 /** Requests `auth` can see, as a condition on `table` (the requests table or an alias). */
-export function seeable(auth: Access, table: RequestColumns = requests): SQL {
-  return and(eq(table.orgId, auth.orgId), auth.role === "guest" ? eq(table.createdBy, auth.userId) : undefined)!;
+export function seeable(auth: Pick<Access, "orgId">, table: Pick<RequestColumns, "orgId"> = requests): SQL {
+  return eq(table.orgId, auth.orgId);
 }
 
-/** `seeable` for a hand-written statement, as `and …` clauses on `table`'s columns. */
-export function seeableSql(auth: Access, table: RequestColumns = requests): SQL {
-  return auth.role === "guest"
-    ? sql`and ${table.orgId} = ${auth.orgId} and ${table.createdBy} = ${auth.userId}`
-    : sql`and ${table.orgId} = ${auth.orgId}`;
+/** `seeable` for a hand-written statement, as an `and …` clause on `table`'s columns. */
+export function seeableSql(auth: Pick<Access, "orgId">, table: Pick<RequestColumns, "orgId"> = requests): SQL {
+  return sql`and ${table.orgId} = ${auth.orgId}`;
 }
 
 /** Requests `auth` can change, as a condition on `table`. */

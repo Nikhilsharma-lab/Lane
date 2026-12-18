@@ -124,7 +124,6 @@ export function RequestDetailView({
   request,
   comments,
   attachments,
-  isGuest,
   viewer,
   orgId,
   returnHref = "/",
@@ -145,7 +144,6 @@ export function RequestDetailView({
   request: RequestDetail;
   comments: RequestComment[];
   attachments: RequestAttachment[];
-  isGuest: boolean;
   /** Who is reading: Pick up names them as Assignee and a posted comment shows their name in the same frame. */
   viewer: DetailViewer;
   orgId: string;
@@ -179,10 +177,10 @@ export function RequestDetailView({
   ].filter((item): item is { label: string; value: string } => Boolean(item.value));
   const supportingLink = isFigmaLink(request.usefulLink) ? null : request.usefulLink;
   const Title = peekStrip ? "h2" : "h1";
-  const action = isGuest || viewer.readOnly ? undefined : lifecycleActions;
+  const action = viewer.readOnly ? undefined : lifecycleActions;
   const panelData = sidePanel ?? null;
   return (
-    <DetailRequestProvider request={request} viewer={viewer} orgId={orgId} isGuest={isGuest} arrival={!peekStrip}>
+    <DetailRequestProvider request={request} viewer={viewer} orgId={orgId} arrival={!peekStrip}>
       <DetailDefaultOrder order={defaultOrder}>
         <section
           aria-label={`Request detail: ${request.title}`}
@@ -213,7 +211,7 @@ export function RequestDetailView({
                   <DetailStateLine comments={comments} />
                   <DetailWaitingLine people={panelData} />
                 </header>
-                {!isGuest && !viewer.readOnly && pickupBlocked}
+                {!viewer.readOnly && pickupBlocked}
                 <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
                   <SectionHeading level={2} id="problem-heading" className={detailStyles.blockHeading}>
                     Problem to solve

@@ -17,8 +17,6 @@ export type RequesterCard = {
   name: string;
   /** Their profile label (PM, Designer, Developer); null once they've left. */
   label: (typeof PROFILE_ROLE_LABELS)[keyof typeof PROFILE_ROLE_LABELS] | null;
-  /** Nothing waits as a Guest submission any more (#664), so never; #665 removes the card's Guest badge. */
-  guest: boolean;
   /** No longer in the workspace: the card reads "Former member". */
   former: boolean;
 };
@@ -108,7 +106,6 @@ export async function loadRequestSidePanel(auth: MemberAuth, requestId: string):
     requester: {
       name: former ? FORMER_MEMBER : person.name,
       label: former ? null : PROFILE_ROLE_LABELS[person.role],
-      guest: false,
       former,
     },
     followUpOf: parent ? toRef(parent) : null,

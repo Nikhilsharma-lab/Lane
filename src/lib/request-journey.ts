@@ -173,14 +173,13 @@ function releasedOnce(facts: JourneyFacts) {
  * Every journey action for this viewer, each allowed or refused with its reason. Server actions must refuse
  * exactly what this refuses, so the UI never offers what the server would turn down.
  *
- * Rules: release, correct and void by any active non-guest member while Done or Measuring and not closed, and
+ * Rules: release, correct and void by any active Admin or Member while Done or Measuring and not closed, and
  * release and correct only when the Goal is measured (#309);
  * close, close without a result and corrections by the Requester only; handover by an admin from In progress
  * onwards when the Requester has lost access; a follow-up by any active member once the work was released.
  */
 /** Why a role that can't change things (role-rules.ts) has no journey action. */
 const READ_ONLY_REASONS: Partial<Record<WorkspacePermission, string>> = {
-  guest: "Guests can follow this Request but can’t change it.",
   viewer: "Viewers can read and comment on this Request but can’t change it.",
 };
 

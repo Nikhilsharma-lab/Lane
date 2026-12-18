@@ -1,20 +1,17 @@
 import { expect, it } from "vitest";
 import { app, request } from "./request-moves-controller-fixtures";
 
-it.each([{ isGuest: true }, { isGuest: false, readOnly: true }])(
-  "offers no bulk move or confirmation for %j",
-  async (viewer) => {
-    const a = app();
-    const result = await a.moves.moveMany([{ ...request, status: "open", requester: null }], "pick-up", {
-      ...viewer,
-      current: () => true,
-    });
-    expect(result).toMatchObject({ status: "success", moved: [], failed: [{ id: "r1" }] });
-    expect(a.asked()).toBeNull();
-    expect(a.calls).toEqual([]);
-    expect(a.shown().status).toBe("open");
-  },
-);
+it.each([{ readOnly: true }])("offers no bulk move or confirmation for %j", async (viewer) => {
+  const a = app();
+  const result = await a.moves.moveMany([{ ...request, status: "open", requester: null }], "pick-up", {
+    ...viewer,
+    current: () => true,
+  });
+  expect(result).toMatchObject({ status: "success", moved: [], failed: [{ id: "r1" }] });
+  expect(a.asked()).toBeNull();
+  expect(a.calls).toEqual([]);
+  expect(a.shown().status).toBe("open");
+});
 
 // #278: the Done step's Reopen runs the same undo of Mark Done as the toast's Undo, and ends that Undo.
 it("Reopen while the Done toast still offers Undo runs that same undo and takes the Undo away", async () => {

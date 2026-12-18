@@ -195,7 +195,7 @@ export function useIntakeFormDraft({
       projectDefaultAppliedRef.current = true;
       return;
     }
-    // This list came through the workspace/guest guard. Never trust a Project
+    // This list came through the workspace guard. Never trust a Project
     // from the URL or overwrite a draft while its options are still loading.
     if (!projects.projects.some((project) => project.id === initialProjectId)) return;
     projectDefaultAppliedRef.current = true;

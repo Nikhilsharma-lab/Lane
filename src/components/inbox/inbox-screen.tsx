@@ -110,7 +110,6 @@ export type InboxScreenProps = {
   initialItems: InboxItem[];
   /** Every unread For-your-information item, beyond the rows the page shows. */
   initialUnread: number;
-  isGuest: boolean;
   viewer: PeekViewer;
   /**
    * The Request page's loading frame, drawn on the server. Where there is no preview, a tapped item shows it at once,
@@ -136,7 +135,6 @@ export function InboxScreen({
   showNeedsYou,
   initialItems,
   initialUnread,
-  isGuest,
   viewer,
   requestLoading,
   allClear,
@@ -421,7 +419,6 @@ export function InboxScreen({
                 requestId={previewId}
                 serverRow={null}
                 orgId={orgId}
-                isGuest={isGuest}
                 viewer={viewer}
                 onClose={closePreview}
                 onOpenFullPage={(event) => {

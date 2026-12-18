@@ -6,9 +6,9 @@ import { requesterOf } from "./request-release-facts";
  * workspace, safe in the browser. request-access.ts states them for queries. */
 type Viewer = { userId: string; role: WorkspacePermission };
 
-/** A guest sees only the Requests they created; everyone else (a Viewer included) sees all of the workspace's. */
-export function canSee(viewer: Viewer, request: { createdBy: string }): boolean {
-  return viewer.role !== "guest" || request.createdBy === viewer.userId;
+/** Every active member, a Viewer included, sees every Request in their workspace (#665, spec #660). */
+export function canSee(_viewer: Viewer, _request: { createdBy: string }): boolean {
+  return true;
 }
 
 /** Its Requester (whoever an Admin handed it over to, else whoever filed it) or an admin changes a Request. A Viewer

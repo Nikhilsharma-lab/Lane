@@ -1,7 +1,7 @@
 /**
  * #635: the Request side panel's server read. The Requester's card (name and profile label of whoever an Admin
  * handed it over to, else whoever filed it; "Former member" once they've left), the follow-ups or the Request it follows up, and the
- * Requester's five most recent other Requests, all under `seeable`: a Guest never sees another person's Request there.
+ * Requester's five most recent other Requests, all under `seeable`, which every role in the workspace reads alike (#665).
  *
  * ISOLATION: its own workspace, which the test database reset removes; every Request id is fresh, so a rerun adds
  * rows apart.
@@ -26,7 +26,6 @@ const ANA = "user_side_panel_ana",
 const as = (userId: string, role: MemberAuth["role"]): MemberAuth => ({ userId, orgId: ORG, role });
 const admin = as(ANA, "admin"),
   member = as(MINA, "member"),
-  guest = as(GUS, "guest"),
   viewer = as(VIC, "viewer");
 
 // Mina's Requests, oldest first; `current` is the one read. Two newer ones and four older ones, so the five most
@@ -117,7 +116,7 @@ function handedOverTo(ownerId: string): ReleaseState {
 describe("the Request side panel (#635)", () => {
   it("shows the Requester's card with their profile label, and no email", async () => {
     const panel = await loadRequestSidePanel(member, current);
-    expect(panel?.requester).toEqual({ name: "Mina Member", label: "Designer", guest: false, former: false });
+    expect(panel?.requester).toEqual({ name: "Mina Member", label: "Designer", former: false });
     expect(JSON.stringify(panel)).not.toContain("@test.local");
   });
 
@@ -149,13 +148,13 @@ describe("the Request side panel (#635)", () => {
 
   it("shows whoever filed it when nothing was handed over, with the other Requests they're the Requester of", async () => {
     const panel = await loadRequestSidePanel(member, ids.gusFiled);
-    expect(panel!.requester).toEqual({ name: "Gus Guest", label: "Developer", guest: false, former: false });
+    expect(panel!.requester).toEqual({ name: "Gus Guest", label: "Developer", former: false });
     expect(codesOf(panel!.others)).toEqual([ids.gusFiledToo]);
   });
 
   it("says Former member for a Requester who has left, with no profile label", async () => {
     const panel = await loadRequestSidePanel(member, ids.leosRequest);
-    expect(panel!.requester).toEqual({ name: "Former member", label: null, guest: false, former: true });
+    expect(panel!.requester).toEqual({ name: "Former member", label: null, former: true });
   });
 
   it("says when the assignee has left, so the bar waits on someone", async () => {
@@ -163,15 +162,8 @@ describe("the Request side panel (#635)", () => {
     expect((await loadRequestSidePanel(member, current))!.assigneeLeft).toBe(false);
   });
 
-  it("never shows a Guest another person's Request", async () => {
-    // The one handed over to Mina: Mina is its Requester, and the Guest sees none of Mina's own Requests.
-    const handedOver = await loadRequestSidePanel(guest, ids.handedOver);
-    expect(handedOver!.requester).toMatchObject({ name: "Mina Member", guest: false });
-    expect(handedOver!.others).toEqual([]);
-    // Their own Request: only their own other Requests.
-    expect(codesOf((await loadRequestSidePanel(guest, ids.gusFiled))!.others)).toEqual([ids.gusFiledToo]);
-    // A Request they can't see reads as missing.
-    expect(await loadRequestSidePanel(guest, current)).toBeNull();
+  it("names the one it was handed over to as the Requester", async () => {
+    expect((await loadRequestSidePanel(member, ids.handedOver))!.requester).toMatchObject({ name: "Mina Member" });
   });
 
   it("names the same Requester on the list's rows as on the card (#636)", async () => {

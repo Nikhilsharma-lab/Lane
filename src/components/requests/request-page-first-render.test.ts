@@ -52,19 +52,18 @@ const open = {
 const inProgress = { ...open, status: "in_progress", assignedTo: "user_dev", assigneeName: "Dev" } as RequestDetail;
 
 /** The outline arrives with the Request, drawn on the server for its reader (loadRequestDetail); here, for the reader below. */
-function withOutline(request: RequestDetail, reader: { readOnly?: boolean; isGuest?: boolean }): RequestDetail {
+function withOutline(request: RequestDetail, reader: { readOnly?: boolean }): RequestDetail {
   const facts = {
     ...journeyFactsOf(request),
     createdBy: request.createdBy,
     noMeasurableImpactReason: request.noMeasurableImpactReason ?? null,
   };
-  const role = reader.readOnly ? "viewer" : reader.isGuest ? "guest" : "member";
+  const role = reader.readOnly ? "viewer" : "member";
   return {
     ...request,
     journeyOutline: journeyOutline({
       journey: journeyStatus(facts),
       workStatus: request.status,
-      isGuest: !!reader.isGuest,
       readOnly: !!reader.readOnly,
       requestedBy: request.creatorName!,
       requestedAt: request.createdAt.toISOString(),
@@ -84,7 +83,7 @@ function withOutline(request: RequestDetail, reader: { readOnly?: boolean; isGue
   };
 }
 
-const render = (request: RequestDetail, reader: { readOnly?: boolean; isGuest?: boolean; peek?: boolean } = {}) =>
+const render = (request: RequestDetail, reader: { readOnly?: boolean; peek?: boolean } = {}) =>
   renderToStaticMarkup(
     createElement(
       ToastStackProvider,
@@ -98,7 +97,6 @@ const render = (request: RequestDetail, reader: { readOnly?: boolean; isGuest?: 
           attachments: [],
           returnHref: "/",
           orgId: "org_test",
-          isGuest: reader.isGuest ?? false,
           currentUserId: "user_reader",
           viewerName: "Robin",
           isAdmin: false,

@@ -59,19 +59,17 @@ function useStableIdentities(rows: OverviewRequest[]) {
 /** Supplies saved codes, saved priorities and guarded actions to Request rows.
  * Status moves only along the existing lifecycle (pick up, mark Done) through the
  * same actions as the detail page, plus the time-boxed undo of a Done move;
- * nothing here grants a guest more than today. Every move goes through the
+ * nothing here grants a Viewer more than today. Every move goes through the
  * pending-mutation overlay, so the row changes in the next frame (plan item 1.5). */
 export function RequestRowActions({
   requests,
   context,
-  isGuest,
   readOnly = false,
   role,
   children,
 }: {
   requests: OverviewRequest[];
   context: { orgId: string };
-  isGuest: boolean;
   /** The reader's workspace role, for the follow-up rule (#565). */
   role: WorkspacePermission;
   /** A Viewer (#210): the row menu only copies. */
@@ -150,7 +148,7 @@ export function RequestRowActions({
     [role, startFollowUp],
   );
 
-  // One stable builder: it changes only with identities or the guest flag, and
+  // One stable builder: it changes only with identities or the Viewer flag, and
   // memoised rows call it only when they re-render (plan item 1.14).
   const menuItems = useMemo(() => {
     // The five journey statuses (#133); only the lifecycle's next move is ever selectable. A greyed one says why (A228).
@@ -212,7 +210,7 @@ export function RequestRowActions({
         ],
       };
       if (readOnly) return [copyItem];
-      const next = availableMove(request, { isGuest });
+      const next = availableMove(request, {});
       const reason = next?.blockedReason
         ? pickupBlockedMessage(
             next.blockedReason,
@@ -255,7 +253,7 @@ export function RequestRowActions({
         copyItem,
       ];
     };
-  }, [copy, followUpItems, identities, isGuest, move, readOnly, setPriority]);
+  }, [copy, followUpItems, identities, move, readOnly, setPriority]);
 
   const presentation = useMemo(() => ({ identities, menuItems }), [identities, menuItems]);
 

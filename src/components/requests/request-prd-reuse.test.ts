@@ -91,7 +91,6 @@ const render = (request: RequestDetail, reader: { isAdmin?: boolean; readOnly?: 
           attachments: [],
           returnHref: "/",
           orgId: "org_test",
-          isGuest: false,
           currentUserId: READER,
           viewerName: "Robin",
           isAdmin: reader.isAdmin ?? false,

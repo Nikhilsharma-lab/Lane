@@ -264,7 +264,7 @@ describe("the status groups", () => {
 
 describe("viewResets", () => {
   const keys = (next: ListViewState) => [
-    viewResets.selection(next, { isGuest: false }),
+    viewResets.selection(next, {}),
     viewResets.preview(next),
     viewResets.announcement(next),
   ];
@@ -284,7 +284,5 @@ describe("viewResets", () => {
 });
 
 it("changing to Viewer drops a retained selection even when its rows and filters stay the same", () => {
-  expect(viewResets.selection(view, { isGuest: false, readOnly: true })).not.toBe(
-    viewResets.selection(view, { isGuest: false, readOnly: false }),
-  );
+  expect(viewResets.selection(view, { readOnly: true })).not.toBe(viewResets.selection(view, { readOnly: false }));
 });
