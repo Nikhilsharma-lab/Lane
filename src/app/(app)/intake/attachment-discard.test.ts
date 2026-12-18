@@ -34,7 +34,7 @@ const state = vi.hoisted(() => ({
   deletedRows: 0,
 }));
 vi.mock("@/lib/auth-guard", () => ({
-  guardCanContribute: async () =>
+  guardCanChange: async () =>
     state.authorized
       ? { userId: "user-test", orgId: "org-test", role: "member" }
       : { error: "Session ended", sessionExpired: true },

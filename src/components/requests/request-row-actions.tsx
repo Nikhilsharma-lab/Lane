@@ -148,7 +148,7 @@ export function RequestRowActions({
     [role, startFollowUp],
   );
 
-  // One stable builder: it changes only with identities or the Viewer flag, and
+  // One stable builder: it changes only with identities or `readOnly`, and
   // memoised rows call it only when they re-render (plan item 1.14).
   const menuItems = useMemo(() => {
     // The five journey statuses (#133); only the lifecycle's next move is ever selectable. A greyed one says why (A228).
@@ -210,7 +210,7 @@ export function RequestRowActions({
         ],
       };
       if (readOnly) return [copyItem];
-      const next = availableMove(request, {});
+      const next = availableMove(request);
       const reason = next?.blockedReason
         ? pickupBlockedMessage(
             next.blockedReason,

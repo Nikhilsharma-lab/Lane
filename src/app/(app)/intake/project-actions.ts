@@ -4,7 +4,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db, projects, requests, workspaceLabels } from "@/db";
-import { guardActiveMember, guardCanChange, guardCanContribute } from "@/lib/auth-guard";
+import { guardActiveMember, guardCanChange } from "@/lib/auth-guard";
 import { accessibleProjectsWhere } from "@/lib/project-access";
 import { projectInputSchema, type ProjectOption } from "@/lib/request-properties";
 
@@ -85,7 +85,7 @@ export async function createProject(
   input: { name: string; description?: string | null },
   context: { orgId: string },
 ): Promise<CreateProjectResponse> {
-  const auth = await guardCanContribute(context.orgId, "You do not have access to this workspace.");
+  const auth = await guardCanChange(context.orgId, "You do not have access to this workspace.");
   if ("error" in auth)
     return { success: false, error: auth.sessionExpired ? sessionError : { code: "validation", message: auth.error } };
   const parsed = projectInputSchema.safeParse(input);

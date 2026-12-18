@@ -14,7 +14,7 @@ import { triageRequest, type TriageFailureKind, type TriageResult } from "@/lib/
 import { canUseProject } from "@/lib/project-access";
 import type { RequestType } from "@/lib/request-properties";
 import { TEXT_KEPT } from "@/lib/failure-messages";
-import { guardCanContribute } from "@/lib/auth-guard";
+import { guardCanChange } from "@/lib/auth-guard";
 import { checkAiRateLimit } from "@/lib/rate-limit";
 import {
   requestSchema,
@@ -103,7 +103,7 @@ export async function runTriage(
   context: { orgId: string },
   existingRequestId?: string,
 ): Promise<TriageResponse> {
-  const auth = await guardCanContribute(context.orgId, "You do not have access to this workspace.");
+  const auth = await guardCanChange(context.orgId, "You do not have access to this workspace.");
   if ("error" in auth)
     return {
       success: false,
@@ -253,7 +253,7 @@ export async function saveRequest(
   context: { orgId: string },
   reviewerInput?: unknown,
 ): Promise<SaveResponse> {
-  const auth = await guardCanContribute(context.orgId, "You do not have access to this workspace.");
+  const auth = await guardCanChange(context.orgId, "You do not have access to this workspace.");
   if ("error" in auth)
     return {
       success: false,

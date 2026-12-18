@@ -1,6 +1,7 @@
 import { canChange } from "./request-access-rules";
 import type { ReleaseState } from "./request-release";
 import type { PickupBlock } from "./request-pickup";
+import { roleOfFlags } from "./role-rules";
 export type RequestStatus = "open" | "in_progress" | "done";
 export type LifecycleMove = "pick-up" | "done";
 export type AllowedMove = { move: LifecycleMove; to: "in_progress" | "done"; label: "Pick up" | "Mark Done" };
@@ -19,10 +20,12 @@ export function canEditRequest(
   request: { status: RequestStatus; createdBy: string | null; releaseState?: ReleaseState | null },
   viewer: { id: string; isAdmin?: boolean; readOnly?: boolean },
 ): boolean {
-  const role = viewer.readOnly ? "viewer" : viewer.isAdmin ? "admin" : "member";
   return (
     request.status === "open" &&
-    canChange({ userId: viewer.id, role }, { createdBy: request.createdBy ?? "", releaseState: request.releaseState })
+    canChange(
+      { userId: viewer.id, role: roleOfFlags(viewer) },
+      { createdBy: request.createdBy ?? "", releaseState: request.releaseState },
+    )
   );
 }
 
@@ -64,7 +67,7 @@ const offered = (move: LifecycleMove): AllowedMove => ({ move, to: MOVES[move].t
  * shown but can't be made; the server refuses it with the same copy
  * (`moveRefusal`).
  */
-export function availableMove(request: LifecycleRequest, viewer: MoveViewer): AvailableMove | null {
+export function availableMove(request: LifecycleRequest, viewer: MoveViewer = {}): AvailableMove | null {
   if (request.agreementBlocked || viewer.readOnly) return null;
   if (request.status === "open") return { ...offered("pick-up"), blockedReason: request.pickupBlockedReason ?? null };
   if (request.status === "in_progress") return { ...offered("done"), blockedReason: null };

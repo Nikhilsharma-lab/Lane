@@ -1,6 +1,6 @@
 "use server";
 import * as z from "zod";
-import { guardCanContribute } from "@/lib/auth-guard";
+import { guardCanChange } from "@/lib/auth-guard";
 import { changeOpenPrd, setRequestPrd } from "@/lib/request-prd-file";
 import { httpsLinkSchema } from "@/lib/request-schema";
 
@@ -18,7 +18,7 @@ export async function setRequestPrdLink(
   context: { orgId: string },
 ): Promise<PrdResult> {
   if (!z.uuid().safeParse(requestId).success) return { error: "Request unavailable." };
-  const auth = await guardCanContribute(context.orgId, "Request unavailable.");
+  const auth = await guardCanChange(context.orgId, "Request unavailable.");
   if ("error" in auth) return auth;
   const parsed = httpsLinkSchema.safeParse(link);
   if (!parsed.success) return { error: parsed.error.issues[0].message };

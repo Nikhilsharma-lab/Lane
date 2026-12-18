@@ -11,7 +11,7 @@ vi.mock("@upstash/ratelimit", () => ({
 }));
 vi.mock("@upstash/redis", () => ({ Redis: class {} }));
 vi.mock("@/lib/auth-guard", () => ({
-  guardCanContribute: async () => ({ userId: "session-user", orgId: "org-test", role: "member" }),
+  guardCanChange: async () => ({ userId: "session-user", orgId: "org-test", role: "member" }),
 }));
 vi.mock("@/lib/project-access", () => ({ canUseProject: async () => true }));
 vi.mock("@/lib/ai/triage", () => ({ triageRequest: boundary.triage }));

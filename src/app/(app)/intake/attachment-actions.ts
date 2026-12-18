@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { db, requestAttachments, requests } from "@/db";
-import { guardCanContribute, type MemberAuth } from "@/lib/auth-guard";
+import { guardCanChange, type MemberAuth } from "@/lib/auth-guard";
 import {
   MAX_ATTACHMENT_FILES,
   MAX_ATTACHMENTS_TOTAL_BYTES,
@@ -181,7 +181,7 @@ export async function prepareAttachmentUpload(
   },
   context: { orgId: string },
 ): Promise<PrepareAttachmentResponse> {
-  const auth = await guardCanContribute(context.orgId, "Request unavailable.");
+  const auth = await guardCanChange(context.orgId, "Request unavailable.");
   if ("error" in auth)
     return {
       success: false,
@@ -304,7 +304,7 @@ export async function finalizeAttachmentUpload(
   input: { requestId: string; attachmentId: string },
   context: { orgId: string },
 ): Promise<FinalizeAttachmentResponse> {
-  const auth = await guardCanContribute(context.orgId, "Request unavailable.");
+  const auth = await guardCanChange(context.orgId, "Request unavailable.");
   if ("error" in auth)
     return {
       success: false,
@@ -400,7 +400,7 @@ export async function discardAttachmentUpload(
   input: { requestId: string; attachmentId: string },
   context: { orgId: string },
 ): Promise<DiscardAttachmentResponse> {
-  const auth = await guardCanContribute(context.orgId, "Request unavailable.");
+  const auth = await guardCanChange(context.orgId, "Request unavailable.");
   if ("error" in auth)
     return {
       success: false,

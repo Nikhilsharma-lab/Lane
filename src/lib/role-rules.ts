@@ -21,6 +21,10 @@ export function isWorkspacePermission(value: string): value is WorkspacePermissi
 export const laneRole = (stored: string | null | undefined): WorkspacePermission | null =>
   stored && isWorkspacePermission(stored) ? stored : null;
 
+/** The role behind the two flags a screen is given: `readOnly` for a Viewer, `isAdmin` for an Admin, else a Member. */
+export const roleOfFlags = (viewer: { readOnly?: boolean; isAdmin?: boolean }): WorkspacePermission =>
+  viewer.readOnly ? "viewer" : viewer.isAdmin ? "admin" : "member";
+
 /** Admin or Member. */
 export function canChangeThings(role: WorkspacePermission): boolean {
   return role === "admin" || role === "member";
@@ -44,26 +48,22 @@ export function createsOwnMetrics(role: WorkspacePermission): boolean {
   return role === "admin";
 }
 
-/** Anyone but a Viewer: may file, upload and change their own Requests. */
-export function canContribute(role: WorkspacePermission): boolean {
-  return role !== "viewer";
-}
-
 /**
  * #661 (spec #660): every Lane role comments on a Request, Viewers included, and @mentions anyone in the workspace.
- * Commenting changes no Request, so it is its own rule rather than canContribute, which also opens filing, uploads
- * and edits. A role Lane doesn't know comments on nothing.
+ * Commenting changes no Request, so it is its own rule rather than canChangeThings, which also opens filing, uploads
+ * and edits. It takes the role as stored: one Lane doesn't know, or none, comments on nothing.
  */
-export function canComment(role: WorkspacePermission): boolean {
-  return isWorkspacePermission(role);
+export function canComment(role: string | null | undefined): boolean {
+  return laneRole(role) !== null;
 }
 
 /**
  * #285: who can create Requests, the one rule behind every New Request (the list's Open group, /intake, Impact, the
- * sidebar, C and the palette). A Viewer files nothing.
+ * sidebar, C and the palette): Admins and Members, the people who can change things. A Viewer files nothing, and
+ * neither does a role Lane doesn't know.
  */
 export function canCreateRequests(role: WorkspacePermission): boolean {
-  return role !== "viewer";
+  return canChangeThings(role);
 }
 
 /**

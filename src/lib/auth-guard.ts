@@ -37,7 +37,8 @@ export async function activeMemberOrCode(
   return { ok: false, code: member.sessionExpired ? "UNAUTHORIZED" : "WORKSPACE_NOT_OPEN" };
 }
 
-/** Admin or Member may change shared workspace data. */
+/** Admin or Member may change things: file, upload, edit their own Requests and change shared workspace data. A Viewer
+ * is told so. */
 export async function guardCanChange(orgId: string, copy: string): Promise<MemberAuth | ActionFailure> {
   const membership = await guardActiveMember(orgId, copy);
   if ("error" in membership) return membership;
@@ -50,13 +51,6 @@ export async function guardCanComment(orgId: string, copy: string): Promise<Memb
   const membership = await guardActiveMember(orgId, copy);
   if ("error" in membership) return membership;
   return canComment(membership.role) ? membership : { error: copy };
-}
-
-/** Admin or Member may file, upload and change their own Requests; a Viewer is refused. */
-export async function guardCanContribute(orgId: string, copy: string): Promise<MemberAuth | ActionFailure> {
-  const membership = await guardActiveMember(orgId, copy);
-  if ("error" in membership) return membership;
-  return membership.role === "viewer" ? { error: VIEWER_REFUSAL } : membership;
 }
 
 export async function guardOwnerOrAdmin(orgId: string, copy: string): Promise<AdminAuth | ActionFailure> {
@@ -73,10 +67,6 @@ export async function requireActiveMember(orgId: string): Promise<MemberAuth | n
 }
 export async function requireCanChange(orgId: string): Promise<MemberAuth | null> {
   const membership = await guardCanChange(orgId, "");
-  return "error" in membership ? null : membership;
-}
-export async function requireCanContribute(orgId: string): Promise<MemberAuth | null> {
-  const membership = await guardCanContribute(orgId, "");
   return "error" in membership ? null : membership;
 }
 export async function requireOwnerOrAdmin(orgId: string): Promise<AdminAuth | null> {

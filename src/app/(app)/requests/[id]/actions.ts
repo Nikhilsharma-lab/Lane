@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db, requests, comments, notifications, requestAttachments } from "@/db";
 import { and, eq, sql } from "drizzle-orm";
-import { guardActiveMember, guardCanComment, guardCanContribute, guardCanChange } from "@/lib/auth-guard";
+import { guardActiveMember, guardCanComment, guardCanChange } from "@/lib/auth-guard";
 import { requestPrioritySchema } from "@/lib/request-properties";
 import { removeObjects, signDownload } from "@/lib/attachment-storage";
 import { callTimings } from "@/lib/request-timings";
@@ -246,7 +246,7 @@ export async function setRequestPriority(requestId: string, priority: unknown, c
   if (!isUuid(requestId)) return { error: "Not found" };
   const parsed = requestPrioritySchema.safeParse(priority);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const auth = await guardCanContribute(context.orgId, CANNOT_CHANGE_REQUESTS);
+  const auth = await guardCanChange(context.orgId, CANNOT_CHANGE_REQUESTS);
   if ("error" in auth) return auth;
 
   const [updated] = await db
@@ -277,7 +277,7 @@ export async function deleteRequest(
   context: { orgId: string },
 ): Promise<{ success: true } | { error: string; sessionExpired?: true }> {
   if (!isUuid(requestId)) return { error: "Not found" };
-  const auth = await guardCanContribute(context.orgId, "Not found");
+  const auth = await guardCanChange(context.orgId, "Not found");
   if ("error" in auth) return auth;
 
   const result = await db.transaction(async (tx): Promise<{ error: string } | { files: string[] }> => {

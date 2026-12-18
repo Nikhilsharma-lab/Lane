@@ -72,7 +72,7 @@ export function LifecycleButtons({
       : overlay
         ? overlay.applyOne({ id: requestId, status }).status
         : status;
-  const move = availableMove({ status: shownStatus, pickupBlockedReason }, {});
+  const move = availableMove({ status: shownStatus, pickupBlockedReason });
   const shown = move ? `${move.move}:${Boolean(move.blockedReason)}` : null;
 
   // Focus stays with the person: on the new Mark Done after a pick up (or Pick up again after a refusal), on the
@@ -157,7 +157,7 @@ export function PickupBlockedAlert({
   pickupRequester?: string | null;
 }) {
   const detail = useOptionalDetailRequest();
-  const move = availableMove({ status: detail?.request.status ?? status, pickupBlockedReason }, {});
+  const move = availableMove({ status: detail?.request.status ?? status, pickupBlockedReason });
   const reason = move?.blockedReason;
   if (!reason) return null;
   return (

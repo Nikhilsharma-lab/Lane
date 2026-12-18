@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { canChange } from "@/lib/request-access-rules";
-import { canComment } from "@/lib/role-rules";
+import { canComment, roleOfFlags } from "@/lib/role-rules";
 import { pickupRequester } from "@/lib/request-lifecycle";
 import { CommentForm } from "@/app/(app)/requests/[id]/comment-form";
 import { AttachmentDownload } from "@/app/(app)/requests/[id]/attachment-download";
@@ -66,14 +66,8 @@ export function RequestDetailPane({
   const { request } = props;
   const pickupBlockedReason = request.pickupBlockedReason ?? null;
   // Whoever can edit the plan is told what to fix; anyone else is told who can (as in the list).
-  const changes = canChange(
-    { userId: currentUserId, role: readOnly ? "viewer" : isAdmin ? "admin" : "member" },
-    request,
-  );
-  const reader = {
-    userId: currentUserId,
-    role: readOnly ? ("viewer" as const) : isAdmin ? ("admin" as const) : ("member" as const),
-  };
+  const reader = { userId: currentUserId, role: roleOfFlags({ readOnly, isAdmin }) };
+  const changes = canChange(reader, request);
   const requester = pickupRequester(request, changes);
   const closure = closureLabel(request);
   // #532: the PRD is the Requester's or an Admin's to change, only while Open (the database refuses a closure before
