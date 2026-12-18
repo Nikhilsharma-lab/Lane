@@ -10,7 +10,7 @@ import { WORKSPACE_ROLES } from "./role-rules";
 
 /**
  * Each Request's subscribers (#621, spec #620, approved in #611): the people who get its For-your-information items.
- * The rules live here and in the two database functions this module calls (migrations 0062 and 0065):
+ * The rules live here and in the two database functions this module calls (migrations 0062, 0065 and 0066):
  *
  * - **An action subscribes the person it's about**, in the action's own statement or transaction (`subscribe`):
  *   filing (migration 0062's subscribe_filer trigger, reason `filed`, so every way of filing does it), picking up,
@@ -18,9 +18,10 @@ import { WORKSPACE_ROLES } from "./role-rules";
  *   person's own, so they subscribe again after Unsubscribe. Being mentioned subscribes only someone with no row yet,
  *   so it never undoes Unsubscribe. Other people's activity never touches anyone else's row.
  * - **A Viewer is subscribed by their own comments and by mentions** (#661, spec #660; migration 0065), under the same
- *   rules, and otherwise only by Subscribe (`chooseSubscription`). A Guest is subscribed only on their own submission.
- * - **Subscribers are listed only while they can see the Request** (`subscribers`): Admins, Members and Viewers, and a
- *   Guest on their own submission. A row left by a role change or someone leaving the workspace reaches no one.
+ *   rules, and otherwise only by Subscribe (`chooseSubscription`).
+ * - **Subscribers are listed only while they can see the Request** (`subscribers`): Admins, Members and Viewers, who see
+ *   every Request in the workspace. A row left by someone leaving the workspace, or holding a role Lane doesn't know,
+ *   reaches no one.
  */
 export type SubscriptionReason =
   | "filed"
