@@ -330,7 +330,7 @@ No secret, token, connection string, passphrase or exported data, and no email a
   names or contents.
 - **The docs PR** after production acceptance (A): records the acceptance date;
   changes the phrases in `AGENTS.md` and the other canonical docs that say production moves at increment 6; the FREE
-  PILOT checklist's production lines; and a handoff entry in `docs/SESSION-STATE.md`. Done for 2026-12-04's
+  BETA checklist's production lines; and a handoff entry in `docs/SESSION-STATE.md`. Done for 2026-12-04's
   acceptance (#417).
 
 ### The wizards

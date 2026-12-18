@@ -46,7 +46,7 @@ describe("the Lane plan card", () => {
 
   it("offers nothing to pay while Lane isn't charging, or paying isn't set up", () => {
     const off = text(render({ checkout: "not_charging" }));
-    // #287: the prices, and no Pay buttons; the Billing section's pilot line says Lane is free, once.
+    // #287: the prices, and no Pay buttons; the Billing section's beta line says Lane is free, once.
     expect(off).toMatch(/Yearly .*\$30 per seat per month .*Monthly .*\$36 per seat per month/);
     expect(off).not.toContain("Pay yearly");
     expect(off).not.toContain("Pay monthly");

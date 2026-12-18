@@ -85,8 +85,8 @@ describe("Settings → Billing (#213)", () => {
     expect(searchSettings(settingsEntries("member"), "free requests")).toEqual([]);
   });
 
-  // #287: in the pilot Billing shows the plan and Free Requests, so search names only those and finds nothing it hides.
-  const PILOT_HIDDEN = [
+  // #287: in the beta Billing shows the plan and Free Requests, so search names only those and finds nothing it hides.
+  const BETA_HIDDEN = [
     "seats",
     "next bill",
     "invoices",
@@ -98,12 +98,12 @@ describe("Settings → Billing (#213)", () => {
     "pay",
     "payment",
   ];
-  it("names only the plan and Free Requests while billing isn't enforced, and isn't found by what the pilot hides", () => {
+  it("names only the plan and Free Requests while billing isn't enforced, and isn't found by what the beta hides", () => {
     for (const entries of [settingsEntries("admin"), settingsEntries("admin", { billingEnforced: false })]) {
       expect(entries.find((entry) => entry.id === "billing")?.description).toBe(
         "The Lane plan and the Free Requests left.",
       );
-      for (const query of PILOT_HIDDEN)
+      for (const query of BETA_HIDDEN)
         expect(
           searchSettings(entries, query).map((result) => result.def.id),
           query,
@@ -116,7 +116,7 @@ describe("Settings → Billing (#213)", () => {
     expect(entries.find((entry) => entry.id === "billing")?.description).toBe(
       "The Lane plan, seats, next bill, invoices and the Free Requests left.",
     );
-    for (const query of [...PILOT_HIDDEN, "free requests", "plan"])
+    for (const query of [...BETA_HIDDEN, "free requests", "plan"])
       expect(
         searchSettings(entries, query).map((result) => result.def.id),
         query,

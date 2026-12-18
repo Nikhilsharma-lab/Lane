@@ -28,7 +28,7 @@ const ABOUT = `Every workspace gets ${FREE_REQUESTS} Free Requests with all of L
  * that an Admin needs to pay. Paying is the Lane plan card beside it (#214).
  *
  * #287: one row group. "Free Requests left" as "N of M" with one short line; the rest folds behind "How Free
- * Requests work". While Lane is free, the Billing section's pilot line says so once, so this card doesn't.
+ * Requests work". While Lane is free, the Billing section's beta line says so once, so this card doesn't.
  */
 export function FreeRequestsCard({ planState, free, enforced }: FreeRequestsCardProps) {
   if (planState === "paying")

@@ -5,7 +5,7 @@ import { canChangeThings, laneRole, managesWorkspace, ROLE_NAMES, WORKSPACE_ROLE
 /** `href` marks a section with a page of its own (it loads its own data); every other section shows on Profile's page. */
 /** `changersOnly` hides a section from Viewers (#210), who manage no people and get no Needs-you items. */
 /** `nonAdminDescription` is what anyone but an Admin reads instead, where the Admin's words promise what only an Admin can do (#287). */
-/** `whenBillingEnforced` is what search reads once billing is enforced: words for what the pilot hides, and the keywords they add. */
+/** `whenBillingEnforced` is what search reads once billing is enforced: words for what the beta hides, and the keywords they add. */
 export type SettingsEntry = SettingDefinition & {
   adminOnly?: boolean;
   changersOnly?: boolean;
@@ -224,7 +224,7 @@ export const settingsCatalog: SettingsEntry[] = [
     soon: true,
     adminOnly: true,
   },
-  // #287: in the pilot, Billing shows the plan and Free Requests only, so search doesn't promise seats, bills or paying.
+  // #287: in the beta, Billing shows the plan and Free Requests only, so search doesn't promise seats, bills or paying.
   {
     id: "billing",
     section: "billing",

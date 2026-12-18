@@ -288,7 +288,7 @@ describe("Settings headings over row groups (#287)", () => {
     expect(head("admin")).toBe("Members Manage workspace members and invitations.");
   });
 
-  it("heads Billing with the pilot's purpose line, and names seats, the next bill and invoices once billing is enforced", () => {
+  it("heads Billing with the beta's purpose line, and names seats, the next bill and invoices once billing is enforced", () => {
     const head = (billingEnforced: boolean) =>
       text(
         /<section id="settings-billing"[^>]*><header[^>]*>([\s\S]*?)<\/header>/.exec(

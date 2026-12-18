@@ -146,7 +146,7 @@ export function BillingPlanCard({
           ? "Thanks. This workspace now pays for Lane."
           : "Thanks. Your payment is being confirmed; this page shows your plan once it is."
         : null;
-  // #287: while Lane is free the Billing section's pilot line says so, so the plan adds nothing of its own.
+  // #287: while Lane is free the Billing section's beta line says so, so the plan adds nothing of its own.
   const footer =
     open && (paying || waiting)
       ? "Changes and cancelling happen on the payment provider’s secure pages, then you come back here."
