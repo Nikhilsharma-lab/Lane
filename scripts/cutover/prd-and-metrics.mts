@@ -10,8 +10,8 @@
 // delivery_preferences (0064). The build before #630 runs on all three: they add, and change nothing it reads. 0065
 // (#661, spec #660) lets an action subscribe a Viewer, as it does an Admin or Member; it changes no rows, and the build
 // before #661 runs on it. 0066 (#668, spec #660) drops the Guest-only schema and refuses while any Guest row is left,
-// so the Guest delete script runs first; a build before #664 reads the columns it drops, so it ends the deployment
-// rollback to that build.
+// so the Guest delete script runs first, before the code without Guest is deployed (spec #660's rollout); a build
+// before #664 reads the columns it drops, so it ends the deployment rollback to that build.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { readOnly, rolledBack, type Sql } from "./database.mts";

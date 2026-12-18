@@ -504,7 +504,8 @@ that isn't null or blank. The kit applies it as it applied 0055: never by hand w
     `<migration>` is the last migration the kit knows: 0056 for increment 7's kit, 0060 since #544, 0061 since #544 part 4,
     0064 since #630, 0065 since #661, 0066 since #668. An export that still holds a Guest row fails at 0066:
     `FAILED: 0066 stopped at its first error and was rolled back, so the database is as it was. <psql error>`, where
-    the psql error is 0066's own and names how many of each kind are left. Run the Guest delete script with `--delete`, then export and rehearse again.
+    the psql error is 0066's own and names how many of each kind are left. Run the Guest delete script with `--delete`
+    (copy its dry run's counts first), then export and rehearse again: `apply` needs a fresh export that passed a fresh rehearsal.
   - Stop: `Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply any of 0055–0066 until a rehearsal passes.`
     after `STOP: profiles.avatar_url holds a value in <n> row(s). 0056 drops the column only when every value is null or blank.`
     (the export holds a value: settle it with Nikhil, export again), `STOP: 0056 ran, but the copy still has profiles.avatar_url.`
@@ -573,9 +574,11 @@ that isn't null or blank. The kit applies it as it applied 0055: never by hand w
   - **From 0065 on (#668)**, a run applies 0066 the same way. It drops the Guest-only schema (spec #660, "Migration
     B"): `requests.guest_submission`, `taken_on_by` and `taken_on_at` with their checks, index and triggers, and the
     Guest branches of the subscription functions, and a check on `notifications` refuses the two Guest kinds. It
-    deletes no rows, but refuses while any Guest submission, Guest member or Guest invitation is left, so the Guest
-    delete script (`scripts/guests/README.md`) runs first, in the same environment, after the code without Guest is
-    deployed. A build before #664 reads the columns it drops, so it ends the deployment rollback to those builds.
+    deletes no rows, but refuses while any Guest submission, Guest member or Guest invitation is left. The order in
+    each environment is spec #660's rollout: (1) the Guest delete script (`scripts/guests/README.md`), as a dry run
+    and then with `--delete`; (2) deploy the code without Guest; (3) export, rehearse and apply 0066. Copy the dry
+    run's counts somewhere before `--delete`: nothing stores them, and once the rows are gone nothing can count them
+    again. A build before #664 reads the columns 0066 drops, so it ends the deployment rollback to those builds.
     - Before it: `0066 deletes no rows. Guest rows left, which stop it at anything but 0: <s> Guest submission(s), <m> Guest member(s), <i> Guest invitation(s).`,
       then `Once 0066 has run, a build before #664 can't run on the schema: roll the deployment back only to #664's build or later.`
     - Then: `Applying 0066 to <env> (rehearsed on <name>).`
@@ -583,7 +586,9 @@ that isn't null or blank. The kit applies it as it applied 0055: never by hand w
     - Stop, nothing changed, after the same `STOP:` line as 0056's naming 0066:
       `Apply: stop. 0066 didn't run. Nothing was changed.`
     - Failed, rolled back whole: as 0057–0061's. A Guest row made since the export fails it the same way as in
-      rehearse: run the Guest delete script with `--delete`, then export, rehearse and apply again.
+      rehearse: run the Guest delete script with `--delete`, then export, rehearse and apply again. The deletion
+      changes rows, so the export taken before it no longer matches the database and its rehearsal no longer counts:
+      `apply` runs only after a fresh export has passed a fresh rehearsal.
 - **`restore <env>`** refuses a database at 0056 before reading the export or emptying anything:
   `STOP: <env> is at 0056, and the Clerk rollback ended with 0056: the Clerk build can't run on this schema. Fix forward.`
   then `Restore: stop. Nothing was emptied or restored.`
