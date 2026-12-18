@@ -9,10 +9,11 @@ import type { AttachmentStorage, GuestDatabase, WorkspaceCounts } from "./deleti
 export const DELETION_SQL = path.join(import.meta.dirname, "delete-guests.sql");
 
 // The Requests the deletion takes, as delete-guests.sql picks them: every Guest submission and every Follow-up of one,
-// the whole chain.
+// the whole chain. The Guest columns are read from the row as JSON, as that file reads them: once 0066 has dropped
+// them they read as null, so a run after it finds no Guest submission instead of stopping on a missing column.
 const GOING = `
   WITH RECURSIVE chain AS (
-    SELECT org_id, id FROM public.requests WHERE guest_submission
+    SELECT r.org_id, r.id FROM public.requests r WHERE (to_jsonb(r) ->> 'guest_submission')::boolean
     UNION
     SELECT f.org_id, f.id FROM chain JOIN public.requests f ON f.org_id = chain.org_id AND f.follow_up_of = chain.id
   )`;
@@ -20,11 +21,11 @@ const GOING = `
 // A Guest submission's state: Closed, else released, else taken on, else waiting.
 const COUNTS = `${GOING},
   going AS (
-    SELECT r.org_id, r.guest_submission,
+    SELECT r.org_id, coalesce((to_jsonb(r) ->> 'guest_submission')::boolean, false) AS guest_submission,
       CASE
         WHEN r.outcome_closure IS NOT NULL OR r.exception_closure IS NOT NULL THEN 'closed'
         WHEN r.release_state->'release' IS NOT NULL AND r.release_state->'release' <> 'null'::jsonb THEN 'released'
-        WHEN r.taken_on_by IS NOT NULL THEN 'taken_on'
+        WHEN to_jsonb(r) ->> 'taken_on_by' IS NOT NULL THEN 'taken_on'
         ELSE 'waiting'
       END AS state,
       (SELECT count(*) FROM public.request_attachments a WHERE a.request_id = r.id) AS files

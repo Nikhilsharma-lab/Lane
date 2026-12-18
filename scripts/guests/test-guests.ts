@@ -8,10 +8,13 @@ import { postgresGuests } from "./clients.mts";
 
 let held: { scratch: Scratch; owner: Owner } | undefined;
 
-/** A fresh scratch database for each test in the file, as an environment stands before 0066, dropped after it. */
-export function scratchForEachTest() {
+/**
+ * A fresh scratch database for each test in the file, dropped after it: as an environment stands before 0066, or with
+ * `after0066` as it stands once every migration has run.
+ */
+export function scratchForEachTest({ after0066 = false } = {}) {
   beforeEach(async () => {
-    const scratch = await makeScratch({ stopBefore: "0066" });
+    const scratch = await makeScratch(after0066 ? {} : { stopBefore: "0066" });
     held = { scratch, owner: await handToOwner(scratch) };
   }, 60_000);
   afterEach(async () => {

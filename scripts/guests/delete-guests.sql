@@ -3,7 +3,8 @@
 -- loads it before 0066, the migration that drops the Guest-only schema (#668), which refuses while any Guest row is
 -- left.
 -- It is plain SQL for psql -f and for the Postgres client alike: no psql variables or meta-commands.
--- Safe to repeat: a second run finds nothing and changes nothing.
+-- Safe to repeat: a second run finds nothing and changes nothing. That holds after 0066 too: guest_submission is read
+-- from the row as JSON, so once the column is dropped it reads as null and no Request is a Guest submission.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '120s';
@@ -18,7 +19,7 @@ DO $$
 BEGIN
   LOOP
     WITH RECURSIVE chain AS (
-      SELECT org_id, id FROM public.requests WHERE guest_submission
+      SELECT r.org_id, r.id FROM public.requests r WHERE (to_jsonb(r) ->> 'guest_submission')::boolean
       UNION
       SELECT f.org_id, f.id FROM chain JOIN public.requests f ON f.org_id = chain.org_id AND f.follow_up_of = chain.id
     )
