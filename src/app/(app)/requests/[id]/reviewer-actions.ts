@@ -1,26 +1,13 @@
 "use server";
-import { canChange, seeable } from "@/lib/request-access";
-import { canChangeThings } from "@/lib/role-rules";
-import * as z from "zod";
+import { canChange } from "@/lib/request-access";
 import { and, desc, eq } from "drizzle-orm";
-import { db, requests, requestAgreements, requestAgreementEvents } from "@/db";
-import { guardActiveMember, guardCanChange, type MemberAuth } from "@/lib/auth-guard";
+import { requestAgreements, requestAgreementEvents } from "@/db";
+import { guardCanChange, type MemberAuth } from "@/lib/auth-guard";
 import { addReviewersSchema, answerReviewSchema, oneReviewerSchema } from "@/lib/request-reviewer-schemas";
-import {
-  reviewerKey,
-  reviewerPickRefusal,
-  type RequestChangeContext,
-  type Reviewer,
-} from "@/lib/request-reviewer-rules";
+import { reviewerPickRefusal, type RequestChangeContext, type Reviewer } from "@/lib/request-reviewer-rules";
 import { workspaceRoster, type RosterPerson } from "@/lib/workspace-roster";
-import { appendReviewers, notifyReviewers, reviewerViews } from "@/lib/request-reviewers";
-import {
-  changeRequest,
-  insist,
-  RequestChangeError,
-  type RequestTx,
-  type StoredRequest,
-} from "@/lib/request-change-store";
+import { appendReviewers, notifyReviewers } from "@/lib/request-reviewers";
+import { changeRequest, insist, type RequestTx, type StoredRequest } from "@/lib/request-change-store";
 import { delivered } from "@/lib/inbox-delivery";
 import { subscribeAll } from "@/lib/request-subscriptions";
 import { requesterOf } from "@/lib/request-journey";
@@ -238,46 +225,6 @@ export async function answerReview(context: RequestChangeContext, input: unknown
   });
   // A Concern needs the Requester; Looks good is For your information, and reaches people with All activity on (#627).
   return delivering(context, answered);
-}
-
-export async function readReviews(requestId: string, context: { orgId: string }) {
-  try {
-    if (!z.uuid().safeParse(requestId).success) return { error: "Request unavailable." };
-    const auth = await guardActiveMember(context.orgId, "Request unavailable.");
-    if ("error" in auth) return auth;
-    const [request] = await db
-      .select()
-      .from(requests)
-      .where(and(eq(requests.id, requestId), seeable(auth)));
-    insist(request, "Request unavailable.");
-    const [reviewersRow] = await db
-      .select()
-      .from(requestAgreements)
-      .where(and(eq(requestAgreements.requestId, requestId), eq(requestAgreements.orgId, auth.orgId)));
-    const saved = reviewersRow?.reviewers ?? [];
-    const open = request.status === "open";
-    const reviewers = await reviewerViews(saved, auth, open);
-    return {
-      requestId,
-      revision: request.agreementRevision,
-      open,
-      canAdd: open && canChangeThings(auth.role),
-      /** An Admin can invite someone to the workspace; nobody becomes a Reviewer by invitation. */
-      canInvite: open && auth.role === "admin",
-      canRemove: open && canChange(auth, request),
-      /** People the picker leaves out: the viewer, the requester and anyone already reviewing. */
-      unavailable: [
-        reviewerKey({ kind: "member", userId: auth.userId }),
-        reviewerKey({ kind: "member", userId: request.createdBy }),
-        ...saved.map((r) => reviewerKey(r.nominee)),
-      ],
-      reviewers,
-    };
-  } catch (e) {
-    return {
-      error: e instanceof RequestChangeError ? e.message : "Couldn’t load reviews. Try again.",
-    };
-  }
 }
 
 /**

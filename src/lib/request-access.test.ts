@@ -1,3 +1,4 @@
+import { readPart } from "@/test/request-part-route";
 import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 import { randomUUID } from "node:crypto";
@@ -139,10 +140,11 @@ describe("seeing a Request", () => {
     expect(await api.getAttachmentDownloadUrl(memberFile, { orgId: OTHER })).toEqual({ error: "File not found" });
   });
   it("reads reviews, release, outcome and the combined journey for anyone in the workspace", async () => {
-    const { readReviews } = await import("@/app/(app)/requests/[id]/reviewer-actions");
     const { readRequestRelease } = await import("@/app/(app)/requests/[id]/release-actions");
     const { readRequestOutcome } = await import("@/app/(app)/requests/[id]/outcome-actions");
-    const { readRequestJourney } = await import("@/app/(app)/requests/[id]/journey-actions");
+    // Decision 8.15: the reviews and the journey are read through their GET read routes.
+    const readReviews = (id: string, { orgId }: { orgId: string }) => readPart("reviews", id, orgId);
+    const readRequestJourney = (id: string, { orgId }: { orgId: string }) => readPart("journey", id, orgId);
     for (const user of [MEMBER, VIEWER] as const) {
       as(user);
       for (const read of [readReviews, readRequestRelease, readRequestOutcome, readRequestJourney])

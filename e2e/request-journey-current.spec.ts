@@ -10,7 +10,7 @@ import {
   pickEarliestReleaseDay,
   recordReleaseInPrompt,
 } from "./helpers/journey";
-import { compiledJourneyRead } from "./helpers/server-action-identity";
+import { isPartRead } from "./helpers/request-part-read";
 import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
@@ -71,18 +71,9 @@ async function requestCode(id: string) {
   }
 }
 
-/** This Request's Journey reads, by the running build's own action identity. */
+/** This Request's Journey reads: GET /api/requests/[id]/journey (decision 8.15). */
 async function journeyReads(requestId: string, orgId: string) {
-  const { id } = await compiledJourneyRead();
-  return (request: Request) => {
-    if (request.method() !== "POST" || request.headers()["next-action"] !== id) return false;
-    try {
-      const args: unknown = JSON.parse(request.postData() ?? "null");
-      return Array.isArray(args) && args[0] === requestId && (args[1] as { orgId?: string } | null)?.orgId === orgId;
-    } catch {
-      return false;
-    }
-  };
+  return (request: Request) => isPartRead(request, "journey", requestId, orgId);
 }
 
 /** Holds every Journey read until released: what the Journey shows meanwhile comes from the live Request alone. */
@@ -151,8 +142,9 @@ test.describe("the Journey stays current (#278)", () => {
       await expect.poll(() => hold.held()).toBeGreaterThan(0);
       await hold.release();
       // Mark Done's hold goes on at once. Pick up asked for one read, now on its way, so the hold catches nothing of
-      // Pick up's: a second read, sent once the server row caught up, would be caught and, as Next sends one Server
-      // Action at a time, would keep Mark Done from being sent until the hold ends (#656's and #678's CI failures).
+      // Pick up's: a second read, sent once the server row caught up, would be caught. While the Journey was read
+      // through a Server Action, that held read kept Mark Done from being sent until the hold ended (#656's and #678's
+      // CI failures); it is a GET read route now (decision 8.15), and a move still reads it once.
       hold = await holdJourneyReads(page, reads);
       await expect(inProgress.getByRole("button", { name: "Close without a result", exact: true })).toBeVisible({
         timeout: 20_000,

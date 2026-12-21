@@ -1,3 +1,4 @@
+import { readPart } from "@/test/request-part-route";
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -365,9 +366,9 @@ describe("what a Viewer still reads", () => {
   });
 
   it("offers a Viewer no review controls, even on a Request they filed", async () => {
-    const reviews = await (await import("./requests/[id]/reviewer-actions")).readReviews(ownRequest, ctx);
+    const reviews = await readPart("reviews", ownRequest, ORG);
     expect(reviews).toMatchObject({ requestId: ownRequest, canAdd: false, canInvite: false, canRemove: false });
-    const asked = await (await import("./requests/[id]/reviewer-actions")).readReviews(membersRequest, ctx);
+    const asked = await readPart("reviews", membersRequest, ORG);
     expect(asked).toMatchObject({ canAdd: false, reviewers: [{ id: reviewerId, canAnswer: false }] });
   });
 
@@ -382,7 +383,7 @@ describe("what a Viewer still reads", () => {
   });
 
   it("shows a Viewer every Same problem link, with nothing to change", async () => {
-    const view = await (await import("./requests/[id]/same-problem-actions")).readSameProblem(ownRequest, ctx);
+    const view = await readPart("same-problem", ownRequest, ORG);
     expect(view).toMatchObject({
       canChange: false,
       iterations: { iterations: [{ requestId: ownRequest }, { requestId: membersRequest }] },

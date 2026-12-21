@@ -30,7 +30,7 @@ export function AddReviewerPopover({
   defaultOpen = false,
 }: {
   orgId: string;
-  /** Who can't be picked: the viewer, the Requester and anyone already reviewing (readReviews' `unavailable`). */
+  /** Who can't be picked: the viewer, the Requester and anyone already reviewing (the reviews read's `unavailable`). */
   unavailable: string[];
   canInvite: boolean;
   /** How many more reviewers the Request can take. */

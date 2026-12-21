@@ -1,3 +1,4 @@
+import { readPart } from "@/test/request-part-route";
 /**
  * #218: Same problem links. Admins and Members link two Requests as Same problem, at any status, Closed included,
  * without changing either record. Linking joins the whole group (two groups combine); removing a link takes only that
@@ -31,7 +32,7 @@ const actions = () => import("./same-problem-actions");
 const link = async (requestId: string, otherRequestId: string) =>
   (await actions()).linkSameProblem({ requestId, otherRequestId }, ctx);
 const remove = async (requestId: string) => (await actions()).removeSameProblemLink({ requestId }, ctx);
-const read = async (requestId: string) => (await actions()).readSameProblem(requestId, ctx);
+const read = (requestId: string) => readPart("same-problem", requestId, ORG);
 
 let filed = 0;
 /** A Request filed a day after the last one, so creation order is filing order. */
@@ -251,7 +252,7 @@ describe("who sees and changes links", () => {
   });
 
   it("refuses a Request it can't find", async () => {
-    expect(await read(crypto.randomUUID())).toEqual({ error: "Request unavailable." });
-    expect(await read("nope")).toEqual({ error: "Request unavailable." });
+    expect(await read(crypto.randomUUID())).toEqual({ error: "Request unavailable.", status: 404 });
+    expect(await read("nope")).toEqual({ error: "Request unavailable.", status: 404 });
   });
 });

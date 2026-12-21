@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import * as z from "zod";
 import { db, requests, requestAgreementEvents } from "@/db";
-import { guardActiveMember } from "@/lib/auth-guard";
+import { guardActiveMember, type MemberAuth } from "@/lib/auth-guard";
 import { seeable } from "@/lib/request-access";
 import { workspaceRoster } from "@/lib/workspace-roster";
 import { peopleNames, journeyActionsFor } from "@/lib/request-journey-access";
@@ -16,19 +16,23 @@ import { utcDay } from "@/lib/utc-day";
 
 const RELEASE_FAILED = "Couldn’t load release. Try again.";
 const OUTCOME_FAILED = "Couldn’t load the outcome. Try again.";
-const JOURNEY_FAILED = "Couldn’t load the journey. Try again.";
 
 /** One visible Request and viewer snapshot. Follow-up queries belong only to
  * Outcome. A missing roster keeps saved facts readable and permissions closed. */
-async function loadContext(requestId: string, orgId: string, part: "release" | "outcome" | "journey", copy: string) {
+async function loadContext(requestId: string, orgId: string, part: "release" | "outcome", copy: string) {
   if (!z.uuid().safeParse(requestId).success) return { error: copy };
   const auth = await guardActiveMember(orgId, copy);
   if ("error" in auth) return auth;
+  return (await contextFor(auth, requestId, part)) ?? { error: copy };
+}
+
+/** The snapshot for a member the caller already guarded; null when the Request isn't one they can see. */
+async function contextFor(auth: MemberAuth, requestId: string, part: "release" | "outcome" | "journey") {
   const [request] = await db
     .select()
     .from(requests)
     .where(and(eq(requests.id, requestId), seeable(auth)));
-  if (!request) return { error: copy };
+  if (!request) return null;
   let roster: Awaited<ReturnType<typeof workspaceRoster>> | null = null;
   try {
     roster = await workspaceRoster(auth.orgId);
@@ -65,7 +69,7 @@ async function loadContext(requestId: string, orgId: string, part: "release" | "
   };
   return { request, auth, roster, now, expected, common };
 }
-type Context = Exclude<Awaited<ReturnType<typeof loadContext>>, { error: string }>;
+type Context = NonNullable<Awaited<ReturnType<typeof contextFor>>>;
 
 function releaseView({ request, auth, roster, now, expected, common }: Context) {
   return {
@@ -170,16 +174,22 @@ export async function loadRequestOutcome(requestId: string, context: { orgId: st
     return { error: OUTCOME_FAILED };
   }
 }
-export async function loadRequestJourney(requestId: string, context: { orgId: string }) {
-  try {
-    const loaded = await loadContext(requestId, context.orgId, "journey", JOURNEY_FAILED);
-    if ("error" in loaded) return loaded;
-    return {
-      release: releaseView(loaded),
-      outcome: await outcomeView(loaded),
-      rosterUnavailable: loaded.roster === null,
-    };
-  } catch {
-    return { error: JOURNEY_FAILED };
-  }
+async function journeyView(loaded: Context) {
+  return {
+    release: releaseView(loaded),
+    outcome: await outcomeView(loaded),
+    rosterUnavailable: loaded.roster === null,
+  };
+}
+export type RequestJourneyView = Awaited<ReturnType<typeof journeyView>>;
+
+/**
+ * Both projections from one guarded Request revision and captured UTC clock, for a member a read route guarded
+ * (GET /api/requests/[id]/journey, decision 8.15), or null when the Request isn't one they can see. A failure throws,
+ * for the route to answer.
+ */
+export async function readRequestJourneyFor(auth: MemberAuth, requestId: string): Promise<RequestJourneyView | null> {
+  if (!z.uuid().safeParse(requestId).success) return null;
+  const loaded = await contextFor(auth, requestId, "journey");
+  return loaded && journeyView(loaded);
 }

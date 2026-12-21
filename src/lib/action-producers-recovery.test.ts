@@ -14,10 +14,9 @@ import {
   markNotificationUnread,
   markAllNotificationsRead,
 } from "@/app/(app)/notifications/actions";
-import { readRequestJourney } from "@/app/(app)/requests/[id]/journey-actions";
 import { readRequestRelease } from "@/app/(app)/requests/[id]/release-actions";
 import { readRequestOutcome } from "@/app/(app)/requests/[id]/outcome-actions";
-import { readReviews, loadReviewerPeople } from "@/app/(app)/requests/[id]/reviewer-actions";
+import { loadReviewerPeople } from "@/app/(app)/requests/[id]/reviewer-actions";
 import {
   addComment,
   getAttachmentDownloadUrl,
@@ -54,10 +53,8 @@ const actions: [string, () => Promise<unknown>][] = [
   ["read notification", () => markNotificationRead(id, context)],
   ["unread notification", () => markNotificationUnread(id, context)],
   ["read all notifications", () => markAllNotificationsRead(context)],
-  ["Journey read", () => readRequestJourney(id, context)],
   ["Release read", () => readRequestRelease(id, context)],
   ["Outcome read", () => readRequestOutcome(id, context)],
-  ["Reviews read", () => readReviews(id, context)],
   ["Reviewer people", () => loadReviewerPeople(context)],
   ["comment", () => addComment(id, new FormData(), context)],
   ["Mention people", () => loadMentionPeople(id, context)],
