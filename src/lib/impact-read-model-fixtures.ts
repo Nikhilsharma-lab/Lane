@@ -10,13 +10,14 @@ const ORG = "org_impact";
 export const ADMIN = "user_admin";
 export const MEMBER = "user_member";
 export const LEADER = "user_leader";
-export const GUEST = "user_guest";
+/** A Viewer (#210), who reads what a Member reads (#666: every Request in the workspace). */
+export const READER = "user_reader";
 
 export const viewer = (userId: string, role: ImpactViewer["role"]): ImpactViewer => ({ userId, orgId: ORG, role });
 export const ADMIN_VIEWER = viewer(ADMIN, "admin");
 export const MEMBER_VIEWER = viewer(MEMBER, "member");
 export const LEADER_VIEWER = viewer(LEADER, "member");
-export const GUEST_VIEWER = viewer(GUEST, "guest");
+export const READER_VIEWER = viewer(READER, "viewer");
 
 /** A measurement plan: percent conversion by default, 40 now, 50 predicted, 30 days after release. */
 export function plan(
@@ -106,7 +107,6 @@ export function measuredClosure(
 export function row(over: Partial<ImpactRow> & Pick<ImpactRow, "id" | "requestNumber" | "createdBy">): ImpactRow {
   return {
     orgId: ORG,
-    takenOnBy: null,
     title: `Request ${over.requestNumber}`,
     problem: `Problem ${over.requestNumber}`,
     assignedTo: null,
@@ -141,10 +141,10 @@ export const requestIds = (entries: { requestNumber: number }[]) => entries.map(
 export const YEAR_2026: ImpactPeriod = { kind: "year", year: 2026 };
 /** The Outcome report's totals for a period (2026 unless given): where the #151 and #201 totals rules show. */
 export const totalsOf = (rows: ImpactRow[], period: ImpactPeriod = YEAR_2026, who: ImpactViewer = ADMIN_VIEWER) =>
-  buildOutcomeReport(who, rows, { now: NOW, period })!.totals!;
+  buildOutcomeReport(who, rows, { now: NOW, period }).totals!;
 /** Every Request in the report's Project sections, for a period (2026 unless given). */
 export const reportEntries = (rows: ImpactRow[], period: ImpactPeriod = YEAR_2026, who: ImpactViewer = ADMIN_VIEWER) =>
-  buildOutcomeReport(who, rows, { now: NOW, period })!.projects.flatMap((section) => section.requests);
+  buildOutcomeReport(who, rows, { now: NOW, period }).projects.flatMap((section) => section.requests);
 
 /** A Metric definition as the Metrics library resolves it for a Request's metric at `position` (0 the main metric). */
 export const ADOPTERS = { id: "def-adopters", name: "Adopters", unit: "count" as const };

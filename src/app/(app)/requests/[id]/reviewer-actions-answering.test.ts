@@ -83,13 +83,13 @@ afterEach(() => {
 });
 afterAll(() => connection.end());
 
-it("a Reviewer who becomes a Guest or Viewer can no longer answer", async () => {
+it("a Reviewer who becomes a Viewer, or holds a role Lane doesn't know, can no longer answer", async () => {
   const id = await freshRequest();
   await add(id, [member(designer), member(developer)]);
   const api = await import("./reviewer-actions");
   const [first, second] = await reviewersOf(id);
-  await addMembers(orgId, { [designer]: "guest" });
-  as(designer, "guest");
+  await addMembers(orgId, { [designer]: "owner" });
+  as(designer, null);
   expect(
     await api.answerReview(contextFor(id, await revisionOf(id)), {
       reviewerId: first.id,

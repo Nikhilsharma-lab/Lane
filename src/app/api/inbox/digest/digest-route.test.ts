@@ -17,7 +17,6 @@ const AUTHOR = "digest_route_author";
 const ROLES = {
   digest_route_admin: "admin",
   digest_route_member: "member",
-  digest_route_guest: "guest",
   digest_route_viewer: "viewer",
   digest_route_unknown: "owner",
 };
@@ -34,9 +33,8 @@ beforeAll(async () => {
   // A member only of another workspace is nobody here.
   await addMembers(OTHER_ORG, { digest_route_elsewhere: "admin" });
   await connection`update member set created_at = now() - interval '1 day' where organization_id in (${ORG}, ${OTHER_ORG})`;
-  // The Guest's own submission, so the Guest can see it and its comment.
   const [{ id }] =
-    await connection`insert into requests(org_id,title,description,created_by) values (${ORG},'Search filters keep resetting','Fixture','digest_route_guest') returning id`;
+    await connection`insert into requests(org_id,title,description,created_by) values (${ORG},'Search filters keep resetting','Fixture','digest_route_member') returning id`;
   await connection`insert into comments(request_id,author_id,body,created_at) values (${id},${AUTHOR},'Have a look',now() - interval '10 minutes')`;
   for (const userId of [...Object.keys(ROLES), "digest_route_elsewhere"])
     await connection`insert into notifications(user_id,org_id,type,request_id,actor_id,created_at) values (${userId},${ORG},'mentioned',${id},${AUTHOR},now() - interval '10 minutes')`;
@@ -78,15 +76,15 @@ describe("the email digest job", () => {
     expect(first.headers.get("cache-control")).toContain("no-store");
     const body = await first.json();
     expect(Object.keys(body).sort()).toEqual(["failed", "sent", "skipped"]);
-    expect(body.sent).toBeGreaterThanOrEqual(4);
+    expect(body.sent).toBeGreaterThanOrEqual(3);
     const once = await logged();
     await call("Bearer digest-secret");
     expect(await logged()).toEqual(once);
   });
 
-  it("reaches all four roles, never a role Lane doesn't know or someone who isn't a member", async () => {
+  it("reaches all three roles, never a role Lane doesn't know or someone who isn't a member", async () => {
     expect(await logged()).toEqual(
-      ["digest_route_admin", "digest_route_guest", "digest_route_member", "digest_route_viewer"].map((user_id) => ({
+      ["digest_route_admin", "digest_route_member", "digest_route_viewer"].map((user_id) => ({
         user_id,
         outcome: "would_send",
       })),

@@ -15,6 +15,7 @@ import {
   type SetListView,
 } from "./list-view-state";
 import { settleSequence, type DetailSequence } from "./request-sequence";
+import { rememberReturnFocus, takeOpenedRow } from "./list-return-focus";
 
 type ListSelection = Partial<RequestListContext> & { savedView?: string };
 
@@ -157,8 +158,12 @@ export function createRequestNavigation(state: NavigationState) {
     listenForHistory(target: Pick<Window, "addEventListener" | "removeEventListener">) {
       // This workspace listener precedes the router's restore listener. A
       // detail's later listener can be unmounted before dispatch reaches it.
-      const restore = () => {
-        rememberHistoryReturn?.();
+      const restore = (event: Event) => {
+        // A loaded Request page knows its Request (previous and next may have moved it on); before it loads, the
+        // list's own entry names the row it opened.
+        const opened = takeOpenedRow(event);
+        if (rememberHistoryReturn) rememberHistoryReturn();
+        else if (opened) rememberReturnFocus(opened);
         pendingPath = null;
         listSelectionPending = false;
         invalidate();

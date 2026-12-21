@@ -117,7 +117,7 @@ export function MetricOptionList({
   selectedId: string | null;
   /** The row the keys or the pointer moved to, if any. */
   highlighted: string | null;
-  /** The Standard metrics to list under the library's (#529); none for Viewers and Guests. */
+  /** The Standard metrics to list under the library's (#529); none for Viewers. */
   standards?: readonly StandardMetric[];
   /** The name the add row offers to add (#199), or null when there's nothing to offer. */
   addName?: string | null;

@@ -6,32 +6,7 @@ import { focusRowWhenShown, isShown, restoreRequestFocus } from "@/components/re
 import { isTypingTarget, overlayOpen } from "@/lib/keyboard-guards";
 import { dismissOpenForm } from "@/components/popup/dismiss-form";
 import { useRequestNavigation } from "./request-navigation";
-
-const RETURN_FOCUS_KEY = "lane:request-return-focus";
-
-function readReturnFocus() {
-  try {
-    return window.sessionStorage.getItem(RETURN_FOCUS_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function rememberReturnFocus(id: string) {
-  try {
-    window.sessionStorage.setItem(RETURN_FOCUS_KEY, id);
-  } catch {
-    /* Navigation works when storage is disabled. */
-  }
-}
-
-function clearReturnFocus() {
-  try {
-    window.sessionStorage.removeItem(RETURN_FOCUS_KEY);
-  } catch {
-    /* Storage may be disabled. */
-  }
-}
+import { clearReturnFocus, readReturnFocus, rememberReturnFocus } from "./list-return-focus";
 
 export function RequestWorkspaceKeyboard({
   selectedRequestId,

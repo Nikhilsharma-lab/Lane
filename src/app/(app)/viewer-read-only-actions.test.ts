@@ -5,10 +5,11 @@ import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
 /**
- * #210: a Viewer reads everything a Member reads and changes nothing. Every server action that changes the
+ * #210: a Viewer reads everything a Member reads and changes no Request. Every server action that changes the
  * workspace is called here as a Viewer, with input it would accept from a Member, and must refuse with the
  * Viewer copy and leave the workspace exactly as it was. The Viewer is also the creator of a Request (a Member
  * made a Viewer later), so "the creator may change their own Request" can't let them through either.
+ * #661 (spec #660): commenting has its own rule, so a Viewer comments; the contribute guard still refuses them the rest.
  */
 
 const ORG = "org_viewer_read_only";
@@ -22,7 +23,7 @@ vi.mock("@/lib/session", () => ({ readSession: async () => (session.userId ? { .
 let connection: ReturnType<typeof postgres>;
 let ownRequest: string,
   membersRequest: string,
-  guestSubmission: string,
+  otherMembersRequest: string,
   definitionId: string,
   otherDefinitionId: string,
   reviewerId: string;
@@ -39,7 +40,7 @@ const asViewer = () => {
 async function workspaceState() {
   return {
     requests:
-      await connection`select id, status::text, priority::text, title, agreement_revision, assigned_to, updated_at, release_state, outcome_closure, exception_closure, taken_on_by from requests where org_id = ${ORG} order by id`,
+      await connection`select id, status::text, priority::text, title, agreement_revision, assigned_to, updated_at, release_state, outcome_closure, exception_closure from requests where org_id = ${ORG} order by id`,
     comments:
       await connection`select count(*)::int as n from comments c join requests r on r.id = c.request_id where r.org_id = ${ORG}`,
     reviewers:
@@ -80,8 +81,8 @@ beforeAll(async () => {
     await connection`insert into requests (org_id,title,description,created_by,agreement_revision) values (${ORG},'Filed while a Member','Checkout fails on mobile',${VIEWER},1) returning id`;
   [{ id: membersRequest }] =
     await connection`insert into requests (org_id,title,description,created_by,agreement_revision) values (${ORG},'A Member''s Request','Search is slow',${MEMBER},1) returning id`;
-  [{ id: guestSubmission }] =
-    await connection`insert into requests (org_id,title,description,created_by,agreement_revision,guest_submission) values (${ORG},'A Guest submission','Exports are hard to find',${MEMBER},1,true) returning id`;
+  [{ id: otherMembersRequest }] =
+    await connection`insert into requests (org_id,title,description,created_by,agreement_revision) values (${ORG},'Another Member''s Request','Exports are hard to find',${MEMBER},1) returning id`;
   reviewerId = randomUUID();
   await connection`insert into request_agreements (org_id, request_id, reviewers) values (${ORG}, ${membersRequest}, ${connection.json(
     [
@@ -127,12 +128,6 @@ describe("every change is refused for a Viewer", () => {
     observedFrom: "2026-10-21",
     observedTo: "2026-10-28",
   };
-  const comment = () => {
-    const form = new FormData();
-    form.set("body", "Looks right to me");
-    return form;
-  };
-
   const cases: [string, () => Promise<unknown>][] = [
     [
       "file a Request (review it)",
@@ -190,11 +185,6 @@ describe("every change is refused for a Viewer", () => {
           { key: "csat", answers: ["Support chat"] },
           ctx,
         ),
-    ],
-    ["comment", async () => (await import("./requests/[id]/actions")).addComment(membersRequest, comment(), ctx)],
-    [
-      "comment on their own Request",
-      async () => (await import("./requests/[id]/actions")).addComment(ownRequest, comment(), ctx),
     ],
     ["pick up", async () => (await import("./requests/[id]/actions")).pickUpRequest(ownRequest, ctx)],
     [
@@ -258,14 +248,10 @@ describe("every change is refused for a Viewer", () => {
         }),
     ],
     [
-      "take on a Guest submission",
-      async () => (await import("./requests/[id]/take-on-actions")).takeOnGuestSubmission(change(guestSubmission)),
-    ],
-    [
       "link Requests as Same problem",
       async () =>
         (await import("./requests/[id]/same-problem-actions")).linkSameProblem(
-          { requestId: guestSubmission, otherRequestId: ownRequest },
+          { requestId: otherMembersRequest, otherRequestId: ownRequest },
           ctx,
         ),
     ],
@@ -368,6 +354,16 @@ describe("every change is refused for a Viewer", () => {
 });
 
 describe("what a Viewer still reads", () => {
+  // #661: a comment adds to the conversation and changes nothing else about the Request.
+  it("lets a Viewer comment, and the Requests stay as they were", async () => {
+    const before = await workspaceState();
+    const form = new FormData();
+    form.set("body", "Looks right to me");
+    const result = await (await import("./requests/[id]/actions")).addComment(membersRequest, form, ctx);
+    expect(result).toMatchObject({ success: true });
+    expect(await workspaceState()).toEqual({ ...before, comments: [{ n: before.comments[0].n + 1 }] });
+  });
+
   it("offers a Viewer no review controls, even on a Request they filed", async () => {
     const reviews = await (await import("./requests/[id]/reviewer-actions")).readReviews(ownRequest, ctx);
     expect(reviews).toMatchObject({ requestId: ownRequest, canAdd: false, canInvite: false, canRemove: false });
@@ -380,7 +376,7 @@ describe("what a Viewer still reads", () => {
     const actions = (release as { actions: Record<string, { allowed: boolean; reason?: string }> }).actions;
     expect(
       Object.values(actions).every(
-        (a) => !a.allowed && a.reason === "Viewers can read this Request but can’t change it.",
+        (a) => !a.allowed && a.reason === "Viewers can read and comment on this Request but can’t change it.",
       ),
     ).toBe(true);
   });
@@ -388,7 +384,6 @@ describe("what a Viewer still reads", () => {
   it("shows a Viewer every Same problem link, with nothing to change", async () => {
     const view = await (await import("./requests/[id]/same-problem-actions")).readSameProblem(ownRequest, ctx);
     expect(view).toMatchObject({
-      shown: true,
       canChange: false,
       iterations: { iterations: [{ requestId: ownRequest }, { requestId: membersRequest }] },
     });
@@ -400,7 +395,7 @@ describe("what a Viewer still reads", () => {
       canCreate: false,
     });
     const metrics = await (await import("./intake/metric-actions")).listPredictionMetrics({ impact: null }, ctx);
-    expect(metrics).toMatchObject({ canOpenLibrary: true, canCreateMetrics: false, standardMetrics: [] });
+    expect(metrics).toMatchObject({ canCreateMetrics: false, standardMetrics: [] });
   });
 
   it("keeps a Viewer's own profile label theirs to change", async () => {

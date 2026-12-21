@@ -29,7 +29,6 @@ export function DataTableRecords({
   canCreate,
   projectName,
   projectFilter,
-  isGuest,
   older,
   groups,
   grouped,
@@ -60,7 +59,6 @@ export function DataTableRecords({
   canCreate: boolean;
   projectName?: string;
   projectFilter: RequestProjectFilter;
-  isGuest: boolean;
   older?: OlderReads;
   groups: ListGroup[];
   grouped: boolean;
@@ -94,9 +92,7 @@ export function DataTableRecords({
     ? `${projectName} Requests`
     : projectFilter === "none"
       ? "Requests without a Project"
-      : isGuest
-        ? "My Requests"
-        : "Requests";
+      : "Requests";
   const olderError = older?.error ?? null;
   // A failed read says so under its group's Show more, or below the list when no shown group continues that read.
   const errorInGroup =

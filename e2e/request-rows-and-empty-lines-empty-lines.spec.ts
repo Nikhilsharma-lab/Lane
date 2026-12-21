@@ -9,7 +9,7 @@ import { row, SCHEMES, scheme, seed, shot } from "./request-rows-and-empty-lines
  * Build 5.3 of #256 (#274): Request rows, status pills, empty lines and toolbar menus, driven as a person would.
  * A22 chips never overlap at 768 and 1024; A25 selected rows and the active Project keep their colours; A28 menu
  * icons; A213 priority at every status, changeable only while Open; A228 greyed statuses say why; chip text is at
- * least 11px and the Guest badge passes contrast in light and dark; phone titles take two lines; a slow tap shows
+ * least 11px and the Needs a PRD badge passes contrast in light and dark; phone titles take two lines; a slow tap shows
  * it is working. A224 each pill's own empty line; A215 chips and the match bar only for added filters, and Clear all
  * keeps the page's Project; A226 and A227 the Display and Add filter popovers.
  */
@@ -64,14 +64,14 @@ test("each status pill has its own empty line; chips only for added filters (#27
     }
     await scheme(page, "light");
 
-    // Waiting to be taken on is chosen from Add filter, joins the pill row and still makes no chip.
+    // A status chosen from Add filter presses its pill and still makes no chip.
     await page.locator('[data-slot="requests-toolbar"] [data-filter-trigger]').click();
     const addFilter = page.getByRole("dialog", { name: "Add filter" });
     await expect(addFilter.getByRole("menuitem", { name: /^Project/ })).toHaveCount(0);
     await addFilter.getByRole("menuitem", { name: /^Status/ }).click();
-    await addFilter.getByRole("menuitemradio", { name: /^Waiting to be taken on/ }).click();
-    await expect(line("No Guest submissions are waiting")).toBeVisible();
-    await expect(pill("Waiting to be taken on")).toHaveAttribute("aria-pressed", "true");
+    await addFilter.getByRole("menuitemradio", { name: /^Closed/ }).click();
+    await expect(line("Nothing is Closed yet")).toBeVisible();
+    await expect(pill("Closed")).toHaveAttribute("aria-pressed", "true");
     await expect(activeFilters(page)).toHaveCount(0);
 
     // An added filter brings the generic line, its chip and the match bar; Clear filters keeps the pill and the Project.

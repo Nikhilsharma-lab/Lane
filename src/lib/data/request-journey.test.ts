@@ -201,14 +201,14 @@ it("does not turn a failed profile query into Former member facts", async () => 
   expect(await readRequestJourney(id, context)).toEqual({ error: "Couldn’t load the journey. Try again." });
 });
 
-it("keeps a guest's Request and follow-up queries scoped to their own workspace and creator", async () => {
-  boundary.session = { userId: "departed", orgId: "org_journey", role: "guest" };
+it("keeps a Viewer's Request and follow-up queries scoped to their workspace", async () => {
+  boundary.session = { userId: "viewer", orgId: "org_journey", role: "viewer" };
   boundary.row.follow_up_of = "parent";
   boundary.children = [["child", "Own child", 12, "departed", "2026-10-22T00:00:00Z"]];
   const result = await journey();
   expect(result.rosterUnavailable).toBe(false);
-  expect(boundary.rosterReads).toBe(0);
-  expect(result.outcome.followUpOf).toBeNull(); // The database withheld the invisible parent.
+  expect(boundary.rosterReads).toBe(1);
+  expect(result.outcome.followUpOf).toBeNull(); // The database withheld a parent outside the workspace.
   expect(result.outcome.followUps).toEqual([
     {
       id: "child",
@@ -221,9 +221,7 @@ it("keeps a guest's Request and follow-up queries scoped to their own workspace 
   ]);
   for (const query of boundary.queries.filter((q) => q.sql.includes('from "requests"'))) {
     expect(query.sql).toContain('"requests"."org_id" =');
-    expect(query.sql).toContain('"requests"."created_by" =');
     expect(query.params).toContain("org_journey");
-    expect(query.params).toContain("departed");
   }
   expect(boundary.queries.find((q) => q.sql.includes('from "request_agreement_events"'))!.params).toEqual([
     "org_journey",
@@ -301,11 +299,10 @@ it("the production refresh mechanism discards an older actual combined read", as
   expect(shown).toEqual([42]);
 });
 
-it("keeps a taken-on Guest submission's Requester and saved correction facts in the combined Viewer journey", async () => {
+it("keeps the Requester who filed it and saved correction facts in the combined Viewer journey", async () => {
   boundary.session.role = "viewer";
   boundary.row = {
-    guest_submission: true,
-    taken_on_by: "viewer",
+    created_by: "viewer",
     release_state: null,
     exception_closure: {
       kind: "exception",

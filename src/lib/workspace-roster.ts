@@ -9,8 +9,8 @@ import { laneRole, PAID_ROLES } from "./role-rules";
 export type RosterPerson = { nominee: ReviewerIdentity; name: string; email: string; role: WorkspacePermission };
 
 /**
- * The workspace's Admins and Members: the paid seats, and the only people who can be Reviewers (#211). Guests,
- * Viewers and any role Lane doesn't know are left out. One query on Better Auth's member rows, read fresh each
+ * The workspace's Admins and Members: the paid seats, and the only people who can be Reviewers (#211). Viewers
+ * and any role Lane doesn't know are left out. One query on Better Auth's member rows, read fresh each
  * time and needing no session (#390). Newest first.
  */
 export async function workspaceRoster(orgId: string): Promise<RosterPerson[]> {

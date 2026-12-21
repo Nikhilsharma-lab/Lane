@@ -27,13 +27,13 @@ The entries live in `docs/deferred/`. Each open trigger is listed here by its he
 | NOTIFICATION AT-SCALE — Plane-sourced deferrals (notification recon, 2025-06-20)                               | [notifications.md](docs/deferred/notifications.md)                 |
 | AFTER THE NOTIFICATION MODEL (#620) — when people ask for more than it built                                   | [notifications.md](docs/deferred/notifications.md)                 |
 | AFTER REQUESTS VISUAL REVIEW — property and lifecycle decisions                                                | [product.md](docs/deferred/product.md)                             |
-| GUEST ROLE-CHANGE — when assignment cleanup is needed                                                          | [product.md](docs/deferred/product.md)                             |
-| GUEST INTAKE — invited shipped; public / anonymous deferred                                                    | [product.md](docs/deferred/product.md)                             |
+| VIEWER ROLE-CHANGE — when assignment cleanup is needed                                                         | [product.md](docs/deferred/product.md)                             |
+| GUEST INTAKE — invited Guest filing retired; public / anonymous deferred                                       | [product.md](docs/deferred/product.md)                             |
 | COMMENT PAGINATION / READ ACTION — when comments get a standalone fetch                                        | [product.md](docs/deferred/product.md)                             |
 | GUEST / EXTERNAL INTAKE — when external requesters are added                                                   | [product.md](docs/deferred/product.md)                             |
 | COMMAND PALETTE BUTTON — when phone users need the palette                                                     | [product.md](docs/deferred/product.md)                             |
 | RELEASED OPERATIONAL WORK — when a team wants to report operational work as released                           | [product.md](docs/deferred/product.md)                             |
-| SCORE UNIT — when a pilot team asks for NPS or SUS                                                             | [product.md](docs/deferred/product.md)                             |
+| SCORE UNIT — when a beta team asks for NPS or SUS                                                              | [product.md](docs/deferred/product.md)                             |
 | NEEDS A PRD VIEW — when people ask to find the Requests that need a PRD                                        | [product.md](docs/deferred/product.md)                             |
 | SLUG ROUTING — when workspace slugs enter URLs                                                                 | [product.md](docs/deferred/product.md)                             |
 | REPORTER FOLLOW-UP — when a reporter asks what happened to a Bug report, or reports pass about 20 a month      | [product.md](docs/deferred/product.md)                             |

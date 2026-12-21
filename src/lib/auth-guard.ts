@@ -1,9 +1,8 @@
 import type { ActionFailure } from "./action-session-failure";
-import { canChangeThings } from "./role-rules";
+import { canChangeThings, canComment, type WorkspacePermission } from "./role-rules";
 import { readSession, type Session } from "./session";
 
-/** Roles come from the workspace membership behind the session. Profile labels never grant these capabilities. */
-export type WorkspacePermission = "admin" | "member" | "guest" | "viewer";
+export type { WorkspacePermission };
 export type MemberAuth = { userId: string; orgId: string; role: WorkspacePermission };
 export type AdminAuth = MemberAuth & { role: "admin" };
 export type WorkspaceScope = Pick<MemberAuth, "orgId">;
@@ -11,7 +10,7 @@ export type WorkspacePerson = Pick<MemberAuth, "orgId" | "userId">;
 
 export const SESSION_ENDED = "Your session ended. Sign in again to continue.";
 export const VIEWER_REFUSAL =
-  "You’re a Viewer in this workspace, so you can read everything but can’t change anything. Ask an Admin if you need to.";
+  "You’re a Viewer in this workspace, so you can read and comment but can’t change anything. Ask an Admin if you need to.";
 
 /** The session's person as a member of its active workspace, or null without a workspace or a known role. */
 export function activeMemberOf(session: Session | null): MemberAuth | null {
@@ -38,7 +37,8 @@ export async function activeMemberOrCode(
   return { ok: false, code: member.sessionExpired ? "UNAUTHORIZED" : "WORKSPACE_NOT_OPEN" };
 }
 
-/** Admin or Member may change shared workspace data. */
+/** Admin or Member may change things: file, upload, edit their own Requests and change shared workspace data. A Viewer
+ * is told so. */
 export async function guardCanChange(orgId: string, copy: string): Promise<MemberAuth | ActionFailure> {
   const membership = await guardActiveMember(orgId, copy);
   if ("error" in membership) return membership;
@@ -46,11 +46,11 @@ export async function guardCanChange(orgId: string, copy: string): Promise<Membe
   return canChangeThings(membership.role) ? membership : { error: copy };
 }
 
-/** Guests may contribute to their own Requests; request-access enforces ownership. */
-export async function guardCanContribute(orgId: string, copy: string): Promise<MemberAuth | ActionFailure> {
+/** #661: commenting's own rule (`canComment`); the action keeps to Requests the person can see (request-access). */
+export async function guardCanComment(orgId: string, copy: string): Promise<MemberAuth | ActionFailure> {
   const membership = await guardActiveMember(orgId, copy);
   if ("error" in membership) return membership;
-  return membership.role === "viewer" ? { error: VIEWER_REFUSAL } : membership;
+  return canComment(membership.role) ? membership : { error: copy };
 }
 
 export async function guardOwnerOrAdmin(orgId: string, copy: string): Promise<AdminAuth | ActionFailure> {
@@ -67,10 +67,6 @@ export async function requireActiveMember(orgId: string): Promise<MemberAuth | n
 }
 export async function requireCanChange(orgId: string): Promise<MemberAuth | null> {
   const membership = await guardCanChange(orgId, "");
-  return "error" in membership ? null : membership;
-}
-export async function requireCanContribute(orgId: string): Promise<MemberAuth | null> {
-  const membership = await guardCanContribute(orgId, "");
   return "error" in membership ? null : membership;
 }
 export async function requireOwnerOrAdmin(orgId: string): Promise<AdminAuth | null> {

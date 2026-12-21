@@ -5,8 +5,8 @@ import { authorizeReadRoute, json } from "../../_lib/read-route";
 
 /**
  * GET /api/requests/[id]?org= (plan item 2.12): the Request peek on the list.
- * The same loader and guards as the Request page, so a guest reads only a
- * Request they created. A missing Request and one this person may not see
+ * The same loader and guards as the Request page, so anyone in the workspace reads any
+ * of its Requests (#665). A missing Request and one in another workspace
  * answer the same 404, as the page's "Request unavailable" does. Abortable, so
  * a held J on the list never queues reads in front of a mutation (decision
  * 8.15). Dates serialise as ISO strings. #265: timed as "Request preview". #635: the payload also carries the

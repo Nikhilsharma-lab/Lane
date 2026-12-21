@@ -35,7 +35,7 @@ import { RequestDetailPane } from "./request-detail-pane";
 
 const PEOPLE = [
   { id: "u_ada", name: "Ada Admin" },
-  { id: "u_gita", name: "Gita Guest" },
+  { id: "u_gita", name: "Gita Grant" },
   { id: "u_mina", name: "Mina Member" },
   { id: "u_mo", name: "Mo Moreno" },
   { id: "u_rae", name: "Rae Requester" },
@@ -118,7 +118,6 @@ const render = (comments: RequestComment[], readOnly = false) =>
           attachments: [],
           returnHref: "/",
           orgId: "org_test",
-          isGuest: false,
           currentUserId: "user_reader",
           viewerName: "Robin",
           isAdmin: false,

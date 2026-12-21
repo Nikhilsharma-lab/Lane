@@ -16,7 +16,7 @@ const SHA = {
   "0059": sha256(readFileSync(path.join(MIGRATIONS, "0059_standard_metric_switches.sql"))),
   "0060": sha256(readFileSync(path.join(MIGRATIONS, "0060_archive_unused_starter_metrics.sql"))),
   "0061": sha256(readFileSync(path.join(MIGRATIONS, "0061_drop_two_argument_measurement_ready.sql"))),
-  "0064": sha256(readFileSync(path.join(MIGRATIONS, "0064_notification_settings.sql"))),
+  "0066": sha256(readFileSync(path.join(MIGRATIONS, "0066_drop_guest_schema.sql"))),
 };
 /** Two workspaces' starter metrics, some used, one renamed, one archived by a person (#530's own fixture). */
 const STARTER_FIXTURES = path.resolve(__dirname, "../../src/test/starter-archive-fixtures.sql");
@@ -86,7 +86,7 @@ describe("0057–0061 that can't run", () => {
   describe("at 0056", () => {
     let scratch: Scratch;
     beforeAll(async () => {
-      scratch = await makeScratch({ stopBefore: "0057" });
+      scratch = await makeScratch({ stopBefore: "0057", withoutGuests: true });
     }, 60_000);
     afterAll(async () => scratch?.drop());
 
@@ -143,7 +143,7 @@ describe("0057–0061 that can't run", () => {
   describe("at 0059", () => {
     let scratch: Scratch;
     beforeAll(async () => {
-      scratch = await makeScratch({ stopBefore: "0060" });
+      scratch = await makeScratch({ stopBefore: "0060", withoutGuests: true });
       await scratch.sql.unsafe(readFileSync(STARTER_FIXTURES, "utf8"));
     }, 60_000);
     afterAll(async () => scratch?.drop());
@@ -172,7 +172,7 @@ describe("0057–0061 that can't run", () => {
   describe("at 0060", () => {
     let scratch: Scratch;
     beforeAll(async () => {
-      scratch = await makeScratch({ stopBefore: "0061" });
+      scratch = await makeScratch({ stopBefore: "0061", withoutGuests: true });
     }, 60_000);
     afterAll(async () => scratch?.drop());
 
@@ -228,7 +228,7 @@ describe("0057–0061 that can't run", () => {
     }, 120_000);
   });
 
-  describe("at 0064, the last migration the kit knows", () => {
+  describe("at 0066, the last migration the kit knows", () => {
     let scratch: Scratch;
     beforeAll(async () => {
       scratch = await makeScratch();
@@ -241,14 +241,14 @@ describe("0057–0061 that can't run", () => {
       const run = await kit(scratch).apply();
 
       expect(run.code).toBe(0);
-      expect(printed(run)).toEqual(["rehearsal is already at 0064. Nothing was changed."]);
+      expect(printed(run)).toEqual(["rehearsal is already at 0066. Nothing was changed."]);
       expect(await unchanged(scratch)).toEqual(before);
       expect(stepLog(dir, "rehearsal")).toMatchObject([
         {
           step: "apply",
           result: "ok",
-          counts: { migration: "0064", alreadyAtLast: true },
-          sha256: { "0064": SHA["0064"] },
+          counts: { migration: "0066", alreadyAtLast: true },
+          sha256: { "0066": SHA["0066"] },
         },
       ]);
     }, 60_000);

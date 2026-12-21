@@ -16,11 +16,9 @@ import { addMembers } from "@/test/member-fixtures";
 import { loadDefaultRequestOrder } from "./request-default-order";
 
 const ORG = "org_request_default_order";
-const MINA = "user_default_order_mina",
-  GUS = "user_default_order_gus";
+const MINA = "user_default_order_mina";
 const member: MemberAuth = { userId: MINA, orgId: ORG, role: "member" };
 const viewer: MemberAuth = { userId: "user_default_order_vic", orgId: ORG, role: "viewer" };
-const guest: MemberAuth = { userId: GUS, orgId: ORG, role: "guest" };
 const ids = {
   oldOpen: randomUUID(),
   newOpen: randomUUID(),
@@ -29,19 +27,15 @@ const ids = {
   done: randomUUID(),
   measuring: randomUUID(),
   closed: randomUUID(),
-  guestOpen: randomUUID(),
 };
 
 beforeAll(async () => {
   await db.insert(organizations).values({ id: ORG, name: "Default order", slug: ORG }).onConflictDoNothing();
   await db
     .insert(profiles)
-    .values([
-      { id: MINA, fullName: "Mina Member", email: "default-order-mina@test.local" },
-      { id: GUS, fullName: "Gus Guest", email: "default-order-gus@test.local" },
-    ])
+    .values([{ id: MINA, fullName: "Mina Member", email: "default-order-mina@test.local" }])
     .onConflictDoNothing();
-  await addMembers(ORG, { [MINA]: "member", [GUS]: "guest", user_default_order_vic: "viewer" });
+  await addMembers(ORG, { [MINA]: "member", user_default_order_vic: "viewer" });
   const row = (id: string, day: number, facts: Partial<typeof requests.$inferInsert> = {}) => ({
     id,
     orgId: ORG,
@@ -105,7 +99,6 @@ beforeAll(async () => {
       row(ids.done, 4, { status: "done" }),
       row(ids.working, 5, { status: "in_progress", assignedTo: MINA }),
       row(ids.newOpen, 6),
-      row(ids.guestOpen, 7, { createdBy: GUS, guestSubmission: true }),
     ]);
   await db.insert(requests).values(row(ids.followUpOfOldOpen, 8, { followUpOf: ids.oldOpen }));
 });
@@ -114,7 +107,6 @@ describe("the Request page's default order (#635)", () => {
   it("groups the Requests the reader may see by status, newest first, a follow-up after its original", async () => {
     const order = await loadDefaultRequestOrder(member);
     expect(order).toEqual([
-      ids.guestOpen,
       ids.newOpen,
       ids.oldOpen,
       ids.followUpOfOldOpen,
@@ -124,9 +116,5 @@ describe("the Request page's default order (#635)", () => {
       ids.closed,
     ]);
     expect(await loadDefaultRequestOrder(viewer)).toEqual(order);
-  });
-
-  it("gives a Guest only the Requests they filed", async () => {
-    expect(await loadDefaultRequestOrder(guest)).toEqual([ids.guestOpen]);
   });
 });

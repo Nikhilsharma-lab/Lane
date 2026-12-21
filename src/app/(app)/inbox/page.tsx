@@ -14,7 +14,7 @@ import { isUuid } from "@/lib/uuid";
 export const metadata: Metadata = { title: "Inbox" };
 
 // #204 / #205: the Inbox, one page of what needs a person and their updates. Identity, workspace and role come from the session seam
-// through getMember; the read model decides what the Inbox holds (a Guest sees only their own submissions).
+// through getMember; the read model decides what the Inbox holds.
 // #284: `?item=` is the open item (inbox-screen.tsx); a read one stays in the list while the address holds it.
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ item?: string | string[] }> }) {
   void timePage("Inbox");
@@ -41,7 +41,6 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       delivery={notificationSettingsLink()}
       initialItems={items}
       initialUnread={Math.max(unread, items.filter((row) => row.readAt === null).length)}
-      isGuest={member.role === "guest"}
       viewer={{ id: member.userId, name, isAdmin: member.role === "admin", readOnly: member.role === "viewer" }}
       requestLoading={<RequestDetailLoading />}
     />

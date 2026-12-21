@@ -2,6 +2,28 @@
 
 Part of [the Arc source ledger](../arc-sources.md), which lists every part.
 
+### Dismiss is 32px again, with a 44px tap target on touch (2026-12-18)
+
+Nikhil's answer on #679: the icon buttons go back to 32px.
+
+- `src/components/arc/announcement-bar/announcement-bar.module.css` (local SHA-256
+  `7196f70f3fc2da3724dd9762e91b3231402ce4e7ed46287107e04a4264748c65`): `--icon` reads `--control-height-lg` in place of
+  `--space-8`. That's 32px with a mouse, upstream's size and what `--space-8` was until #634 made it 24px, and the theme's
+  touch size, 36px, on touch. On touch each icon button's `::before` reaches `--touch-target` (44px; 0px with a mouse), as
+  the list toolbar's icon buttons do, inside the bar's 6px padding. The bar is 45px with a mouse, as before, and 49px on
+  touch; `--icon` is also the message's least height, so the server's bar is still as tall as the hydrated one.
+  `e2e/beta-bar.spec.ts` measures Dismiss, its tap target and both heights.
+
+### The bar is as tall before hydration as after (2026-12-18)
+
+- `src/components/arc/announcement-bar/announcement-bar.module.css` (local SHA-256
+  `29dbe3b091bfb258b017fb2900d3ba9129b56569f5b29df0cf708d8d51408404`): `.face:only-child` is `position: relative`.
+  Upstream keeps every face out of the flow, so until the face reports its height the viewport is only its
+  `min-height`, `--icon` (`--space-8`). Since #634 made `--space-8` 24px, the server's bar was 37px and the hydrated
+  one 45px (the face is 32px), so everything under the bar, the Requests list's placeholder included, moved down 8px as
+  the page hydrated (`e2e/list-remembers-place.spec.ts`). A face alone now sizes the viewport itself, at any width and
+  however it wraps; while a rotation shows two, both overlap as upstream's do.
+
 ### Spec #631: the Announcement bar with Lane's beta note (#639, 2026-12-15)
 
 Approved 2026-12-14 (#599, #606 item 7, `DESIGN.md` Approvals; the words on PR #642). The free `announcement-bar` is

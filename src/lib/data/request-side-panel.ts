@@ -17,8 +17,6 @@ export type RequesterCard = {
   name: string;
   /** Their profile label (PM, Designer, Developer); null once they've left. */
   label: (typeof PROFILE_ROLE_LABELS)[keyof typeof PROFILE_ROLE_LABELS] | null;
-  /** A Guest submission no Member has taken on yet: the card is its Guest's. */
-  guest: boolean;
   /** No longer in the workspace: the card reads "Former member". */
   former: boolean;
 };
@@ -55,7 +53,7 @@ const toRef = ({ id, requestNumber, title, ...facts }: RefRow): RequestRef => ({
 
 /**
  * #635: the Request side panel, read under the reader's `seeable` rule. Null for a Request the reader may not see.
- * The Requester of a Guest submission no Member has taken on yet is its Guest; otherwise requesterOf's.
+ * The Requester is requesterOf's: whoever it was handed over to, else whoever filed it.
  */
 export async function loadRequestSidePanel(auth: MemberAuth, requestId: string): Promise<RequestSidePanelData | null> {
   if (!isUuid(requestId)) return null;
@@ -63,17 +61,14 @@ export async function loadRequestSidePanel(auth: MemberAuth, requestId: string):
     .select({
       id: requests.id,
       createdBy: requests.createdBy,
-      takenOnBy: requests.takenOnBy,
       releaseState: requests.releaseState,
       assignedTo: requests.assignedTo,
-      guestSubmission: requests.guestSubmission,
       followUpOf: requests.followUpOf,
     })
     .from(requests)
     .where(and(eq(requests.id, requestId), seeable(auth)));
   if (!request) return null;
   const requesterId = requesterOf(request);
-  const waitingGuest = request.guestSubmission && !request.takenOnBy;
   const people = [requesterId, ...(request.assignedTo ? [request.assignedTo] : [])];
   const visible = seeable(auth);
   const [person, members, followUps, parent, others] = await Promise.all([
@@ -111,7 +106,6 @@ export async function loadRequestSidePanel(auth: MemberAuth, requestId: string):
     requester: {
       name: former ? FORMER_MEMBER : person.name,
       label: former ? null : PROFILE_ROLE_LABELS[person.role],
-      guest: !former && Boolean(waitingGuest),
       former,
     },
     followUpOf: parent ? toRef(parent) : null,

@@ -12,15 +12,10 @@ import {
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { requestSchema, newRequestSchemaFor, type RequestInput } from "@/lib/request-schema";
+import { requestSchema, type RequestInput } from "@/lib/request-schema";
 import type { ExpectedImpactDraft } from "@/lib/request-impact";
 import { chooseGoalCard, NO_GOAL_DRAFTS, type GoalCard } from "@/lib/goal-cards";
-import {
-  editChangesContent,
-  requestEditSourceSchema,
-  setGoalSourceSchema,
-  type requestEditValues,
-} from "@/lib/request-edit";
+import { editChangesContent, requestEditSourceSchema, type requestEditValues } from "@/lib/request-edit";
 
 import type RequestEditor from "./intake-form";
 import { hasText, parseExpectedImpact, shownFields } from "./intake-form-model";
@@ -29,14 +24,12 @@ type Props = ComponentProps<typeof RequestEditor>;
 
 export function useIntakeFormFields({
   editing,
-  withoutPrediction,
   initialValues,
   original,
   draftEditedRef,
   setLinkOpen,
 }: {
   editing: Props["editing"];
-  withoutPrediction: boolean;
   initialValues: RequestInput;
   original: ReturnType<typeof requestEditValues> | null;
   draftEditedRef: RefObject<boolean>;
@@ -55,14 +48,7 @@ export function useIntakeFormFields({
     trigger,
     formState: { errors, isSubmitted },
   } = useForm<RequestInput, unknown, RequestInput>({
-    // A Guest's new Request is checked without a prediction (#212).
-    resolver: zodResolver(
-      (editing
-        ? editing.setsGoal && !withoutPrediction
-          ? setGoalSourceSchema
-          : requestEditSourceSchema
-        : newRequestSchemaFor(withoutPrediction)) as typeof requestSchema,
-    ),
+    resolver: zodResolver((editing ? requestEditSourceSchema : requestSchema) as typeof requestSchema),
     defaultValues: initialValues,
   });
 

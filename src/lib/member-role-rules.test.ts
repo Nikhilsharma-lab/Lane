@@ -10,20 +10,18 @@ import {
 
 /** #215: which role changes add a paid seat, and what the Admin is asked to confirm. */
 describe("Paid seats", () => {
-  it("are added by inviting a Member or Admin, or by making a Guest or Viewer one", () => {
+  it("are added by inviting a Member or Admin, or by making a Viewer one", () => {
     expect(addsPaidSeat(null, "member")).toBe(true);
     expect(addsPaidSeat(null, "admin")).toBe(true);
     expect(addsPaidSeat("viewer", "member")).toBe(true);
-    expect(addsPaidSeat("guest", "admin")).toBe(true);
+    expect(addsPaidSeat("viewer", "admin")).toBe(true);
   });
 
   it("are not added by free roles or by moving between Admin and Member", () => {
     expect(addsPaidSeat(null, "viewer")).toBe(false);
-    expect(addsPaidSeat(null, "guest")).toBe(false);
     expect(addsPaidSeat("member", "admin")).toBe(false);
     expect(addsPaidSeat("admin", "member")).toBe(false);
     expect(addsPaidSeat("member", "viewer")).toBe(false);
-    expect(addsPaidSeat("viewer", "guest")).toBe(false);
   });
 
   it("name the change the Admin confirms", () => {
@@ -53,18 +51,19 @@ describe("Inviting", () => {
     );
   });
 
-  it("calls Guests and Viewers free, for Billing's seats too, in every workspace (#393)", () => {
-    expect(FREE_ROLES_NOTE).toBe("Guests and Viewers are free.");
-    expect(INVITE_SEAT_NOTE).toBe("Admins and Members are paid seats. Guests and Viewers are free.");
+  it("calls Viewers free, for Billing's seats too, in every workspace (#393, #663)", () => {
+    expect(FREE_ROLES_NOTE).toBe("Viewers are free.");
+    expect(INVITE_SEAT_NOTE).toBe("Admins and Members are paid seats. Viewers are free.");
   });
 });
 
 describe("What each role can do", () => {
-  const answers = (role: "admin" | "member" | "guest" | "viewer") =>
+  const answers = (role: "admin" | "member" | "viewer") =>
     Object.fromEntries(ROLE_GUIDE.map((row) => [row.label, row.answer(role)]));
   it("follows the shared role rules", () => {
     expect(answers("admin")).toMatchObject({
       "Read Requests": "All",
+      "Comment on Requests": "Yes",
       "Pick up work": "Yes",
       "See Members": "Yes",
       "Invite people and change roles": "Yes",
@@ -75,17 +74,11 @@ describe("What each role can do", () => {
       "Pick up work": "Yes",
       "Invite people and change roles": "No",
     });
-    expect(answers("guest")).toMatchObject({
-      "Read Requests": "Their own",
-      "File Requests": "Yes",
-      "Comment on Requests": "Their own",
-      "Pick up work": "No",
-      "See Members": "No",
-    });
+    // #661 (spec #660): a Viewer comments on every Request they read.
     expect(answers("viewer")).toMatchObject({
       "Read Requests": "All",
       "File Requests": "No",
-      "Comment on Requests": "No",
+      "Comment on Requests": "Yes",
       "Pick up work": "No",
       "See Members": "No",
     });

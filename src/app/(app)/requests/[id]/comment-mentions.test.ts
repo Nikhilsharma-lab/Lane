@@ -18,16 +18,14 @@ const ADMIN = "cm_admin";
 const REQUESTER = "cm_requester";
 const MEMBER = "cm_member";
 const VIEWER = "cm_viewer";
-const GUEST = "cm_guest";
-const OTHER_GUEST = "cm_other_guest";
+/** A member row holding a role Lane doesn't know is no active member. */
+const UNKNOWN_ROLE = "cm_unknown_role";
 const OUTSIDER = "cm_outsider";
 const ROLES: Record<string, NonNullable<Session["role"]>> = {
   [ADMIN]: "admin",
   [REQUESTER]: "member",
   [MEMBER]: "member",
   [VIEWER]: "viewer",
-  [GUEST]: "guest",
-  [OTHER_GUEST]: "guest",
 };
 const session = vi.hoisted((): Session => ({ userId: "cm_requester", orgId: "org_comment_mentions", role: "member" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -43,8 +41,7 @@ const NAMES: Record<string, string> = {
   [REQUESTER]: "Rae Requester",
   [MEMBER]: "Mina Member",
   [VIEWER]: "Vera Viewer",
-  [GUEST]: "Gita Guest",
-  [OTHER_GUEST]: "Otto Guest",
+  [UNKNOWN_ROLE]: "Olive Owner",
   [OUTSIDER]: "Omar Outsider",
 };
 
@@ -55,7 +52,7 @@ beforeAll(async () => {
     await connection`insert into profiles(id,full_name,email) values (${id},${name},${id + "@example.test"})`;
 });
 beforeEach(async () => {
-  await setMembers(ORG, ROLES);
+  await setMembers(ORG, { ...ROLES, [UNKNOWN_ROLE]: "owner" });
   await setMembers(OTHER_ORG, { [OUTSIDER]: "member" });
 });
 afterAll(async () => {
@@ -69,8 +66,8 @@ function as(userId: string) {
   session.orgId = ORG;
   session.role = ROLES[userId];
 }
-/** A Request `createdBy` filed (which subscribes them), optionally as a Guest submission. */
-async function file(createdBy: string, guestSubmission = false) {
+/** A Request `createdBy` filed (which subscribes them). */
+async function file(createdBy: string) {
   const id = randomUUID();
   await db.insert(requests).values({
     id,
@@ -79,7 +76,6 @@ async function file(createdBy: string, guestSubmission = false) {
     description: "Customers can't find where to export their invoices.",
     status: "open",
     createdBy,
-    guestSubmission,
   });
   return id;
 }
@@ -143,10 +139,25 @@ describe("a mention", () => {
     expect(await inbox(ADMIN, id)).toEqual([`mentioned by ${MEMBER}`, `comment_added by ${REQUESTER}`]);
   });
 
-  it("reaches a Viewer, and a Guest on their own submission, without subscribing the Viewer", async () => {
-    const id = await file(GUEST, true);
-    await comment(MEMBER, id, `${mentionToken(GUEST)} and ${mentionToken(VIEWER)}, one question`);
-    expect(await inbox(GUEST, id)).toEqual([`mentioned by ${MEMBER}`]);
+  it("reaches a Viewer", async () => {
+    const id = await file(REQUESTER);
+    await comment(MEMBER, id, `${mentionToken(VIEWER)}, one question`);
+    expect(await inbox(VIEWER, id)).toEqual([`mentioned by ${MEMBER}`]);
+  });
+
+  // #661 (spec #660): the same rule as everyone else's, now that a Viewer can answer.
+  it("subscribes a Viewer with no subscription yet, who then hears the replies", async () => {
+    const id = await file(REQUESTER);
+    await comment(MEMBER, id, `${mentionToken(VIEWER)} is this the report you read?`);
+    expect(await subscribed(VIEWER, id)).toBe(true);
+    await comment(REQUESTER, id, "Replying to everyone");
+    expect(await inbox(VIEWER, id)).toEqual([`mentioned by ${MEMBER}`, `comment_added by ${REQUESTER}`]);
+  });
+
+  it("leaves a Viewer who unsubscribed unsubscribed", async () => {
+    const id = await file(REQUESTER);
+    expect(await choose(VIEWER, id, false)).toEqual({ success: true, subscribed: false });
+    await comment(MEMBER, id, `${mentionToken(VIEWER)} one question`);
     expect(await inbox(VIEWER, id)).toEqual([`mentioned by ${MEMBER}`]);
     expect(await subscribed(VIEWER, id)).toBe(false);
   });
@@ -160,11 +171,24 @@ describe("a mention", () => {
   });
 });
 
+describe("a Viewer's comment", () => {
+  // #661 (spec #660): a Viewer answers in the conversation and brings people in, like anyone who can see the Request.
+  it("mentions anyone who can see the Request, who gets a “mentioned you” item, and subscribes the Viewer", async () => {
+    const id = await file(REQUESTER);
+    expect(await comment(VIEWER, id, `${mentionToken(ADMIN)} can you look at the numbers?`)).toMatchObject({
+      success: true,
+    });
+    expect(await inbox(ADMIN, id)).toEqual([`mentioned by ${VIEWER}`]);
+    expect(await inbox(REQUESTER, id)).toEqual([`comment_added by ${VIEWER}`]);
+    expect(await subscribed(VIEWER, id)).toBe(true);
+  });
+});
+
 describe("a forged mention", () => {
-  it("of a Guest on someone else's Request, someone outside the workspace or a made-up id notifies no one", async () => {
+  it("of someone whose role Lane doesn't know, someone outside the workspace or a made-up id notifies no one", async () => {
     const id = await file(REQUESTER);
     expect(await choose(REQUESTER, id, false)).toEqual({ success: true, subscribed: false });
-    const body = [OTHER_GUEST, OUTSIDER, "cm_nobody"].map(mentionToken).join(" ");
+    const body = [UNKNOWN_ROLE, OUTSIDER, "cm_nobody"].map(mentionToken).join(" ");
     expect(await comment(MEMBER, id, body)).toMatchObject({ success: true });
     expect(await anyoneNotified(id)).toEqual([]);
   });
@@ -191,10 +215,10 @@ describe("the Request page", () => {
   });
 
   it("names no one a forged token carries, so it shows as text", async () => {
-    const id = await file(GUEST, true);
-    const body = [GUEST, OTHER_GUEST, OUTSIDER, "cm_nobody"].map(mentionToken).join(" ");
-    await comment(MEMBER, id, body);
-    expect(await shownMentions(GUEST, id)).toEqual([{ [GUEST]: "Gita Guest" }]);
+    const id = await file(UNKNOWN_ROLE);
+    const body = [UNKNOWN_ROLE, OUTSIDER, "cm_nobody", MEMBER].map(mentionToken).join(" ");
+    await comment(ADMIN, id, body);
+    expect(await shownMentions(VIEWER, id)).toEqual([{ [MEMBER]: "Mina Member" }]);
   });
 });
 
@@ -211,15 +235,27 @@ describe("the @ picker's people", () => {
     { id: VIEWER, name: "Vera Viewer" },
   ];
 
-  it("are exactly the people who can see the Request, by name, the Guest only on their own submission", async () => {
-    const theirs = await file(GUEST, true);
-    const withGuest = [everyone[0], { id: GUEST, name: "Gita Guest" }, ...everyone.slice(1)];
-    expect(await people(MEMBER, theirs)).toEqual({ people: withGuest });
-    expect(await people(GUEST, theirs)).toEqual({ people: withGuest });
+  // #666 (spec #660): everyone sees every Request, so the people a mention may name are every active member.
+  it("are every active member, by name, and never someone whose role Lane doesn't know, even on a Request they filed", async () => {
     expect(await people(ADMIN, await file(REQUESTER))).toEqual({ people: everyone });
+    expect(await people(MEMBER, await file(UNKNOWN_ROLE))).toEqual({ people: everyone });
   });
 
-  it("are refused for a Request the reader can't see", async () => {
-    expect(await people(GUEST, await file(REQUESTER))).toEqual({ error: "Couldn’t load people. Try again." });
+  // #661: a Viewer has the comment box, so the picker serves them too.
+  it("are served to a Viewer", async () => {
+    expect(await people(VIEWER, await file(REQUESTER))).toEqual({ people: everyone });
+  });
+
+  it("are refused for another workspace's Request", async () => {
+    const elsewhere = randomUUID();
+    await db.insert(requests).values({
+      id: elsewhere,
+      orgId: OTHER_ORG,
+      title: "Somewhere else",
+      description: "Another workspace's Request.",
+      status: "open",
+      createdBy: OUTSIDER,
+    });
+    expect(await people(MEMBER, elsewhere)).toEqual({ error: "Couldn’t load people. Try again." });
   });
 });

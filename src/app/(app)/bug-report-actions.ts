@@ -31,7 +31,7 @@ import { bugReports } from "@/lib/feature-switches";
 import { issueFiler } from "@/lib/github-issues";
 
 /**
- * #637 and #638 (spec #631, #595, #606): a Bug report's two calls. Every active member reports, in all four roles
+ * #637 and #638 (spec #631, #595, #606): a Bug report's two calls. Every active member reports, in all three roles
  * (guardActiveMember). The workspace comes from the page; identity, the workspace's name, the build and the
  * environment only from the session and this server, and the browser from the request's user-agent. The page path and
  * the screenshots are what the browser supplies. Nothing is stored in Lane's tables: the report is an issue in the

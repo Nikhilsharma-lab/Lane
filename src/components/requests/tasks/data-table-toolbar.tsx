@@ -104,7 +104,6 @@ export function DataTableToolbar({
   const statusHint = (view: RequestStatusFilter) =>
     summaryOpen !== undefined ? data.filter((row) => matchesStatusView(row, view, now)).length : undefined;
   const fields = [
-    // Review of #195: Waiting to be taken on is here too, so no Guest submission is forgotten (a saved view keeps it).
     {
       id: "status",
       label: "Status",

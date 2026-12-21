@@ -7,7 +7,7 @@ import { organizations } from "./users";
  * billing-seats parts) reads or writes these.
  *
  * `workspace_billing`: one row per workspace. `freeRequestsUsed` is kept by database triggers on `requests` (every
- * Request created, deleted ones included; a Guest submission once taken on) and never goes down. `allowanceKey` /
+ * Request created, deleted ones included) and never goes down. `allowanceKey` /
  * `holdsAllowance` are decided once: the workspace either holds its creator's allowance or another workspace does.
  * Every workspace with the same `allowanceKey` shares its 4 Free Requests (decision 2026-10-26); holding is a record.
  * `planState` is set from the payment provider (#214): paying once a checkout completes. Migration 0047 adds what the

@@ -1,5 +1,5 @@
 import { goalCardOf } from "./goal-cards";
-import type { PickupBlock } from "./guest-submission";
+import type { PickupBlock } from "./request-pickup";
 import type { ExpectedImpactDraft } from "./request-impact";
 
 /**

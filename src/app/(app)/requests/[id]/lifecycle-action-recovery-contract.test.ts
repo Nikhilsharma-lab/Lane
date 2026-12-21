@@ -71,7 +71,7 @@ describe("Reliable Request lifecycle action contract", () => {
     expect(ACTIONS).not.toContain("explainFailedTransition");
   });
 
-  it("tells a guest or an outsider apart from a missing Request", () => {
+  it("tells someone who can't change Requests, or an outsider, apart from a missing Request", () => {
     expect(TRANSITION).toContain(
       'export const CANNOT_CHANGE_REQUESTS = "You can’t change Requests in this workspace."',
     );

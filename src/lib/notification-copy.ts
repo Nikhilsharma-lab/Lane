@@ -74,10 +74,6 @@ export function notificationEvent(type: string, actor: string, detail?: string |
       return detail === REQUEST_CLOSED_DETAIL.exception ? `${actor} closed it without a result` : `${actor} closed it`;
     case "handed_over":
       return `${actor} handed this Request to you`;
-    case "taken_on":
-      return `${actor} took it on`;
-    case "guest_submitted":
-      return "A Guest submitted a Request";
     case "mentioned":
       return `${actor} mentioned you`;
     case "invite_accepted":

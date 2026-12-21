@@ -23,7 +23,7 @@ import { laneRole, managesWorkspace } from "@/lib/role-rules";
 import type { WorkspacePermission } from "@/lib/auth-guard";
 
 /**
- * Settings → Members (#210): an Admin invites people as, and changes people to, Admin, Member, Guest or Viewer, in
+ * Settings → Members (#210): an Admin invites people as, and changes people to, Admin, Member or Viewer (#663), in
  * every workspace (#393), cancels invitations and removes people (#396). Better Auth owns memberships and
  * invitations: these actions ask it through Lane's server door, and write only a pending invitation's cancelling. The
  * workspace comes from the page; the Admin, and their role, only from the session.

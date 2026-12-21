@@ -12,10 +12,10 @@ import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_inbox_page";
 const MEMBER = "user_inbox_page_member",
-  GUEST = "user_inbox_page_guest",
+  READER = "user_inbox_page_reader",
   VIEWER = "user_inbox_page_viewer",
   ACTOR = "user_inbox_page_actor";
-const session = vi.hoisted(() => ({ userId: "", role: "member" as "admin" | "member" | "guest" | "viewer" }));
+const session = vi.hoisted(() => ({ userId: "", role: "member" as "admin" | "member" | "viewer" }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/ensure-workspace", () => ({
   getMember: async () => ({ userId: session.userId, orgId: ORG, role: session.role }),
@@ -61,33 +61,33 @@ beforeAll(async () => {
   await connection`insert into organizations (id,name,slug) values (${ORG},'Inbox page','inbox-page')`;
   for (const [id, name] of [
     [MEMBER, "Morgan"],
-    [GUEST, "Gale"],
+    [READER, "Gale"],
     [ACTOR, "Priya Shah"],
   ])
     await connection`insert into profiles (id,full_name,email) values (${id},${name},${id + "@example.test"})`;
   const [mine] =
     await connection`insert into requests (org_id,title,description,created_by,reframed_problem) values (${ORG},'Checkout copy','Fixture',${MEMBER},'Customers cannot find the delivery date') returning id, request_number`;
-  const [guests] =
-    await connection`insert into requests (org_id,title,description,created_by,reframed_problem) values (${ORG},'Guest form','Fixture',${GUEST},'Visitors give up on the contact form') returning id, request_number`;
+  const [form] =
+    await connection`insert into requests (org_id,title,description,created_by,reframed_problem) values (${ORG},'Contact form','Fixture',${MEMBER},'Visitors give up on the contact form') returning id, request_number`;
   await connection`insert into notifications (user_id,org_id,type,request_id,actor_id,read_at,created_at) values
     (${MEMBER},${ORG},'comment_added',${mine.id},${ACTOR},null,'2026-10-25T09:00:00Z'),
     (${MEMBER},${ORG},'request_done',${mine.id},${ACTOR},'2026-10-25T09:30:00Z','2026-10-25T09:10:00Z'),
     (${MEMBER},${ORG},'review_requested',${mine.id},${ACTOR},null,'2026-10-25T09:20:00Z'),
     (${MEMBER},${ORG},'invite_accepted',null,${ACTOR},null,'2026-10-25T09:40:00Z'),
-    (${GUEST},${ORG},'request_picked_up',${guests.id},${ACTOR},null,'2026-10-25T09:00:00Z'),
-    (${GUEST},${ORG},'comment_added',${mine.id},${ACTOR},null,'2026-10-25T09:05:00Z'),
-    (${GUEST},${ORG},'invite_accepted',null,${ACTOR},null,'2026-10-25T09:06:00Z')`;
+    (${READER},${ORG},'request_picked_up',${form.id},${ACTOR},null,'2026-10-25T09:00:00Z'),
+    (${READER},${ORG},'comment_added',${mine.id},${ACTOR},null,'2026-10-25T09:05:00Z'),
+    (${READER},${ORG},'invite_accepted',null,${ACTOR},null,'2026-10-25T09:06:00Z')`;
   // Done long ago and never released: one Record the release for its Requester.
   const [done] =
     await connection`insert into requests (org_id,title,description,created_by,reframed_problem,status,done_at) values (${ORG},'Checkout total','Fixture',${MEMBER},'Checkout total is unclear','done','2026-01-05T09:00:00Z') returning request_number`;
   codes.done = `LAN-${done.request_number}`;
   codes.mine = `LAN-${mine.request_number}`;
-  codes.guests = `LAN-${guests.request_number}`;
+  codes.form = `LAN-${form.request_number}`;
 });
-const codes = { mine: "", guests: "", done: "" };
+const codes = { mine: "", form: "", done: "" };
 afterAll(async () => {
   await connection`delete from organizations where id = ${ORG}`;
-  await connection`delete from profiles where id in (${MEMBER}, ${GUEST}, ${ACTOR})`;
+  await connection`delete from profiles where id in (${MEMBER}, ${READER}, ${ACTOR})`;
   await connection.end();
 });
 
@@ -104,9 +104,14 @@ describe("the Inbox page", () => {
     expect(html).toContain(">Mark all read<");
   });
 
-  it("shows a Guest only the items about their own submissions, and no Needs you", async () => {
-    const html = await open(GUEST, "guest");
-    expect(items(html)).toEqual([`${codes.guests} · Guest form, Priya Shah picked it up, unread`]);
+  // #666 (spec #660): everyone sees every Request, so nobody's For your information is narrowed.
+  it("shows a Viewer every item addressed to them, about anyone's Request or none, and no Needs you", async () => {
+    const html = await open(READER, "viewer");
+    expect(items(html)).toEqual([
+      "Priya Shah accepted your invite, unread",
+      `${codes.mine} · Checkout copy, Priya Shah commented, unread`,
+      `${codes.form} · Contact form, Priya Shah picked it up, unread`,
+    ]);
     expect(html).not.toContain(">Needs you</h2>");
   });
 
@@ -130,13 +135,10 @@ describe("the Inbox page", () => {
     expect(items(await open(MEMBER, "member"))).not.toContain(
       `${codes.mine} · Checkout copy, Priya Shah marked it Done`,
     );
-    const [guestsOwn] =
-      await connection`select id from notifications where org_id = ${ORG} and user_id = ${GUEST} and type = 'comment_added'`;
-    // Never someone else's item, nor one the person may not see.
-    expect(items(await open(GUEST, "guest", { item: guestsOwn.id }))).toEqual([
-      `${codes.guests} · Guest form, Priya Shah picked it up, unread`,
-    ]);
-    expect(items(await open(MEMBER, "member", { item: guestsOwn.id }))).not.toContain(
+    const [readersOwn] =
+      await connection`select id from notifications where org_id = ${ORG} and user_id = ${READER} and type = 'comment_added'`;
+    // Never someone else's item.
+    expect(items(await open(MEMBER, "member", { item: readersOwn.id }))).not.toContain(
       `${codes.mine} · Checkout copy, Priya Shah commented`,
     );
   });
@@ -161,15 +163,14 @@ describe("the Inbox page", () => {
     }
   });
 
-  // Every role has Settings → Notifications (#624), so the strip leads all four there, once.
-  it("leads Admins, Members, Viewers and Guests to Choose what reaches you", async () => {
+  // Every role has Settings → Notifications (#624), so the strip leads all three there, once.
+  it("leads Admins, Members and Viewers to Choose what reaches you", async () => {
     const link =
       /<a[^>]*href="\/settings\/profile\?section=notifications"[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)?Choose what reaches you<\/a>/g;
     for (const [userId, role] of [
       [MEMBER, "admin"],
       [MEMBER, "member"],
       [VIEWER, "viewer"],
-      [GUEST, "guest"],
     ] as const)
       expect((await open(userId, role)).match(link), role).toHaveLength(1);
   });

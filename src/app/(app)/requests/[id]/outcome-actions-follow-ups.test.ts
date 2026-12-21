@@ -61,8 +61,8 @@ it("creates linked follow-ups after release with copied context and unanswered r
   await connection`insert into request_agreements(request_id,org_id,reviewers) values (${id},${orgId},${connection.json([review("outcome_designer", { kind: "looks_good", reason: "" }), review("outcome_developer", { kind: "concern", reason: "API not ready" })])})`;
   const [before] =
     await connection`select release_state,agreement_revision,outcome_closure,exception_closure,updated_at from requests where id=${id}`;
-  session.role = "guest";
-  expect(await api.createFollowUpRequest(context(id, 1), { reason: "Guest" })).toHaveProperty("error");
+  session.role = "viewer";
+  expect(await api.createFollowUpRequest(context(id, 1), { reason: "Viewer" })).toHaveProperty("error");
   session.role = "member";
   session.userId = "outcome_designer";
   expect(await api.createFollowUpRequest(context(id, 1), { reason: "" })).toHaveProperty("error");

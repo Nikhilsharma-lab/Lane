@@ -23,7 +23,7 @@ const counted = (one: string, many: string) => (n: number) => `${n} ${n === 1 ? 
 /**
  * Each kind's words, in the fixed order a subject names kinds in: what needs you (a Concern on your Request, a review
  * asked of you, then Lane's own Result due and Record the release), then what came to you directly (a mention, a
- * handover, a Guest submission waiting, your submission taken on), then answers to a review you asked for, then
+ * handover), then answers to a review you asked for, then
  * activity on Requests you're subscribed to, the latest step first.
  */
 const KINDS: readonly KindWords[] = [
@@ -45,12 +45,6 @@ const KINDS: readonly KindWords[] = [
     one: "A Request was handed to you",
     count: counted("Request handed to you", "Requests handed to you"),
   },
-  {
-    kind: "guest_submitted",
-    one: "A Guest submitted a Request",
-    count: counted("Guest submission", "Guest submissions"),
-  },
-  { kind: "taken_on", one: "Your Request was taken on", count: counted("Request taken on", "Requests taken on") },
   { kind: "review_concern", one: "A Reviewer raised a Concern", count: counted("Concern raised", "Concerns raised") },
   {
     kind: "review_looks_good",

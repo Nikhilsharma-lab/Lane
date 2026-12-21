@@ -20,7 +20,7 @@ import styles from "./requests.module.css";
 import { SectionHeading } from "./section-heading";
 import { FoldedText } from "./folded-text";
 import { LinkedText } from "@/components/linked-text";
-import type { PickupBlock } from "@/lib/guest-submission";
+import type { PickupBlock } from "@/lib/request-pickup";
 import type { AnsweredReviews } from "@/lib/review-reset";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 
@@ -77,10 +77,6 @@ export type RequestDetail = {
   status: RequestStatus;
   assignedTo: string | null;
   createdBy: string;
-  /** The Member who took a Guest submission on (#212): its Requester. Null otherwise. */
-  takenOnBy: string | null;
-  /** A Guest submission's state and people (#212); null for any other Request. Optional only for older fixtures. */
-  guestSubmission?: import("@/lib/guest-submission").GuestSubmissionView | null;
   createdAt: Date;
   creatorName: string | null;
   assigneeName: string | null;
@@ -128,7 +124,6 @@ export function RequestDetailView({
   request,
   comments,
   attachments,
-  isGuest,
   viewer,
   orgId,
   returnHref = "/",
@@ -140,7 +135,6 @@ export function RequestDetailView({
   editRequest,
   requestPanels,
   relatedRequests,
-  guestSubmission,
   prd,
   sidePanel,
   defaultOrder,
@@ -150,7 +144,6 @@ export function RequestDetailView({
   request: RequestDetail;
   comments: RequestComment[];
   attachments: RequestAttachment[];
-  isGuest: boolean;
   /** Who is reading: Pick up names them as Assignee and a posted comment shows their name in the same frame. */
   viewer: DetailViewer;
   orgId: string;
@@ -164,8 +157,6 @@ export function RequestDetailView({
   editRequest?: ReactNode;
   requestPanels?: ReactNode;
   relatedRequests?: ReactNode;
-  /** #212: the Guest submission notice, after the problem. */
-  guestSubmission?: ReactNode;
   /** #532: the "PRD or brief" section, under the goal summary. */
   prd?: ReactNode;
   /** #635: the side panel's read: the Requester's card, follow-ups and their other Requests. */
@@ -186,10 +177,10 @@ export function RequestDetailView({
   ].filter((item): item is { label: string; value: string } => Boolean(item.value));
   const supportingLink = isFigmaLink(request.usefulLink) ? null : request.usefulLink;
   const Title = peekStrip ? "h2" : "h1";
-  const action = isGuest || viewer.readOnly ? undefined : lifecycleActions;
+  const action = viewer.readOnly ? undefined : lifecycleActions;
   const panelData = sidePanel ?? null;
   return (
-    <DetailRequestProvider request={request} viewer={viewer} orgId={orgId} isGuest={isGuest} arrival={!peekStrip}>
+    <DetailRequestProvider request={request} viewer={viewer} orgId={orgId} arrival={!peekStrip}>
       <DetailDefaultOrder order={defaultOrder}>
         <section
           aria-label={`Request detail: ${request.title}`}
@@ -220,7 +211,7 @@ export function RequestDetailView({
                   <DetailStateLine comments={comments} />
                   <DetailWaitingLine people={panelData} />
                 </header>
-                {!isGuest && !viewer.readOnly && pickupBlocked}
+                {!viewer.readOnly && pickupBlocked}
                 <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
                   <SectionHeading level={2} id="problem-heading" className={detailStyles.blockHeading}>
                     Problem to solve
@@ -292,7 +283,6 @@ export function RequestDetailView({
                     <p className="whitespace-pre-wrap break-words">{request.noMeasurableImpactReason}</p>
                   </section>
                 )}
-                {guestSubmission}
                 {prd}
                 {currentValues}
                 {requestPanels}

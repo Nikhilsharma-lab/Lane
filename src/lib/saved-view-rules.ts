@@ -43,13 +43,18 @@ export function savedViewFilters(input: FilterInput): SavedViewFilters | null {
   return withTitle({ status, project: project.toLowerCase() }, title);
 }
 
+/** The list's Waiting to be taken on view, which went with Guest (#660). Views saved on it are still stored. */
+const RETIRED_STATUS = "waiting";
+
 /**
  * Saved filters as the list reads them. Anything unknown reads as every Request, never as an empty list. A damaged
- * title is dropped without losing the view's status and Project; views saved before A214 have no title.
+ * title is dropped without losing the view's status and Project; views saved before A214 have no title. A view saved
+ * on the retired Waiting to be taken on list reads as every status and keeps its Project.
  */
 export function readSavedViewFilters(stored: unknown): SavedViewFilters {
   const value = stored && typeof stored === "object" ? (stored as FilterInput) : {};
-  const filters = savedViewFilters({ status: value.status, project: value.project }) ?? {
+  const status = value.status === RETIRED_STATUS ? "all" : value.status;
+  const filters = savedViewFilters({ status, project: value.project }) ?? {
     status: "all",
     project: "all",
   };

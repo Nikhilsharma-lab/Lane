@@ -105,7 +105,7 @@ describe("accepting", () => {
   it("a first workspace leads to the role step, a second to /, and each becomes last used", async () => {
     const { browser, person: sam, userId } = await signedIn(outbound, "sam");
     for (const [role, address] of [
-      ["guest", "/onboarding?step=role"],
+      ["viewer", "/onboarding?step=role"],
       ["member", "/"],
     ]) {
       const { id, workspaceId } = await invite(sam.email, role);

@@ -2,7 +2,7 @@
  * #626 seam 4 (spec #620, "The email digest"): when a digest goes (5 and 30 minutes, a Needs-you item shortening the
  * wait) and what it lists: read items left out, the 20-item cap, and never twice. Delivery runs with the recording
  * messenger, the in-memory email pause and a controlled `now`, against the real test database with member rows in all
- * four roles; nothing touches the network.
+ * three roles; nothing touches the network.
  */
 import { describe, expect, it, vi } from "vitest";
 import { APP, JOINED, T0, digestWorkspace, minutes } from "@/test/digest-fixtures";

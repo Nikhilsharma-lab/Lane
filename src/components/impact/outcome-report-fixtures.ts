@@ -109,7 +109,6 @@ function row(over: Partial<ImpactRow> & Pick<ImpactRow, "id" | "requestNumber">)
     title: `Request ${over.requestNumber}`,
     problem: `Problem ${over.requestNumber}`,
     createdBy: MEMBER_ID,
-    takenOnBy: null,
     assignedTo: null,
     projectId: null,
     projectName: null,
@@ -190,7 +189,7 @@ function html(
 ) {
   return renderToStaticMarkup(
     createElement(OutcomeReportView, {
-      report: buildOutcomeReport(MEMBER, rows, { now: NOW, period, quarterNotes: extra.quarterNotes })!,
+      report: buildOutcomeReport(MEMBER, rows, { now: NOW, period, quarterNotes: extra.quarterNotes }),
       quarterNoteEditor: extra.quarterNoteEditor ?? null,
     }),
   );

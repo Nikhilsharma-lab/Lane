@@ -7,17 +7,17 @@ export const ORG = "org_test_a",
 export const ADMIN = "user_test_admin_a",
   MEMBER = "user_test_member_a",
   OTHER_ADMIN = "user_test_admin_b";
-export const GUEST = "user_loaders_guest";
+export const VIEWER = "user_loaders_viewer";
 
 export const admin: MemberAuth = { userId: ADMIN, orgId: ORG, role: "admin" };
 export const member: MemberAuth = { userId: MEMBER, orgId: ORG, role: "member" };
-export const guest: MemberAuth = { userId: GUEST, orgId: ORG, role: "guest" };
+export const viewer: MemberAuth = { userId: VIEWER, orgId: ORG, role: "viewer" };
 
 export const memberProject = randomUUID(),
-  guestProject = randomUUID(),
+  viewerProject = randomUUID(),
   foreignProject = randomUUID();
 export const memberRequest = randomUUID(),
-  guestRequest = randomUUID(),
+  viewerRequest = randomUUID(),
   foreignRequest = randomUUID();
 // #77: an Open Request with one concern, one Looks good and one unanswered review.
 export const reviewedRequest = randomUUID();
@@ -36,7 +36,7 @@ export const reviewer = (
 // Enough Done Requests for one full page plus two older ones, oldest first.
 export const doneRequests = Array.from({ length: DONE_PAGE_SIZE + 2 }, () => randomUUID());
 export const foreignDone = randomUUID();
-export const guestDone = [randomUUID(), randomUUID()];
+export const viewerDone = [randomUUID(), randomUUID()];
 export const uploadedAttachment = randomUUID(),
   pendingAttachment = randomUUID();
 export const notificationIds = Array.from({ length: 7 }, () => randomUUID());

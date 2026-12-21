@@ -120,8 +120,8 @@ describe("GET /api/search query and authorization contract", () => {
     expect(boundary.queries).toHaveLength(0);
   });
 
-  it("filters the authorized dataset before paging and keeps facet counts inside guest access", async () => {
-    boundary.session.role = "guest";
+  it("filters the authorized dataset before paging and keeps facet counts inside the workspace", async () => {
+    boundary.session.role = "viewer";
     // The viewer's local days, 1 to 18 October in India (plan item 2.8).
     const response = await search({
       query: "signup",
@@ -142,21 +142,13 @@ describe("GET /api/search query and authorization contract", () => {
     expect(row.sql).toContain('"requests"."label_keys" && ARRAY[');
     expect(row.sql).toContain('order by lower("requests"."title") asc');
     expect(row.params).toEqual(
-      expect.arrayContaining([
-        "org_a",
-        "user_member",
-        "bug",
-        "2026-09-30T18:30:00.000Z",
-        "2026-10-18T18:30:00.000Z",
-        40,
-      ]),
+      expect.arrayContaining(["org_a", "bug", "2026-09-30T18:30:00.000Z", "2026-10-18T18:30:00.000Z", 40]),
     );
     expect(whereClause(row.sql)).toBe(whereClause(queryFor("requests", true).sql));
     const facets = boundary.queries.filter(({ sql }) => sql.includes("group by"));
     expect(facets).toHaveLength(2);
     for (const facet of facets) {
       expect(facet.params).toContain("org_a");
-      expect(facet.params).toContain("user_member");
       expect(facet.sql).not.toContain("limit");
     }
     const statuses = facets.find(({ sql }) => sql.includes("then 'closed'"))!;
@@ -164,8 +156,7 @@ describe("GET /api/search query and authorization contract", () => {
     expect(statuses.params).toContain("bug");
   });
 
-  it("accepts the widest bindable range and an offset instant, still inside guest access", async () => {
-    boundary.session.role = "guest";
+  it("accepts the widest bindable range and an offset instant, still inside the workspace", async () => {
     const response = await searchResponse({
       query: "signup",
       createdSince: "1970-01-01T00:00:00.000Z",
@@ -174,7 +165,7 @@ describe("GET /api/search query and authorization contract", () => {
     expect(response.status).toBe(200);
     const row = queryFor("requests");
     expect(row.params).toEqual(
-      expect.arrayContaining(["org_a", "user_member", "1970-01-01T00:00:00.000Z", "2026-10-20T18:30:00.000Z"]),
+      expect.arrayContaining(["org_a", "1970-01-01T00:00:00.000Z", "2026-10-20T18:30:00.000Z"]),
     );
     expect(queryFor("projects").params).toEqual(
       expect.arrayContaining(["org_a", "1970-01-01T00:00:00.000Z", "2026-10-20T18:30:00.000Z"]),
@@ -289,20 +280,16 @@ describe("GET /api/search query and authorization contract", () => {
     }
   });
 
-  it("restricts guest results and totals with the same own-Request and accessible-Project guards", async () => {
-    boundary.session.role = "guest";
+  it("finds every Request and Project in the workspace for a Viewer, by the workspace alone", async () => {
+    boundary.session.role = "viewer";
     await search({ query: "signup", userId: "forged", role: "admin" } as Parameters<typeof search>[0]);
     for (const count of [false, true]) {
-      const requestQuery = queryFor("requests", count);
-      expect(requestQuery.sql).toContain('"requests"."created_by" =');
-      expect(requestQuery.params).toContain("user_member");
-      const projectQuery = queryFor("projects", count);
-      expect(projectQuery.sql).toContain('"projects"."created_by" =');
-      expect(projectQuery.sql).toContain('"requests"."created_by" =');
-      expect(projectQuery.sql).toContain('"requests"."org_id" =');
-      expect(projectQuery.sql).toContain('"requests"."project_id" = "projects"."id"');
-      expect(projectQuery.sql).toContain("exists (select");
-      expect(projectQuery.params.filter((param) => param === "user_member")).toHaveLength(2);
+      for (const table of ["requests", "projects"] as const) {
+        const query = queryFor(table, count);
+        expect(query.sql).toContain(`"${table}"."org_id" =`);
+        expect(query.sql).not.toContain('"created_by" =');
+        expect(query.params).not.toContain("user_member");
+      }
     }
     expect(boundary.queries.flatMap(({ params }) => params)).not.toContain("forged");
   });
@@ -319,8 +306,8 @@ describe("GET /api/search query and authorization contract", () => {
     }
   });
 
-  it.each(["member", "guest"])(
-    "searches saved codes inside the existing %s access boundary for rows and totals",
+  it.each(["member", "viewer"])(
+    "searches saved codes inside the workspace for a %s, for rows and totals",
     async (role) => {
       boundary.session.role = role;
       boundary.requestRows = [REQUEST];
@@ -335,10 +322,6 @@ describe("GET /api/search query and authorization contract", () => {
         expect(whereClause(query.sql)).toContain('"requests"."request_number" = $param');
         expect(query.params).toContain(42);
         expect(query.params).toContain("org_a");
-        if (role === "guest") {
-          expect(query.sql).toMatch(/and "requests"\."created_by" = \$\d+\) and \(/);
-          expect(query.params).toContain("user_member");
-        }
       }
       expect(whereClause(queryFor("requests").sql)).toBe(whereClause(queryFor("requests", true).sql));
     },

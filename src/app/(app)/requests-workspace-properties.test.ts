@@ -5,7 +5,7 @@ import { RequestDetailWorkspace } from "./request-detail-workspace";
 // Exercise the real Drizzle query builder with a SQL recorder, never a connection.
 const recorded = vi.hoisted(() => ({
   queries: [] as { sql: string; params: unknown[] }[],
-  role: "member" as "member" | "guest",
+  role: "member" as "member" | "viewer",
 }));
 vi.mock("@/db", async () => {
   const schema = await import("@/db/schema");
@@ -45,7 +45,7 @@ beforeEach(() => {
 const REQUEST_ID = "00000000-0000-4000-8000-000000000001";
 const orgParams = (query: { params: unknown[] }) => query.params.filter((value) => value === "org_visible");
 
-describe("Request property reads preserve workspace and guest boundaries", () => {
+describe("Request property reads preserve the workspace boundary", () => {
   it("reads the saved code in the list query instead of generating it from result order", async () => {
     await RequestsWorkspace();
     expect(recorded.queries).toHaveLength(1);
@@ -83,17 +83,13 @@ describe("Request property reads preserve workspace and guest boundaries", () =>
     ).toHaveLength(2);
   });
 
-  it("restricts both halves of a guest's list to Requests they created", async () => {
-    recorded.role = "guest";
+  it("reads both halves of a Viewer's list by the workspace alone, with nothing to edit (#665)", async () => {
+    recorded.role = "viewer";
     await RequestsWorkspace();
     const [list] = recorded.queries;
-    // Each half, and the finished counts (A212), take only what the guest created; its edit flag reads who answers for it now (#212).
-    expect(list.sql.match(/"requests"\."created_by" = \$\d+/g)).toHaveLength(3);
-    expect(list.sql).toMatch(
-      /from "requests" where \("requests"\."org_id" = \$\d+ and "requests"\."created_by" = \$\d+\)\) from "requests"/,
-    );
-    expect(list.sql.match(/coalesce\("requests"\."taken_on_by", "requests"\."created_by"\) = \$\d+/g)).toHaveLength(2);
-    expect(list.params.filter((value) => value === "person_current")).toHaveLength(5);
+    expect(list.sql).not.toMatch(/"requests"\."created_by" = \$\d+/);
+    expect(list.sql).toMatch(/from "requests" where "requests"\."org_id" = \$\d+\) from "requests"/);
+    expect(orgParams(list)).toHaveLength(7);
   });
 
   it("loads only the Request, its comments, its files and its side panel before the page draws (plan item 1.10; #635)", async () => {
@@ -125,15 +121,13 @@ describe("Request property reads preserve workspace and guest boundaries", () =>
     );
   });
 
-  it("keeps the creator check on every guest detail statement, including comments and files", async () => {
-    recorded.role = "guest";
+  it("reads a Viewer's detail statements by the workspace alone, comments and files included (#665)", async () => {
+    recorded.role = "viewer";
     await RequestDetailWorkspace({ selectedRequestId: REQUEST_ID });
     expect(recorded.queries).toHaveLength(4);
     for (const query of recorded.queries) {
-      expect(query.sql).toMatch(
-        /where .*"requests"\."id" = \$\d+.*"requests"\."org_id" = \$\d+.*"requests"\."created_by" = \$\d+/,
-      );
-      expect(query.params).toContain("person_current");
+      expect(query.sql).toMatch(/where .*"requests"\."id" = \$\d+.*"requests"\."org_id" = \$\d+/);
+      expect(query.sql).not.toMatch(/"requests"\."created_by" = \$\d+/);
     }
   });
 

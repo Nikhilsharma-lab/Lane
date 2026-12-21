@@ -1,6 +1,6 @@
 /**
  * #534 (#497): a Request with a Metric or a Pass/fail check needs a PRD before pickup, single or bulk. The rule reads
- * only the goal, never labels, and its reason comes after the Guest, goal and measurement-plan reasons. Real
+ * only the goal, never labels, and its reason comes after the measurement-plan reason. Real
  * database, session mocked.
  */
 import { addMembers } from "@/test/member-fixtures";
@@ -52,14 +52,12 @@ type Seed = {
   prd?: "link" | "file" | null;
   type?: string | null;
   labels?: string[] | null;
-  guest?: "waiting" | "taken_on";
 };
-async function seed({ goal = metric, reason = null, prd = null, type = "improvement", labels = null, guest }: Seed) {
+async function seed({ goal = metric, reason = null, prd = null, type = "improvement", labels = null }: Seed) {
   const id = randomUUID();
-  await connection`insert into requests (id,org_id,title,description,created_by,request_type,label_keys,expected_impact,no_measurable_impact_reason,guest_submission,taken_on_by,taken_on_at)
+  await connection`insert into requests (id,org_id,title,description,created_by,request_type,label_keys,expected_impact,no_measurable_impact_reason)
     values (${id},${ORG},${`PRD pickup ${id.slice(0, 8)}`},'Context',${OWNER},${type}::request_type,${labels},
-      ${goal ? connection.json(goal as never) : null}::jsonb,${reason},${Boolean(guest)},
-      ${guest === "taken_on" ? MEMBER : null},${guest === "taken_on" ? new Date() : null})`;
+      ${goal ? connection.json(goal as never) : null}::jsonb,${reason})`;
   if (prd === "link") await connection`update requests set prd_url = ${LINK} where id = ${id}`;
   if (prd === "file") {
     const file = randomUUID();
@@ -120,13 +118,7 @@ describe("Pick up and the PRD", () => {
     expect(await pickUp(noLabels)).toEqual({ success: true });
   });
 
-  it("reports the Guest, goal and measurement-plan reasons before the PRD", async () => {
-    expect(await pickUp(await seed({ guest: "waiting" }))).toEqual({
-      error: "Take this on before pickup.",
-    });
-    expect(await pickUp(await seed({ guest: "taken_on", goal: null }))).toEqual({
-      error: "Set a goal before pickup.",
-    });
+  it("reports the measurement-plan reason before the PRD", async () => {
     expect(await pickUp(await seed({ goal: incomplete }))).toEqual({
       error: "Add the metric’s current value before pickup.",
     });
@@ -149,7 +141,6 @@ describe("What the list and the Request page read", () => {
     const without = await seed({});
     const withFile = await seed({ prd: "file" });
     const noMeasure = await seed({ goal: null, reason: "A copy change" });
-    const waiting = await seed({ guest: "waiting" });
     const pickedUp = await seed({});
     await connection`update requests set status = 'in_progress', assigned_to = ${MEMBER} where id = ${pickedUp}`;
     const rows = (await loadRequestList(auth)).rows;
@@ -160,7 +151,6 @@ describe("What the list and the Request page read", () => {
     );
     expect(row(withFile)).toMatchObject({ needsPrd: false, pickupBlockedReason: null });
     expect(row(noMeasure)).toMatchObject({ needsPrd: false, pickupBlockedReason: null });
-    expect(row(waiting)).toMatchObject({ needsPrd: false, pickupBlockedReason: { code: "take_on_first" } });
     expect(row(pickedUp)).toMatchObject({ needsPrd: false, pickupBlockedReason: null });
     expect(row(without)).not.toHaveProperty("prdUrl");
   });

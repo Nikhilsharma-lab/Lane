@@ -160,7 +160,7 @@ it.each([
   { selection: "invalid", personId: "unknown", role: "member" as const, chosen: null, names: 1 },
   { selection: "self", personId: "viewer", role: "member" as const, chosen: null, names: 1 },
   { selection: "foreign", personId: "foreign-person", role: "member" as const, chosen: null, names: 1 },
-  { selection: "guest", personId: "teammate", role: "guest" as const, chosen: null, names: 0 },
+  { selection: "a Viewer's", personId: "teammate", role: "viewer" as const, chosen: "teammate", names: 1 },
 ])(
   "reads Requests once for $selection selection and resolves names only when permitted",
   async ({ personId, role, chosen, names }) => {
@@ -169,10 +169,6 @@ it.each([
     expect(boundary.queries.filter((query) => query.sql.includes('from "profiles"'))).toHaveLength(names);
     expect(result.dashboard.myWork.requests.map((entry) => entry.requestId)).toEqual(["request-1"]);
     expect(result.person?.id ?? null).toBe(chosen);
-    if (role === "guest") {
-      expect(result.teammates).toEqual([]);
-      expect(result.dashboard.outcomeReport).toBeNull();
-    }
   },
 );
 
@@ -217,8 +213,8 @@ it("uses the handover Requester, deduplicates people and resolves a selected per
   ).toEqual([["departed", "handover", "teammate"]]);
 });
 
-it.each(["member", "guest"] as const)(
-  "keeps SQL workspace/guest restrictions and pure visibility defense for a %s",
+it.each(["member", "viewer"] as const)(
+  "keeps SQL workspace restrictions and pure visibility defense for a %s",
   async (role) => {
     boundary.rows = [
       measuringRow(),
@@ -234,23 +230,14 @@ it.each(["member", "guest"] as const)(
     const result = await loadImpactPage({ ...member, role }, { personId: "foreign-person" });
     expect(result.dashboard.myWork.requests.map((entry) => entry.requestId)).toEqual(["measuring"]);
     expect(result.person).toBeNull();
-    expect(result.teammates.map((person) => person.id)).toEqual(role === "guest" ? [] : ["teammate", "other-person"]);
+    expect(result.teammates.map((person) => person.id)).toEqual(["teammate", "other-person"]);
     const query = boundary.queries[0];
     expect(query.sql).toContain('"requests"."org_id" =');
     expect(query.sql).toContain('"projects"."org_id" =');
-    expect(query.params).toEqual(
-      role === "guest"
-        ? ["org_impact", "org_impact", "org_impact", "viewer"]
-        : ["org_impact", "org_impact", "org_impact"],
-    );
-    if (role === "guest") {
-      expect(query.sql).toContain('"requests"."created_by" =');
-      expect(result.dashboard.outcomeReport).toBeNull();
-    } else {
-      expect(
-        result.dashboard.outcomeReport!.projects.flatMap((project) => project.requests.map((entry) => entry.requestId)),
-      ).toEqual(["measuring"]);
-    }
+    expect(query.params).toEqual(["org_impact", "org_impact", "org_impact"]);
+    expect(
+      result.dashboard.outcomeReport.projects.flatMap((project) => project.requests.map((entry) => entry.requestId)),
+    ).toEqual(["measuring"]);
   },
 );
 

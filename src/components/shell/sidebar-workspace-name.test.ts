@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import type { WorkspacePermission } from "@/lib/role-rules";
 import { AppProviders } from "@/test/app-providers";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +30,7 @@ beforeEach(() => {
   place.project = null;
 });
 
-function renderSidebar(role: "admin" | "member" | "guest" = "member") {
+function renderSidebar(role: WorkspacePermission = "member") {
   // The (app) layout always provides the workspace's Projects.
   return renderToStaticMarkup(
     createElement(
@@ -94,10 +95,10 @@ describe("approved Requests navigation", () => {
     const html = renderSidebar();
     expect(html).toMatch(/<a(?=[^>]*href="\/")(?=[^>]*aria-current="page")[^>]*>/);
   });
-  it("never exposes Members to guests or hypothetical applications", () => {
-    const html = renderSidebar("guest");
+  it("never exposes Members or filing to Viewers, nor hypothetical applications", () => {
+    const html = renderSidebar("viewer");
     expect(html).not.toContain('href="/settings/members"');
-    expect(html).toContain('href="/intake"');
+    expect(html).not.toContain('href="/intake"');
     expect(html).not.toMatch(/>Ideas<|>Docs<|>Insights</);
   });
 
@@ -108,14 +109,10 @@ describe("approved Requests navigation", () => {
     expect(html).not.toMatch(/<a(?=[^>]*href="\/\?status=[^"]+")(?=[^>]*aria-current="page")[^>]*>/);
   });
 
-  it.each([
-    ["guest", "My Requests", "All Requests"],
-    ["member", "All Requests", "My Requests"],
-    ["admin", "All Requests", "My Requests"],
-  ] as const)("uses the correct Requests label for a workspace %s", (role, label, otherLabel) => {
+  it.each(["admin", "member", "viewer"] as const)("names the Requests link All Requests for a workspace %s", (role) => {
     const html = renderSidebar(role);
-    expect(html).toContain(label);
-    expect(html).not.toContain(otherLabel);
+    expect(html).toContain("All Requests");
+    expect(html).not.toContain("My Requests");
   });
 });
 
@@ -145,9 +142,9 @@ it("links accessible Projects and retains the Project selection within a Request
   expect(html).toContain('href="/?status=in_progress&amp;project=none"');
 });
 
-// #159: the Impact Dashboard is one entry in the workspace navigation, for every role (a guest sees only their own work on it).
+// #159: the Impact Dashboard is one entry in the workspace navigation, for every role.
 describe("Impact Dashboard navigation (#159)", () => {
-  it.each(["admin", "member", "guest"] as const)(
+  it.each(["admin", "member", "viewer"] as const)(
     "lists the Impact screen in the workspace navigation for a workspace %s",
     (role) => {
       const html = renderSidebar(role);

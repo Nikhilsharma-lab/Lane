@@ -27,7 +27,7 @@ export type NotificationSettingsFormProps = {
   severalWorkspaces: boolean;
   /** Slack is connected to this workspace, so Send to is offered (#207). */
   slackConnected: boolean;
-  /** Viewers and Guests are asked for nothing, so only mentions are things for them. */
+  /** Viewers are asked for nothing, so only mentions are things for them. */
   role: WorkspacePermission;
   save: NotificationSaves;
 };
@@ -68,7 +68,7 @@ export function NotificationSettingsForm({
     .join(" ");
   const allActivityHint = state.allActivity
     ? "Also every comment and change on Requests you’re subscribed to."
-    : role === "viewer" || role === "guest"
+    : role === "viewer"
       ? "Only comments that mention you."
       : "Only things for you, like reviews, Concerns, results due and mentions.";
   const failure = (row: NotificationRow) =>

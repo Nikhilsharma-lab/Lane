@@ -4,11 +4,11 @@ import {
   NOW,
   ADMIN,
   MEMBER,
-  GUEST,
+  READER,
   ADMIN_VIEWER,
   MEMBER_VIEWER,
   LEADER_VIEWER,
-  GUEST_VIEWER,
+  READER_VIEWER,
   plan,
   RELEASE_AUG,
   RELEASE_OCT,
@@ -108,7 +108,7 @@ describe("impact read model: the order of My work and a teammate's list (#283)",
   });
 
   it("orders a teammate's list the same way", () => {
-    expect(requestIds(buildTeammateWork(ADMIN_VIEWER, rows, MEMBER, { now: NOW })!)).toEqual([5, 4, 2, 1, 3, 6]);
+    expect(requestIds(buildTeammateWork(ADMIN_VIEWER, rows, MEMBER, { now: NOW }))).toEqual([5, 4, 2, 1, 3, 6]);
   });
 
   it("breaks a tie in closing time by Request number", () => {
@@ -130,12 +130,15 @@ describe("impact read model: follow-up Requests (#151 review, US7)", () => {
     expect(mine.find((entry) => entry.requestNumber === 2)!.followUps).toEqual([]);
   });
 
-  it("never lists a follow-up a guest cannot see", () => {
+  // #666 (spec #660): everyone sees every Request, so a follow-up someone else filed is listed for a Viewer too.
+  it("lists a follow-up someone else filed, for a Viewer who requested the original as a Member", () => {
     const rows = [
-      row({ id: "a", requestNumber: 1, createdBy: GUEST }),
+      row({ id: "a", requestNumber: 1, createdBy: READER }),
       row({ id: "b", requestNumber: 2, createdBy: MEMBER, followUpOf: "a" }),
     ];
-    expect(buildImpactDashboard(GUEST_VIEWER, rows, { now: NOW }).myWork.requests[0].followUps).toEqual([]);
+    expect(buildImpactDashboard(READER_VIEWER, rows, { now: NOW }).myWork.requests[0].followUps).toEqual([
+      { requestId: "b", requestNumber: 2, title: "Request 2" },
+    ]);
   });
 });
 
@@ -164,7 +167,7 @@ describe("impact read model: output rules", () => {
       }),
       row({ id: "c", requestNumber: 3, createdBy: ADMIN, noMeasurableImpactReason: "Ops", expectedImpact: null }),
     ];
-    for (const who of [ADMIN_VIEWER, MEMBER_VIEWER, GUEST_VIEWER]) {
+    for (const who of [ADMIN_VIEWER, MEMBER_VIEWER, READER_VIEWER]) {
       const dashboard = buildImpactDashboard(who, rows, { now: NOW, period: YEAR_2026 });
       // The report's own totals are the workspace's, by Metric definition; nothing anywhere is totalled by person.
       expect(keysOf(dashboard.myWork).filter((key) => /total|average|score|rank|mean/i.test(key))).toEqual([]);
@@ -178,7 +181,7 @@ describe("impact read model: output rules", () => {
 });
 
 describe("impact read model: a teammate's list (#155, spec story 12)", () => {
-  it("lists the Requests a teammate requested or picked up, with their role, for a non-guest viewer", () => {
+  it("lists the Requests a teammate requested or picked up, with their role, for any viewer", () => {
     const rows = [
       row({ id: "a", requestNumber: 1, createdBy: MEMBER, assignedTo: ADMIN }),
       row({ id: "b", requestNumber: 2, createdBy: MEMBER, assignedTo: MEMBER }),
@@ -219,17 +222,12 @@ describe("impact read model: a teammate's list (#155, spec story 12)", () => {
         releaseState: releaseState(MEMBER, RELEASE_OCT),
       }),
     ];
-    const theirs = buildTeammateWork(MEMBER_VIEWER, rows, ADMIN, { now: NOW })!;
+    const theirs = buildTeammateWork(MEMBER_VIEWER, rows, ADMIN, { now: NOW });
     expect(theirs[0].result).toMatchObject({ actual: 130, predictedTarget: 150, window: "30 days after release" });
     expect(keysOf(theirs).filter((key) => /total|average|score|rank|mean|count/i.test(key))).toEqual([]);
   });
 
-  it("gives a guest no teammate list, and hides other people's Requests from a guest who asks for one", () => {
-    const rows = [row({ id: "a", requestNumber: 1, createdBy: MEMBER, assignedTo: GUEST })];
-    expect(buildTeammateWork(GUEST_VIEWER, rows, MEMBER, { now: NOW })).toBeNull();
-  });
-
-  it("lists the teammates a non-guest can open: everyone who requested or picked up a visible Request, not the viewer", () => {
+  it("lists the teammates anyone can open: everyone who requested or picked up a visible Request, not the viewer", () => {
     const rows = [
       row({ id: "a", requestNumber: 1, createdBy: MEMBER, assignedTo: ADMIN }),
       row({ id: "b", requestNumber: 2, createdBy: ADMIN, assignedTo: "user_picker" }),
@@ -237,11 +235,7 @@ describe("impact read model: a teammate's list (#155, spec story 12)", () => {
     ];
     expect(teammateIdsOf(ADMIN_VIEWER, rows)).toEqual([MEMBER, "user_picker"]);
     expect(teammateIdsOf(MEMBER_VIEWER, rows)).toEqual([ADMIN, "user_picker"]);
-  });
-
-  it("gives a guest no list of teammates", () => {
-    const rows = [row({ id: "a", requestNumber: 1, createdBy: MEMBER, assignedTo: GUEST })];
-    expect(teammateIdsOf(GUEST_VIEWER, rows)).toBeNull();
+    expect(teammateIdsOf(READER_VIEWER, rows)).toEqual([ADMIN, MEMBER, "user_picker"]);
   });
 
   it("keeps a teammate's list inside the viewer's workspace", () => {

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { REQUEST_STATUS_FILTERS, finishedViewOf, requestDetailHref } from "@/lib/request-workspace";
+import { REQUEST_STATUS_FILTERS, requestDetailHref } from "@/lib/request-workspace";
 import { columns } from "@/components/requests/tasks/columns";
 import type { ReactElement } from "react";
 
@@ -107,20 +107,6 @@ describe("Requests workspace contract", () => {
     }
   });
 
-  it("lists waiting Guest submissions as a view of Open work, always loaded in full", () => {
-    expect(finishedViewOf("waiting")).toBeNull();
-  });
-
-  it("shows the Waiting to be taken on tag at every width, phones included", () => {
-    const rules = ROW_STYLES.replace(/\/\*[\s\S]*?\*\//g, "");
-    const hidden = [...rules.matchAll(/([^{}]*)\{\s*display:\s*none;?\s*\}/g)].map((match) => match[1]);
-    for (const selector of hidden) {
-      expect(selector, selector).not.toMatch(/data-row-property="waiting"\]\s*$/);
-      // A rule hiding every property but a few must name the tag among those it keeps.
-      if (/\.properties > span:not\(/.test(selector)) expect(selector).toContain('[data-row-property="waiting"]');
-    }
-  });
-
   it("shows the Needs a PRD or brief badge at every width, phones included (#534)", () => {
     const rules = ROW_STYLES.replace(/\/\*[\s\S]*?\*\//g, "");
     const hidden = [...rules.matchAll(/([^{}]*)\{\s*display:\s*none;?\s*\}/g)].map((match) => match[1]);
@@ -144,16 +130,7 @@ describe("Requests workspace contract", () => {
       }) as ReactElement<{ href: string }>;
     // Canonical /requests/[id]: the list context lives in the layout's list view state.
     expect(titleLink.props.href).toBe("/requests/request-1");
-    expect(REQUEST_STATUS_FILTERS).toEqual([
-      "all",
-      "open",
-      "in_progress",
-      "done",
-      "measuring",
-      "closed",
-      "due",
-      "waiting",
-    ]);
+    expect(REQUEST_STATUS_FILTERS).toEqual(["all", "open", "in_progress", "done", "measuring", "closed", "due"]);
     expect(requestDetailHref("request-1", "all")).toBe("/requests/request-1");
     expect(requestDetailHref("request-1", "in_progress")).toBe("/requests/request-1?status=in_progress");
   });

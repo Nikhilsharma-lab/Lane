@@ -32,7 +32,7 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   off until approved (`LANE_EMAIL_DELIVERY`, `CRON_SECRET`; see `docs/requirements/membership-and-notifications.md`,
   "Notifications"). Still deferred: email for For-your-information activity (comments, pickup, Done), which stays
   inside Lane by design.
-  Trigger for that remainder: real pilot users repeatedly miss activity the Inbox should have made actionable.
+  Trigger for that remainder: real beta users repeatedly miss activity the Inbox should have made actionable.
   **SPECIFIED by #620 (2026-12-14):** the remainder is in the email digest (#626), behind each person's All activity
   switch, and the one email per item it replaces goes with it. **BUILT by #626 (2026-12-14, on the integration
   branch):** the digest is built and switched off like the rest.
@@ -61,7 +61,7 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   database.
 
 - **Switching billing enforcement on.** What: set `LANE_BILLING_ENFORCED=1`. Why: Free Requests are counted and
-  shown (#213) but nothing is blocked, so pilot workspaces are never stopped before billing is approved. The switch
+  shown (#213) but nothing is blocked, so beta workspaces are never stopped before billing is approved. The switch
   also turns on paying (#214): checkout is offered only while it is on. Trigger, all of: about 10 target teams have
   been asked what they'd pay (and the $30/$36 prices confirmed or changed in `src/lib/billing-plan-rules.ts`); Lane
   is on Supabase Pro and Vercel Pro (`AGENTS.md`: no payment on Hobby); Nikhil approves Stripe as an external
@@ -74,7 +74,7 @@ Each was evaluated as Lane-simpler, thesis-refusal, or adopt-later.
   update payment methods, see invoice history, switch between the yearly and monthly prices (same product), and
   cancel at the end of the billing period; and under subscription retries, cancel the subscription when all retries
   fail (an unpaid plan stays lapsed until the card is updated otherwise).
-  Before switching on, also update the wording that says Lane is free (#236): `/terms` drops "free pilot" (its
+  Before switching on, also update the wording that says Lane is free (#236): `/terms` drops "free beta" (its
   description, the line under the title and §2) and states the paid plans, and Nikhil signs off the legal text.
   Settings → Billing needs no edit: its "Lane is free during the beta" line and its refusal to pay show only
   while billing is off (Build 8, #287).

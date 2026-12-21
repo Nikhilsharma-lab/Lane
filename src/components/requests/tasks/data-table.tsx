@@ -68,7 +68,6 @@ export function DataTable({
   data: serverRows,
   projectName,
   context,
-  isGuest = false,
   canCreate = false,
   footer,
   welcome,
@@ -80,7 +79,6 @@ export function DataTable({
   data: OverviewRequest[];
   projectName?: string;
   context?: { orgId: string };
-  isGuest?: boolean;
   footer?: ReactNode;
   /** #285: the Open group's New Request, by the shared rule (`canCreateRequests`). */
   canCreate?: boolean;
@@ -133,8 +131,8 @@ export function DataTable({
   const project = projectFilter === "all" ? "" : projectFilter;
   // A Viewer (#210) files nothing and moves nothing: no New Request in the Open group, no bulk move.
   const readOnly = viewer?.readOnly ?? false;
-  const selectionScope = viewResets.selection(view, { orgId: context?.orgId, isGuest, readOnly });
-  const selection = useRequestSelection(selectionScope, visibleRows, context, isGuest, readOnly);
+  const selectionScope = viewResets.selection(view, { orgId: context?.orgId, readOnly });
+  const selection = useRequestSelection(selectionScope, visibleRows, context, readOnly);
   const announce = useListAnnouncer();
   const paneState = useListPanes({
     layoutRef,
@@ -363,7 +361,6 @@ export function DataTable({
                   canCreate={canCreate}
                   projectName={projectName}
                   projectFilter={projectFilter}
-                  isGuest={isGuest}
                   older={older}
                   groups={groups}
                   grouped={grouped}
@@ -414,7 +411,6 @@ export function DataTable({
                     requestId={shownPeek}
                     serverRow={peekRow}
                     orgId={context.orgId}
-                    isGuest={isGuest}
                     viewer={viewer}
                     stepper={stepper}
                     dockPanel={panes.panel !== "popup"}

@@ -111,7 +111,7 @@ async function isAdminOf(userId: string, workspaceId: string): Promise<boolean> 
 /**
  * After Better Auth's endpoint.
  * - Removing someone: Better Auth checks whether the person being removed is an Admin before it checks whether the
- *   remover may remove anyone, so a Member, Guest or Viewer who tries to remove an Admin is told the Admin is the
+ *   remover may remove anyone, so a Member or Viewer who tries to remove an Admin is told the Admin is the
  *   only one, even when there are others. Only that answer is looked at again: a remover who isn't an Admin of the
  *   workspace gets the not-allowed answer Better Auth gives them for anyone else. An Admin keeps the only-Admin one.
  * - A request whose email didn't go answers Lane's code for why, in place of Better Auth's success.

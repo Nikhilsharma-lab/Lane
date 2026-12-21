@@ -80,7 +80,7 @@ function Row({
   );
 }
 
-/** Read-only value with its glyph, for a guest or a Request with no move left. The text wraps; the glyph stays on its first line. */
+/** Read-only value with its glyph, for a Viewer or a Request with no move left. The text wraps; the glyph stays on its first line. */
 function Value({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <span className={styles.propertyValue}>
@@ -94,21 +94,21 @@ function Value({ icon, children }: { icon: ReactNode; children: ReactNode }) {
  * Plan item 2.5: the property panel. Status (its one allowed move, members
  * only) is the first group, where alignment and outcome rows will later
  * insert; then Priority (editable by members), Assignee, Project, Type and
- * Submitted. Guests see every row as text. `inSheet` renders the phone's
+ * Submitted. Viewers see every row as text. `inSheet` renders the phone's
  * Properties sheet: a modal dialog traps focus and pointer events, so its
  * Status and Priority use Radix-layered Arc menus instead of the list's
  * context menu.
  */
 function usePropertyControls(inSheet = false) {
   const { deferFocus } = useRequestNavigation();
-  const { request, isGuest, viewer } = useDetailRequest();
+  const { request, viewer } = useDetailRequest();
   const { move: runMove, setPriority } = useDetailMoves();
   const { journey, due } = useDetailJourney();
   const status = request.status;
   const priority = request.priority;
   const move = availableMove(
     { status, agreementBlocked: request.agreementBlocked, pickupBlockedReason: request.pickupBlockedReason },
-    { isGuest, readOnly: viewer.readOnly },
+    { readOnly: viewer.readOnly },
   );
   const priorityText = REQUEST_PRIORITY_LABELS[priority];
   const priorityGlyph = (
@@ -143,7 +143,7 @@ function usePropertyControls(inSheet = false) {
     </>
   );
 
-  // Whoever can change the Request sets its priority, a guest on their own Request included.
+  // Whoever can change the Request sets its priority.
   const priorityControl = !canEditRequest(request, viewer) ? (
     <Value icon={priorityGlyph}>{priorityText}</Value>
   ) : (

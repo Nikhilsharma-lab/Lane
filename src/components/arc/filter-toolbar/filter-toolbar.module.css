@@ -25,7 +25,7 @@
    Opening springs that same surface to the panel size, so the button itself becomes the menu. */
 .menu { position: relative; display: inline-flex; flex: none; isolation: isolate; }
 .popoverTrigger { width: var(--toolbar-icon-size, calc(var(--space-1) * 10)); min-width: var(--toolbar-icon-size, calc(var(--space-1) * 10)); min-height: var(--toolbar-icon-size, calc(var(--space-1) * 10)); border-radius: var(--radius-control); padding: 0; }
-/* Lane adaptation (#274, A227): the panel fits its longest option ("Waiting to be taken on" with its count), never narrower than Arc's width. */
+/* Lane adaptation (#274, A227): the panel fits its longest option with its count, never narrower than Arc's width. */
 .filterPopover { width: max-content; min-width: calc(var(--space-1) * 64); max-width: calc(100vw - var(--space-8)); padding: var(--menu-padding); }
 /* Lane adaptation (#631 review): on touch the icon keeps the theme's 32px and a 44px tap target, an invisible extension read
    from --touch-target (0px with a mouse). Upstream grows it to a visible 44px. */

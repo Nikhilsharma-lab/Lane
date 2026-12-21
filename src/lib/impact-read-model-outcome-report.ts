@@ -234,15 +234,10 @@ function closedGroups(
 }
 
 /**
- * The Outcome report for a viewer and a period (#208, spec stories 88–103), grouped by release date (UTC). Null for a
- * guest, who receives nothing. With no period chosen it reports the current quarter.
+ * The Outcome report for a viewer and a period (#208, spec stories 88–103), grouped by release date (UTC). With no
+ * period chosen it reports the current quarter.
  */
-export function buildOutcomeReport(
-  viewer: ImpactViewer,
-  rows: ImpactRow[],
-  options: ImpactOptions,
-): OutcomeReport | null {
-  if (viewer.role === "guest") return null;
+export function buildOutcomeReport(viewer: ImpactViewer, rows: ImpactRow[], options: ImpactOptions): OutcomeReport {
   const { now } = options;
   const period = options.period ?? quarterOf(now);
   const visible = visibleTo(viewer, rows);

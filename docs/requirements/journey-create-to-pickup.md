@@ -31,29 +31,26 @@ simplification, not a deletion of the target readiness/evidence contract or a ba
 a Request whose Goal is measured (a Metric or a Pass/fail check) needs a **PRD** ("PRD or brief": one file or one
 https link, such as a PRD, design brief or campaign brief) before it can be picked up. No measurable impact needs
 none; its reason stands in. The rule reads only the Goal, never labels. The PRD is optional while writing, so drafts
-and quick filings still work; only the Requester (the creator, or the Member who took on a Guest submission) or an
-Admin adds, replaces or removes it, only while the Request is Open, and it is fixed from pickup. A Guest may add one
-until their submission is taken on. Pickup (single, bulk and ⌘K) refuses a measured Open Request without one with
+and quick filings still work; only the Requester or an
+Admin adds, replaces or removes it, only while the Request is Open, and it is fixed from pickup. Pickup (single, bulk and ⌘K) refuses a measured Open Request without one with
 "Add a PRD or brief before pickup." (someone who can't add it reads "‹Requester› needs to add a PRD or brief before
-pickup.", #591), after the Guest, goal and measurement-plan reasons; the server and the database both enforce it. The list shows "Needs a PRD or brief" on such Requests ("Waiting to be taken on" instead
-on a Guest submission not yet taken on). Lane checks only that a PRD exists, never reads or judges it. It applied
+pickup.", #591), after the goal and measurement-plan reasons; the server and the database both enforce it. The list shows "Needs a PRD or brief" on such Requests. Lane checks only that a PRD exists, never reads or judges it. It applied
 to Open Requests straight away, with nothing backfilled; Requests picked up before the rule stay without one and
 show no warning. A Follow-up's Requester may copy the parent's PRD with one click. Research files and other
 documents may still support any Request as attachments or links.
 
 **Approved bounded increment — 2026-10-05:** Projects are persistent workspace work areas such as B2B App,
-B2C App, Website or Marketing. Anyone in the active workspace can create one from the Request composer.
+B2C App, Website or Marketing. Any Admin or Member can create one from the Request composer.
 Each Request may have one Project and one Request type (Bug, Improvement or New feature), both optional and
 unset initially. Project grouping does not assign people, set priority or start work. Request type does not
-replace or predetermine the AI framing classification. Preserve guest own-Request access when exposing
-Project options. The approved implementation covers persistence, composer selection/creation and display/
+replace or predetermine the AI framing classification. The approved implementation covers persistence, composer selection/creation and display/
 filtering in existing Requests views; no separate Project management page. See
 `docs/superpowers/plans/2026-10-05-request-projects-and-types.md` for implementation and verification status.
 
 **Labels supersession — 2026-10-20:** Nikhil approved replacing the single Request type control with
 multiple reusable workspace Labels. Bug, Improvement and New feature remain defaults, and existing
-saved types become the corresponding labels. Any non-guest workspace member may create custom labels
-from the shared New/Edit picker; guests cannot create labels. Labels share presentation across detail,
+saved types become the corresponding labels. Any Admin or Member may create custom labels
+from the shared New/Edit picker; Viewers cannot create labels. Labels share presentation across detail,
 rows and filters. New feature retains its existing measurement-readiness meaning; labels never bypass
 the AI gate, Open-only editing or creator/admin authorization. No label-management screen is added.
 Migration `0024` is authorized only on verified, backed-up staging; production remains untouched.
@@ -105,8 +102,8 @@ re-check would change or remove either, the review step shows them before and af
 
 ### 4.3 Save and expose the Request — Current implementation; target constraint added
 
-An accepted Request appears on the shared board. Every non-guest member sees the same board and may open the
-same Request. A guest sees only Requests they created; no broader guest entitlement is approved.
+An accepted Request appears on the shared board. Every role sees the same board and may open the
+same Request.
 
 A saved Request stays Open until a member picks it up. Reviewers may be asked while it is Open; their
 answers inform the person picking up and never block it (§4.4).
@@ -120,7 +117,7 @@ Supersedes the named PM/Designer/Developer agreement gate. Workspace membership 
 - Before pickup, the requester and any member may add reviewers, with an optional short question (for
   example a designer asking a developer whether it can be built). Only the requester or an admin removes one.
 - Reviewers are Admins and Members only: the paid seats (#195 item 4, #211, on the integration branch).
-  Guests, Viewers, email addresses, pending invitations, the person adding, and the requester cannot be
+  Viewers, email addresses, pending invitations, the person adding, and the requester cannot be
   reviewers; the server refuses them. The picker lists only Admins and Members and says "Only Admins and
   Members can review. Not listed? Ask an admin to invite them." (an Admin gets a link to invite them as a
   Member instead). Each row shows the person's profile role as information only. A reviewer who stops being

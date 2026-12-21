@@ -5,6 +5,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/session";
 import { queryCounter } from "@/db";
+import { VIEWER_REFUSAL } from "@/lib/auth-guard";
 
 // Reviewer-era progress checks add one ordered Request lock and two batched reads before
 // the existing transition/notification CTE. The ceiling includes BEGIN/COMMIT;
@@ -108,20 +109,16 @@ describe("statement ceilings per Request mutation", () => {
     expect(statements).toBe(0);
   });
 
-  it("a guest's addComment on someone else's Request writes nothing in at most one statement", async () => {
+  it("an addComment on a Request outside the workspace writes nothing in at most one statement", async () => {
     const { addComment } = await api();
     const form = new FormData();
-    form.set("body", "Not my Request");
-    session.role = "guest";
-    try {
-      const { result, statements } = await measure(() => addComment(requestId, form, { orgId: ORG }));
-      expect(result).toEqual({ error: "Not found" });
-      expect(statements).toBeLessThanOrEqual(1);
-    } finally {
-      session.role = "member";
-    }
-    expect(await connection`select id from comments where request_id = ${requestId}`).toEqual([]);
-    expect(await connection`select id from notifications where request_id = ${requestId}`).toEqual([]);
+    form.set("body", "Not in this workspace");
+    const missing = randomUUID();
+    const { result, statements } = await measure(() => addComment(missing, form, { orgId: ORG }));
+    expect(result).toEqual({ error: "Not found" });
+    expect(statements).toBeLessThanOrEqual(1);
+    expect(await connection`select id from comments where request_id = ${missing}`).toEqual([]);
+    expect(await connection`select id from notifications where request_id = ${missing}`).toEqual([]);
   });
 
   it("a markDone on an Open Request fails within the transaction budget", async () => {
@@ -178,13 +175,13 @@ describe("statement ceilings per bulk Request mutation", () => {
     expect(statements).toBeLessThanOrEqual(7);
   });
 
-  it("refuses a guest bulk move without touching the database", async () => {
+  it("refuses a Viewer's bulk move without touching the database", async () => {
     const { pickUpRequests } = await api();
     const ids = await insertRequests(2);
-    session.role = "guest";
+    session.role = "viewer";
     try {
       const { result, statements } = await measure(() => pickUpRequests(ids, { orgId: ORG }));
-      expect(result.error).toBe("You can’t change Requests in this workspace.");
+      expect(result.error).toBe(VIEWER_REFUSAL);
       expect(result.moved).toEqual([]);
       expect(statements).toBe(0);
     } finally {

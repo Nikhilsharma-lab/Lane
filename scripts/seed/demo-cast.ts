@@ -19,7 +19,7 @@ export const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 // ---------------------------------------------------------------------------------------------------------------
 // People
 
-type Role = "admin" | "member" | "guest" | "viewer";
+type Role = "admin" | "member" | "viewer";
 type Label = "pm" | "designer" | "developer";
 export const PEOPLE = {
   priya: { name: "Priya Raman", label: "pm", role: "admin" },
@@ -28,7 +28,7 @@ export const PEOPLE = {
   mei: { name: "Mei Tanaka", label: "designer", role: "member" },
   lucas: { name: "Lucas Ferreira", label: "developer", role: "member" },
   ana: { name: "Ana Lima", label: "developer", role: "member" },
-  omar: { name: "Omar Haddad", label: "pm", role: "guest" },
+  omar: { name: "Omar Haddad", label: "pm", role: "viewer" },
   sofia: { name: "Sofia Marin", label: "pm", role: "viewer" },
 } satisfies Record<string, { name: string; label: Label; role: Role }>;
 export type Person = keyof typeof PEOPLE;

@@ -89,7 +89,7 @@ describe("adding from the one-page Add", () => {
     ).toHaveLength(1);
   });
 
-  it("refuses Members, Viewers and Guests in both places, and saves nothing", async () => {
+  it("refuses Members and Viewers in both places, and saves nothing", async () => {
     const values = answered("count", { name: "Refused metric", event: "Something happens" });
     as("member");
     const adminsOnly = {
@@ -100,11 +100,6 @@ describe("adding from the one-page Add", () => {
     as("viewer");
     expect(await fromPopup(values)).toEqual({ error: VIEWER_REFUSAL });
     expect(await fromSettings(values)).toEqual({ error: VIEWER_REFUSAL });
-    as("guest");
-    expect(await fromPopup(values)).toEqual({
-      error: "Guests can’t add metrics to the Metrics library. Pick one that’s there, or ask a Member to add it.",
-    });
-    expect(await fromSettings(values)).toEqual({ error: "You can’t change the Metrics library in this workspace." });
     expect(await saved("Refused metric")).toHaveLength(0);
   });
 });

@@ -18,7 +18,7 @@
     "source": "https://uiarc.dev/r/announcement-bar.json",
     "file": "src/components/arc/announcement-bar/announcement-bar.module.css",
     "upstreamSha256": "ec7d91c1003bde390aa1d825da8887ee2c33e3b8ee0431162bf45ea7ef432310",
-    "localSha256": "d54e60d813e86631341510214692f245b66cead19bfd0e61af676edccbe115e7"
+    "localSha256": "7196f70f3fc2da3724dd9762e91b3231402ce4e7ed46287107e04a4264748c65"
   },
   {
     "id": "announcement-bar",
@@ -164,7 +164,7 @@
     "source": "https://uiarc.dev/r/filter-toolbar.json",
     "file": "src/components/arc/filter-toolbar/filter-toolbar.module.css",
     "upstreamSha256": "b24254c41e9113d0765773381a17c7eca246ed533bcb0c6e711d25e34746b250",
-    "localSha256": "8bcd9f210a33705a025c92c9640abd8d9f9d58cd335e9df868f57db8e43ae3e8"
+    "localSha256": "b5adab23cc90229a6e7a2d0f866780de89efd3dbe3c5373e5a97053c0d8de831"
   },
   {
     "id": "filter-toolbar",

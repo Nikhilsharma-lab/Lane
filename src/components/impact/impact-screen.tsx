@@ -92,13 +92,6 @@ export function ImpactScreen({
     </div>
   );
 
-  if (report === null)
-    return (
-      <div className={styles.screen}>
-        <section aria-label="My work">{myWork}</section>
-      </div>
-    );
-
   return (
     <div className={styles.screen}>
       <Tabs

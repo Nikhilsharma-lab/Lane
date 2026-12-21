@@ -4,11 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
  * Migration 0063 (#622, spec #620): the Inbox's new kinds, including `mentioned`, which the mentions ticket writes.
- * Items stored before it (src/test/notification-kinds-fixtures.sql) are left as they were.
+ * Items stored before it (src/test/notification-kinds-fixtures.sql) are left as they were. Since 0066 (#668) the two
+ * Guest kinds, taken_on and guest_submitted, stay in the type and a check refuses them
+ * (src/db/guest-schema-dropped-schema.test.ts).
  */
 const ORG = "org_notification_kinds";
 const REQUEST = "00000000-0000-4000-8000-000000000631";
 const KINDS = ["mentioned", "release_recorded", "request_closed", "handed_over", "taken_on", "guest_submitted"];
+const WRITTEN = ["mentioned", "release_recorded", "request_closed", "handed_over"];
 let sql: ReturnType<typeof postgres>;
 
 beforeAll(async () => {
@@ -20,14 +23,17 @@ afterAll(async () => {
 });
 
 describe("migration 0063", () => {
-  it("adds the six new kinds, each one public.notify can write", async () => {
-    for (const kind of KINDS)
+  it("adds the six new kinds, and public.notify writes each one Lane still writes", async () => {
+    const labels = await sql<{ label: string }[]>`
+      select enumlabel as label from pg_enum where enumtypid = 'public.notification_type'::regtype`;
+    expect(labels.map((row) => row.label)).toEqual(expect.arrayContaining(KINDS));
+    for (const kind of WRITTEN)
       expect(
         await sql`select public.notify(array['kinds_requester'], ${ORG}, ${kind}::notification_type, ${REQUEST}, 'kinds_reviewer') as sent`,
       ).toEqual([{ sent: 1 }]);
     const written = await sql<{ type: string }[]>`
       select type::text from notifications where org_id = ${ORG} and type::text = any(${KINDS}) order by type`;
-    expect(written.map((row) => row.type)).toEqual([...KINDS].sort());
+    expect(written.map((row) => row.type)).toEqual([...WRITTEN].sort());
   });
 
   it("leaves the items stored before it untouched", async () => {

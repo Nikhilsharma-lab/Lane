@@ -112,7 +112,6 @@ function row(id: string, requestNumber: number, over: Partial<ImpactRow> = {}): 
     title: `Request ${requestNumber}`,
     problem: `Problem ${requestNumber}`,
     createdBy: ME,
-    takenOnBy: null,
     assignedTo: null,
     projectId: null,
     projectName: null,
@@ -133,7 +132,7 @@ function row(id: string, requestNumber: number, over: Partial<ImpactRow> = {}): 
 const render = (rows: ImpactRow[]) =>
   renderToStaticMarkup(
     createElement(DefinitionUsesList, {
-      uses: buildDefinitionUses({ userId: ME, orgId: ORG, role: "member" }, rows, TRIALS.id, { now: NOW })!,
+      uses: buildDefinitionUses({ userId: ME, orgId: ORG, role: "member" }, rows, TRIALS.id, { now: NOW }),
     }),
   );
 const text = (html: string) =>

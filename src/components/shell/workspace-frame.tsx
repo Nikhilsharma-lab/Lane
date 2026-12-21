@@ -28,7 +28,7 @@ export type WorkspaceFrameProps = {
   orgId: string;
   userId: string;
   role: PaletteRole;
-  /** #269 (A113): the account menu's Members item, named by the server's role rules; none for a Viewer or a Guest. */
+  /** #269 (A113): the account menu's Members item, named by the server's role rules; none for a Viewer. */
   membersLabel?: string;
   workspaceName: string;
   fullName: string;
@@ -42,7 +42,6 @@ export type WorkspaceFrameProps = {
   /** #210, #285 (`canCreateRequests`): a Viewer files nothing, so no composer, no C shortcut and no palette entry open one. */
   canCreate: boolean;
   canAddReviewers: boolean;
-  withoutPrediction: boolean;
   /** #637: while Bug reports are on (`bugReports()`), Lane's build for "Sent with your report"; null (or absent) while off. */
   bugReport?: { build: string } | null;
   /** #271: "Page not found" draws the frame for an address no page answers (see Sidebar's `pageAddress`). */
@@ -75,7 +74,6 @@ export function WorkspaceFrame({
   labels,
   canCreate,
   canAddReviewers,
-  withoutPrediction,
   bugReport,
   pageAddress,
   children,
@@ -138,7 +136,6 @@ export function WorkspaceFrame({
                               context={{ orgId }}
                               draftOwnerId={userId}
                               canAddReviewers={canAddReviewers}
-                              withoutPrediction={withoutPrediction}
                             >
                               {reporting}
                             </NewRequestProvider>

@@ -23,7 +23,7 @@ import type { MetricsLibraryRefusal } from "@/lib/metrics-library-changes";
 /**
  * Settings → Metrics (#197): keeping the workspace's Metrics library accurate. Members and Admins add Standard
  * metrics and edit definitions; only Admins create their own metrics (2026-12-12) and archive, restore and merge them
- * (#202); Viewers and Guests are refused everything. The workspace comes from the page; who is acting, and their role,
+ * (#202); Viewers are refused everything. The workspace comes from the page; who is acting, and their role,
  * only from the session.
  */
 
@@ -99,7 +99,7 @@ export async function editMetricDefinition(
 
 const ADMIN_ONLY = "Only Admins can archive or restore metrics.";
 
-/** Archive, restore and merge are for Admins: a Member is told so, a Guest gets the library refusal. */
+/** Archive, restore and merge are for Admins: a Member is told so, a Viewer gets the Viewer refusal. */
 async function adminFor(orgId: string, adminOnly = ADMIN_ONLY) {
   const auth = await guardCanChange(orgId, LIBRARY_REFUSAL);
   if ("error" in auth) return auth;

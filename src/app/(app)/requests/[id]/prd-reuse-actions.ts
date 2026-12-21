@@ -1,6 +1,6 @@
 "use server";
 import * as z from "zod";
-import { guardCanContribute } from "@/lib/auth-guard";
+import { guardCanChange } from "@/lib/auth-guard";
 import { changeOpenPrd } from "@/lib/request-prd-file";
 import { copyParentPrdOnto } from "@/lib/request-prd-reuse";
 
@@ -13,7 +13,7 @@ type ReuseResult = { success: true } | { error: string; sessionExpired?: true };
  */
 export async function copyParentPrd(requestId: string, context: { orgId: string }): Promise<ReuseResult> {
   if (!z.uuid().safeParse(requestId).success) return { error: "Request unavailable." };
-  const auth = await guardCanContribute(context.orgId, "Request unavailable.");
+  const auth = await guardCanChange(context.orgId, "Request unavailable.");
   if ("error" in auth) return auth;
   const copied: string[] = [];
   return changeOpenPrd(

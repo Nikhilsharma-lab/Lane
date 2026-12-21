@@ -3,9 +3,9 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db, deliveryPreferences, member } from "@/db";
-import type { MemberAuth, WorkspacePermission, WorkspacePerson } from "./auth-guard";
+import type { MemberAuth, WorkspacePerson } from "./auth-guard";
 import {
-  allActivityByDefault,
+  ALL_ACTIVITY_BY_DEFAULT,
   DEFAULT_DELIVERY_CHOICE,
   type DeliveryChoice,
   type NotificationChannel,
@@ -55,14 +55,14 @@ const NOTHING_SAVED: SavedSettings = {
 };
 
 /**
- * The defaults, in the one place they are filled in (spec #620): no row is on, by Email, All activity off (on for
- * Guests), each since the person joined.
+ * The defaults, in the one place they are filled in (spec #620): no row is on, by Email, All activity off for everyone
+ * (#666), each since the person joined.
  */
-export function settingsOf(saved: SavedSettings, role: WorkspacePermission, joined: Date): NotificationSettings {
+export function settingsOf(saved: SavedSettings, joined: Date): NotificationSettings {
   return {
     where: saved.channel ?? DEFAULT_DELIVERY_CHOICE,
     returnChannel: saved.returnChannel ?? "email",
-    allActivity: saved.allActivity ?? allActivityByDefault(role),
+    allActivity: saved.allActivity ?? ALL_ACTIVITY_BY_DEFAULT,
     notificationsOnSince: saved.notificationsOnSince ?? joined,
     allActivityOnSince: saved.allActivityOnSince ?? joined,
   };
@@ -88,7 +88,7 @@ export async function readNotificationSettings(
   ]);
   // Without a membership row (they left since their guard ran) the times count from now; nothing shows them.
   return {
-    ...settingsOf(row ?? NOTHING_SAVED, person.role, membership?.joined ?? new Date()),
+    ...settingsOf(row ?? NOTHING_SAVED, membership?.joined ?? new Date()),
     slackConnected: connected,
   };
 }
@@ -132,9 +132,8 @@ export async function saveNotificationChannel(person: MemberAuth, channel: Notif
     });
 }
 
-/** All activity, dated now when it goes from off (saved, or by the role's default) to on. */
+/** All activity, dated now when it goes from off (saved, or by default) to on. */
 export async function saveAllActivity(person: MemberAuth, on: boolean, now = new Date()) {
-  const byDefault = allActivityByDefault(person.role);
   await db
     .insert(saved)
     .values({
@@ -142,7 +141,7 @@ export async function saveAllActivity(person: MemberAuth, on: boolean, now = new
       userId: person.userId,
       channel: DEFAULT_DELIVERY_CHOICE,
       allActivity: on,
-      allActivityOnSince: on && !byDefault ? now : null,
+      allActivityOnSince: on && !ALL_ACTIVITY_BY_DEFAULT ? now : null,
       updatedAt: now,
     })
     .onConflictDoUpdate({
@@ -150,7 +149,7 @@ export async function saveAllActivity(person: MemberAuth, on: boolean, now = new
       set: {
         allActivity: on,
         allActivityOnSince: on
-          ? sql`case when coalesce(${saved.allActivity}, ${byDefault}) then ${saved.allActivityOnSince} else ${now.toISOString()}::timestamptz end`
+          ? sql`case when coalesce(${saved.allActivity}, ${ALL_ACTIVITY_BY_DEFAULT}) then ${saved.allActivityOnSince} else ${now.toISOString()}::timestamptz end`
           : sql`${saved.allActivityOnSince}`,
         updatedAt: now,
       },

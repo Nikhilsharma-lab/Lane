@@ -9,7 +9,6 @@ import {
   ADMIN,
   ANA,
   DEV,
-  GUEST,
   actionsOf,
   input,
   moreOf,
@@ -250,12 +249,6 @@ describe("Request timeline", () => {
     expect(
       actionsOf(step(timelineSteps(input({ status: "in_progress" }, DEV, {}, false)), "in_progress")).join(),
     ).not.toContain("Hand over");
-  });
-
-  it("shows guests the timeline without actions or reasons", () => {
-    const steps = timelineSteps(input({ status: "done", releaseState: releaseState(release) }, GUEST));
-    expect(steps.flatMap((s) => [...s.actions, ...s.more])).toEqual([]);
-    expect(step(steps, "measuring").countdown).toBe("Result due 28 Oct · Due in 3 days");
   });
 
   // #210: a Viewer reads the whole journey, including on Requests they filed as a Member, with nothing to do.

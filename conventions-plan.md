@@ -20,6 +20,10 @@ Request pipeline in `REQUIREMENTS.md` §§4–7 is not implemented by this plan;
 and recorded release status. Existing application behaviour and approved target behaviour are distinguished
 below. Historical invitation evidence does not verify the Clerk cutover.
 
+**Authority update, 2026-12-18 (#660):** Lane's roles are **admin | member | viewer**. Guest retired, nobody files
+for free, and Viewers comment. Sections 1 and 6 are rewritten to match; `GLOSSARY.md` and
+`docs/requirements/thesis-and-access.md` hold the rules.
+
 ## 1. Roles & permissions — the foundation (grounded in Plane source)
 
 Plane's real model (`packages/constants/src/user.ts`, `packages/utils/src/permission/role.ts`): **three roles
@@ -27,7 +31,7 @@ as ordered integers** — `ADMIN = 20`, `MEMBER = 15`, `GUEST = 5` — with perm
 (`userRole >= requiredLevel`, via `getHighestRole`). There is **no separate "Owner" role**; the workspace
 creator is an Admin carrying an owner/creator flag.
 
-**Lane's authority is Clerk, not a local hierarchy:** Lane recognizes **admin | member | guest** from the
+**Lane's authority is Clerk, not a local hierarchy:** Lane recognizes **admin | member | viewer** from the
 active Clerk organization. Do not recreate the retired local `workspace_members` authority, a local Owner
 tier, membership/invitation tables, or Plane's integer permission model.
 
@@ -40,18 +44,17 @@ tier, membership/invitation tables, or Plane's integer permission model.
 
 **Permission matrix (by role):**
 
-| Existing Lane action                                  |           Admin           |       Member       |       Guest       |
-| ----------------------------------------------------- | :-----------------------: | :----------------: | :---------------: |
-| Submit a request (through the gate)                   |             ✓             |         ✓          |         ✓         |
-| See the full board                                    |             ✓             |         ✓          |   ✗ (own only)    |
-| Pick up / mark done                                   |             ✓             |         ✓          |         ✗         |
-| Comment                                               |             ✓             |         ✓          | own requests only |
-| Access Members                                        |             ✓             |         ✓          |         ✗         |
-| Manage invitations / memberships / organization roles | Clerk-authorized controls | Clerk restrictions |         ✗         |
+| Existing Lane action                                  |           Admin           |       Member       | Viewer |
+| ----------------------------------------------------- | :-----------------------: | :----------------: | :----: |
+| Submit a request (through the gate)                   |             ✓             |         ✓          |   ✗    |
+| See the full board                                    |             ✓             |         ✓          |   ✓    |
+| Pick up / mark done                                   |             ✓             |         ✓          |   ✗    |
+| Comment                                               |             ✓             |         ✓          |   ✓    |
+| Access Members                                        |             ✓             |         ✓          |   ✗    |
+| Manage invitations / memberships / organization roles | Clerk-authorized controls | Clerk restrictions |   ✗    |
 
-Admin and Member share the board; functional labels do not gate it. Guest has the restricted experience in
-Section 6. Production guest invitations require Clerk Enhanced B2B; until approved, production invitations
-remain Admin/Member only. Billing, workspace deletion, and general workspace settings are not current Lane
+Every role shares the board; functional labels do not gate it. The Viewer is described in
+Section 6. Billing, workspace deletion, and general workspace settings are not current Lane
 screens. The target alignment/assignment/closure contract changes specific Request actions only when its
 increment is implemented; it is not already enforced by this matrix.
 
@@ -111,7 +114,7 @@ for feature status rather than treating this sketch as an implementation invento
 **Reference note:** Plane's `app-switcher.tsx` + `extended-sidebar.tsx` explain the pattern, not a current
 implementation task. Do not add navigation destinations outside the current screen whitelist.
 
-**Later flag:** "Insights" as an app needs the guest-style definition check when built — anti-surveillance
+**Later flag:** "Insights" as an app needs its definition checked when built — anti-surveillance
 core means it must be problem/pattern insight, never people-utilization metrics. Decide at build time.
 
 ## 4. Members management
@@ -126,7 +129,7 @@ the page; it does not rebuild the membership management interface or a local Own
 labels remain Lane profile data and must not be confused with Clerk organization roles.
 
 **Data/permission:** Clerk is the membership authority. Lane uses its shared session-derived guards at
-application boundaries, including guest exclusion from Members. A new audit-log product screen is not
+application boundaries, including Viewer exclusion from Members. A new audit-log product screen is not
 authorized; attributable Request decisions in the approved pipeline are a separate concern.
 
 ---
@@ -155,23 +158,19 @@ contains desktop and mobile states for creation, delivery outcomes, pending-invi
 transactional email, acceptance, expiry/revocation, wrong-account recovery, and workspace-limit handling.
 It describes the historical local-invitation design; audit it against Clerk ownership before reuse.
 
-## 6. Guests (external requester)
+## 6. Viewers (the one free role)
 
 **Convention (Plane):** Guest = limited. Can submit intake; can view/edit/delete only their own intake
 submissions; cannot see the broader board.
 
-**Lane adaptation:** a Guest is an external stakeholder. They can submit a request (through the gate, same as
-anyone) and see a minimal "my requests" view — their own submissions and statuses only. No team board, no
-pick-up, no members list. Comments only on their own requests.
+**Lane adaptation:** Lane built that Guest and retired it in #660. Free filing let a company keep a few paid seats
+and run its whole intake through them. Lane's one free role is the Viewer: they read everything a Member reads
+except Members, and comment on Requests. A Viewer files, edits, reviews and picks up nothing.
 
-**Data/permission:** application queries and actions scope guests to `created_by = self`; the disabled Data
-API means app-layer guards are the active boundary. Verify it the same way as cross-workspace isolation. A
-guest's "board" is just their own requests.
+**Data/permission:** every role reads every Request in the workspace, so no query scopes by who filed. The shared
+guards refuse a Viewer's changes on the server, and a stored `guest` role grants nothing.
 
-**Status:** the restricted Clerk `org:guest` experience is implemented; production invitation availability
-depends on the approved Clerk plan. Guests cannot see the team board, pick up work, or access Members.
-Public / anonymous Intake is separate and deferred. The approved target pipeline must preserve guest
-isolation; it does not silently grant a guest permission to browse or assign workspace members.
+**Status:** built on the integration branch (#660). Public / anonymous Intake is separate and deferred.
 
 ---
 
@@ -214,7 +213,7 @@ organization-less sessions cannot enter Requests. The label is not a permission 
 
 **Build boundary:** `/onboarding` is Lane's functional-label step after Clerk organization setup. No new
 organization-setup route or parallel membership logic. Keep purposeful empty states on every list, including
-Members and the guest's own Requests.
+Members and Requests.
 
 ## 9. Request-detail layout
 
@@ -264,7 +263,7 @@ review and implementation approval; no new route, table, integration, or AI call
 ## Current implementation status
 
 The source-level MVP includes the app shell, Clerk-boundary membership/invitations, onboarding, Requests,
-restricted guest experience, lightweight notifications, and Profile. Do not describe the retired local
+the free Viewer role, lightweight notifications, and Profile. Do not describe the retired local
 email/copy-link service as current Clerk behaviour. `lane-roadmap.md`, `DEFERRED.md`, and the Clerk cutover
 plan own the recorded implementation/release evidence; this document does not certify production readiness.
 The confirmed full Request pipeline is approved direction, not shipped behaviour.
@@ -273,7 +272,7 @@ The confirmed full Request pipeline is approved direction, not shipped behaviour
 
 ## Resolved decisions
 
-1. Guest is offered only with its shipped limited experience; public / anonymous Intake is separate.
+1. Guest retired in #660 and the Viewer is the one free role; public / anonymous Intake is separate.
 2. Clerk is the membership/invitation authority. No local Owner tier or duplicated membership hierarchy.
 3. An audit-trail product surface is not part of the MVP and requires a future explicit decision.
 4. Named Request responsibilities never become global functional-label permissions; the shared view remains.

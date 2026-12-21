@@ -25,7 +25,6 @@ export const roles = {
     invitation: ["create", "cancel"],
   }),
   member: ac.newRole({}),
-  guest: ac.newRole({}),
   viewer: ac.newRole({}),
 };
 

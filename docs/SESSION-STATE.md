@@ -1,5 +1,46 @@
 # Shared Claude / Codex handoff
 
+## December 18: spec #660 built (the Viewer is the one free role, and Guest retires); rollout waits for Nikhil
+
+Built on `feat/660-viewer-one-free-role`, draft PR #683. Tickets #661–#669 are merged into it. Lane has three roles,
+Admin, Member and Viewer; a Viewer may comment; nobody files for free, so Guest submissions, taking them on and
+"Waiting to be taken on" are gone from the app.
+
+- **Not yet run on Lane Staging or production:** Migrations 0065 (a Viewer's comment subscribes them) and 0066 (drops
+  the Guest-only schema; refuses while any Guest row is left), and the Guest delete script (`scripts/guests/`, see
+  its README).
+- **Rollout is #670, waiting for Nikhil.** In each environment, staging first: the delete script as a dry run, then
+  with `--delete`; deploy; export; 0065; export; 0066.
+- **The demo seed** (`pnpm seed:demo`, December 17 below) has three roles now: Omar Haddad is a Viewer, and the two
+  Requests he filed as a Guest are filed by Members with a Goal (Hannah's SSO, Mei's VAT invoices). It writes none of
+  the three dropped columns, so it runs only on a database at 0066. `scripts/seed/demo-write.test.ts` runs it against
+  the test database in a transaction it rolls back. Copperline on Lane Staging was seeded on December 17 with Omar as
+  a Guest: the delete script will remove his membership and those two Requests there, and a refresh after 0066 brings
+  them back in their new form.
+- **Open items.**
+  - Two e2e specs outside the CI set need real Resend keys to run: `workspace-roles-admin-and-member` and
+    `workspace-roles-server-refusals`.
+  - The delete script keeps a former Guest's `delivery_log` and `standard_metrics_switched_off` rows.
+  - The Terms effective date was left at 4 December 2026, at Nikhil's word.
+
+## December 18: leaving the page while a change is saving asks first
+
+A probe on Lane Staging (2026-12-17) found a reload right after Subscribe or a Priority change could lose the change
+or show the old state. Branch `fix/pending-save-unload`. No new route, table, AI call or cron job.
+
+- **Fix.** The pending-mutations store counts every action `useOptimisticAction` and `useOptimisticBatch` track, and
+  comments still sending (`saving()`); the provider asks before the page goes (beforeunload) while any is.
+  Staying lets the save land. A workspace switch during a save is refused with intake's existing message.
+- **What it doesn't fix.** Next sends Server Actions one at a time. The Request page's own reads
+  (`readRequestJourney`, `readSameProblem`, `readReviews`) are Server Actions sent as it opens, so a save pressed
+  then waits in the browser behind them; pressing Reload in the prompt still drops it. Moving those reads to GET read
+  routes (as decision 8.15 did for search, reviewers and notifications) needs Nikhil's approval for new routes.
+- **Latency on Lane Staging.** Functions run in `hnd1` beside the Tokyo database (`vercel.json` overrides the
+  dashboard's `iad1`), in both projects. A request from India takes about 0.35–0.45 s warm and about 2.3 s after ten
+  idle minutes; the database part is a few milliseconds. A save pressed as the page opens waits behind up to three
+  reads first, which with a cold instance gives the 1.3–2.6 s measured.
+- Spec: `e2e/pending-save-reload.spec.ts`, which needs `LANE_E2E_DB_DELAY_MS` (skipped otherwise, so not in CI).
+
 ## December 17: a demo workspace for Lane Staging (`pnpm seed:demo`)
 
 Nikhil asked for believable data in place of hand-typed "test request" placeholders, on Lane Staging so colleagues

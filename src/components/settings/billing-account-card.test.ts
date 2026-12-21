@@ -35,7 +35,7 @@ const invoice = (
 describe("the seats and invoices card", () => {
   it("shows the paid seats and the next bill of a paying workspace", () => {
     const html = text(render());
-    expect(html).toMatch(/Paid seats .*Admins and Members, at least 3\. Guests and Viewers are free\. .*5/);
+    expect(html).toMatch(/Paid seats .*Admins and Members, at least 3\. Viewers are free\. .*5/);
     expect(html).toMatch(/Next bill .*\$90\.00 on 25 Nov 2026/);
   });
 

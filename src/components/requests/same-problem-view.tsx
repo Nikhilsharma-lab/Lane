@@ -175,7 +175,7 @@ function Iteration({
 /**
  * "Iterations of this problem" (#218): the Request's Same problem group, oldest first, each attempt with its status,
  * prediction and result (or reason), the one being read highlighted with its number, and the link history. Admins
- * and Members link and remove; a Viewer reads; a guest never gets here. Follow-ups are listed in the journey, apart.
+ * and Members link and remove; a Viewer reads. Follow-ups are listed in the journey, apart.
  */
 export function SameProblemView({
   requestNumber,

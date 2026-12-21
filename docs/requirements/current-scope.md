@@ -44,11 +44,10 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 - The board provides empty, loading, populated, filtered, and failure states.
 - Request detail provides Open, In Progress, Done, loading, forbidden, and not-found states.
 - Comments expose empty, posting, posted, and failed states without duplicate feedback.
-- **Saved views (#195 item 8, #219, 2026-10-25, on the integration branch):** anyone in the workspace, Viewers and
-  Guests included, saves the Requests list's current filters (status view, Project and title filter; the title filter
+- **Saved views (#195 item 8, #219, 2026-10-25, on the integration branch):** anyone in the workspace, Viewers
+  included, saves the Requests list's current filters (status view, Project and title filter; the title filter
   joined in Build 4, #270, per #240 decision 11) under a name from the list's page strip ("Save view"). Their views are listed under "Your views" in the
-  sidebar; opening one applies its filters through the normal list, so it never shows more than the person may see
-  (a Guest's view still shows only their own Requests, and a saved Project must be one they can see). While a view
+  sidebar; opening one applies its filters through the normal list, so it shows what the list shows. While a view
   is open the list is titled with its name and offers "Save changes to view" once its filters change, "Save as new
   view", "Rename view" and "Delete view". Views are personal (migration 0052, `saved_views`: owner, workspace, name,
   filters): only the owner sees or changes them, names are unique per person ignoring case, and nothing is shared
@@ -61,12 +60,12 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   Delete for the Requester or an Admin while Open.
   Opened from a link or after a reload, the stepper steps through the list's default order (the Requests the reader
   may see, grouped by status, newest first). A blocked Pick up is greyed, with the "Can’t pick up yet" Alert under
-  the title (#591). A person who can't take the step sees whose step it is ("Waiting on ‹name› to ‹step›"), a Guest
-  sees what the Request is waiting for, and a Viewer sees a read-only line, with no actions and no comment box. Once
+  the title (#591). A person who can't take the step sees whose step it is ("Waiting on ‹name› to ‹step›"), and a
+  Viewer sees a line saying they can read and comment but can't change the Request, with no actions. Once
   the title scrolls away, the bar shows it. One reading column follows: the title, the state line with a
   "Conversation (n)" jump, the Alert, Problem, Goal, the rest of today's record, the PRD, Journey and Activity,
   Iterations of this problem, Files, then the Conversation. The side panel holds the Requester's card (avatar, name,
-  profile label; no email; the submitting Guest, badged, until a Member takes it on; "Former member" once they've
+  profile label; no email; "Former member" once they've
   left), the properties (editable as today, read-only for Viewers), the follow-ups or "Follow-up of", and the
   Requester's five most recent other Requests the reader may see. It docks at a window of 1080px or more and opens in
   Lane's popup below that; on the list it docks only where the window also fits the list and the preview, and
@@ -91,7 +90,7 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 - **Bug reports (#595, #599, #606, spec #631, approved 2026-12-14; built in #637 to #640, switched on in #641):** a
   Bug report is a message to Lane's operator about Lane itself going wrong (`GLOSSARY.md`). It is never a Request,
   and the reporter's workspace never sees it. Product copy never says "feedback", "ticket" or "issue".
-  - **Who:** every active member, in all four roles, through the "Report a bug" row at the foot of the sidebar or the
+  - **Who:** every active member, in all three roles, through the "Report a bug" row at the foot of the sidebar or the
     Announcement bar's action. Both open Lane's one popup.
   - **What is sent:** "What went wrong?" (required, 1 to 5,000 characters) and up to three optional screenshots (PNG,
     JPG or WebP, 10 MB each), pasted, dropped or picked. Under "Sent with your report" the popup shows what goes with

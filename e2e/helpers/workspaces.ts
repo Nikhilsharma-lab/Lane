@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { isWorkspacePermission, type WORKSPACE_ROLES } from "../../src/lib/role-rules";
+import { isWorkspacePermission, type WorkspacePermission } from "../../src/lib/role-rules";
 import { testAuth } from "./better-auth";
 import { withE2EDatabase } from "./database";
 import { assertOwnedOrganization, assertOwnedUser, assertReservedEmail, recordCreatedOrganization } from "./fixtures";
 
-/** Lane's four roles, and no other. */
-export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
+/** Lane's three roles, and no other. */
+export type { WorkspacePermission };
 
 /** testUtils skips Lane's role allow-list, so the fixtures hold it. */
 function assertLaneRole(role: string) {
-  if (!isWorkspacePermission(role)) throw new Error("[e2e] A workspace role is admin, member, guest or viewer.");
+  if (!isWorkspacePermission(role)) throw new Error("[e2e] A workspace role is admin, member or viewer.");
 }
 
 /**
@@ -32,7 +32,7 @@ export async function createTestWorkspace(userId: string, name: string): Promise
 }
 
 /** Puts a person this run made in a workspace it made. */
-export async function addTestMember(orgId: string, userId: string, role: WorkspaceRole): Promise<void> {
+export async function addTestMember(orgId: string, userId: string, role: WorkspacePermission): Promise<void> {
   assertLaneRole(role);
   await assertOwnedOrganization(orgId);
   await assertOwnedUser(userId);
@@ -41,7 +41,7 @@ export async function addTestMember(orgId: string, userId: string, role: Workspa
 }
 
 /** Changes a person's role in the workspace. It applies on their next request. */
-export async function setTestMemberRole(orgId: string, userId: string, role: WorkspaceRole): Promise<void> {
+export async function setTestMemberRole(orgId: string, userId: string, role: WorkspacePermission): Promise<void> {
   assertLaneRole(role);
   await assertOwnedOrganization(orgId);
   const { count } = await withE2EDatabase(
@@ -79,7 +79,7 @@ export async function createTestInvitation(
     role = "member",
     status = "pending",
     expired = false,
-  }: { role?: WorkspaceRole; status?: "pending" | "accepted"; expired?: boolean } = {},
+  }: { role?: WorkspacePermission; status?: "pending" | "accepted"; expired?: boolean } = {},
 ): Promise<string> {
   assertLaneRole(role);
   assertReservedEmail(email);

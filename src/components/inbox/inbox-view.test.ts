@@ -97,7 +97,7 @@ describe("Inbox page", () => {
     expect(html).not.toMatch(/2[56] Oct/);
   });
 
-  // #284 (C28): everyone is led from the strip to Settings → Notifications (#624), all four roles.
+  // #284 (C28): everyone is led from the strip to Settings → Notifications (#624), all three roles.
   it("links the strip to Choose what reaches you, Settings → Notifications, for every role", () => {
     const link =
       /<a[^>]*href="\/settings\/profile\?section=notifications"[^>]*>[^<]*(<svg[\s\S]*?<\/svg>)?Choose what reaches you<\/a>/;

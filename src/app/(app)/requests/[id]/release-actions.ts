@@ -64,7 +64,7 @@ export async function changeRequestRelease(context: RequestChangeContext, input:
       let nextRequester = requesterId;
       let nextRelease = before;
       if (change.kind === "transfer") {
-        insist(rosterMember(roster, change.recipientId), "Choose an active non-guest workspace member.");
+        insist(rosterMember(roster, change.recipientId), "Choose an active Admin or Member of this workspace.");
         nextRequester = change.recipientId;
         // #621: the new Requester is subscribed, in the handover's own transaction. #622: and only they are told.
         await subscribeAll(tx, "became_requester", [nextRequester], request);

@@ -27,7 +27,7 @@ describe("Outcome report (#208): Project sections and each Request", () => {
       closedRow("c", 3, plan(), 45, [], { projectId: "p1", projectName: "Onboarding" }),
       closedRow("d", 4, plan(), 47, [], { projectId: "p2", projectName: "Search" }),
     ];
-    const { projects } = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!;
+    const { projects } = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 });
     expect(projects.map((section) => [section.projectId, section.name, requestIds(section.requests)])).toEqual([
       ["p1", "Onboarding", [3]],
       ["p2", "Search", [1, 4]],
@@ -61,7 +61,7 @@ describe("Outcome report (#208): Project sections and each Request", () => {
         outcomeClosure: closure,
       }),
     ];
-    const [entry] = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!.projects[0].requests;
+    const [entry] = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 }).projects[0].requests;
     expect(entry).toMatchObject({
       requestNumber: 1,
       problem: "Shoppers abandon checkout at the address step",
@@ -109,7 +109,7 @@ describe("Outcome report (#208): Project sections and each Request", () => {
         expectedImpact: guarded,
       }),
     ];
-    const [entry] = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW })!.projects[0].requests;
+    const [entry] = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW }).projects[0].requests;
     expect(entry).toMatchObject({ journey: "Measuring", predicted: { metric: "Conversion rate", target: 50 } });
     expect(entry.outcome).toEqual({ kind: "still_due", dueDate: "2026-10-31", dueLabel: "Due in 8 days" });
     expect(entry.guardrails).toEqual([
@@ -137,7 +137,7 @@ describe("Outcome report (#208): Project sections and each Request", () => {
         noMeasurableImpactReason: "Design token rename",
       }),
     ];
-    const [entry] = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!.projects[0].requests;
+    const [entry] = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 }).projects[0].requests;
     expect(entry).toMatchObject({
       predicted: null,
       outcome: { kind: "operational", reason: "Design token rename" },
@@ -150,7 +150,7 @@ describe("Outcome report (#208): Project sections and each Request", () => {
       closedRow("a", 1, plan(), 46, []),
       row({ id: "b", requestNumber: 2, createdBy: MEMBER, followUpOf: "a" }),
     ];
-    const [entry] = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!.projects[0].requests;
+    const [entry] = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 }).projects[0].requests;
     expect(entry.followUps).toEqual([{ requestId: "b", requestNumber: 2, title: "Request 2" }]);
   });
 });
@@ -183,7 +183,7 @@ describe("Outcome report (#208): closed without a result and corrections", () =>
       closedWithout("d", 4, exceptionClosure("rolled_back", "Slowed the page")),
       closedRow("e", 5, plan(), 46, []),
     ];
-    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!;
+    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 });
     expect(
       report.closedWithoutResult.map((group) => [group.reasonCode, group.label, requestIds(group.requests)]),
     ).toEqual([
@@ -203,7 +203,7 @@ describe("Outcome report (#208): closed without a result and corrections", () =>
   it("leaves out a reason no Released work was closed for", () => {
     const rows = [closedWithout("a", 1, exceptionClosure("cannot_measure", "No event data"))];
     expect(
-      buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!.closedWithoutResult.map(
+      buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 }).closedWithoutResult.map(
         (group) => group.reasonCode,
       ),
     ).toEqual(["cannot_measure"]);
@@ -237,7 +237,7 @@ describe("Outcome report (#208): closed without a result and corrections", () =>
         closureCorrections: [correction("reason", "Merged into LAN-9", "2026-09-12T09:00:00.000Z", 2)],
       }),
     ];
-    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!;
+    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 });
     const [entry] = report.projects[0].requests;
     expect(entry.corrected).toEqual([
       { field: "actual", label: "Actual result", value: "48%", at: "2026-09-14T09:00:00.000Z" },

@@ -58,15 +58,13 @@ function waitingOutcome(row: ImpactRow, now: Date): Exclude<DefinitionUseOutcome
 /**
  * Every Request the viewer may see that predicted one Metric definition (#203, spec stories 38–43), grouped by Project.
  * Uses follow the definitions each Request resolves to now, so a definition merged into this one brings its Requests.
- * Null for a guest, who can't open the Metrics library.
  */
 export function buildDefinitionUses(
   viewer: ImpactViewer,
   rows: ImpactRow[],
   definitionId: string,
   options: ImpactOptions,
-): DefinitionUses | null {
-  if (viewer.role === "guest") return null;
+): DefinitionUses {
   const { now } = options;
   const visible = visibleTo(viewer, rows);
   const main = visible.flatMap((row) => {
