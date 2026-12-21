@@ -7,17 +7,17 @@ working.
 
 ## What exists
 
-| Piece           | Where                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| The repo        | `Nikhilsharma-lab/lane-bug-reports`, private, issues on. Created 2026-12-15 with `gh repo create --private` (#637).       |
-| Its labels      | `bug-report` and `staging`, defined in `docs/agents/triage-labels.md`. Created the same day with `gh label create`.       |
-| The switch      | `LANE_BUG_REPORTS` (`src/lib/feature-switches.ts`), off by default. Reports run only when it is `1` and the token is set. |
-| The token       | `LANE_GITHUB_ISSUES_TOKEN`, a Vercel Secret on Lane (Production) and Lane Staging (Production and Preview).               |
-| The flood limit | 5 an hour per person on Upstash, `lane:ratelimit:bug-report`. It fails open: without Upstash a report sends, logged once. |
-| Screenshots     | Up to 3 per report in the private `request-attachments` bucket, `bug-reports/<report-id>/screenshot-<n>.<ext>` (#638).    |
-| Local runs      | No token in `.env.local`, so nothing files. The app Playwright starts on a local database files through a stand-in.       |
-| Deletion        | `scripts/bug-reports/delete-reports.mts`, run by Nikhil monthly per environment, dry run by default (#640, below).        |
-| Auto-close      | On trial: the closing keyword, or the fallback workflow `.github/workflows/close-bug-reports.yml` (#640, below).          |
+| Piece           | Where                                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| The repo        | `Nikhilsharma-lab/lane-bug-reports`, private, issues on. Created 2026-12-15 with `gh repo create --private` (#637).        |
+| Its labels      | `bug-report` and `staging`, defined in `docs/agents/triage-labels.md`. Created the same day with `gh label create`.        |
+| The switch      | `LANE_BUG_REPORTS` (`src/lib/feature-switches.ts`), off by default. Reports run only when it is `1` and the token is set.  |
+| The token       | `LANE_GITHUB_ISSUES_TOKEN`, a Vercel Secret on Lane (Production) and Lane Staging (Production and Preview).                |
+| The flood limit | 5 an hour per person on Upstash, `lane:ratelimit:bug-report`. It fails open: without Upstash a report sends, logged once.  |
+| Screenshots     | Up to 3 per report in the private `request-attachments` bucket, `bug-reports/<report-id>/screenshot-<n>.<ext>` (#638).     |
+| Local runs      | No token in `.env.local`, so nothing files. The app Playwright starts on a local database files through a stand-in.        |
+| Deletion        | `scripts/bug-reports/delete-reports.mts`, run by Nikhil monthly per environment, dry run by default (#640, below).         |
+| Auto-close      | The closing keyword: the fix's pull request says `Fixes Nikhilsharma-lab/lane-bug-reports#<n>` (tested 2026-12-21, below). |
 
 Lane Staging's reports carry the `staging` label: Lane tells the two apart by Vercel's project name
 (`VERCEL_PROJECT_NAME=lane-staging`), because Lane Staging's own production is still `VERCEL_ENV=production`.
@@ -69,9 +69,10 @@ send a test report from Lane Staging, then delete the old token on GitHub.
 
 ## Closing a report with its fix
 
-How a report becomes Lane work, and the rule for which mechanism stays, are in `docs/agents/triage-labels.md`. The
-fallback workflow is on `feat/631-requests-redesign-bug-reports` until Nikhil's test decides it. GitHub runs an
-`issues` workflow from `main` only, so the workflow can be tried only once it is there.
+How a report becomes Lane work is in `docs/agents/triage-labels.md`. The closing keyword closes a report: a Lane
+pull request whose description says `Fixes Nikhilsharma-lab/lane-bug-reports#<n>` closes that report when it merges
+into `main`, though Lane is public and `lane-bug-reports` private. The test below decided it on 2026-12-21, so the
+fallback workflow (`close-bug-reports.yml`, its script and its token) was deleted.
 
 ### The keyword test (Nikhil, on Lane Staging)
 
@@ -83,31 +84,9 @@ fallback workflow is on `feat/631-requests-redesign-bug-reports` until Nikhil's 
 3. Merge it into `main`, wait a minute, then run `gh issue view n --repo Nikhilsharma-lab/lane-bug-reports`.
 4. Closed: the keyword works. Open: it doesn't. Write the row below, then follow `triage-labels.md`.
 
-| Tested  | Pull request | Report             | Development box listed it | Report closed on merge |
-| ------- | ------------ | ------------------ | ------------------------- | ---------------------- |
-| pending | this one     | lane-bug-reports#6 | pending                   | pending                |
-
-### The fallback workflow's token and test (only if the keyword failed)
-
-Until this secret is set, each run skips its steps and passes, so merging the workflow changes nothing. The workflow's
-secret is `LANE_BUG_REPORTS_CLOSE_TOKEN`, a Lane repository secret (Actions). Its value is a
-fine-grained personal access token Nikhil creates, named "Lane: close fixed Bug reports", owned by
-`Nikhilsharma-lab`, with Repository access: only `lane-bug-reports`, and Issues: read and write (GitHub adds Metadata:
-read), expiring after 366 days. It is a second token, not `LANE_GITHUB_ISSUES_TOKEN`, so the app and the workflow
-never hold each other's. Rotate it as that one is rotated and write its dates in the rotation table. Once the workflow
-is on `main`:
-
-1. Generate it from GitHub's pre-filled page,
-   `https://github.com/settings/personal-access-tokens/new?name=Lane%3A+close+fixed+Bug+reports&target_name=Nikhilsharma-lab&expires_in=366&issues=write`:
-   choose Only select repositories → `lane-bug-reports`, then Generate token.
-2. Run `gh secret set LANE_BUG_REPORTS_CLOSE_TOKEN --repo Nikhilsharma-lab/Lane` and paste it.
-3. Send two reports from Lane Staging, `a` and `b`. As Nikhil, open a Lane issue whose description has
-   `Bug report: Nikhilsharma-lab/lane-bug-reports#a`, and close it. The "Close fixed Bug reports" run says it closed
-   `a`, and `gh issue view a --repo Nikhilsharma-lab/lane-bug-reports` shows it closed.
-4. From another GitHub account (any; Lane is public), open a Lane issue linking `#b` and close it. The run says nothing
-   was closed, and `b` stays open.
-5. Optional: a Lane pull request into `main` saying `Fixes #<a Lane issue of yours that links a report>` closes that
-   report when it merges.
+| Tested     | Pull request | Report             | Development box listed it | Report closed on merge           |
+| ---------- | ------------ | ------------------ | ------------------------- | -------------------------------- |
+| 2026-12-21 | #703         | lane-bug-reports#6 | yes                       | yes, at the merge (06:55:49 UTC) |
 
 ## Deleting reports
 

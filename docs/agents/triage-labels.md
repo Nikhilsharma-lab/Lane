@@ -33,18 +33,11 @@ Lane (#595 item 9). Nikhil or an agent working under his `gh` login writes it:
    number; only Nikhil can open it.
 4. The pull request that fixes it says `Fixes #<Lane issue>` and `Fixes Nikhilsharma-lab/lane-bug-reports#<n>`.
 
-### Closing a report with its fix: keyword or workflow
+### Closing a report with its fix: the keyword
 
-Story 79: a report closes when its Lane fix merges. GitHub's docs don't say whether a public repo's closing keyword
-closes an issue in a private one, so Nikhil tests it on Lane Staging (`docs/operations/bug-reports.md`, "Closing a
-report with its fix"), and the result decides:
-
-- **The keyword closes the report.** Step 4 above is the whole mechanism. Delete
-  `.github/workflows/close-bug-reports.yml` and `scripts/bug-reports/close-linked-reports.mts` (and its test), and write
-  the result here.
-- **It doesn't.** The FALLBACK workflow `.github/workflows/close-bug-reports.yml` stays. When a Lane issue closes, it
-  closes each report the issue links (step 3), only when Nikhil wrote the links and Nikhil, or a pull request merged
-  into `main`, closed the issue. Someone else closing it, or an issue whose description someone else wrote last,
-  closes nothing. It needs the repository secret `LANE_BUG_REPORTS_CLOSE_TOKEN`; without it, every run skips quietly.
-
-Until that result is written here, the workflow is on trial, not decided.
+Story 79: a report closes when its Lane fix merges. Step 4 above is the whole mechanism. The closing keyword in a
+public repo's pull request closes an issue in the private `lane-bug-reports`: tested on Lane Staging on 2026-12-21,
+when #703's `Fixes Nikhilsharma-lab/lane-bug-reports#6` closed report #6 the moment it merged, and the pull request's
+Development box listed the report beforehand (`docs/operations/bug-reports.md`, "Closing a report with its fix"). So
+the fallback workflow that would have closed reports when a Lane issue closed, with its script and its token, was
+deleted.
