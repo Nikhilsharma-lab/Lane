@@ -38,7 +38,7 @@ Reporting requirements for the bounded design:
   and years only (never months), a section per current Project then "No Project" with each Request's problem,
   goal, result with guardrails or result due date, latest Corrections marked "corrected" and Follow-ups, and
   Closed without a result by reason. Released operational work is listed with its reason. Work never Released is in
-  no period, except work closed without a result before release (below). Everyone except Guests sees it; nobody is
+  no period, except work closed without a result before release (below). Everyone in the workspace sees it; nobody is
   named, grouped or ranked. Integration branch only.
   **Corrections count in totals, decided 2026-10-26 (review of #195; supersedes "Totals use values as recorded at
   closing; Corrections are shown, not summed"):** when a result is corrected after closing, quarter/year totals and

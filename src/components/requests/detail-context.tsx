@@ -17,7 +17,6 @@ export type DetailRequestValue = {
   request: RequestDetail;
   viewer: DetailViewer;
   orgId: string;
-  isGuest: boolean;
   /** Shown in the list's peek rather than as the full Request page. */
   peek: boolean;
   /** The saved code (LAN-12), or null for an unnumbered Request. */
@@ -73,14 +72,12 @@ export function DetailRequestProvider({
   request: serverRequest,
   viewer,
   orgId,
-  isGuest,
   arrival = true,
   children,
 }: {
   request: RequestDetail;
   viewer: DetailViewer;
   orgId: string;
-  isGuest: boolean;
   arrival?: boolean;
   children: ReactNode;
 }) {
@@ -103,7 +100,7 @@ export function DetailRequestProvider({
   );
 
   // #103: the shell's current Request, with the same edit and pickup rules as the panel and the strip's button.
-  const { id, status, priority, createdBy, takenOnBy, agreementBlocked, reviewState, pickupBlockedReason } = request;
+  const { id, status, priority, createdBy, releaseState, agreementBlocked, reviewState, pickupBlockedReason } = request;
   const source = arrival ? "page" : "peek";
   const current = useMemo<CurrentRequest>(
     () => ({
@@ -113,7 +110,7 @@ export function DetailRequestProvider({
       status,
       priority,
       source,
-      canEdit: canEditRequest({ status, createdBy, takenOnBy }, viewer),
+      canEdit: canEditRequest({ status, createdBy, releaseState }, viewer),
       agreementBlocked: agreementBlocked ?? false,
       reviewState: reviewState ?? null,
       pickupBlockedReason: pickupBlockedReason ?? null,
@@ -127,7 +124,7 @@ export function DetailRequestProvider({
       source,
       viewer,
       createdBy,
-      takenOnBy,
+      releaseState,
       agreementBlocked,
       reviewState,
       pickupBlockedReason,
@@ -137,8 +134,8 @@ export function DetailRequestProvider({
 
   const peek = !arrival;
   const value = useMemo<DetailRequestValue>(
-    () => ({ request, viewer, orgId, isGuest, peek, code, name, formsOpen, reportForm }),
-    [request, viewer, orgId, isGuest, peek, code, name, formsOpen, reportForm],
+    () => ({ request, viewer, orgId, peek, code, name, formsOpen, reportForm }),
+    [request, viewer, orgId, peek, code, name, formsOpen, reportForm],
   );
   return <DetailRequestContext.Provider value={value}>{children}</DetailRequestContext.Provider>;
 }

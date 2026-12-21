@@ -45,7 +45,7 @@ describe("Outcome report (#208): periods", () => {
     row({ id: "e", requestNumber: 5, createdBy: MEMBER, status: "done", releaseState: null }),
   ];
   const shown = (period: ImpactPeriod) =>
-    buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period })!.projects.flatMap((section) =>
+    buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period }).projects.flatMap((section) =>
       requestIds(section.requests),
     );
 
@@ -58,13 +58,13 @@ describe("Outcome report (#208): periods", () => {
   });
 
   it("reports the current quarter when no period is chosen, and says which period it shows", () => {
-    expect(buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW })!.period).toEqual({
+    expect(buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW }).period).toEqual({
       kind: "quarter",
       year: 2026,
       quarter: 4,
     });
     expect(
-      buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: { kind: "month", year: 2026, month: 7 } })!.period,
+      buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: { kind: "month", year: 2026, month: 7 } }).period,
     ).toEqual({ kind: "month", year: 2026, month: 7 });
   });
 });
@@ -105,7 +105,7 @@ describe("Outcome report (#208): up to date and at a glance", () => {
       // Not Released at all.
       row({ id: "g", requestNumber: 7, createdBy: MEMBER, status: "open" }),
     ];
-    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!;
+    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 });
     expect(report.asOf).toBe("2026-10-23");
     expect(report.atAGlance).toEqual({ shipped: 4, measured: 2, stillDue: 1, closedWithoutResult: 2 });
   });
@@ -122,7 +122,7 @@ describe("Outcome report (#208): up to date and at a glance", () => {
         noMeasurableImpactReason: "Design token rename",
       }),
     ];
-    expect(buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!.atAGlance).toEqual({
+    expect(buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 }).atAGlance).toEqual({
       shipped: 1,
       measured: 0,
       stillDue: 0,
@@ -147,7 +147,7 @@ describe("Outcome report: closed without a result before any Release (decision 2
       unreleased("b", 2, "2026-10-01T00:30:00.000Z"),
       closedRow("c", 3, plan(), 46, []),
     ];
-    const q3 = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 })!;
+    const q3 = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: Q3 });
     expect(q3.atAGlance).toEqual({ shipped: 1, measured: 1, stillDue: 0, closedWithoutResult: 1 });
     expect(q3.closedWithoutResult).toMatchObject([
       {
@@ -160,7 +160,7 @@ describe("Outcome report: closed without a result before any Release (decision 2
     const q4 = buildOutcomeReport(MEMBER_VIEWER, rows, {
       now: NOW,
       period: { kind: "quarter", year: 2026, quarter: 4 },
-    })!;
+    });
     expect(q4.atAGlance).toEqual({ shipped: 0, measured: 0, stillDue: 0, closedWithoutResult: 1 });
     expect(q4.closedWithoutResult[0].requests.map((item) => item.requestNumber)).toEqual([2]);
   });
@@ -175,17 +175,17 @@ describe("Outcome report: closed without a result before any Release (decision 2
       exceptionClosure: { ...exceptionClosure("rolled_back", "Broke Safari"), closedAt: "2026-10-05T09:00:00.000Z" },
     });
     expect(
-      buildOutcomeReport(MEMBER_VIEWER, [released], { now: NOW, period: Q3 })!.closedWithoutResult[0].requests[0],
+      buildOutcomeReport(MEMBER_VIEWER, [released], { now: NOW, period: Q3 }).closedWithoutResult[0].requests[0],
     ).toMatchObject({ releaseDate: "2026-08-10", closedOn: "2026-10-05" });
     expect(
-      buildOutcomeReport(MEMBER_VIEWER, [released], { now: NOW, period: { kind: "quarter", year: 2026, quarter: 4 } })!
+      buildOutcomeReport(MEMBER_VIEWER, [released], { now: NOW, period: { kind: "quarter", year: 2026, quarter: 4 } })
         .closedWithoutResult,
     ).toEqual([]);
   });
 
   it("isn't an empty report when the only thing in the period was closed before any Release", () => {
     expect(
-      buildOutcomeReport(MEMBER_VIEWER, [unreleased("a", 1, "2026-09-30T12:00:00.000Z")], { now: NOW, period: Q3 })!
+      buildOutcomeReport(MEMBER_VIEWER, [unreleased("a", 1, "2026-09-30T12:00:00.000Z")], { now: NOW, period: Q3 })
         .emptyMessage,
     ).toBeNull();
   });
@@ -202,7 +202,7 @@ describe("Outcome report (#208): totals", () => {
 
   it("totals a quarter and a year by the #151 rules and the Metrics library match", () => {
     for (const period of [Q3, { kind: "year", year: 2026 } as const]) {
-      const totals = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period })!.totals!;
+      const totals = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period }).totals!;
       expect(totals.map((line) => [line.definitionId, line.metric, line.count, line.summed])).toEqual([
         ["def-adopters", "Adopters", 2, { count: 2, change: 50 }],
         [null, "Conversion rate", 2, null],
@@ -211,7 +211,7 @@ describe("Outcome report (#208): totals", () => {
   });
 
   it("gives a month no totals at all, even with results in it", () => {
-    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: AUGUST })!;
+    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: AUGUST });
     expect(report.totals).toBeNull();
     expect(report.atAGlance.measured).toBe(4);
   });
@@ -231,7 +231,7 @@ describe("Outcome report (#208): totals", () => {
       closedRow("a", 1, adoption, 130, [definedAs(ADOPTERS)]),
       closedRow("b", 2, typed, 125, [definedAs(ADOPTERS)]),
     ];
-    const [line] = buildOutcomeReport(MEMBER_VIEWER, merged, { now: NOW, period: Q3 })!.totals!;
+    const [line] = buildOutcomeReport(MEMBER_VIEWER, merged, { now: NOW, period: Q3 }).totals!;
     expect(line).toMatchObject({ definitionId: ADOPTERS.id, metric: "Adopters", summed: { count: 2, change: 55 } });
   });
 
@@ -266,7 +266,7 @@ describe("Outcome report (#208): totals", () => {
         definitions: [definedAs(ADOPTERS)],
       }),
     ];
-    expect(buildOutcomeReport(MEMBER_VIEWER, others, { now: NOW, period: Q3 })!.totals).toEqual([]);
+    expect(buildOutcomeReport(MEMBER_VIEWER, others, { now: NOW, period: Q3 }).totals).toEqual([]);
   });
 });
 

@@ -1,5 +1,5 @@
 /**
- * #626 seam 4: one workspace for the email digest's tests, with a person in each of the four roles (and Sam, the
+ * #626 seam 4: one workspace for the email digest's tests, with a person in each of the three roles (and Sam, the
  * Member whose actions make the items), all joined long before the items. Each test file names its own workspace, so
  * the files run side by side on the one test database. The caller mocks the session module (`vi.mock`), as every
  * delivery test does.
@@ -36,14 +36,14 @@ export function sender(): Messenger & { messages: OutgoingMessage[] } {
 /** `name` keeps this file's workspace and people apart from every other file's. */
 export function digestWorkspace(name: string) {
   const ORG = `org_email_digest_${name}`;
-  const [ADMIN, MEMBER, VIEWER, GUEST, SAM] = ["admin", "member", "viewer", "guest", "sam"].map(
+  const [ADMIN, MEMBER, VIEWER, UNKNOWN, SAM] = ["admin", "member", "viewer", "unknown", "sam"].map(
     (role) => `digest_${name}_${role}`,
   );
   const NAMES: Record<string, string> = {
     [ADMIN]: "Asha Admin",
     [MEMBER]: "Mira Member",
     [VIEWER]: "Vik Viewer",
-    [GUEST]: "Gita Guest",
+    [UNKNOWN]: "Olive Owner",
     [SAM]: "Sam Lee",
   };
 
@@ -128,7 +128,8 @@ export function digestWorkspace(name: string) {
       [ADMIN]: "admin",
       [MEMBER]: "member",
       [VIEWER]: "viewer",
-      [GUEST]: "guest",
+      // A stored role Lane doesn't know, which grants nothing.
+      [UNKNOWN]: "owner",
       [SAM]: "member",
     });
     await connection`update member set created_at = ${JOINED} where organization_id = ${ORG}`;
@@ -161,7 +162,7 @@ export function digestWorkspace(name: string) {
     ADMIN,
     MEMBER,
     VIEWER,
-    GUEST,
+    UNKNOWN,
     SAM,
     connection,
     request,

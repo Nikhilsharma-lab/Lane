@@ -5,7 +5,7 @@
  *
  * Finished steps say what happened, when and who. The current step says what happens next and who does it.
  * Actions come from the journey module with their reasons, so the page never offers what the server refuses
- * and never hides an action without saying why. Guests follow along without actions. Pure and client-safe.
+ * and never hides an action without saying why. Viewers follow along without actions. Pure and client-safe.
  */
 import { plannedDay } from "@/lib/dates";
 import { audienceInSentence } from "@/lib/measurement-audience";
@@ -41,7 +41,6 @@ export type TimelineInput = {
   journey: Journey;
   /** The saved work status: where a Request closed without a result stopped. */
   workStatus: RequestStatus;
-  isGuest: boolean;
   /** A Viewer (#210): every step reads, and no step offers an action. */
   readOnly?: boolean;
   /** The agreed audience a release must reach. */
@@ -273,7 +272,6 @@ export type OutlineInput = Pick<
   TimelineInput,
   | "journey"
   | "workStatus"
-  | "isGuest"
   | "readOnly"
   | "requestedBy"
   | "requestedAt"

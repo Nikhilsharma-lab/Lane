@@ -1,6 +1,6 @@
 /**
  * #213, migration 0046: the database's own rules for Free Requests. Every Request created in a workspace counts,
- * deleted ones too; a Guest submission counts once it is taken on, and only once. The count never goes down, an
+ * deleted ones too. The count never goes down, an
  * allowance (a company domain or a personal email address) belongs to one workspace, and a workspace's allowance
  * decision is made once.
  */
@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { requireTestDatabase } from "@/test/test-database";
 
 const [ORG, OTHER_ORG] = ["org_free_requests_schema", "org_free_requests_schema_b"];
-const [MEMBER, GUEST] = ["fr_schema_member", "fr_schema_guest"];
+const MEMBER = "fr_schema_member";
 const url = new URL(process.env.DATABASE_URL!);
 requireTestDatabase(process.env.DATABASE_URL);
 const connection = postgres(url.toString(), { max: 1, prepare: false, onnotice: () => {} });
@@ -17,20 +17,19 @@ const connection = postgres(url.toString(), { max: 1, prepare: false, onnotice: 
 beforeAll(async () => {
   for (const id of [ORG, OTHER_ORG])
     await connection`insert into organizations(id,name,slug) values (${id},'Free Requests schema',${id})`;
-  for (const id of [MEMBER, GUEST])
-    await connection`insert into profiles(id,full_name,email) values (${id},${id},${id + "@example.test"})`;
+  await connection`insert into profiles(id,full_name,email) values (${MEMBER},${MEMBER},${MEMBER + "@example.test"})`;
 });
 afterAll(async () => {
   await connection`delete from organizations where id in (${ORG}, ${OTHER_ORG})`;
-  await connection`delete from profiles where id in (${MEMBER}, ${GUEST})`;
+  await connection`delete from profiles where id = ${MEMBER}`;
   await connection.end();
 });
 
 const used = async (org = ORG) =>
   (await connection`select free_requests_used from workspace_billing where org_id=${org}`)[0]?.free_requests_used ?? 0;
-async function request(guest = false, org = ORG) {
+async function request(org = ORG) {
   const [row] =
-    await connection`insert into requests(org_id,title,description,created_by,guest_submission) values (${org},'Counted','A Request.',${guest ? GUEST : MEMBER},${guest}) returning id`;
+    await connection`insert into requests(org_id,title,description,created_by) values (${org},'Counted','A Request.',${MEMBER}) returning id`;
   return row.id as string;
 }
 
@@ -44,21 +43,9 @@ describe("counting Free Requests", () => {
     expect(await used()).toBe(before + 2);
   });
 
-  it("counts a Guest submission once it is taken on, and only once", async () => {
-    const before = await used();
-    const id = await request(true);
-    expect(await used()).toBe(before);
-    await connection`update requests set title='Still waiting' where id=${id}`;
-    expect(await used()).toBe(before);
-    await connection`update requests set taken_on_by=${MEMBER}, taken_on_at=now() where id=${id}`;
-    expect(await used()).toBe(before + 1);
-    await connection`update requests set title='Taken on' where id=${id}`;
-    expect(await used()).toBe(before + 1);
-  });
-
   it("counts each workspace on its own", async () => {
     const [mine, theirs] = [await used(ORG), await used(OTHER_ORG)];
-    await request(false, OTHER_ORG);
+    await request(OTHER_ORG);
     expect([await used(ORG), await used(OTHER_ORG)]).toEqual([mine, theirs + 1]);
   });
 

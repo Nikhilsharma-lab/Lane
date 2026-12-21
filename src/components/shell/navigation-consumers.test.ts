@@ -143,7 +143,6 @@ it.each(["comment_added", "invite_accepted"] as const)(
         showNeedsYou: false,
         initialItems: [item],
         initialUnread: 0,
-        isGuest: false,
         viewer: { id: "person", name: "Alex", isAdmin: false },
         requestLoading: null,
         allClear: null,

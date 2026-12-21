@@ -24,7 +24,7 @@ export async function RequestDetailWorkspace({ selectedRequestId }: { selectedRe
   // Plan items 1.8 and 1.10: the detail read starts from the session seam and runs
   // in parallel with the profile/workspace join, so the page waits for one
   // round trip. It loads only that Request, its comments and its files, with
-  // the workspace and guest guards (src/lib/data/requests.ts).
+  // the workspace guard (src/lib/data/requests.ts).
   // #635: the side panel's read runs beside it. The list's default order, for the stepper on a deep link or a
   // reload, streams in its own Suspense slot, so the record never waits for it; a failed read leaves no stepper.
   const [workspace, selected, sidePanel] = await Promise.all([
@@ -63,7 +63,6 @@ export async function RequestDetailWorkspace({ selectedRequestId }: { selectedRe
             currentUserId={member.userId}
             viewerName={workspace.fullName}
             isAdmin={member.role === "admin"}
-            isGuest={member.role === "guest"}
             readOnly={member.role === "viewer"}
             sidePanel={sidePanel}
             defaultOrder={defaultOrder}

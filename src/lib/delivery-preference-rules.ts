@@ -4,8 +4,6 @@
  * that) or Off. The actions' schemas are in delivery-preference-schema.ts, so Settings' browser code carries no
  * form-checking library (#266).
  */
-import type { WorkspacePermission } from "./auth-guard";
-
 export const DELIVERY_CHOICES = ["email", "slack", "off"] as const;
 export type DeliveryChoice = (typeof DELIVERY_CHOICES)[number];
 export const DEFAULT_DELIVERY_CHOICE: DeliveryChoice = "email";
@@ -14,8 +12,8 @@ export const DEFAULT_DELIVERY_CHOICE: DeliveryChoice = "email";
 export const NOTIFICATION_CHANNELS = ["email", "slack"] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
-/** All activity starts off, except for Guests, so they hear about their own submissions (spec #620). */
-export const allActivityByDefault = (role: WorkspacePermission) => role === "guest";
+/** All activity starts off for everyone (#666, spec #660); a value someone saved stays as they saved it. */
+export const ALL_ACTIVITY_BY_DEFAULT = false;
 
 /** What the page shows a saved Where as: a saved Slack DM goes by Email while Slack isn't connected. */
 export const shownWhere = (where: DeliveryChoice, slackConnected: boolean): DeliveryChoice =>

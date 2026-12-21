@@ -335,7 +335,7 @@ describe("the issue", () => {
 });
 
 describe("who may report", () => {
-  it.each(["admin", "member", "guest", "viewer"])("takes a report from a %s", async (role) => {
+  it.each(["admin", "member", "viewer"])("takes a report from a %s", async (role) => {
     Object.assign(session, { role });
     expect(await send("The list is blank")).toEqual({ ok: true });
   });

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { chooseGoalCard, goalCardOf, NO_GOAL_DRAFTS, type GoalDrafts } from "./goal-cards";
-import { setGoalSourceSchema } from "./request-edit";
 import type { ExpectedImpactDraft } from "./request-impact";
 import { createEmptyMeasurementPlan, type MeasurementPlanDraft } from "./request-measurement";
 
@@ -160,33 +159,5 @@ describe("choosing a card", () => {
     });
     ({ impact, drafts } = chooseGoalCard(impact, drafts, "metric"));
     expect(impact).toEqual(older);
-  });
-});
-
-// "Set the goal" exists to set it: sending with no card chosen names what's missing, as New Request does.
-describe("Set the goal", () => {
-  const values = {
-    title: "Guest asks for dark mode",
-    description: "The dashboard is too bright at night.",
-    affectedPeople: "",
-    desiredChange: "",
-    observedEvidence: "",
-    uncertainty: "",
-    usefulLink: "",
-    projectId: null,
-    requestType: null,
-    priority: "none",
-  };
-
-  it("refuses to send with no card chosen, with “Choose a goal”", () => {
-    const issues = setGoalSourceSchema.safeParse({ ...values, expectedImpact: null }).error?.issues;
-    expect(issues?.map(({ path, message }) => ({ path, message }))).toEqual([
-      { path: ["expectedImpact"], message: "Choose a goal" },
-    ]);
-  });
-
-  it("sends once a card is chosen", () => {
-    const goal = { kind: "no_measurable_impact", reason: "A copy change" };
-    expect(setGoalSourceSchema.safeParse({ ...values, expectedImpact: goal }).success).toBe(true);
   });
 });

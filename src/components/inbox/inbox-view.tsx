@@ -24,7 +24,7 @@ import styles from "./inbox.module.css";
 export type InboxViewProps = {
   /** What needs the person, worked out from Request state; it clears itself, so it has no read state. */
   needsYou?: NeedsYouInboxItem[];
-  /** False for someone who is never asked to act (a Guest): the Needs-you section is left out. */
+  /** False for someone who is never asked to act (a Viewer): the Needs-you section is left out. */
   showNeedsYou?: boolean;
   items: InboxItem[];
   /** Unread items, Mark all read's own count included; may exceed the rows shown. */
@@ -33,7 +33,7 @@ export type InboxViewProps = {
   selectedId: string | null;
   /** #284: nothing in the Inbox (inbox-empty.tsx), drawn on the server: one message in place of both sections. */
   allClear?: ReactNode;
-  /** #284 (C28): the strip's link to Settings → Notifications, for all four roles; left out while the empty message carries it. */
+  /** #284 (C28): the strip's link to Settings → Notifications, for all three roles; left out while the empty message carries it. */
   delivery?: ReactNode;
   /** The Request preview's mount (it animates in and out inside it). */
   preview: ReactNode;

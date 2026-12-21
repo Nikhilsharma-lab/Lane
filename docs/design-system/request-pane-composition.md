@@ -25,7 +25,7 @@ shortcut dialog.
 Bar (sticky)    Back · stepper "29 of 32" · trail ending in LAN-n (and the title once it scrolls away)
                 Copy link · Copy code · Edit · Delete · next step · panel toggle ]   (phones: More actions)
 Reading column  title · state line (Status, Priority, "Conversation (n)") · "Can’t pick up yet" Alert
-                Problem · Goal · Guest submission notice · PRD · Journey · Activity · Iterations · Files
+                Problem · Goal · PRD · Journey · Activity · Iterations · Files
                 design link · Conversation and its form
 Side panel      Requester's card · properties · Follow-up of / Follow-ups · Other Requests
 ```
@@ -36,8 +36,8 @@ Side panel      Requester's card · properties · Follow-up of / Follow-ups · O
 - **Next step** (`detail-next-step.tsx`): Pick up while Open (today's lifecycle slot, greyed when blocked), Mark
   Done for the assignee, Record release for the assignee, Close Request for the Requester. Record release and Close
   open the Journey's own form. Anyone else reads "Waiting on ‹name› to ‹step›", or "Waiting for someone to ‹step›"
-  when nobody is named or they have left. A Guest reads what it waits for; a Viewer reads "You can read this Request
-  but not change it." The Status control in the panel and the Journey still offer what they did.
+  when nobody is named or they have left. A Viewer reads "Viewers can read and comment on this Request
+  but can’t change it." The Status control in the panel and the Journey still offer what they did.
 - **Stepper.** The list's own sequence when the Request was opened from it; otherwise the list's default order
   (`loadDefaultRequestOrder`, streamed in a Suspense slot by `DetailDefaultOrder`), so a deep link and a reload step
   too. `pageSequence` decides.
@@ -132,7 +132,7 @@ Replacing the Request (J and K, another row), folding the panel and the title ap
 
 ## Check before accepting
 
-Walk the page as Admin, Member, Guest and Viewer at 1440, 1024, 768 and 390, light and dark: the bar fits, the panel
+Walk the page as Admin, Member and Viewer at 1440, 1024, 768 and 390, light and dark: the bar fits, the panel
 docks or opens in the popup, ] folds it and the fold survives a reload. Verify Escape and focus return, the
 Conversation jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered;
 `e2e/request-page-inbox-layout.spec.ts` walks it. On the list, `e2e/request-preview-beside-list.spec.ts` walks the panes,

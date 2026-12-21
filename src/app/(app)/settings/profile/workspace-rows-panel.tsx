@@ -3,7 +3,7 @@ import { LeaveWorkspaceLoader, WorkspaceNameLoader } from "@/components/settings
 import type { WorkspaceContext } from "@/lib/ensure-workspace";
 import { isOnlyAdmin } from "@/lib/workspace-roster";
 
-/** #395 Settings → Workspace details, as every Settings page renders it: the name row and the Leave row, for all four roles. */
+/** #395 Settings → Workspace details, as every Settings page renders it: the name row and the Leave row, for all three roles. */
 export async function workspaceRowsPanel({
   orgId,
   userId,

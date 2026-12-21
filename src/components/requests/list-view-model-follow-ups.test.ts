@@ -250,7 +250,7 @@ describe("folding an original's follow-ups (#564)", () => {
   it("leaves what a folded original hides out of the visible rows, and drops the selection as folding a group does", () => {
     const folded = withFollowUpsFolded(view, "r8", true);
     expect(listViewModel(folded, rows).visibleRows.map((row) => row.id)).toEqual(["r15", "r26", "r8"]);
-    expect(viewResets.selection(folded, { isGuest: false })).not.toBe(viewResets.selection(view, { isGuest: false }));
+    expect(viewResets.selection(folded, {})).not.toBe(viewResets.selection(view, {}));
     expect(viewResets.preview(folded)).toBe(viewResets.preview(view));
   });
 });

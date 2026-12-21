@@ -25,7 +25,7 @@ const OTHER_WORKSPACE_ID = "00000000-0000-4000-a000-00000000a102";
 const FOREIGN_OPEN_ID = "00000000-0000-4000-a000-00000000a150";
 const FOREIGN_PROGRESS_ID = "00000000-0000-4000-a000-00000000a160";
 const FOREIGN_DONE_ID = "00000000-0000-4000-a000-00000000a170";
-const GUEST_REQUEST_ID = "00000000-0000-4000-a000-00000000a180";
+const OWN_REQUEST_ID = "00000000-0000-4000-a000-00000000a180";
 const MISSING_REQUEST_ID = "00000000-0000-4000-a000-00000000a190";
 
 beforeAll(async () => {
@@ -85,9 +85,9 @@ beforeAll(async () => {
       createdBy: REQUESTER_ID,
     })),
     {
-      id: GUEST_REQUEST_ID,
+      id: OWN_REQUEST_ID,
       orgId: WORKSPACE_ID,
-      title: "Guest-owned Request",
+      title: "Request filed before becoming a Viewer",
       description: "Visibility regression fixture",
       createdBy: SECOND_MEMBER_ID,
     },
@@ -228,28 +228,28 @@ describe("Request visibility in rejected actions", () => {
     ).toEqual([]);
   });
 
-  it("guest comments do not distinguish another person's Request from a missing or foreign Request", async () => {
+  it("comments on any Request in the workspace, and can't tell a missing Request from a foreign one", async () => {
     const { addComment } = await import("./actions");
     const form = new FormData();
     form.set("body", "Visibility regression comment");
-    for (const id of [MISSING_REQUEST_ID, REQUEST_ID, FOREIGN_OPEN_ID]) {
-      actAs("guest");
+    for (const id of [MISSING_REQUEST_ID, FOREIGN_OPEN_ID]) {
+      actAs("viewer");
       expect(await addComment(id, form, { orgId: WORKSPACE_ID })).toEqual({ error: "Not found" });
     }
     expect(
       await db
         .select({ id: comments.id })
         .from(comments)
-        .where(inArray(comments.requestId, [REQUEST_ID, FOREIGN_OPEN_ID])),
+        .where(inArray(comments.requestId, [FOREIGN_OPEN_ID])),
     ).toEqual([]);
-    // The same guest can still comment on their own Request.
-    actAs("guest");
-    expect(await addComment(GUEST_REQUEST_ID, form, { orgId: WORKSPACE_ID })).toMatchObject({ success: true });
+    // #661, #665: a Viewer comments on a Request in the workspace, here one they filed as a Member.
+    actAs("viewer");
+    expect(await addComment(OWN_REQUEST_ID, form, { orgId: WORKSPACE_ID })).toMatchObject({ success: true });
     expect(
       await db
         .select({ authorId: comments.authorId, body: comments.body })
         .from(comments)
-        .where(eq(comments.requestId, GUEST_REQUEST_ID)),
+        .where(eq(comments.requestId, OWN_REQUEST_ID)),
     ).toEqual([{ authorId: SECOND_MEMBER_ID, body: "Visibility regression comment" }]);
   });
 });
@@ -269,7 +269,7 @@ it("forwards pre-write expiry through both the single and bulk adapters", async 
   }
 });
 it("never retries a real role denial containing the former matched phrase", async () => {
-  sessionQueue = [{ userId: SECOND_MEMBER_ID, orgId: WORKSPACE_ID, role: "guest" }];
+  sessionQueue = [{ userId: SECOND_MEMBER_ID, orgId: WORKSPACE_ID, role: null }];
   const { markDone } = await import("./actions");
   const run = vi.fn(() => markDone(REQUEST_ID, { orgId: WORKSPACE_ID }));
   const observed = await queryCounter.measure(() => callAction(run));

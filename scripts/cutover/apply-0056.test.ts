@@ -46,7 +46,7 @@ function expectNoSecret(...runs: KitRun[]): void {
 describe("0056 on a database at 0055 whose export was rehearsed", () => {
   let scratch: Scratch;
   beforeAll(async () => {
-    scratch = await makeScratch({ stopBefore: "0056" });
+    scratch = await makeScratch({ stopBefore: "0056", withoutGuests: true });
     putFile(scratch.folder, "org_a/request_1/brief.pdf", "%PDF made-up 516", "application/pdf");
   }, 60_000);
   afterAll(async () => scratch?.drop());
@@ -66,15 +66,16 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
     expect(run.stdout).toMatch(
       /Rollback drill: restore the export into the copy and check it again: ok\nThe export already has 0055\.\nApply 0055 to the copy: ok\nApply 0056 to the copy: ok\n/,
     );
-    // Then 0057–0061 (#544) and 0062–0064 (#630), which apply-0057-0061.test.ts and apply-0062-0064.test.ts follow.
-    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0064\./);
+    // Then 0057–0061 (#544), 0062–0064 (#630), 0065 (#661) and 0066 (#668), which apply-0057-0061.test.ts and
+    // apply-0062-0066.test.ts follow.
+    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0066\./);
     const line = stepLog(dir, "rehearsal").at(-1);
     expect(line).toMatchObject({
       step: "rehearse",
       result: "ok",
       counts: {
-        copyMigration: "0064",
-        appliedToCopy: ["0056", "0057", "0058", "0059", "0060", "0061", "0062", "0063", "0064"],
+        copyMigration: "0066",
+        appliedToCopy: ["0056", "0057", "0058", "0059", "0060", "0061", "0062", "0063", "0064", "0065", "0066"],
       },
       sha256: { "0056": SHA_0056 },
     });
@@ -151,7 +152,7 @@ describe("0056 on a database at 0055 whose export was rehearsed", () => {
 describe("0056 that can't run", () => {
   let scratch: Scratch;
   beforeAll(async () => {
-    scratch = await makeScratch({ stopBefore: "0056" });
+    scratch = await makeScratch({ stopBefore: "0056", withoutGuests: true });
   }, 60_000);
   afterAll(async () => scratch?.drop());
 

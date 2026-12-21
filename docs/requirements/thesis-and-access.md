@@ -65,25 +65,21 @@ actions, or collaboration rights.
 
 - **Admin:** workspace administration and membership control.
 - **Member:** participates in the shared Request workflow.
-- **Guest:** sees and comments on only their own Requests; cannot pick up work or access Members. A Guest
-  files without a goal (#195 item 4, #212, on the integration branch): the Request waits, Open, as a
-  **Guest submission**, tagged "Waiting to be taken on" on the Requests list for everyone who can see it. An
-  Admin or Member takes it on from Request detail and becomes its **Requester** (once; it never moves except by
-  the usual handover after pickup), and the editor opens asking them to set the goal. Nobody can pick it up
-  until it has been taken on and its goal (a measured result or No measurable impact) is set. The Guest
-  stays its author, keeps seeing and commenting on it, and can edit their own words only while it waits; they
-  never set the goal. The Guest gets exactly two emails about it, when it is taken on and when it is
-  Closed, by Email whatever their delivery choice and only while they are still in the workspace and not a
-  Viewer. Comments on it reach the Member who took it on.
-- **Viewer** (#195 item 4, #210, on the integration branch): free and read-only. Sees everything a Member
-  sees (Requests, Impact with the Outcome report, the Metrics library) except Members management, and changes
-  nothing: no filing, commenting, reviewing, picking up, Releases, links, labels, Projects, closing or editing
+- **Viewer** (#195 item 4, #210; comments since #661, spec #660; on the integration branch): free. Reads
+  everything a Member reads (Requests, Impact with the Outcome report, the Metrics library) except Members
+  management, and comments on Requests, where they can @mention anyone in the workspace. A Viewer changes no
+  Request: no filing, reviewing, picking up, Releases, links, labels, Projects, uploads, closing or editing
   definitions. Controls they can't use are hidden and every change is refused on the server, even on a Request
-  they filed before becoming a Viewer. Viewers get no Needs-you items and no emails; they keep their own profile
-  label and read state.
+  they filed before becoming a Viewer. Viewers get no Needs-you items. Their own comment subscribes them to the
+  Request, and so does a mention when they have no subscription yet, so its For-your-information items reach them
+  under their own notification settings. They keep their own profile label and read state.
 
-Admins and Members are paid seats; Guests and Viewers are free. In Settings → Members an Admin invites people
-as, and changes anyone else's role to, Admin, Member, Guest or Viewer, in every workspace (#333 Q15), and removes
+Lane has three roles. The Guest role, a free person who filed Requests and saw only their own, retired in #660:
+nobody files for free, and a stored `guest` role grants nothing. Migration 0066 drops the Guest-only schema once
+`scripts/guests/` has deleted the Guests and what they filed.
+
+Admins and Members are paid seats; Viewers are free. In Settings → Members an Admin invites people
+as, and changes anyone else's role to, Admin, Member or Viewer, in every workspace (#333 Q15), and removes
 anyone but themselves after confirming (#333 Q14). Anyone can leave a workspace except its only Admin, so a
 workspace always keeps at least one Admin, and all Admins are equal (#333 Q4). A removed person's Requests,
 comments and history stay. A removal or role change applies on that person's next click (#333 Q5).
@@ -103,6 +99,6 @@ Responsibilities belong to a Request's Requester, its reviewers and its current 
 the person who created the Request, or whoever an admin handed it to after they lost access. These are
 Request-scoped responsibilities, not new global roles.
 Changing a profile label never grants review or closure authority. Only the Requester closes the Request;
-PM is not a permission gate. Any active non-guest member may record, correct or void its release (#127).
+PM is not a permission gate. Any active Admin or Member may record, correct or void its release (#127).
 
 ---

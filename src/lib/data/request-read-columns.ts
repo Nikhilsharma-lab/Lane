@@ -2,8 +2,7 @@ import "server-only";
 
 import { sql } from "drizzle-orm";
 import { requestAgreements, requests } from "@/db";
-import type { GuestSubmissionState, PickupBlock } from "@/lib/guest-submission";
-import { pickupBlock, type PickupFacts } from "@/lib/request-pickup";
+import { pickupBlock, type PickupBlock, type PickupFacts } from "@/lib/request-pickup";
 import type { Reviewer, ReviewerOutline } from "@/lib/request-reviewer-rules";
 
 // The columns and row shaping the Requests list read and the Request page read share (requests.ts).
@@ -19,9 +18,6 @@ export const reviewerOutline = (userId: string) => sql<ReviewerOutline[]>`coales
 export const openReviewers = sql<
   Reviewer[] | null
 >`case when ${requests.status} = 'open' then (select ${requestAgreements.reviewers} from ${requestAgreements} where ${requestAgreements.requestId} = ${requests.id} and ${requestAgreements.orgId} = ${requests.orgId}) end`;
-
-/** #212: a Guest submission still waiting to be taken on, one a Member took on, or not a Guest submission (null). */
-export const guestSubmissionState = sql<GuestSubmissionState | null>`case when ${requests.guestSubmission} then case when ${requests.takenOnBy} is null then 'waiting' else 'taken_on' end end`;
 
 /** The pickup readiness every surface shows and the server enforces (request-pickup.ts); none once picked up. */
 export const pickupBlockedReason = (request: PickupFacts & { status: string }): PickupBlock | null =>

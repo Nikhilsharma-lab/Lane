@@ -1,12 +1,13 @@
 /**
  * #197: the Metrics library's actions on Settings → Metrics, against the real test database, with the
- * session's role switched between Admin, Member and Guest. Results are read back through the library.
+ * session's role switched between Admin, Member and Viewer. Results are read back through the library.
  */
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { seedStarterMetrics } from "@/test/starter-metrics";
+import { VIEWER_REFUSAL } from "@/lib/auth-guard";
 import { requireTestDatabase } from "@/test/test-database";
-import { actions, ADMIN, GUEST, library, MEMBER, PREFIX, ROLES, trialStarts } from "./metrics-actions-fixtures";
+import { actions, ADMIN, VIEWER, library, MEMBER, PREFIX, ROLES, trialStarts } from "./metrics-actions-fixtures";
 
 const session = vi.hoisted(() => ({ userId: "" as string | null, orgId: "", role: "member" }));
 vi.mock("server-only", () => ({}));
@@ -42,7 +43,7 @@ beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL!);
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(url.toString(), { max: 1, prepare: false });
-  for (const id of [ADMIN, MEMBER, GUEST])
+  for (const id of [ADMIN, MEMBER, VIEWER])
     await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
 });
 beforeEach(async () => {
@@ -53,7 +54,7 @@ beforeEach(async () => {
 afterAll(async () => {
   if (!connection) return;
   await connection`delete from organizations where id like ${PREFIX + "%"}`;
-  await connection`delete from profiles where id in (${ADMIN},${MEMBER},${GUEST})`;
+  await connection`delete from profiles where id in (${ADMIN},${MEMBER},${VIEWER})`;
   await connection.end();
 });
 
@@ -92,10 +93,10 @@ describe("Adding a Metric definition", () => {
     expect(await all()).toEqual([]);
   });
 
-  it("refuses a Guest and saves nothing", async () => {
-    actAs("guest");
+  it("refuses a Viewer and saves nothing", async () => {
+    actAs("viewer");
     expect(await (await actions()).addMetricDefinition(trialStarts, context())).toEqual({
-      error: "You can’t change the Metrics library in this workspace.",
+      error: VIEWER_REFUSAL,
     });
     expect((await all()).map((definition) => definition.name)).not.toContain("Trial starts");
   });
@@ -209,10 +210,10 @@ describe("Adding a Standard metric (2026-12-12)", () => {
     });
   });
 
-  it("refuses a Guest (a Viewer: viewer-read-only-actions.test.ts)", async () => {
-    actAs("guest");
+  it("refuses a Viewer", async () => {
+    actAs("viewer");
     expect(await add({ key: "csat", answers: ["Support chat"] })).toEqual({
-      error: "You can’t change the Metrics library in this workspace.",
+      error: VIEWER_REFUSAL,
     });
     expect(await all()).toEqual([]);
   });
@@ -354,12 +355,12 @@ describe("Editing a Metric definition", () => {
     expect(await historyOf(id)).toHaveLength(2);
   });
 
-  it("refuses a Guest, and a definition from another workspace", async () => {
+  it("refuses a Viewer, and a definition from another workspace", async () => {
     const id = await add();
     const { editMetricDefinition } = await actions();
-    actAs("guest");
-    expect(await editMetricDefinition({ ...trialStarts, id, name: "Guest edit" }, context())).toEqual({
-      error: "You can’t change the Metrics library in this workspace.",
+    actAs("viewer");
+    expect(await editMetricDefinition({ ...trialStarts, id, name: "Viewer edit" }, context())).toEqual({
+      error: VIEWER_REFUSAL,
     });
     const mine = orgId;
     orgId = `${PREFIX}${++workspaces}`;

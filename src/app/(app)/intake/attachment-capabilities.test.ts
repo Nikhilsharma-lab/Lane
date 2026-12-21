@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
   user: "user_attachment_capabilities",
 }));
 vi.mock("@/lib/auth-guard", () => ({
-  guardCanContribute: async (orgId: string) =>
+  guardCanChange: async (orgId: string) =>
     orgId === "org_attachment_capabilities"
       ? { userId: state.user, orgId, role: "member" }
       : { error: "Request unavailable." },

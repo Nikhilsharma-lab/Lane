@@ -4,7 +4,7 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
 
 ## Membership and notifications
 
-- Workspace admin/member/guest/viewer permissions are distinct from functional labels.
+- Workspace admin/member/viewer permissions are distinct from functional labels.
 - Better Auth holds invitations and membership in Lane's Postgres (§2); Lane emails each invitation (#333; increment 5,
   in production since 2026-12-04). An invitation is bound to its email and expires after 7 days; only a signed-in person
   whose verified email matches can accept it. An address with a pending invitation can't be invited again: an Admin
@@ -16,8 +16,7 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   (below 1280px, on phones and on touch screens the Request's page opens instead). One read model (`src/lib/inbox-read-model.ts`) decides what it
   holds. For-your-information items are the stored notifications for picked up, Done, comments, Looks good and invite
   accepted, and the items #622 adds (under Notifications below); they clear when read (opening one reads it), and Mark
-  all read clears everything. An item read during a visit stays in place, read, until the next visit. Guests see only
-  items about their own submissions. The bell stays in the sidebar and leads to the Inbox. Comments, picked up and Done
+  all read clears everything. An item read during a visit stays in place, read, until the next visit. The bell stays in the sidebar and leads to the Inbox. Comments, picked up and Done
   go to the Request's subscribers (#621, under Notifications below). Review asks and resets are not For your
   information, and neither is a Concern for the Requester, whose Concern is Needs you.
 - **Needs you (#195 item 2, #205, 2026-10-25, on the integration branch):** the Inbox lists what needs the person
@@ -31,7 +30,7 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   - one Result due from the measurement due date (UTC), until the Request is Closed.
     "Your Request" means you are its current Requester, so a handover moves these items to the new Requester and out
     of the former one's Inbox. Record the release now goes to the Requester, not whoever picked the work up. Only
-    Admins and Members get Needs-you items; Guests and Viewers get none. The repeated
+    Admins and Members get Needs-you items; Viewers get none. The repeated
     reminders (#127: due soon, weekly overdue, weekly release reminder) are retired with the stored reminder types,
     and the reminder writer that ran when the bell was checked is removed: checking the bell writes nothing
     (migration 0040 deletes the stored reminder rows and refuses those types).
@@ -40,14 +39,15 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   gets everything, and nothing here turns it off. Until those tickets ship, the current behaviour stays as #195 built it.
   - **Subscribers (#611; built by #621, on the integration branch, migration 0062).** Each Request has a subscriber
     list (a new table, approved in #611). Comments, picked up and Done go to its subscribers instead of whoever
-    created the Request, took it on or is assigned to it; nothing else about those items changes. The Requester (and
-    the new one after a handover or take-on), the Guest who submitted it, whoever picks it up, each Reviewer when
-    asked, everyone who comments and everyone mentioned are subscribed automatically. Viewers are subscribed only
-    when they choose to. Anyone who can see a Request can Subscribe or Unsubscribe on its page and in the list's
+    created the Request or is assigned to it; nothing else about those items changes. The Requester (and
+    the new one after a handover), whoever picks it up, each Reviewer when
+    asked, everyone who comments and everyone mentioned are subscribed automatically. That includes Viewers, whose
+    only such actions are commenting and being mentioned (#661, migration 0065); past mentions of Viewers were not
+    backfilled. Anyone who can see a Request can Subscribe or Unsubscribe on its page and in the list's
     preview pane. Unsubscribing holds against other people's activity and against being mentioned; your own action
     (commenting, picking it up, being asked to review, becoming its Requester) subscribes you again. Losing sight of
     the Request ends the subscription. Nobody can subscribe to a whole workspace. Existing Requests are backfilled
-    once with their Requester, Guest submitter, the person who picked them up, member Reviewers and past commenters,
+    once with their Requester, the person who picked them up, member Reviewers and past commenters,
     each only while they can still see the Request and never a Viewer. A mention subscribes someone with no row yet
     (#623).
   - **Mentions (#611; built by #623, on the integration branch, no migration).** In comments only, typing @ opens a
@@ -61,23 +61,22 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     Subscribers get For-your-information items for a comment, picked up, Done, Release recorded
     and Closed (or Closed without a result). Looks good goes to the Requester and to whoever asked for the review. A
     Concern stays Needs you for the Requester and is For your information for whoever asked, if that's someone else.
-    New items: "X handed this Request to you" for the new Requester, "X took it on" for the Guest submitter, and "A
-    Guest submitted a Request" for every Admin while it waits to be taken on. Review asks, Record the release, Result
+    New item: "X handed this Request to you" for the new Requester. Review asks, Record the release, Result
     due and invite accepted are unchanged. Each person gets at most one item per event (Needs you beats For your
     information, a mention beats a plain comment), one per Request in a bulk change, and never one about their own
     action. Reopen takes back unread Done items. Edits, Reviewer changes, Same problem links, Corrections and
     Follow-up Requests make no item.
   - **Settings → Notifications (#614, #615, #616; built by #624, on the integration branch, migration 0064).** This
     page replaces the Inbox delivery section, under Personal,
-    for all four roles. Settings are per person per workspace, and a newly joined workspace starts on the defaults.
+    for all three roles. Settings are per person per workspace, and a newly joined workspace starts on the defaults.
     Allow notifications is a switch, on by default; off means Off. Send to (Email or Slack DM) shows only while
-    notifications are on and Slack is connected. All activity is a switch, off by default and on for Guests, so
-    Guests keep hearing about their own submissions. Each change saves as it is made. Turning notifications back
+    notifications are on and Slack is connected. All activity is a switch, off by default for everyone;
+    values saved before #660 stay as saved. Each change saves as it is made. Turning notifications back
     on returns to the last channel, and turning either switch on sends only what happens from then on (#624 records
     when each went on; the digest, #626, reads it). Saved Email, Slack DM and Off choices carry over as they are.
   - **What can leave Lane (#615; Off built by #624, the tiers by #626, on the integration branch).** While
     notifications are on, things for you always go: the Needs-you items (to Admins and Members) and mentions (to
-    everyone, all four roles). All activity adds the other For-your-information items, but only ones made after it
+    everyone, all three roles). All activity adds the other For-your-information items, but only ones made after it
     went on. Invite accepted never leaves Lane. Off sends nothing about Requests, Result due included, and turning
     notifications back on sends only what happens from then on. Who can see the Request is checked again when each
     item is sent. Sign-in codes, invitations and account emails aren't notifications and ignore these settings.
@@ -90,7 +89,7 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     mentioned in Lane", "A review is waiting for you in Lane"). Several name up to two kinds and count the rest ("2
     reviews need you, and 3 comments in Lane", "1 mention and 4 comments in Lane", "1 result due, 2 mentions and 4
     more in Lane"). Kinds are named in one order: what needs you (a Concern, a review, Result due, Record the
-    release), then what came to you directly (a mention, a handover, a Guest submission, your submission taken on),
+    release), then what came to you directly (a mention, a handover),
     then answers to a review you asked for (a Concern, Looks good), then activity (a comment, Closed, Release
     recorded, Done, picked up). No actor name, Request title or workspace name is in it, and it never says "update";
     those go in the body, which opens with the workspace's name. Every subject is in `email-digest-subject.ts`.
@@ -129,5 +128,4 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     `LANE_SLACK_DELIVERY`: until then Settings → Slack says Slack isn't available, there is no connect button and
     nobody can choose Slack DM.
   - **Reversed.** #206's rule that Off still sent Result due, and #195's "Off keeps Result due", are reversed: Off
-    sends nothing. The Guests' two fixed emails (taken on and Closed, sent whatever the Guest chose, #212) are
-    retired (#626); Guests get those as ordinary items through their email digest, under their own settings.
+    sends nothing. The Guests' two fixed emails (#212) were retired by #626, and the Guest role itself by #660.

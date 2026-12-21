@@ -4,7 +4,6 @@ import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { PanelRight } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
-import { Badge } from "@/components/arc/badge/badge";
 import { Button } from "@/components/arc/button/button";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { KeyCap } from "@/components/keyboard/key-caps";
@@ -74,14 +73,7 @@ export function DetailSidePanel({ data, inSheet = false }: { data: RequestSidePa
         <div className={styles.requesterCard} data-detail-requester="">
           <Avatar name={requester.name} size="lg" aria-hidden="true" />
           <div className={styles.requesterText}>
-            <p className={styles.requesterName}>
-              {requester.name}
-              {requester.guest && (
-                <Badge size="sm" tone="neutral">
-                  Guest
-                </Badge>
-              )}
-            </p>
+            <p className={styles.requesterName}>{requester.name}</p>
             {requester.label && <p className={styles.requesterLabel}>{requester.label}</p>}
           </div>
         </div>

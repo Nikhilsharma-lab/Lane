@@ -3,13 +3,12 @@ import type { WorkspacePermission } from "./auth-guard";
 import { emailAddressProblem } from "./email-address-rules";
 import {
   canChangeThings,
-  canContribute,
+  canComment,
   canCreateRequests,
   FREE_ROLES,
   isPaidSeat,
   managesWorkspace,
   PAID_ROLES,
-  readsWholeWorkspace,
   ROLE_NAMES,
   WORKSPACE_ROLES,
 } from "./role-rules";
@@ -25,11 +24,10 @@ export { WORKSPACE_ROLES };
 export const ROLE_DESCRIPTIONS: Record<WorkspacePermission, string> = {
   admin: "Paid seat. Everything a Member does, plus inviting people, changing roles and workspace settings.",
   member: "Paid seat. Files, reviews, picks up, releases and closes Requests.",
-  guest: "Free. Files Requests and sees and comments on only their own.",
-  viewer: "Free. Reads everything a Member reads, including Impact, and changes nothing.",
+  viewer: "Free. Reads everything a Member reads, including Impact, and comments, but doesn’t change a Request.",
 };
 
-/** Whether giving someone `to` (who has `from` now, or nothing yet) adds a paid seat: a Guest or Viewer made a Member or Admin, or a new one. */
+/** Whether giving someone `to` (who has `from` now, or nothing yet) adds a paid seat: a Viewer made a Member or Admin, or a new one. */
 export const addsPaidSeat = (from: WorkspacePermission | null, to: WorkspacePermission): boolean =>
   isPaidSeat(to) && !isPaidSeat(from);
 
@@ -77,18 +75,16 @@ const yesNo = (allowed: boolean) => (allowed ? "Yes" : "No");
  * role-rules.ts, which the server guards enforce too, so the guide can't promise what Lane doesn't grant.
  */
 export const ROLE_GUIDE: { label: string; answer: (role: WorkspacePermission) => string }[] = [
-  { label: "Read Requests", answer: (role) => (readsWholeWorkspace(role) ? "All" : "Their own") },
+  // #665: everyone in the workspace reads every Request.
+  { label: "Read Requests", answer: () => "All" },
   { label: "File Requests", answer: (role) => yesNo(canCreateRequests(role)) },
-  {
-    label: "Comment on Requests",
-    answer: (role) => (!canContribute(role) ? "No" : readsWholeWorkspace(role) ? "All" : "Their own"),
-  },
+  { label: "Comment on Requests", answer: (role) => yesNo(canComment(role)) },
   { label: "Pick up work", answer: (role) => yesNo(canChangeThings(role)) },
   { label: "See Members", answer: (role) => yesNo(canChangeThings(role)) },
   { label: "Invite people and change roles", answer: (role) => yesNo(managesWorkspace(role)) },
 ];
 
-const roleSchema = z.enum(WORKSPACE_ROLES, { error: "Choose Admin, Member, Guest or Viewer." });
+const roleSchema = z.enum(WORKSPACE_ROLES, { error: "Choose Admin, Member or Viewer." });
 
 export const inviteInputSchema = z
   .object({

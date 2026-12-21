@@ -1,6 +1,6 @@
 /**
  * #621 (spec #620): each Request's subscribers, and the activity that reaches them. Driven through the actions people
- * use (filing, commenting, pick up, Done, asking for review, taking a Guest submission on, handover, Subscribe and
+ * use (filing, commenting, pick up, Done, asking for review, handover, Subscribe and
  * Unsubscribe) against the real test database. What's asserted is what a person can observe: what their Inbox holds and
  * whether the Request page shows them subscribed.
  */
@@ -17,14 +17,12 @@ const REQUESTER = "rs_requester";
 const PICKER = "rs_picker";
 const TEAMMATE = "rs_teammate";
 const VIEWER = "rs_viewer";
-const GUEST = "rs_guest";
 const ROLES: Record<string, NonNullable<Session["role"]>> = {
   [ADMIN]: "admin",
   [REQUESTER]: "member",
   [PICKER]: "member",
   [TEAMMATE]: "member",
   [VIEWER]: "viewer",
-  [GUEST]: "guest",
 };
 const session = vi.hoisted(
   (): Session => ({ userId: "rs_requester", orgId: "org_request_subscriptions", role: "member" }),
@@ -86,10 +84,7 @@ const prediction = { kind: "no_measurable_impact" as const, reason: "Keeps invoi
 async function file(userId: string, reviewers: string[] = []) {
   const intake = await import("@/app/(app)/intake/actions");
   as(userId);
-  const reviewed = await intake.runTriage(
-    roles[userId] === "guest" ? draft : { ...draft, expectedImpact: prediction },
-    { orgId: ORG },
-  );
+  const reviewed = await intake.runTriage({ ...draft, expectedImpact: prediction }, { orgId: ORG });
   if (!reviewed.success) throw new Error(JSON.stringify(reviewed));
   const saved = await intake.saveRequest(
     { token: reviewed.token, editedProblemText: null },
@@ -131,11 +126,6 @@ async function askToReview(userId: string, requestId: string, reviewer: string) 
     nominees: [{ kind: "member", userId: reviewer }],
     note: "",
   });
-}
-async function takeOn(userId: string, requestId: string) {
-  const { takeOnGuestSubmission } = await import("@/app/(app)/requests/[id]/take-on-actions");
-  as(userId);
-  return takeOnGuestSubmission(await changeContext(requestId));
 }
 /** An Admin hands the Request to `recipient` (the Requester has lost their paid seat). */
 async function handOver(userId: string, requestId: string, recipient: string) {
@@ -254,7 +244,21 @@ describe("Unsubscribe", () => {
 });
 
 describe("Viewers", () => {
-  it("are subscribed only by choosing Subscribe, and then get the Request's activity until they Unsubscribe", async () => {
+  // #661 (spec #660): a Viewer comments now, and their comment subscribes them the way it subscribes anyone.
+  it("are subscribed by their own comment, even after Unsubscribe, and then hear the replies", async () => {
+    const id = await file(REQUESTER);
+    expect(await comment(VIEWER, id, "Is this the export on the invoices page?")).toMatchObject({ success: true });
+    expect(await subscribed(VIEWER, id)).toBe(true);
+    expect(await inbox(REQUESTER, id)).toEqual([`comment_added by ${VIEWER}`]);
+    await comment(REQUESTER, id, "Yes, that one");
+    expect(await inbox(VIEWER, id)).toEqual([`comment_added by ${REQUESTER}`]);
+
+    expect(await choose(VIEWER, id, false)).toEqual({ success: true, subscribed: false });
+    await comment(VIEWER, id, "One more thing");
+    expect(await subscribed(VIEWER, id)).toBe(true);
+  });
+
+  it("are otherwise subscribed only by choosing Subscribe, and then get the Request's activity until they Unsubscribe", async () => {
     const id = await file(REQUESTER);
     expect(await subscribed(VIEWER, id)).toBe(false);
     await comment(TEAMMATE, id);
@@ -267,24 +271,6 @@ describe("Viewers", () => {
     expect(await choose(VIEWER, id, false)).toEqual({ success: true, subscribed: false });
     await markDone(PICKER, id);
     expect(await inbox(VIEWER, id)).toHaveLength(2);
-  });
-});
-
-describe("Guests", () => {
-  it("are subscribed to their own submission and hear about it, as does the Member who takes it on", async () => {
-    const id = await file(GUEST);
-    expect(await subscribed(GUEST, id)).toBe(true);
-    expect(await takeOn(PICKER, id)).toMatchObject({ success: true });
-    expect(await subscribed(PICKER, id)).toBe(true);
-    await comment(TEAMMATE, id);
-    expect(await recipients(id, "comment_added")).toEqual([GUEST, PICKER]);
-  });
-
-  it("can't subscribe to a Request that isn't theirs", async () => {
-    const id = await file(REQUESTER);
-    expect(await choose(GUEST, id, true)).toEqual({ error: "Request not found." });
-    await comment(TEAMMATE, id);
-    expect(await inbox(GUEST, id)).toEqual([]);
   });
 });
 
@@ -309,11 +295,11 @@ describe("after a handover", () => {
 });
 
 describe("losing sight of a Request", () => {
-  it("ends the subscription: someone who became a Guest or left the workspace gets nothing from it", async () => {
+  it("ends the subscription: someone whose stored role Lane doesn't know, or who left the workspace, gets nothing from it", async () => {
     const id = await file(REQUESTER);
     await comment(TEAMMATE, id);
     await pickUp(PICKER, id);
-    await changeRole(TEAMMATE, "guest");
+    await addMembers(ORG, { [TEAMMATE]: "owner" });
     await removeMember(ORG, PICKER);
     const before = { teammate: await inbox(TEAMMATE, id), picker: await inbox(PICKER, id) };
     await comment(ADMIN, id);

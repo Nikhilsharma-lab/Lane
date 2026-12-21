@@ -67,7 +67,7 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
 
 - **Resend Pro ($20/mo).** What: move Lane's email from Resend Free (3,000 a month, 100 a day) to Pro (50,000 a
   month). Why deferred: on Better Auth, Lane sends every auth email itself, and the free plan fits
-  the pilot. Auth email comes first: if Resend refuses a send, that day's Inbox email stops and auth email keeps
+  the beta. Auth email comes first: if Resend refuses a send, that day's Inbox email stops and auth email keeps
   trying. Nikhil approved no paid services before revenue. Trigger: about 70 sends a day on several days in a week,
   or Resend refuses a send, or the first payment, whichever comes first. Nikhil approves the purchase when it fires.
   — Decision: Better Auth architecture within the free pilot budget (#333), 2026-11-20.

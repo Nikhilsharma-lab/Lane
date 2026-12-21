@@ -8,7 +8,7 @@ import {
   contextFor,
   designer,
   developer,
-  guest,
+  viewer,
   member,
   orgId,
   other,
@@ -141,8 +141,8 @@ it("the requester or an admin deletes an Open Request with its reviews; nobody d
   await connection`insert into comments(request_id,author_id,body) values (${id},${designer},'Looks good')`;
   as(designer);
   expect(await lifecycle.deleteRequest(id, { orgId })).toHaveProperty("error");
-  as(guest, "guest");
-  expect(await lifecycle.deleteRequest(id, { orgId })).toEqual({ error: "Not found" });
+  as(viewer, "viewer");
+  expect(await lifecycle.deleteRequest(id, { orgId })).toHaveProperty("error");
   as(owner);
   expect(await lifecycle.deleteRequest(id, { orgId })).toEqual({ success: true });
   const [left] =

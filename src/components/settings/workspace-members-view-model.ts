@@ -5,7 +5,7 @@ import { ROLE_DESCRIPTIONS, type WorkspaceMember } from "@/lib/member-role-rules
 import { ROLE_NAMES, WORKSPACE_ROLES } from "@/lib/role-rules";
 
 export const roleName = (role: WorkspacePermission | null) => (role ? ROLE_NAMES[role] : "Another role");
-/** The roles an Admin can give (#393: all four, in every workspace), as the role picker and the invite's Role choice list them. */
+/** The roles an Admin can give (#393: all of them, in every workspace), as the role picker and the invite's Role choice list them. */
 export const ROLE_OPTIONS = WORKSPACE_ROLES.map((role) => ({
   value: role,
   label: ROLE_NAMES[role],

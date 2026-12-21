@@ -70,7 +70,7 @@ async function attempt(run: () => Promise<Answer>): Promise<Answer> {
 }
 
 /**
- * #210 Settings → Members, for Admins and Members (Viewers and Guests don't get this section). Everyone here sees
+ * #210 Settings → Members, for Admins and Members (Viewers don't get this section). Everyone here sees
  * and searches the people and their roles. An Admin also invites one person at a time from Invite people, changes
  * anyone else's role, revokes pending invitations and removes people (#381).
  *
@@ -79,7 +79,7 @@ async function attempt(run: () => Promise<Answer>): Promise<Answer> {
  * again, and the row keeps its role or invitation. The invite form's address and role stay while Settings switches
  * sections in place, and after a failed send; a sent invitation closes the form and appears under Pending invitations.
  *
- * #215: while billing is enforced (`confirmPaidSeats`), inviting a Member or Admin, or making a Guest or Viewer one,
+ * #215: while billing is enforced (`confirmPaidSeats`), inviting a Member or Admin, or making a Viewer one,
  * first asks the Admin to confirm "This adds a paid seat". Cancelling changes nothing; focus goes back to the
  * control that asked.
  */

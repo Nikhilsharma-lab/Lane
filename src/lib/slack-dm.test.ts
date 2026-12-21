@@ -2,7 +2,7 @@
  * #627 seam 4 (spec #620, "Slack (real time)"): people who chose Slack DM get every due item as its own DM, by the
  * same rules as email. An action's items go right after it (`deliverRequestDms`, which `deliverAfterResponse` runs);
  * Record the release and Result due go from the digest job's run. What Slack can't deliver joins the email digest,
- * waiting from the item's own time, and never goes both ways. The real test database with member rows in all four
+ * waiting from the item's own time, and never goes both ways. The real test database with member rows in all three
  * roles, both messengers swapped for recording stand-ins, and a controlled `now`; nothing touches the network or Slack.
  */
 import { randomBytes } from "node:crypto";
@@ -15,7 +15,7 @@ import { recordingMessenger, type Messenger, type OutgoingMessage } from "./mess
 
 vi.mock("./session", () => ({ readSession: vi.fn(async () => null) }));
 
-const { ORG, ADMIN, MEMBER, VIEWER, GUEST, SAM, connection, request, code, item, commented, review, prefer, to } =
+const { ORG, ADMIN, MEMBER, VIEWER, UNKNOWN, SAM, connection, request, code, item, commented, review, prefer, to } =
   digestWorkspace("slack_dm");
 
 const TOKEN = "xoxb-7777-8888-slackdmtoken";
@@ -142,20 +142,16 @@ describe("each item as its own DM right after the action", () => {
     ]);
   });
 
-  it("gives a Viewer and a Guest their mentions by DM, the Guest only on their own submission", async () => {
+  it("gives a Viewer their mention by DM, and someone whose role Lane doesn't know nothing, even on their own Request", async () => {
     await connectSlack();
     await onSlack(VIEWER);
-    await onSlack(GUEST);
-    const own = await request("Guest's own", GUEST);
-    const theirs = await request("Someone else's", MEMBER);
-    await commented([VIEWER, GUEST], "mentioned", own, T0, "Both of you");
-    await commented(GUEST, "mentioned", theirs, minutes(1), "Not yours");
+    await onSlack(UNKNOWN);
+    const own = await request("Their own", UNKNOWN);
+    await commented([VIEWER, UNKNOWN], "mentioned", own, T0, "Both of you");
     const s = standIns();
-    await afterAction(s, [own, theirs], minutes(1));
+    await afterAction(s, [own], minutes(1));
     expect(slackTo(s, VIEWER)).toHaveLength(1);
-    expect(slackTo(s, GUEST).map((dm) => dm.text.split("\n")[0])).toEqual([
-      `Sam Lee mentioned you: LAN-${await code(own)} · Guest's own`,
-    ]);
+    expect(slackTo(s, UNKNOWN)).toEqual([]);
   });
 
   it("sends Off nothing, by DM or email", async () => {
@@ -327,8 +323,6 @@ describe("what each DM says", () => {
     ["request_closed", "without_result", "Sam Lee closed it without a result"],
     ["review_looks_good", null, "Sam Lee said it looks good"],
     ["handed_over", null, "Sam Lee handed this Request to you"],
-    ["taken_on", null, "Sam Lee took it on"],
-    ["guest_submitted", null, "A Guest submitted a Request"],
   ])("%s (%s) reads exactly: what happened, the Request, its link and the footer", async (kind, detail, event) => {
     const { text, line, link } = await dmOf(ADMIN, kind, detail);
     expect(text).toBe([`${event}: ${line}`, "", `Open the Request: ${link}`, "", FOOTER].join("\n"));

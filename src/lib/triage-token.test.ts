@@ -23,7 +23,7 @@ const input = {
   description: "People cannot find workspace settings when they need them.",
   affectedPeople: "Workspace members",
   desiredChange: "Settings should be easy to locate.",
-  observedEvidence: "Two pilot users asked where Settings moved.",
+  observedEvidence: "Two beta users asked where Settings moved.",
   uncertainty: "A clearer navigation label may be enough.",
   usefulLink: "https://docs.example.com/settings-research",
 };

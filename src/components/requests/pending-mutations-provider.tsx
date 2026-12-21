@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { OverviewRequest } from "@/lib/request-overview";
-import { createPendingMutationsStore } from "./pending-mutations-provider-store";
+import { askBeforeLeavingWhileSaving, createPendingMutationsStore } from "./pending-mutations-provider-store";
 
 /** The fields a pending lifecycle or priority move can change on a row. */
 export type RequestPatch = Partial<
@@ -114,6 +114,12 @@ const PendingMutationWriterContext = createContext<PendingMutationWriter | null>
 export function PendingMutationsProvider({ children }: { children: ReactNode }) {
   const [store] = useState(() => createPendingMutationsStore());
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  // While a change is saving, leaving the page asks first (the browser's own prompt).
+  useEffect(() => {
+    const ask = askBeforeLeavingWhileSaving(store);
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [store]);
   const value = useMemo(() => store.view(snapshot), [store, snapshot]);
   // Components that only start mutations read this one and never re-render on a patch.
   const [writer] = useState<PendingMutationWriter>(() => {

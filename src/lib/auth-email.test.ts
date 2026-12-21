@@ -106,7 +106,6 @@ describe("sending each kind", () => {
   it.each([
     ["admin", "as an Admin"],
     ["member", "as a Member"],
-    ["guest", "as a Guest"],
     ["viewer", "as a Viewer"],
   ] as const)(
     "sends the invitation with one link, naming the workspace, inviter, role (%s) and expiry",

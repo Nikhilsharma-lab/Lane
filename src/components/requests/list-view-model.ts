@@ -265,10 +265,9 @@ export function withFollowUpsFolded(view: ListViewState, id: string, fold: boole
  */
 export const viewResets = {
   /** The selection drops when what the list shows, or how, changes, or the workspace or role does. Show more only adds rows, so it keeps it. */
-  selection: (view: ListViewState, scope: { orgId?: string; isGuest: boolean; readOnly?: boolean }) =>
+  selection: (view: ListViewState, scope: { orgId?: string; readOnly?: boolean }) =>
     JSON.stringify([
       scope.orgId,
-      scope.isGuest,
       scope.readOnly ?? false,
       view.status,
       view.project,

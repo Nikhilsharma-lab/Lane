@@ -26,7 +26,6 @@ const PILL_LINES: Record<Exclude<RequestStatusFilter, "all">, [string, string]> 
   measuring: ["Nothing is Measuring", "Requests move here once their work is released."],
   closed: ["Nothing is Closed yet", "Requests close when the result is recorded."],
   due: ["No results are due soon", ""],
-  waiting: ["No Guest submissions are waiting", ""],
 };
 
 /**

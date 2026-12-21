@@ -148,7 +148,7 @@ describe("the short first run for people who join later", () => {
     expect(html).not.toContain('href="/intake"');
   });
 
-  it("tells a Guest or Viewer their Inbox holds updates, with no Needs you", () => {
+  it("tells a Viewer their Inbox holds updates, with no Needs you", () => {
     const html = render({ view: { guide: "joined" }, readsNeedsYou: false });
     expect(text(html)).not.toContain("Needs you");
     expect(text(html)).toContain("updates on the Requests you can see");

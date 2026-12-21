@@ -242,11 +242,6 @@ describe("A Metric definition's page", () => {
     expect(history).toMatch(/^Added by Lane .*Name: Conversion rate .*Unit: Percentage/);
   });
 
-  it("keeps a Guest out", async () => {
-    session.workspace = as("guest");
-    await expect(open(trials)).rejects.toThrow("redirect:/");
-  });
-
   it("finds nothing for another workspace's definition or a made-up id", async () => {
     const [theirs] = await (await library()).listMetricDefinitions({ orgId: OTHER });
     await expect(open(theirs.id)).rejects.toThrow("not-found");
@@ -272,10 +267,8 @@ describe("A Metric definition's tab", () => {
     expect(await titleOf("not-a-definition")).toBe("Page not found");
   });
 
-  it("reads Settings for anyone the page sends elsewhere", async () => {
-    for (const workspace of [null, as("guest")]) {
-      session.workspace = workspace;
-      expect(await titleOf("not-a-definition")).toBe("Settings");
-    }
+  it("reads Settings for someone the page sends elsewhere, with no workspace", async () => {
+    session.workspace = null;
+    expect(await titleOf("not-a-definition")).toBe("Settings");
   });
 });

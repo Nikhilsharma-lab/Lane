@@ -112,7 +112,7 @@ describe("Auth error copy", () => {
     expect(authErrorCopy("YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER")).toBe(onlyAdmin);
     expect(authErrorCopy("YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER")).toBe(onlyAdmin);
     // Proposed for Nikhil to confirm (#373).
-    expect(authErrorCopy("ROLE_NOT_IN_LANE")).toBe("Lane has no such role. Choose Admin, Member, Guest or Viewer.");
+    expect(authErrorCopy("ROLE_NOT_IN_LANE")).toBe("Lane has no such role. Choose Admin, Member or Viewer.");
     expect(authErrorCopy("INVITATION_NOT_SENT")).toBe(INVITATION_COULD_NOT_SEND);
     expect(authErrorCopy("YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION")).toBe(
       "This invitation was sent to a different email. Sign in with that email to accept it.",

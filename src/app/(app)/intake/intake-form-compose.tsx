@@ -19,7 +19,6 @@ import type { useWorkspaceProjects } from "@/components/requests/request-propert
 import type { ReviewerChoice } from "@/components/requests/request-reviewers-picker";
 import type { ExpectedImpactDraft } from "@/lib/request-impact";
 import type { GoalCard } from "@/lib/goal-cards";
-import { PrdField } from "@/components/requests/prd-field";
 
 import styles from "./intake-form.module.css";
 import { LimitedTextarea } from "./limited-text";
@@ -72,7 +71,6 @@ export function IntakeFormCompose({
   finishLink,
   attachFilesButtonRef,
   fileInputRef,
-  withoutPrediction,
   editing,
   chooseGoal,
   isSubmitted,
@@ -131,7 +129,6 @@ export function IntakeFormCompose({
   finishLink: () => Promise<void>;
   attachFilesButtonRef: RefObject<HTMLButtonElement | null>;
   fileInputRef: RefObject<HTMLInputElement | null>;
-  withoutPrediction: boolean;
   editing: ComponentProps<typeof RequestEditor>["editing"];
   chooseGoal: (card: GoalCard) => void;
   isSubmitted: boolean;
@@ -302,34 +299,23 @@ export function IntakeFormCompose({
             Reviewers are optional: the teammates you add answer Looks good or Raise a concern before work starts.
           </FirstRunHint>
         )}
-        {withoutPrediction && (
-          <p className="text-sm text-muted-foreground" data-guest-prediction-note>
-            {editing
-              ? "The Member who takes this on sets its goal."
-              : "A Member takes this on and sets its goal. You’ll get an email when they do."}
-          </p>
-        )}
       </div>
-      {!withoutPrediction && (
-        <IntakeFormGoal
-          guided={guided}
-          checking={checking}
-          metricBusy={metricBusy}
-          currentValues={currentValues}
-          chooseGoal={chooseGoal}
-          isSubmitted={isSubmitted}
-          changeExpectedImpact={changeExpectedImpact}
-          errors={errors}
-          editing={editing}
-          active={active}
-          context={context}
-          onMetricBusyChange={onMetricBusyChange}
-          prd={prd}
-          prdReuse={prdReuse}
-        />
-      )}
-      {/* #532: a Guest's form has the same field in the same spot, without the hint. */}
-      {withoutPrediction && <PrdField hint={false} error={errors.prdUrl?.message} disabled={checking} {...prd} />}
+      <IntakeFormGoal
+        guided={guided}
+        checking={checking}
+        metricBusy={metricBusy}
+        currentValues={currentValues}
+        chooseGoal={chooseGoal}
+        isSubmitted={isSubmitted}
+        changeExpectedImpact={changeExpectedImpact}
+        errors={errors}
+        editing={editing}
+        active={active}
+        context={context}
+        onMetricBusyChange={onMetricBusyChange}
+        prd={prd}
+        prdReuse={prdReuse}
+      />
       {editing && savedProblem !== null && (
         <Textarea
           ref={problemFieldRef}

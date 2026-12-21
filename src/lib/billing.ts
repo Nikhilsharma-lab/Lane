@@ -14,7 +14,7 @@ import type { RequestTx } from "./request-change-store";
 /**
  * #213 (spec #195, item 5): the billing module. It owns the Free Requests count and the plan state; nothing else
  * reads or writes `workspace_billing` or `free_request_allowances`. The count itself is kept by the database
- * (migration 0046): every Request created counts, deleted ones too, and a Guest submission once it is taken on.
+ * (migration 0046): every Request created counts, deleted ones too.
  * Access is the caller's job: pages and actions guard the role, then pass only `{ orgId }`.
  *
  * #214 adds paying: checkout on the payment provider's hosted page (`src/lib/payment-provider.ts`), the plan state
@@ -72,7 +72,7 @@ export async function readPlan(ws: Workspace, now = new Date()): Promise<Workspa
 }
 
 /**
- * Why a new Request (or taking on a Guest submission) is refused right now, or null to go ahead. Nothing is
+ * Why a new Request is refused right now, or null to go ahead. Nothing is
  * refused while billing isn't enforced, and then this reads nothing. Inside a transaction it first locks the
  * workspace's row, the same lock that numbers new Requests, then the allowance it shares, so two people (in one
  * workspace or two sharing the allowance) can't both file the last Free Request. Outside one (the early check before
@@ -93,7 +93,7 @@ export async function newRequestBlock(ws: Workspace, tx?: RequestTx): Promise<st
 }
 
 export type WorkspaceSeats = {
-  /** Admins and Members right now. Guests and Viewers are free. */
+  /** Admins and Members right now. Viewers are free. */
   adminsAndMembers: number;
   /** The paid seats: Admins and Members, at least 3. */
   paid: number;

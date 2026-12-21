@@ -141,7 +141,6 @@ export function RequestPeekContent({
   requestId,
   serverRow,
   orgId,
-  isGuest,
   viewer,
   onClose,
   stepper,
@@ -251,7 +250,6 @@ export function RequestPeekContent({
           attachments={detail.attachments}
           returnHref="/"
           orgId={orgId}
-          isGuest={isGuest}
           currentUserId={viewer.id}
           viewerName={viewer.name}
           isAdmin={viewer.isAdmin}

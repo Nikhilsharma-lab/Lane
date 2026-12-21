@@ -5,11 +5,11 @@ import {
   NOW,
   ADMIN,
   MEMBER,
-  GUEST,
+  READER,
   ADMIN_VIEWER,
   MEMBER_VIEWER,
   LEADER_VIEWER,
-  GUEST_VIEWER,
+  READER_VIEWER,
   plan,
   RELEASE_AUG,
   RELEASE_OCT,
@@ -56,14 +56,15 @@ function recordedState(ownerId: string, release: ReleaseFact, value: number): Re
 }
 
 describe("impact read model: viewers", () => {
-  it("gives a guest only the Requests they created, and no Outcome report", () => {
+  // #666 (spec #660): nobody is narrowed to their own Requests.
+  it("gives a Viewer their own Requests in My work, and the whole workspace's Outcome report", () => {
     const rows = [
-      row({ id: "a", requestNumber: 1, createdBy: GUEST }),
+      row({ id: "a", requestNumber: 1, createdBy: READER }),
       row({ id: "b", requestNumber: 2, createdBy: MEMBER }),
     ];
-    const dashboard = buildImpactDashboard(GUEST_VIEWER, rows, { now: NOW });
+    const dashboard = buildImpactDashboard(READER_VIEWER, rows, { now: NOW });
     expect(requestIds(dashboard.myWork.requests)).toEqual([1]);
-    expect(dashboard.outcomeReport).toBeNull();
+    expect(dashboard.outcomeReport).toEqual(buildImpactDashboard(MEMBER_VIEWER, rows, { now: NOW }).outcomeReport);
   });
 
   it("gives a member, an admin and a leader who is a member the same report", () => {
@@ -274,7 +275,7 @@ describe("impact read model: still due, closed without result and operational wo
         exceptionClosure: exception,
       }),
     ];
-    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: YEAR_2026 })!;
+    const report = buildOutcomeReport(MEMBER_VIEWER, rows, { now: NOW, period: YEAR_2026 });
     expect(report.totals).toEqual([]);
     expect(report.closedWithoutResult).toMatchObject([
       { reasonCode: "cannot_measure", requests: [{ requestNumber: 1, reason: "No event data for this release" }] },

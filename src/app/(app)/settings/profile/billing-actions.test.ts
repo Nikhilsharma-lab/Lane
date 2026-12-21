@@ -11,7 +11,7 @@ import { requireTestDatabase } from "@/test/test-database";
 import { recordingPaymentProvider } from "@/lib/payment-provider-recording";
 
 const ORG = "org_billing_checkout";
-const [ADMIN, MEMBER, GUEST, VIEWER] = ["checkout_admin", "checkout_member", "checkout_guest", "checkout_viewer"];
+const [ADMIN, MEMBER, VIEWER] = ["checkout_admin", "checkout_member", "checkout_viewer"];
 const session = vi.hoisted(() => ({ userId: "checkout_admin", orgId: "org_billing_checkout", role: "admin" }));
 const payments = vi.hoisted(() => ({
   provider: null as ReturnType<typeof import("@/lib/payment-provider-recording").recordingPaymentProvider> | null,
@@ -35,7 +35,7 @@ beforeEach(async () => {
   vi.stubEnv("LANE_BILLING_ENFORCED", "1");
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://lane.example.test");
   payments.provider = recordingPaymentProvider();
-  await setMembers(ORG, { [ADMIN]: "admin", [MEMBER]: "member", [GUEST]: "guest", [VIEWER]: "viewer" });
+  await setMembers(ORG, { [ADMIN]: "admin", [MEMBER]: "member", [VIEWER]: "viewer" });
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -67,8 +67,13 @@ describe("paying for Lane from Settings → Billing", () => {
     ]);
   });
 
-  it("counts Admins and Members as the paid seats, never Guests or Viewers", async () => {
-    await addMembers(ORG, { checkout_m2: "member", checkout_m3: "member", checkout_a2: "admin", checkout_g2: "guest" });
+  it("counts Admins and Members as the paid seats, never Viewers", async () => {
+    await addMembers(ORG, {
+      checkout_m2: "member",
+      checkout_m3: "member",
+      checkout_a2: "admin",
+      checkout_v2: "viewer",
+    });
     const { startPlanCheckout } = await actions();
     await startPlanCheckout({ period: "monthly" }, { orgId: ORG });
     expect(payments.provider!.checkouts[0]).toMatchObject({ period: "monthly", seats: 5 });

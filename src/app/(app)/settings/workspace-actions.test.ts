@@ -44,36 +44,35 @@ const sidebarName = (browser: AuthBrowser) =>
     return loaded ? loaded.frame.workspaceName : null;
   });
 
-/** A workspace with one person in each of Lane's four roles; the Admin is its only one. */
-async function fourRoles() {
+/** A workspace with one person in each of Lane's three roles; the Admin is its only one. */
+async function threeRoles() {
   const admin = await signedIn(outbound, "admin");
   const orgId = await createWorkspace(admin.browser);
-  const [member, guest, viewer] = [
+  const [member, viewer] = [
     await join(outbound, admin.browser, "member"),
-    await join(outbound, admin.browser, "guest"),
     await join(outbound, admin.browser, "viewer"),
   ];
-  return { orgId, admin, member, guest, viewer };
+  return { orgId, admin, member, viewer };
 }
 
 describe("renaming the workspace", () => {
   it("is an Admin's, and everyone's sidebar shows the new name on the next load", async () => {
-    const { orgId, admin, guest } = await fourRoles();
-    expect(await sidebarName(guest.browser)).toBe(NAME);
+    const { orgId, admin, viewer } = await threeRoles();
+    expect(await sidebarName(viewer.browser)).toBe(NAME);
 
     expect(await admin.browser.action(() => renameWorkspace({ name: "  Atelier Wren " }, { orgId }))).toEqual({
       ok: true,
     });
 
-    expect([await sidebarName(admin.browser), await sidebarName(guest.browser)]).toEqual([
+    expect([await sidebarName(admin.browser), await sidebarName(viewer.browser)]).toEqual([
       "Atelier Wren",
       "Atelier Wren",
     ]);
   });
 
-  it("is refused to a Member, a Guest and a Viewer, in Lane's words", async () => {
-    const { orgId, member, guest, viewer } = await fourRoles();
-    for (const { browser } of [member, guest, viewer]) {
+  it("is refused to a Member and a Viewer, in Lane's words", async () => {
+    const { orgId, member, viewer } = await threeRoles();
+    for (const { browser } of [member, viewer]) {
       const answer = await browser.action(() => renameWorkspace({ name: "Taken over" }, { orgId }));
       expect(answer).toEqual({ ok: false, code: "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION" });
     }
@@ -124,9 +123,9 @@ describe("renaming the workspace", () => {
 
 describe("leaving the workspace", () => {
   it("deletes only the leaver's member row there, for each role, and keeps their Requests and comments", async () => {
-    const { orgId, admin, member, guest, viewer } = await fourRoles();
+    const { orgId, admin, member, viewer } = await threeRoles();
     const second = await join(outbound, admin.browser, "admin", "second-admin");
-    for (const leaver of [member, guest, viewer, second]) {
+    for (const leaver of [member, viewer, second]) {
       const elsewhere = await createWorkspace(leaver.browser);
       doorData(await doorOpen(leaver.browser, orgId));
       const [request] =
@@ -150,7 +149,7 @@ describe("leaving the workspace", () => {
   });
 
   it("refuses the only Admin a forged call, in the only-Admin words, however many others there are", async () => {
-    const { orgId, admin } = await fourRoles();
+    const { orgId, admin } = await threeRoles();
     const before = await membersOf(orgId);
 
     const answer = await admin.browser.action(() => leaveWorkspace({ orgId }));
@@ -161,17 +160,17 @@ describe("leaving the workspace", () => {
   });
 
   it("sends someone with no workspace left from `/` to Onboarding", async () => {
-    const { orgId, guest } = await fourRoles();
-    expect(await guest.browser.action(() => leaveWorkspace({ orgId }))).toEqual({ ok: true });
+    const { orgId, viewer } = await threeRoles();
+    expect(await viewer.browser.action(() => leaveWorkspace({ orgId }))).toEqual({ ok: true });
 
-    expect(await workspaceOf(guest.browser)).toBeNull();
-    await expect(guest.browser.action(() => sendAwayMemberless())).rejects.toMatchObject({
+    expect(await workspaceOf(viewer.browser)).toBeNull();
+    await expect(viewer.browser.action(() => sendAwayMemberless())).rejects.toMatchObject({
       digest: expect.stringContaining(";/onboarding;"),
     });
   });
 
   it("changes nothing for a workspace the person isn't in, one their session isn't in, or nobody signed in", async () => {
-    const { orgId: theirs } = await fourRoles();
+    const { orgId: theirs } = await threeRoles();
     const first = await signedIn(outbound, "inviter");
     const other = await createWorkspace(first.browser);
     const person = await join(outbound, first.browser, "member", "forger");

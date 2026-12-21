@@ -53,7 +53,6 @@ export async function loadWorkspaceFrame(
       labels,
       canCreate: canCreateRequests(member.role),
       canAddReviewers: canChangeThings(member.role),
-      withoutPrediction: member.role === "guest",
       // #637: every role reports, only while Bug reports are on; the build is this deployment's short commit.
       bugReport: bugReports().on ? { build: laneBuild() } : null,
     },

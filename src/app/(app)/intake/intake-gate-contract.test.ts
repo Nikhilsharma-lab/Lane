@@ -67,7 +67,7 @@ describe("Intake Gate contract", () => {
     expect(FRAME_DATA).toContain("orgId: result.orgId,");
     expect(FRAME).toContain("context={{ orgId }}");
     expect(PAGE).not.toContain("userId:");
-    expect(ACTIONS).toContain("guardCanContribute(context.orgId,");
+    expect(ACTIONS).toContain("guardCanChange(context.orgId,");
     expect(ACTIONS).toContain("userId: auth.userId");
     expect(TOKEN).toContain("requestId: existingRequestId ?? randomUUID()");
     expect(TOKEN).toContain('purpose: existingRequestId ? "edit" : "create"');

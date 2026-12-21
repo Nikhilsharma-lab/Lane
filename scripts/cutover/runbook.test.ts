@@ -174,8 +174,8 @@ const ADDED_BY_516 = [
   "The export already has 0056.",
   "0056 ran, but the copy still has profiles.avatar_url.",
   "Apply 0056 to the copy",
-  // #544 widened it from "0055 or 0056", its part 4 to 0061, and #630 to 0064.
-  "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply any of 0055–0064 until a rehearsal passes.",
+  // #544 widened it from "0055 or 0056", its part 4 to 0061, #630 to 0064, #661 to 0065, and #668 to 0066.
+  "Rehearse: stop. Nothing outside the throwaway copy was touched. Don't apply any of 0055–0066 until a rehearsal passes.",
   "Rehearse: ok. Every count and checksum matched ${…}, the rollback drill emptied the copy and restored it to match again, and the copy reached ${…}. The copy and its folder are dropped.",
   "${…} is at 0056, and the Clerk rollback ended with 0056: the Clerk build can't run on this schema. Fix forward.",
   "${…} stopped at its first error and was rolled back, so the database is as it was. ${…}",
@@ -215,11 +215,23 @@ const ADDED_BY_630 = [
   "Apply: stop. 0064 didn't run. Nothing was changed.",
 ];
 
+/** The line #661's 0065 added to what `apply` prints. */
+const ADDED_BY_661 = ["Apply: stop. 0065 didn't run. Nothing was changed."];
+
+/** Every line #668's 0066 added to what `apply` prints. */
+const ADDED_BY_668 = [
+  "0066 deletes no rows. Guest rows left, which stop it at anything but 0: ${…} Guest submission(s), ${…} Guest member(s), ${…} Guest invitation(s).",
+  "Once 0066 has run, a build before #664 can't run on the schema: roll the deployment back only to #664's build or later.",
+  "Apply: stop. 0066 didn't run. Nothing was changed.",
+];
+
 describe("the cutover runbook quotes only lines the kit prints", () => {
   it.each([
     ["#516", ADDED_BY_516],
     ["#544", ADDED_BY_544],
     ["#630", ADDED_BY_630],
+    ["#661", ADDED_BY_661],
+    ["#668", ADDED_BY_668],
   ])("quotes every line %s added to what the kit prints, as the kit prints it", (_, added) => {
     const inKit = new Set(TEMPLATES.map((template) => template.text));
     expect(added.filter((line) => !inKit.has(line))).toEqual([]);

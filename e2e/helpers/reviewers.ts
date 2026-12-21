@@ -74,7 +74,7 @@ export async function createRequestThroughIntake(
     description: "Customers lose the payment details they entered after a recoverable checkout error.",
     affectedPeople: "Returning customers",
     desiredChange: "Recover checkout without losing entered details",
-    observedEvidence: "Pilot walkthrough fixture",
+    observedEvidence: "Beta walkthrough fixture",
     uncertainty: "Recovery support in the current provider",
     usefulLink: "",
     // #534: a measured Request needs a PRD before pickup.

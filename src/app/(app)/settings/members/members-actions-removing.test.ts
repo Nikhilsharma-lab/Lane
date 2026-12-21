@@ -1,6 +1,6 @@
 /**
  * #210, #396 (spec #383 "Settings", Members; stories 57–65): Admins invite people as, and change people to, Admin,
- * Member, Guest or Viewer, in every workspace (#393), cancel invitations and remove people. The actions run as the
+ * Member or Viewer, in every workspace (#393), cancel invitations and remove people. The actions run as the
  * person whose browser calls them, through Lane's server door and the session seam, on a local lane_test database.
  * Only outbound HTTP and the payment provider are faked.
  */
@@ -130,9 +130,9 @@ describe("cancelling an invitation", () => {
     const admin = await adminWithWorkspace();
     const { browser } = await join(outbound, admin.browser, role);
     const email = newAddress();
-    await admin.browser.action(() => inviteToWorkspace({ email, role: "guest" }, admin.ctx));
+    await admin.browser.action(() => inviteToWorkspace({ email, role: "viewer" }, admin.ctx));
     expect(await cancel({ browser, ctx: admin.ctx }, await invitationTo(email))).toEqual({ error: refusal });
-    expect(await invitations(admin.orgId)).toContainEqual({ email, role: "guest", status: "pending" });
+    expect(await invitations(admin.orgId)).toContainEqual({ email, role: "viewer", status: "pending" });
   });
 });
 
@@ -173,7 +173,7 @@ describe("removing someone", () => {
     );
   });
 
-  it.each(["member", "guest", "viewer"])("refuses a %s removing anyone", async (role) => {
+  it.each(["member", "viewer"])("refuses a %s removing anyone", async (role) => {
     const admin = await adminWithWorkspace();
     const { browser } = await join(outbound, admin.browser, role);
     const target = await seated(admin.orgId, "viewer");

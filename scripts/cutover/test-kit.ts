@@ -118,8 +118,11 @@ function buildBefore(database: string, stopBefore: CutoverMigration): void {
  * Creates a scratch database and an empty folder. The database is a copy of this checkout's lane_test (schema,
  * grants, policies and fixtures, at the latest migration), or with `stopBefore` ("0055", say) one built the same way
  * that stops before that migration: an environment at the one before it, whatever migrations come later.
+ * `withoutGuests` deletes the fixtures' Guest rows (deleteGuestRows), as an environment stands when it is exported.
  */
-export async function makeScratch(options: { stopBefore?: CutoverMigration } = {}): Promise<Scratch> {
+export async function makeScratch(
+  options: { stopBefore?: CutoverMigration; withoutGuests?: boolean } = {},
+): Promise<Scratch> {
   const template = requireTestDatabase(process.env.DATABASE_URL).database;
   const database = newScratchDatabase();
   const admin = postgres(serverUrl("postgres").toString(), { max: 1, prepare: false, onnotice: () => {} });
@@ -143,6 +146,7 @@ export async function makeScratch(options: { stopBefore?: CutoverMigration } = {
   if (!url.password) url.password = MADE_UP_PASSWORD;
   const sql = postgres(url.toString(), { max: 1, prepare: false, onnotice: () => {} });
   const folder = mkdtempSync(path.join(tmpdir(), "lane_rehearsal_"));
+  if (options.withoutGuests) await deleteGuestRows(sql);
   return {
     url: url.toString(),
     database,
@@ -154,6 +158,23 @@ export async function makeScratch(options: { stopBefore?: CutoverMigration } = {
       dropScratchDatabase(database);
     },
   };
+}
+
+/**
+ * Deletes the Guest rows a scratch database built before 0066 holds from its fixtures (free-requests-fixtures.sql,
+ * request-subscriptions-fixtures.sql), as an environment runs the Guest delete script before its export (#668). 0066
+ * refuses while any Guest submission, Guest member or Guest invitation is left, so a rehearsal of an export that holds
+ * one fails there. The fixtures' Guest submissions are neither released nor Closed, and nothing follows them up.
+ *
+ * It isn't scripts/guests/delete-guests.sql, the one deletion an environment runs: the kit's scratch databases stop as
+ * early as 0054, before the member, invitation and request_subscriptions tables that file names exist.
+ */
+export async function deleteGuestRows(sql: Scratch["sql"]): Promise<void> {
+  const [{ members }] = await sql<{ members: boolean }[]>`select to_regclass('public.member') is not null as members`;
+  await sql`delete from public.requests where guest_submission`;
+  if (!members) return;
+  await sql`delete from public.member where role = 'guest'`;
+  await sql`delete from public.invitation where role = 'guest'`;
 }
 
 export type Owner = Readonly<{

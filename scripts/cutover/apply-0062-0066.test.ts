@@ -1,13 +1,16 @@
-// #630: 0062–0064 through the kit, run as the runbook runs it (state, export, rehearse, then apply once per
-// migration), against a scratch database at 0061 that holds the Requests 0062 backfills and the Where choices 0064
-// carries over (#621's and #624's own fixtures). Each run applies one migration, after its pre-check: 0062 adds the
-// subscriber list and subscribes exactly the people its schema test expects, 0063 adds Inbox kinds and changes no rows,
-// and 0064 keeps every saved Where and gives each row its channel to return to. At 0064 apply has nothing to do.
+// #630: 0062–0064 through the kit, then 0065 (#661) and 0066 (#668), run as the runbook runs it (state, export,
+// rehearse, then apply once per migration), against a scratch database at 0061 that holds the Requests 0062 backfills
+// and the Where choices 0064 carries over (#621's and #624's own fixtures). Their Guest rows fail a rehearsal at 0066,
+// so they are deleted before the export, as the Guest delete script deletes them. Each run applies one migration, after
+// its pre-check: 0062 adds the subscriber list and subscribes the people its schema test expects, 0063 adds Inbox kinds
+// and changes no rows, 0064 keeps every saved Where and gives each row its channel to return to, 0065 changes no rows,
+// and 0066 fails while a Guest row made since the export is left, then drops the Guest-only schema and keeps every row.
+// At 0066 apply has nothing to do.
 import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
-import { schema, tableDigests } from "./test-kit-catalog";
+import { deleteGuestRows, localServerUrl, MADE_UP_PASSWORD, makeScratch, type Scratch } from "./test-kit";
+import { rowCounts, schema, tableDigests } from "./test-kit-catalog";
 import { MADE_UP_PASSPHRASE, makeGnupg, sha256, type Gnupg } from "./test-kit-exports";
 import { makeWorkingFolder, runKit, stepLog, type KitRun } from "./test-kit-run";
 import { missingAfter, missingOf } from "./test-kit-migrations";
@@ -17,6 +20,8 @@ const SHA = {
   "0062": sha256(readFileSync(path.join(MIGRATIONS, "0062_request_subscriptions.sql"))),
   "0063": sha256(readFileSync(path.join(MIGRATIONS, "0063_new_inbox_kinds.sql"))),
   "0064": sha256(readFileSync(path.join(MIGRATIONS, "0064_notification_settings.sql"))),
+  "0065": sha256(readFileSync(path.join(MIGRATIONS, "0065_viewers_subscribed.sql"))),
+  "0066": sha256(readFileSync(path.join(MIGRATIONS, "0066_drop_guest_schema.sql"))),
 };
 const FIXTURES = path.resolve(__dirname, "../../src/test");
 /** Five Requests with people already on them (#621), and an Email, a Slack and an Off Where (#624). */
@@ -73,7 +78,7 @@ async function subscribers(sql: Scratch["sql"]): Promise<string[]> {
   return rows.map((row) => `${row.request} ${row.user_id}:${row.state}`);
 }
 
-describe("0062–0064 on a database at 0061 whose export was rehearsed", () => {
+describe("0062–0066 on a database at 0061 whose export was rehearsed", () => {
   let scratch: Scratch;
   beforeAll(async () => {
     scratch = await makeScratch({ stopBefore: "0062" });
@@ -81,31 +86,41 @@ describe("0062–0064 on a database at 0061 whose export was rehearsed", () => {
   }, 60_000);
   afterAll(async () => scratch?.drop());
 
-  it("state reports 0062–0064 missing; rehearse brings the copy to 0064 and logs each file's SHA256", async () => {
+  it("state reports 0062–0066 missing; a rehearsal fails at 0066 while the export holds Guest rows; once they are deleted, rehearse brings the copy to 0066 and logs each file's SHA256", async () => {
     const state = await kit(scratch).state();
     expect(state.stdout).toMatch(/^Latest migration: 0061$/m);
     expect(missingOf(state.stdout)).toBe(missingAfter("0061"));
-    // SIGNS may know migrations after 0064, which the kit lists after these three.
-    expect(missingAfter("0061")).toMatch(/^0062, 0063, 0064\b/);
+    // SIGNS may know migrations after 0066, which the kit lists after these five.
+    expect(missingAfter("0061")).toMatch(/^0062, 0063, 0064, 0065, 0066\b/);
 
+    expect((await kit(scratch).export()).code).toBe(0);
+    const withGuests = await kit(scratch).rehearse();
+
+    expect(withGuests.code).toBe(1);
+    expect(withGuests.stdout).toMatch(/Apply 0065 to the copy: ok\n/);
+    expect(withGuests.stderr).toMatch(
+      /FAILED: 0066 stopped at its first error and was rolled back, so the database is as it was\. [^]*0066 refuses while Guest rows are left: 4 Guest submission\(s\), 1 Guest member\(s\), 0 Guest invitation\(s\)\./,
+    );
+
+    await deleteGuestRows(scratch.sql);
     expect((await kit(scratch).export()).code).toBe(0);
     const run = await kit(scratch).rehearse();
 
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(
-      /The export already has 0061\.\nApply 0061 to the copy: ok\nApply 0062 to the copy: ok\nApply 0063 to the copy: ok\nApply 0064 to the copy: ok\n/,
+      /The export already has 0061\.\nApply 0061 to the copy: ok\nApply 0062 to the copy: ok\nApply 0063 to the copy: ok\nApply 0064 to the copy: ok\nApply 0065 to the copy: ok\nApply 0066 to the copy: ok\n/,
     );
-    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0064\./);
+    expect(run.stdout).toMatch(/Rehearse: ok\. [^\n]*the copy reached 0066\./);
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "rehearse",
       result: "ok",
-      counts: { copyMigration: "0064", appliedToCopy: ["0062", "0063", "0064"] },
+      counts: { copyMigration: "0066", appliedToCopy: ["0062", "0063", "0064", "0065", "0066"] },
       sha256: SHA,
     });
-    expectNoSecret(state, run);
-  }, 120_000);
+    expectNoSecret(state, withGuests, run);
+  }, 180_000);
 
-  it("apply brings it to 0062, 0063 and 0064, one per run, each after its pre-check; a fourth run changes nothing", async () => {
+  it("apply brings it to 0062, 0063, 0064, 0065 and 0066, one per run, each after its pre-check; a sixth run changes nothing", async () => {
     const name = await exportAndRehearse(scratch);
     const rows = await tableDigests(scratch.sql);
     const [{ requests }] = await scratch.sql<
@@ -121,16 +136,14 @@ describe("0062–0064 on a database at 0061 whose export was rehearsed", () => {
       `Applying 0062 to rehearsal (rehearsed on ${name}).`,
       "Apply: ok. rehearsal is at 0062. Next: apply rehearsal.",
     ]);
-    // Who 0062's schema test expects (src/db/request-subscriptions-schema.test.ts), and nothing else changed.
+    // Who 0062's schema test expects (src/db/request-subscriptions-schema.test.ts), but on the Guest submissions,
+    // which went before the export, and nothing else changed.
     expect(await subscribers(scratch.sql)).toEqual([
       "621 subs_commenter:subscribed",
       "621 subs_creator:subscribed",
       "621 subs_picker:subscribed",
       "621 subs_reviewer:subscribed",
       "622 subs_new_requester:subscribed",
-      "623 subs_guest:subscribed",
-      "623 subs_taker:subscribed",
-      "624 subs_guest:subscribed",
       "625 subs_creator:subscribed",
       "625 subs_reviewer:subscribed",
     ]);
@@ -172,7 +185,7 @@ describe("0062–0064 on a database at 0061 whose export was rehearsed", () => {
     expect(printed(run0064)).toEqual([
       `0064 keeps each saved Where: ${saved.email} Email, ${saved.slack} Slack, ${saved.off} Off. Off now sends nothing, Result due included, and returns to Email when switched back on.`,
       `Applying 0064 to rehearsal (rehearsed on ${name}).`,
-      "Apply: ok. rehearsal is at 0064. Next: state rehearsal.",
+      "Apply: ok. rehearsal is at 0064. Next: apply rehearsal.",
     ]);
     const where = await scratch.sql<{ user_id: string; channel: string; return_channel: string }[]>`
       select user_id, channel, return_channel from public.delivery_preferences
@@ -192,24 +205,87 @@ describe("0062–0064 on a database at 0061 whose export was rehearsed", () => {
       counts: { migration: "0064", deliveryPreferences: saved },
       sha256: { "0064": SHA["0064"] },
     });
+    expect(await latest()).toBe("0064");
+    const at0064 = await tableDigests(scratch.sql);
+
+    const run0065 = await kit(scratch).apply();
+
+    expect(run0065.code).toBe(0);
+    expect(printed(run0065)).toEqual([
+      `Applying 0065 to rehearsal (rehearsed on ${name}).`,
+      "Apply: ok. rehearsal is at 0065. Next: apply rehearsal.",
+    ]);
+    expect(await tableDigests(scratch.sql)).toEqual(at0064);
+    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+      step: "apply",
+      result: "ok",
+      export: name,
+      counts: { migration: "0065" },
+      sha256: { "0065": SHA["0065"] },
+    });
+    expect(await latest()).toBe("0065");
+
+    // A Guest invited since the export stops 0066, which says so.
+    await scratch.sql`insert into public.organizations (id, name, slug) values ('org_late_guest', 'Late Guest', 'late-guest')`;
+    await scratch.sql`insert into public.invitation (id, organization_id, email, role, status, expires_at, inviter_id)
+      values ('late_guest_invitation', 'org_late_guest', 'late@guest.test', 'guest', 'pending', now(), 'subs_creator')`;
+    const beforeRefusal = {
+      schema: await schema(scratch.sql, { constraints: true }),
+      rows: await tableDigests(scratch.sql),
+    };
+    const refused = await kit(scratch).apply();
+
+    expect(refused.code).toBe(1);
+    expect(printed(refused)).toEqual([
+      "0066 deletes no rows. Guest rows left, which stop it at anything but 0: 0 Guest submission(s), 0 Guest member(s), 1 Guest invitation(s).",
+      "Once 0066 has run, a build before #664 can't run on the schema: roll the deployment back only to #664's build or later.",
+      `Applying 0066 to rehearsal (rehearsed on ${name}).`,
+    ]);
+    expect(refused.stderr).toMatch(
+      /FAILED: 0066 stopped at its first error and was rolled back, so the database is as it was\. [^]*0 Guest submission\(s\), 0 Guest member\(s\), 1 Guest invitation\(s\)\./,
+    );
+    expect({ schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) }).toEqual(
+      beforeRefusal,
+    );
+    await scratch.sql`delete from public.organizations where id = 'org_late_guest'`;
+    const beforeDrop = await tableDigests(scratch.sql);
+
+    const run0066 = await kit(scratch).apply();
+
+    expect(run0066.code).toBe(0);
+    expect(printed(run0066)).toEqual([
+      "0066 deletes no rows. Guest rows left, which stop it at anything but 0: 0 Guest submission(s), 0 Guest member(s), 0 Guest invitation(s).",
+      "Once 0066 has run, a build before #664 can't run on the schema: roll the deployment back only to #664's build or later.",
+      `Applying 0066 to rehearsal (rehearsed on ${name}).`,
+      "Apply: ok. rehearsal is at 0066. Next: state rehearsal.",
+    ]);
+    expect(rowCounts(await tableDigests(scratch.sql))).toEqual(rowCounts(beforeDrop));
+    expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
+      step: "apply",
+      result: "ok",
+      export: name,
+      counts: { migration: "0066", guestSubmissions: 0, guestMembers: 0, guestInvitations: 0 },
+      sha256: { "0066": SHA["0066"] },
+    });
+    // 0045's sign still holds once 0066 has dropped its column.
     const state = await kit(scratch).state();
-    expect(state.stdout).toMatch(/^Latest migration: 0064$/m);
-    expect(missingOf(state.stdout)).toBe(missingAfter("0064"));
+    expect(state.stdout).toMatch(/^Latest migration: 0066$/m);
+    expect(missingOf(state.stdout)).toBe(missingAfter("0066"));
 
     const after = { schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) };
     const rerun = await kit(scratch).apply();
 
     expect(rerun.code).toBe(0);
-    expect(printed(rerun)).toEqual(["rehearsal is already at 0064. Nothing was changed."]);
+    expect(printed(rerun)).toEqual(["rehearsal is already at 0066. Nothing was changed."]);
     expect({ schema: await schema(scratch.sql, { constraints: true }), rows: await tableDigests(scratch.sql) }).toEqual(
       after,
     );
     expect(stepLog(dir, "rehearsal").at(-1)).toMatchObject({
       step: "apply",
       result: "ok",
-      counts: { migration: "0064", alreadyAtLast: true },
-      sha256: { "0064": SHA["0064"] },
+      counts: { migration: "0066", alreadyAtLast: true },
+      sha256: { "0066": SHA["0066"] },
     });
-    expectNoSecret(run0062, run0063, run0064, state, rerun);
+    expectNoSecret(run0062, run0063, run0064, run0065, refused, run0066, state, rerun);
   }, 300_000);
 });

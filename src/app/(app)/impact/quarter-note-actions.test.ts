@@ -150,12 +150,12 @@ describe("Quarter note", () => {
     expect(await stored()).toEqual([]);
   });
 
-  it("refuses Members, Guests, Viewers, the signed-out and other workspaces on the server", async () => {
+  it("refuses Members, Viewers, the signed-out and other workspaces on the server", async () => {
     at("2026-08-15T10:00:00.000Z");
     const { saveQuarterNote } = await actions();
     const note = { year: 2026, quarter: 3 as const, text: "Not an Admin", expectedEditedAt: null };
     const refused = { error: "Only Admins can write the Quarter note." };
-    for (const role of ["member", "guest", "viewer"] as const) {
+    for (const role of ["member", "viewer"] as const) {
       as(MEMBER, role);
       // #210: a Viewer is told they are read-only, whatever the change.
       expect(await saveQuarterNote(note, { orgId: ORG })).toEqual(

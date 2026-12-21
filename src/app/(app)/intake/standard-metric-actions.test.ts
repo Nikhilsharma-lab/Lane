@@ -66,12 +66,10 @@ describe("the popup's choices", () => {
     }
   });
 
-  it("leave them out for Viewers and Guests", async () => {
-    for (const role of ["viewer", "guest"] as const) {
-      as(role);
-      const choices = await (await actions()).listPredictionMetrics({ impact: null }, { orgId: ORG });
-      expect(choices).toMatchObject({ standardMetrics: [], canCreateMetrics: false });
-    }
+  it("leave them out for Viewers", async () => {
+    as("viewer");
+    const choices = await (await actions()).listPredictionMetrics({ impact: null }, { orgId: ORG });
+    expect(choices).toMatchObject({ standardMetrics: [], canCreateMetrics: false });
   });
 });
 
@@ -200,16 +198,11 @@ describe("adding from a Standard metric", () => {
     expect(await saved("Bulk edit adoption rate")).toHaveLength(2);
   });
 
-  it("refuses Viewers and Guests in both places, and saves nothing", async () => {
+  it("refuses Viewers in both places, and saves nothing", async () => {
     const values = answered("conversion", ["Pricing page", "Trial started"]);
     as("viewer");
     expect(await fromPopup(values)).toEqual({ error: VIEWER_REFUSAL });
     expect(await fromSettings(values)).toEqual({ error: VIEWER_REFUSAL });
-    as("guest");
-    expect(await fromPopup(values)).toEqual({
-      error: "Guests can’t add metrics to the Metrics library. Pick one that’s there, or ask a Member to add it.",
-    });
-    expect(await fromSettings(values)).toEqual({ error: "You can’t change the Metrics library in this workspace." });
     expect(await saved("Pricing page to trial started conversion rate")).toHaveLength(0);
   });
 });

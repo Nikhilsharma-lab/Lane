@@ -29,7 +29,7 @@ Done may record a truthful completion reason:
 - Superseded
 - Not launched
 
-Eligible members pick up work and mark Done; guests may not. Picking up assigns and starts work (§4.6); the
+Admins and Members pick up work and mark Done; Viewers may not. Picking up assigns and starts work (§4.6); the
 only pickup check is a complete measurement plan.
 
 ### Outcome lifecycle
@@ -60,11 +60,11 @@ or cancelled Request may close directly from Not started with its reason, withou
 
 - The Requester closes the Request (measured, or without a result) and adds closure corrections. Nobody else
   does, admins included.
-- Any active non-guest member records, corrects or voids the release while the Request is Done or Measuring
-  and not closed; guests never do, and nobody does after closure. Each change is attributed in history.
+- Any active Admin or Member records, corrects or voids the release while the Request is Done or Measuring
+  and not closed; Viewers never do, and nobody does after closure. Each change is attributed in history.
 - Functional label does not grant closure permission.
 - If the Requester leaves or loses access, a workspace Admin hands the Request to another active
-  non-guest member, with a reason, at any point after pickup (including after closure). Before any release,
+  Admin or Member, with a reason, at any point after pickup (including after closure). Before any release,
   the handover starts the release record with no release in it.
 - Handover must be visible and attributable; it may not happen silently. The former Requester loses close
   rights at once.
@@ -113,7 +113,7 @@ problem" after the journey: the group oldest first by filing time, each with its
 iteration"). The number is worked out from creation order when read, never stored. Follow-ups keep their link and
 their own list in the journey, can't be removed, and are not iterations unless also linked as Same problem. The
 Outcome report shows each grouped Request's iteration note, linking to the group. Same problem links leave Request
-list rows unchanged. Guests see no links; Viewers see all and change none.
+list rows unchanged. Every role sees the links; Viewers change none.
 
 **Follow-ups on the Requests list (#553, approved 2026-12-10; #562, on the integration branch):** "Create
 follow-up Request" keeps its rule: active Admins and Members, once a Request is Measuring or Closed with a release.
@@ -124,7 +124,7 @@ pill. It shows again, without the pill, nested under its Original Request, and e
 in. A Request is never shown twice in one group. An Original Request's follow-ups start shown and fold behind its "N
 follow-ups" pill. Filters apply to nested rows. A group counts its own Requests, a follow-up nested in its own group
 included, and never a copy nested from another group; the 25 rows a group shows first are top-level rows, so
-nested copies never use them up. When the Original Request is hidden from the reader (Guest visibility, filters) or
+nested copies never use them up. When the Original Request is hidden from the reader (filters) or
 isn't loaded yet, the follow-up shows flat with no pill. Both copies are one Request for selection, bulk actions and
 the preview. Search, the Inbox, My work and the Outcome report keep their shape. The list read gains only
 `follow_up_of`. There is no new table, route or AI call.

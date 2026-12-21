@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { db, requestAttachments, requests } from "@/db";
-import { guardCanContribute, type MemberAuth } from "@/lib/auth-guard";
+import { guardCanChange, type MemberAuth } from "@/lib/auth-guard";
 import {
   MAX_ATTACHMENT_FILES,
   MAX_ATTACHMENTS_TOTAL_BYTES,
@@ -181,7 +181,7 @@ export async function prepareAttachmentUpload(
   },
   context: { orgId: string },
 ): Promise<PrepareAttachmentResponse> {
-  const auth = await guardCanContribute(context.orgId, "Request unavailable.");
+  const auth = await guardCanChange(context.orgId, "Request unavailable.");
   if ("error" in auth)
     return {
       success: false,
@@ -213,7 +213,7 @@ export async function prepareAttachmentUpload(
 
   const prd = parsed.data.prd === true;
   if (prd) {
-    // The PRD follows the link's rules (#533): the Requester, the Member who took it on, or an Admin, while Open.
+    // The PRD follows the link's rules (#533): the Requester or an Admin, while Open.
     const allowed = await db.transaction((tx) => lockPrdRequest(tx, parsed.data.requestId, auth));
     if ("error" in allowed) return { success: false, error: { code: "request_unavailable", message: allowed.error } };
   } else if (!(await canManageRequest(parsed.data.requestId, auth.orgId, auth.userId))) {
@@ -304,7 +304,7 @@ export async function finalizeAttachmentUpload(
   input: { requestId: string; attachmentId: string },
   context: { orgId: string },
 ): Promise<FinalizeAttachmentResponse> {
-  const auth = await guardCanContribute(context.orgId, "Request unavailable.");
+  const auth = await guardCanChange(context.orgId, "Request unavailable.");
   if ("error" in auth)
     return {
       success: false,
@@ -365,7 +365,7 @@ export async function finalizeAttachmentUpload(
         };
       if (current.uploadedAt) return { success: true as const, replaced: [] };
       // #533: a PRD upload becomes the Request's PRD as it lands, in place of a link or an earlier file, under the
-      // link's rules. One that may no longer be the PRD (picked up meanwhile, or taken on) is cancelled.
+      // link's rules. One that may no longer be the PRD (picked up meanwhile) is cancelled.
       const prd = isPrdUploadPath(current.storagePath) ? await lockPrdRequest(tx, parsed.data.requestId, auth) : null;
       if (prd && "error" in prd) return { refused: prd.error };
       await tx.update(requestAttachments).set({ uploadedAt: new Date() }).where(eq(requestAttachments.id, current.id));
@@ -400,7 +400,7 @@ export async function discardAttachmentUpload(
   input: { requestId: string; attachmentId: string },
   context: { orgId: string },
 ): Promise<DiscardAttachmentResponse> {
-  const auth = await guardCanContribute(context.orgId, "Request unavailable.");
+  const auth = await guardCanChange(context.orgId, "Request unavailable.");
   if ("error" in auth)
     return {
       success: false,

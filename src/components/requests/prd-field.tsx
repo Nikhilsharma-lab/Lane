@@ -11,8 +11,8 @@ import styles from "./prd.module.css";
 const BUTTON_ID = "intake-prd-button";
 
 /**
- * The Request form's "PRD or brief" field (#532), under the Goal cards for a Metric or a Pass/fail check, and in the
- * same spot on a Guest's form without the hint. Optional while writing; the value lives outside the goal, so switching
+ * The Request form's "PRD or brief" field (#532), under the Goal cards for a Metric or a Pass/fail check. Optional
+ * while writing; the value lives outside the goal, so switching
  * to No measurable impact hides the field and keeps what was entered. The PRD is a link or a file (#533): a chosen
  * file uploads as the PRD after saving, with the attachments. In a Follow-up's Edit Request, `parent` offers "Use the
  * PRD from ‹parent title›" while there is none (#535); `fromParent` says it was chosen, and the edit copies it on save.

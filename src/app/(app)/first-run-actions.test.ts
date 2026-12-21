@@ -6,6 +6,7 @@
  */
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { WorkspacePermission } from "@/lib/role-rules";
 import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_first_run";
@@ -40,7 +41,7 @@ const as = (userId: string, role = "member", orgId = ORG) => Object.assign(sessi
 const member = () => ({
   userId: session.userId,
   orgId: session.orgId,
-  role: session.role as "admin" | "member" | "guest" | "viewer",
+  role: session.role as WorkspacePermission,
 });
 const load = async () => (await import("@/lib/first-run")).loadFirstRun(member());
 const update = async (data: unknown, orgId = ORG) =>

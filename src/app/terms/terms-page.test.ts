@@ -25,9 +25,11 @@ describe("Plan item L1: the Terms of service page", () => {
     expect(html).toContain('href="/login"');
   });
 
-  // D17 (#290, after #311): payments are off, so the pilot line stays; the role list changes in #315, not here.
-  it("keeps Lane free during the pilot", () => {
-    expect(text).toContain("Lane is free during the pilot and does not accept payment.");
+  // #669 (spec #660): "beta" is the only name for the free period. Payments are still off (D17, #290).
+  it("keeps Lane free during the beta, and never calls it a pilot", () => {
+    expect(text).toContain("Lane is free during the beta and does not accept payment.");
+    expect(text).toContain("7. Availability during the beta");
+    expect(`${text} ${metadata.description}`).not.toMatch(/pilot/i);
   });
 
   it("writes no em or en dashes", () => {
@@ -42,9 +44,18 @@ describe("Plan item L1: the Terms of service page", () => {
     expect(html).not.toMatch(/clerk/i);
   });
 
-  it("names the four roles as Lane does", () => {
-    expect(text).toContain("Each workspace has at least one Admin, and may have Members, Guests and Viewers:");
-    for (const role of ["Admins", "Members", "Guests", "Viewers"]) expect(html).toContain(`<strong>${role}</strong>`);
+  // #669 (spec #660): Lane has three roles. Guest retired, and a Viewer reads and comments but changes nothing.
+  it("names the three roles as Lane does, with no Guests", () => {
+    expect(text).toContain("Each workspace has at least one Admin, and may have Members and Viewers:");
+    const roles = [...html.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map((match) => match[1]);
+    expect(roles.slice(0, 3)).toEqual(["Admins", "Members", "Viewers"]);
+    expect(text).not.toMatch(/guest/i);
+  });
+
+  it("says a Viewer reads and comments on Requests, and changes nothing", () => {
+    expect(html).toContain(
+      "<strong>Viewers</strong> see the workspace’s Requests and comment on them, and cannot change anything.",
+    );
   });
 
   it("numbers its sections in order", () => {

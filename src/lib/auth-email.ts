@@ -5,11 +5,11 @@
  */
 import "server-only";
 import { createHash } from "node:crypto";
-import type { WorkspacePermission } from "./auth-guard";
 import { emailPause, type EmailPause } from "./email-pause";
 import { authEmail } from "./feature-switches";
 import { isResendRefusal, resendMessenger } from "./messenger";
 import { plainName } from "./name-rules";
+import type { WorkspacePermission } from "./role-rules";
 
 type CodeEmail = { to: string; code: string; expiresInMinutes: number };
 
@@ -49,7 +49,6 @@ const IGNORE_IT = "If you didn’t ask for this code, you can ignore this email.
 const AS_ROLE: Record<WorkspacePermission, string> = {
   admin: "as an Admin",
   member: "as a Member",
-  guest: "as a Guest",
   viewer: "as a Viewer",
 };
 

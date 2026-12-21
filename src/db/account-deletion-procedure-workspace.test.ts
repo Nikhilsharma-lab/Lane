@@ -74,7 +74,7 @@ describe("deleting a workspace", () => {
     filled.push(orgId);
     const userId = admin.userId;
     const { userId: memberId } = await join(outbound, admin.browser, "member", `${label}-member`);
-    doorData(await doorInvite(admin.browser, { email: `pending-${label}@${DOMAIN}`, role: "guest" }));
+    doorData(await doorInvite(admin.browser, { email: `pending-${label}@${DOMAIN}`, role: "viewer" }));
     const open = await fileRequest(orgId, userId, `${label} open`);
     const released = await fileRequest(orgId, memberId, `${label} released`);
     const closed = await fileRequest(orgId, userId, `${label} closed`);

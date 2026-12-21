@@ -78,14 +78,15 @@ const isInert = (tag: string) => /\binert=""/.test(tag);
 describe("Requests first-use landing", () => {
   // Plan item 2.1: an empty workspace renders the list's own strip and toolbar
   // row with the welcome in its records region, so the first Request lands in place.
-  it.each(["admin", "member", "guest"])(
+  it.each(["admin", "member"])(
     "gives an empty %s workspace the list's frame with the welcome inside it",
     async (role) => {
       state.role = role;
       state.rows = [];
       const html = await render();
       expect(html.match(/data-slot="page-strip"/g)).toHaveLength(1);
-      expect(html).toMatch(new RegExp(`<h1[^>]*>${role === "guest" ? "My Requests" : "Requests"}</h1>`));
+      expect(html).toMatch(/<h1[^>]*>Requests<\/h1>/);
+      expect(html).not.toContain("Only Requests you submit appear here.");
       expect(html).toContain("data-requests-welcome");
       // Page-quality 2.1: the welcome is a region named for what it is, so its heading isn't read twice.
       expect(html).toMatch(/<section[^>]*aria-label="Welcome"[\s\S]*<h2>[\s\S]*No Requests yet[\s\S]*<\/h2>/);
@@ -110,14 +111,7 @@ describe("Requests first-use landing", () => {
       expect(html).toContain("to create a Request.");
       expect(html).toMatch(/<kbd[^>]*>C<\/kbd> to create a Request\./);
       expect(html).not.toContain("min-h-dvh");
-      if (role === "guest") {
-        // The strip's note (above 640px) and the body line say different things.
-        expect(html).toContain("Only Requests you submit appear here.");
-        expect(html).toContain("Create a Request and follow it here.");
-        expect(html).not.toMatch(/(?<!Only )Requests you submit appear here/);
-      } else {
-        expect(html).toContain("Create a Request for your team to review and pick up.");
-      }
+      expect(html).toContain("Create a Request for your team to review and pick up.");
     },
   );
 

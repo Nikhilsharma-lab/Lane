@@ -49,7 +49,7 @@ export const STARTER_METRICS: { key: StarterMetricKey; name: string; unit: strin
 
 /**
  * Gives a workspace the seven starter metrics as Lane added them before #530: made by no one, each with a creation
- * entry by Lane. New workspaces start empty now; pilot workspaces may still have them. Returns their ids by key.
+ * entry by Lane. New workspaces start empty now; beta workspaces may still have them. Returns their ids by key.
  */
 export async function seedStarterMetrics(sql: postgres.Sql, orgId: string): Promise<Record<StarterMetricKey, string>> {
   const rows = await sql<{ id: string; starter_key: StarterMetricKey }[]>`

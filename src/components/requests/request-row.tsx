@@ -184,7 +184,7 @@ export const RequestRow = memo(function RequestRow({
   // #77: open concerns from saved reviews, on Open rows only. The row's name already reads it, so the marker is not read twice.
   const concerns = concernMarker(request);
   const priorityLabel = identity ? REQUEST_PRIORITY_LABELS[identity.priority] : "";
-  // #636: the Triage row names the Requester, as the side panel's card does (a taken-on Guest submission's Member).
+  // #636: the Triage row names the Requester, as the side panel's card does.
   const triage = layout === "triage";
   const requester = (request.requesterName ?? request.creatorName)?.trim() || "Unknown member";
   // An open row menu keeps the row lit while the pointer is on the menu.
@@ -278,7 +278,7 @@ export const RequestRow = memo(function RequestRow({
           </Badge>
         </button>
       )}
-      {/* #534: or an Open, measured Request without a PRD; rowBlockedTag gives the row one or the other. */}
+      {/* #534: an Open, measured Request without a PRD. */}
       {blocked && (
         <span data-row-property={blocked.property} aria-hidden="true" title={blocked.label}>
           <Badge size="sm" tone="warning" className={styles.blockedBadge}>
@@ -401,7 +401,6 @@ export const RequestRow = memo(function RequestRow({
           {statusControl}
           {columns[0].render(request, isHomeCopy ? undefined : rowKey)}
           {priorityControl}
-          {/* The sketch's reserved "waiting" token (2026-10-11): a Guest submission waiting to be taken on (#212); see request-rows.module.css. */}
           <div className={styles.properties}>
             {pills}
             {columns

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 /**
  * Migration 0064 (#624, spec #620): `delivery_preferences` learns the rest of Settings → Notifications. Choices saved
  * before it (src/test/notification-settings-fixtures.sql) keep their Where; an Off row returns to Email; All activity
- * and both "since" times stay empty, which means the defaults (All activity off, on for Guests; since joining).
+ * and both "since" times stay empty, which means the defaults (All activity off for everyone, #666; since joining).
  */
 const ORG = "org_notification_settings";
 let sql: ReturnType<typeof postgres>;

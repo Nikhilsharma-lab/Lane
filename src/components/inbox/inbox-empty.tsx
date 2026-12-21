@@ -6,7 +6,7 @@ import buttonStyles from "@/components/arc/button/button.module.css";
 import Link from "@/components/link";
 import { NOTIFICATION_SETTINGS_HREF } from "@/lib/delivery-preference-rules";
 
-/** C28: Settings → Notifications (#624), linked for all four roles, who each have it. */
+/** C28: Settings → Notifications (#624), linked for every role, who each have it. */
 export const notificationSettingsLink = () => (
   <Link href={NOTIFICATION_SETTINGS_HREF} className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.sm}`}>
     Choose what reaches you
@@ -15,7 +15,7 @@ export const notificationSettingsLink = () => (
 
 /**
  * Nothing in the Inbox. C26: for someone who has Needs you, one message for both sections, with the settings link.
- * Someone never asked to act (a Viewer or a Guest) keeps For your information's own empty state, and the strip
+ * Someone never asked to act (a Viewer) keeps For your information's own empty state, and the strip
  * carries the link.
  */
 export function inboxAllClear(needsYou: boolean) {

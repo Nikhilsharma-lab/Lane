@@ -27,7 +27,7 @@ export interface PageStripProps {
   title: ReactNode;
   /** Renders the title as the page h1 (list, ProjectUnavailable, error and not-found frames). Pages whose h1 is in the content leave it off. */
   heading?: boolean;
-  /** One quiet line after the title, hidden at 640px and below (the list's guest hint). */
+  /** One quiet line after the title, hidden at 640px and below (a saved view's changed filters). */
   note?: string;
   /** Before the crumbs: a back or close link (Request detail). */
   leading?: ReactNode;

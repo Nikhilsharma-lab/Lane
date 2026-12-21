@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/session";
+import { VIEWER_REFUSAL } from "@/lib/auth-guard";
 
 const session = vi.hoisted((): Session => ({ userId: "", orgId: "", role: "member" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -13,7 +14,7 @@ const ORG = "org_undo_done_a",
   FOREIGN_ORG = "org_undo_done_b";
 const MEMBER = "user_undo_member",
   REQUESTER = "user_undo_requester",
-  GUEST = "user_undo_guest",
+  VIEWER = "user_undo_viewer",
   FOREIGN = "user_undo_foreign";
 let connection: ReturnType<typeof postgres>;
 let requestId: string;
@@ -38,7 +39,7 @@ beforeAll(async () => {
   requireTestDatabase(process.env.DATABASE_URL);
   connection = postgres(databaseUrl, { max: 2, prepare: false });
   await connection`insert into organizations (id,name,slug) values (${ORG},'Undo Done','undo-done-a'),(${FOREIGN_ORG},'Other workspace','undo-done-b')`;
-  for (const id of [MEMBER, REQUESTER, GUEST, FOREIGN])
+  for (const id of [MEMBER, REQUESTER, VIEWER, FOREIGN])
     await connection`insert into profiles (id,full_name,email) values (${id},${id},${id + "@example.test"})`;
   await addMembers(ORG, { [MEMBER]: "member", [REQUESTER]: "member" });
 });
@@ -51,7 +52,7 @@ beforeEach(async () => {
 afterAll(async () => {
   if (!connection) return;
   await connection`delete from organizations where id in (${ORG},${FOREIGN_ORG})`;
-  await connection`delete from profiles where id in (${MEMBER},${REQUESTER},${GUEST},${FOREIGN})`;
+  await connection`delete from profiles where id in (${MEMBER},${REQUESTER},${VIEWER},${FOREIGN})`;
   await connection.end();
 });
 
@@ -118,17 +119,14 @@ describe("undoMarkDone", () => {
     expect((await saved()).status).toBe("open");
   });
 
-  it("denies guests, members of other workspaces and a forged workspace context", async () => {
+  it("denies Viewers, members of other workspaces and a forged workspace context", async () => {
     const { markDone, pickUpRequest, undoMarkDone } = await api();
     await pickUpRequest(requestId, { orgId: ORG });
     await markDone(requestId, { orgId: ORG });
-    // Plan item 1.4: a failed membership check (guest, or a workspace context
-    // that is not the session's) names the permission; "Not found" is kept
-    // for a Request that belongs to another workspace.
-    actAs(GUEST, "guest");
-    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({
-      error: "You can’t change Requests in this workspace.",
-    });
+    // Plan item 1.4: a Viewer is told they change nothing; a workspace context that is not the session's names the
+    // permission; "Not found" is kept for a Request that belongs to another workspace.
+    actAs(VIEWER, "viewer");
+    expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({ error: VIEWER_REFUSAL });
     actAs(FOREIGN, "member", FOREIGN_ORG);
     expect(await undoMarkDone(requestId, { orgId: FOREIGN_ORG })).toEqual({ error: "Not found" });
     expect(await undoMarkDone(requestId, { orgId: ORG })).toEqual({

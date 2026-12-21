@@ -131,9 +131,9 @@ test.describe("Report a bug, switched on", () => {
     browser,
   }) => {
     test.setTimeout(180_000);
-    const team = await createRoleWorkspace(browser, "Shot Harbour", ["admin", "guest"]);
+    const team = await createRoleWorkspace(browser, "Shot Harbour", ["admin", "viewer"]);
     try {
-      const { page } = team.people.guest;
+      const { page } = team.people.viewer;
       await page.goto("/");
       await openPopup(page);
       const shots = popup(page).getByRole("list", { name: "Selected files" });

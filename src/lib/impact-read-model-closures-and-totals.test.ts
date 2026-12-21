@@ -86,7 +86,7 @@ describe("impact read model: corrections, shared results and projects", () => {
         releaseState: releaseState(MEMBER, RELEASE_OCT),
       }),
     ];
-    const report = buildOutcomeReport(ADMIN_VIEWER, rows, { now: NOW, period: YEAR_2026 })!;
+    const report = buildOutcomeReport(ADMIN_VIEWER, rows, { now: NOW, period: YEAR_2026 });
     expect(report.projects.map((section) => [section.name, requestIds(section.requests)])).toEqual([["Search", [2]]]);
     expect(report.totals).toEqual([]);
     expect(report.atAGlance).toMatchObject({ shipped: 1, stillDue: 1, measured: 0 });
@@ -273,7 +273,7 @@ describe("impact read model: totals rule", () => {
     const report = buildOutcomeReport(ADMIN_VIEWER, rows, {
       now: NOW,
       period: { kind: "quarter", year: 2026, quarter: 4 },
-    })!;
+    });
     expect(report.totals).toEqual([]);
     expect(report.atAGlance.stillDue).toBe(1);
   });

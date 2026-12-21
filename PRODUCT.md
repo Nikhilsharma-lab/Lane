@@ -34,7 +34,7 @@ Lane helps a team turn an unclear or solution-shaped design request into an acce
 problem-framed **Request**, then move it transparently from Open → In Progress → Done. The
 existing application scope is Requests: auth, onboarding, the compact Intake gate (with Expected impact,
 optional Project, Request type, related link and private attachments), one shared board (with an optional status filter), request detail,
-comments, invited guests, lightweight in-app notifications, members, and Profile settings
+comments, free Viewers, lightweight in-app notifications, members, and Profile settings
 (including browser-local theme preference). A person can change their PM / Designer / Developer
 label in Profile without changing access or permissions.
 
@@ -51,8 +51,9 @@ rollback.
 PM / Designer / Developer is always a functional label, never a permission tier. Better Auth, running
 inside Lane with its tables in Lane's Postgres, is the one authority for accounts, sessions, workspaces,
 memberships, roles and invitations (ADR 0008; `REQUIREMENTS.md` §2). Lane's workspace roles are
-**admin | member | guest | viewer**; invited guests see and discuss only their own Requests, and viewers see
-everything a Member sees, except managing people, and change nothing. Every workspace can invite all four.
+**admin | member | viewer**. Admins and Members take paid seats. A Viewer is free: they read everything a
+Member reads, except managing people, and comment on Requests, but change no Request. Nobody files for free
+(Guest retired in #660). Every workspace can invite all three.
 This was built in Better Auth increment 5 and has been in production since the cutover on 2026-12-04
 (increment 6). Public or anonymous Intake is a different, deferred decision.
 
@@ -131,7 +132,7 @@ should feel like a sharp, helpful colleague, not a wizard.
 ## Design Principles
 
 - **Same shared view.** PM/Designer/Developer is a label, not a permission or UI tier. Workspace membership
-  and the Admin, Member, Guest or Viewer role define access. Named Request responsibilities define
+  and the Admin, Member or Viewer role define access. Named Request responsibilities define
   specific review and closure actions, not per-role dashboards or separate applications.
 - **Make decisions legible.** Problem framing, reviews, readiness, and outcome closure should be clear
   without turning exploration into a stage machine or documentation exercise.

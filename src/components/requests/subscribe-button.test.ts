@@ -43,7 +43,6 @@ const request = (subscribed: boolean) =>
     status: "open",
     assignedTo: null,
     createdBy: "user_reader",
-    takenOnBy: null,
     createdAt: new Date("2026-10-20T10:00:00Z"),
     creatorName: "Robin",
     assigneeName: null,
@@ -52,7 +51,7 @@ const request = (subscribed: boolean) =>
     subscribed,
   }) as unknown as RequestDetail;
 
-type Role = "admin" | "member" | "viewer" | "guest";
+type Role = "admin" | "member" | "viewer";
 const render = (role: Role, subscribed: boolean, preview: boolean) =>
   renderToStaticMarkup(
     createElement(
@@ -67,7 +66,6 @@ const render = (role: Role, subscribed: boolean, preview: boolean) =>
           attachments: [],
           returnHref: "/",
           orgId: "org_test",
-          isGuest: role === "guest",
           currentUserId: "user_reader",
           viewerName: "Robin",
           isAdmin: role === "admin",
@@ -85,7 +83,7 @@ const buttons = (html: string) =>
   );
 
 describe("the Subscribe button", () => {
-  for (const role of ["admin", "member", "viewer", "guest"] as const)
+  for (const role of ["admin", "member", "viewer"] as const)
     for (const preview of [false, true])
       it(`says what pressing it does for a ${role} on the ${preview ? "preview" : "Request page"}`, () => {
         expect(buttons(render(role, false, preview))).toEqual(["Subscribe"]);

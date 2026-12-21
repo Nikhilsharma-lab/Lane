@@ -11,7 +11,10 @@
 //   pick up a Request once it has run.
 // - From 0061: 0062, 0063, then 0064 (#630), the same way. Before 0062 it prints how many Requests its backfill
 //   subscribes people on; before 0064, how many saved Where choices are Email, Slack and Off.
-// - At 0064, the last it knows, it changes nothing.
+// - Then 0065 (#661), the same way, with nothing to print first.
+// - Then 0066 (#668), the same way. Before it, it prints how many Guest rows are left, which stop it at anything but
+//   0, and that a build before #664 can't run once it has.
+// - At 0066, the last it knows, it changes nothing.
 import { applyDropAvatarUrl, avatarUrlLine, dropAvatarUrlSha256, hasDroppedAvatarUrl } from "../avatar-url.mts";
 import { FailedStep, type Command, type CommandContext } from "../command.mts";
 import { readOnly } from "../database.mts";
@@ -45,6 +48,8 @@ const NOT_APPLIED: Readonly<Record<CutoverMigration, string>> = {
   "0062": "Apply: stop. 0062 didn't run. Nothing was changed.",
   "0063": "Apply: stop. 0063 didn't run. Nothing was changed.",
   "0064": "Apply: stop. 0064 didn't run. Nothing was changed.",
+  "0065": "Apply: stop. 0065 didn't run. Nothing was changed.",
+  "0066": "Apply: stop. 0066 didn't run. Nothing was changed.",
 };
 
 /** What every step-log line about a migration holds: which, and its file's SHA256 in this checkout, under its name. */
@@ -167,7 +172,7 @@ async function apply0055(context: CommandContext, present: readonly string[]): P
 }
 
 /**
- * One of 0057–0064: its pre-check's lines, then the file. The next run applies the next one. It sits after
+ * One of 0057–0066: its pre-check's lines, then the file. The next run applies the next one. It sits after
  * 0055's and 0056's because runbook.test.ts matches a quoted line to the first kit string it fits, and this pass
  * line fits theirs too.
  */

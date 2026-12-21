@@ -27,7 +27,6 @@ export function outlineFor(
   return journeyOutline({
     journey: journeyStatus(request),
     workStatus: request.status,
-    isGuest: auth.role === "guest",
     readOnly: auth.role === "viewer",
     requestedBy: requesterName,
     requestedAt: request.createdAt.toISOString(),

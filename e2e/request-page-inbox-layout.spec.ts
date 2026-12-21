@@ -8,6 +8,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace, hydrated, seedComment, seedRoleRequest } from "./helpers/role-workspace";
+import { settled } from "./helpers/settled";
 
 const bar = (page: Page) => page.locator('[data-slot="page-strip"]').first();
 const panel = (page: Page) => page.getByRole("complementary", { name: "Details", exact: true });
@@ -27,21 +28,21 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
   test.setTimeout(300_000);
   const team = await createRoleWorkspace(browser, "Inbox Layout");
   try {
-    const { admin, member, guest, viewer } = team.people;
+    const { admin, member, viewer } = team.people;
     const orgId = team.orgId;
     const older = await seedRoleRequest(orgId, admin, "Saved cards vanish after an update");
     const newer = await seedRoleRequest(orgId, admin, "Checkout asks for the card again");
     const working = await seedRoleRequest(orgId, admin, "Receipts arrive twice");
-    const guestOlder = await seedRoleRequest(orgId, guest, "The invoice page is blank", { guestSubmission: true });
-    const guestNewer = await seedRoleRequest(orgId, guest, "Export drops the last row", { guestSubmission: true });
-    await shape(guestOlder, 6);
+    const memberOlder = await seedRoleRequest(orgId, member, "The invoice page is blank");
+    const memberNewer = await seedRoleRequest(orgId, member, "Export drops the last row");
+    await shape(memberOlder, 6);
     await shape(older, 5);
     await shape(newer, 4);
-    await shape(guestNewer, 3);
+    await shape(memberNewer, 3);
     await shape(working, 2, admin.id);
     await seedComment(newer, member, "Seen on iOS too.");
     await seedComment(newer, admin, "Thanks, looking.");
-    // The list's default order: Open newest first (guestNewer, newer, older, guestOlder), then In progress (working).
+    // The list's default order: Open newest first (memberNewer, newer, older, memberOlder), then In progress (working).
 
     // Admin, from a link: Back, the stepper in the default order, the next step and the toggle.
     const page = admin.page;
@@ -75,11 +76,18 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await expect(bar(page).locator("[data-detail-bar-title]")).toHaveCount(0);
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    // A property changed in the side panel saves.
+    // A property changed in the side panel saves. The picker shows High at once; the reload waits for the save's
+    // answer, setRequestPriority(id, "high", context), or it reads the Request before the save lands.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        (response.request().postData() ?? "").startsWith(`["${newer}","high",`),
+    );
     await panel(page)
       .getByRole("combobox", { name: /^Priority: / })
       .click();
     await page.getByRole("option", { name: "High" }).click();
+    expect((await saved).ok()).toBe(true);
     await page.reload();
     await expect(panel(page).getByRole("combobox", { name: "Priority: High" })).toBeVisible();
 
@@ -90,14 +98,14 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await expect(page).toHaveURL(new RegExp(`/requests/${older}$`));
     await expect(stepper(page)).toContainText("3 of 5");
     await page.keyboard.press("j");
-    await expect(page).toHaveURL(new RegExp(`/requests/${guestOlder}$`));
+    await expect(page).toHaveURL(new RegExp(`/requests/${memberOlder}$`));
     await expect(stepper(page)).toContainText("4 of 5");
     await page.keyboard.press("j");
     await expect(page).toHaveURL(new RegExp(`/requests/${working}$`));
     await expect(stepper(page).getByRole("button", { name: "Next Request" })).toBeDisabled();
     // Admin has the work in progress: Mark Done is theirs.
     await expect(bar(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
-    await page.goto(`/requests/${guestNewer}`);
+    await page.goto(`/requests/${memberNewer}`);
     await expect(stepper(page)).toContainText("1 of 5");
     await expect(stepper(page).getByRole("button", { name: "Previous Request" })).toBeDisabled();
 
@@ -129,6 +137,8 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("Ada Admin");
       if (width === 390) {
+        // The sheet slides up from below the screen: measure it once it rests.
+        await settled(dialog);
         const box = (await dialog.boundingBox())!;
         expect(Math.round(box.y + box.height), "the sheet meets the bottom of the screen").toBeGreaterThanOrEqual(799);
         expect(Math.round(box.width)).toBeGreaterThanOrEqual(388);
@@ -148,27 +158,14 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await expect(bar(member.page).getByRole("button", { name: "Mark Done", exact: true })).toHaveCount(0);
     await member.page.screenshot({ path: info.outputPath("member-1440.png") });
 
-    // A Viewer: the read-only line, no action and no comment box.
+    // A Viewer: their line and the comment box (#661), and no action.
     await viewer.page.setViewportSize({ width: 1440, height: 900 });
     await viewer.page.goto(`/requests/${newer}`);
-    await expect(bar(viewer.page)).toContainText("You can read this Request but not change it.");
+    await expect(bar(viewer.page)).toContainText("You can comment but not change this Request.");
     await expect(bar(viewer.page).getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
-    await expect(viewer.page.getByRole("combobox", { name: "Comment" })).toHaveCount(0);
+    await expect(viewer.page.getByRole("combobox", { name: "Comment" })).toBeVisible();
     await expect(panel(viewer.page).getByRole("combobox", { name: /^Priority: / })).toHaveCount(0);
     await viewer.page.screenshot({ path: info.outputPath("viewer-1440.png") });
-
-    // A Guest: what their submission waits for, their own card with its Guest badge, and only their own Requests.
-    await guest.page.setViewportSize({ width: 1440, height: 900 });
-    await guest.page.goto(`/requests/${guestNewer}`);
-    await expect(bar(guest.page)).toContainText("Waiting for a Member to take this on");
-    await expect(panel(guest.page)).toContainText("Gita Guest");
-    await expect(panel(guest.page)).toContainText("Guest");
-    await expect(panel(guest.page).getByRole("region", { name: "Other Requests" }).getByRole("link")).toHaveText([
-      /The invoice page is blank/,
-    ]);
-    await expect(panel(guest.page)).not.toContainText("Saved cards vanish");
-    await expect(stepper(guest.page)).toContainText("1 of 2");
-    await guest.page.screenshot({ path: info.outputPath("guest-1440.png") });
   } finally {
     await team.close();
   }

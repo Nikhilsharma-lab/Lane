@@ -191,7 +191,7 @@ describe("impact read model: totals by Metric definition (#201)", () => {
       }),
     ];
     const dashboard = buildImpactDashboard(MEMBER_VIEWER, rows, { now: NOW, period: YEAR_2026 });
-    expect(dashboard.outcomeReport!.totals!.map((line) => line.metric)).toEqual(["Trials started"]);
+    expect(dashboard.outcomeReport.totals!.map((line) => line.metric)).toEqual(["Trials started"]);
     expect(dashboard.myWork.requests.map((entry) => entry.predicted?.metric)).toEqual([
       "Trials started",
       "Trials started",
@@ -199,7 +199,7 @@ describe("impact read model: totals by Metric definition (#201)", () => {
     ]);
     expect(dashboard.myWork.requests[0].result?.metric).toBe("Trials started");
     expect(
-      dashboard.outcomeReport!.projects[0].requests.map((entry) => [
+      dashboard.outcomeReport.projects[0].requests.map((entry) => [
         entry.requestNumber,
         entry.predicted?.definitionId,
         entry.predicted?.metric,

@@ -1,8 +1,8 @@
 /**
  * #216 (spec #195, seam 5): a workspace whose plan lapsed. Its record is never held hostage: everything already
  * filed keeps working (picking up, comments, Done, releasing, closing) and Result due reminders still go out;
- * nothing is deleted. Only creating new Requests waits for payment: new Requests, follow-ups and taking on a Guest
- * submission. Real database, faked session, real member rows, roles switched per call, the payment provider swapped for the recording
+ * nothing is deleted. Only creating new Requests waits for payment: new Requests and follow-ups. Real
+ * database, faked session, real member rows, roles switched per call, the payment provider swapped for the recording
  * stand-in, billing enforced.
  */
 import { randomUUID } from "node:crypto";
@@ -12,8 +12,8 @@ import { addMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 
 const ORG = "org_lapsed_plan";
-const [MEMBER, OTHER, GUEST, ADMIN] = ["lapsed_member", "lapsed_other", "lapsed_guest", "lapsed_admin"];
-const ROLES: Record<string, string> = { [MEMBER]: "member", [OTHER]: "member", [GUEST]: "guest", [ADMIN]: "admin" };
+const [MEMBER, OTHER, ADMIN] = ["lapsed_member", "lapsed_other", "lapsed_admin"];
+const ROLES: Record<string, string> = { [MEMBER]: "member", [OTHER]: "member", [ADMIN]: "admin" };
 const session = vi.hoisted(() => ({ userId: "lapsed_member", orgId: "org_lapsed_plan", role: "member" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/ai/triage", () => ({
@@ -68,10 +68,7 @@ const requestCount = async () =>
 
 async function file(userId = MEMBER) {
   as(userId);
-  const reviewed = await (await intake()).runTriage(
-    { ...draft, ...(userId === GUEST ? {} : { expectedImpact: prediction }) },
-    ctx,
-  );
+  const reviewed = await (await intake()).runTriage({ ...draft, expectedImpact: prediction }, ctx);
   if (!reviewed.success) return reviewed;
   return (await intake()).saveRequest({ token: reviewed.token, editedProblemText: null }, ctx);
 }
@@ -97,7 +94,6 @@ let openRequest: string;
 let doneForRelease: string;
 let measuring: string;
 let dueForResult: string;
-let guestSubmission: string;
 let before: number;
 
 beforeAll(async () => {
@@ -127,7 +123,6 @@ beforeAll(async () => {
   const filed = [];
   for (let i = 0; i < 5; i++) filed.push(await file());
   openRequest = (filed[0] as { requestId: string }).requestId;
-  guestSubmission = ((await file(GUEST)) as { requestId: string }).requestId;
   doneForRelease = await doneRequest("Released while lapsed");
   measuring = await doneRequest("Closed while lapsed");
   dueForResult = await doneRequest("Result due while lapsed");
@@ -159,8 +154,8 @@ describe("a workspace whose plan lapsed", () => {
   it("is lapsed, with nothing deleted", async () => {
     const { readPlan } = await import("@/lib/billing");
     expect(await readPlan(ctx)).toMatchObject({ planState: "lapsed", subscription: false, customer: true });
-    // 5 filed while paying, a Guest submission and 3 at Done: all still there.
-    expect(before).toBe(9);
+    // 5 filed while paying and 3 at Done: all still there.
+    expect(before).toBe(8);
   });
 
   it("keeps work moving: picking up, comments and Done", async () => {
@@ -208,7 +203,7 @@ describe("a workspace whose plan lapsed", () => {
     ]);
   });
 
-  it("blocks only creating new Requests: a new Request, a follow-up, or taking on a Guest submission", async () => {
+  it("blocks only creating new Requests: a new Request or a follow-up", async () => {
     const lapsed = /^This workspace’s plan has lapsed\. An Admin needs to pay for Lane/;
     expect(await file(MEMBER)).toEqual({
       success: false,
@@ -223,13 +218,7 @@ describe("a workspace whose plan lapsed", () => {
     expect(await createFollowUpRequest(await change(measuring), { reason: "Mobile needs it too" })).toEqual({
       error: expect.stringMatching(lapsed),
     });
-    const { takeOnGuestSubmission } = await import("./requests/[id]/take-on-actions");
-    expect(await takeOnGuestSubmission(await change(guestSubmission))).toEqual({
-      error: expect.stringMatching(lapsed),
-    });
-    // A Guest can still file: a submission waiting to be taken on isn't a new Request yet.
-    expect(await file(GUEST)).toMatchObject({ success: true });
-    expect(await requestCount()).toBe(before + 1);
+    expect(await requestCount()).toBe(before);
   });
 
   it("blocks nothing while billing isn't enforced", async () => {

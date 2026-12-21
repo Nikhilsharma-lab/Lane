@@ -119,11 +119,4 @@ describe("Intake Project authorization", () => {
     expect(boundary.queries[1].params).not.toContain("forged");
     expect(boundary.queries[1].params).not.toContain("urgent");
   });
-  it("does not broaden Project visibility for guest triage", async () => {
-    const { runTriage } = await import("./actions");
-    boundary.session.role = "guest";
-    expect(await runTriage(input, { orgId: "org_a" })).toMatchObject({ success: false });
-    expect(boundary.queries[0].sql).toContain('"requests"."created_by"');
-    expect(boundary.queries[0].params).toEqual(["org_a", "user_member", "org_a", "user_member", PROJECT_ID, 1]);
-  });
 });

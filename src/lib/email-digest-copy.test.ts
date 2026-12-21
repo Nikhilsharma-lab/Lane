@@ -1,7 +1,7 @@
 /**
  * #626 seam 4 (spec #620, "The email digest"): the email itself: subject, body, footer and both headers, for one item,
  * several and an overflow. Delivery runs with the recording messenger, the in-memory email pause and a controlled
- * `now`, against the real test database with member rows in all four roles; nothing touches the network.
+ * `now`, against the real test database with member rows in all three roles; nothing touches the network.
  */
 import { describe, expect, it, vi } from "vitest";
 import { APP, JOINED, T0, address, digestWorkspace, minutes } from "@/test/digest-fixtures";
@@ -157,8 +157,6 @@ describe("the subject", () => {
     ["record_release", "A release is waiting to be recorded in Lane", "2 releases to record in Lane"],
     ["mentioned", "You were mentioned in Lane", "2 mentions in Lane"],
     ["handed_over", "A Request was handed to you in Lane", "2 Requests handed to you in Lane"],
-    ["guest_submitted", "A Guest submitted a Request in Lane", "2 Guest submissions in Lane"],
-    ["taken_on", "Your Request was taken on in Lane", "2 Requests taken on in Lane"],
     ["review_concern", "A Reviewer raised a Concern in Lane", "2 Concerns raised in Lane"],
     ["review_looks_good", "A Reviewer said it looks good in Lane", "2 Looks good answers in Lane"],
     ["comment_added", "New comment on a Request in Lane", "2 comments in Lane"],
@@ -187,8 +185,6 @@ describe("the subject", () => {
       "record_release",
       "mentioned",
       "handed_over",
-      "guest_submitted",
-      "taken_on",
       "review_concern",
       "review_looks_good",
       "comment_added",

@@ -43,7 +43,6 @@ const open = {
   status: "open",
   assignedTo: null,
   createdBy: "user_robin",
-  takenOnBy: null,
   createdAt: new Date("2026-10-20T10:00:00Z"),
   creatorName: "Robin Requester",
   assigneeName: null,
@@ -69,14 +68,14 @@ const at = (status: "in_progress" | "done" | "measuring", facts: Partial<Request
   }) as RequestDetail;
 
 const panel: RequestSidePanelData = {
-  requester: { name: "Robin Requester", label: "PM", guest: false, former: false },
+  requester: { name: "Robin Requester", label: "PM", former: false },
   followUpOf: null,
   followUps: [{ id: "request-2", requestNumber: 8, title: "Retry the payment", status: "open" }],
   others: [{ id: "request-3", requestNumber: 3, title: "Saved cards vanish", status: "in_progress" }],
   assigneeLeft: false,
 };
 
-type Reader = { role?: "admin" | "member" | "guest" | "viewer"; peek?: boolean; userId?: string };
+type Reader = { role?: "admin" | "member" | "viewer"; peek?: boolean; userId?: string };
 const render = (
   request: RequestDetail,
   { role = "member", peek = false, userId = READER }: Reader = {},
@@ -96,7 +95,6 @@ const render = (
           attachments: [],
           returnHref: "/",
           orgId: "org_test",
-          isGuest: role === "guest",
           currentUserId: userId,
           viewerName: "Reader",
           isAdmin: role === "admin",
@@ -146,26 +144,15 @@ describe("the Request page's bar (#635)", () => {
     expect(text(bar(render(at("done"))))).toContain("Waiting on Dev Designer to record the release");
     expect(buttons(bar(render(at("measuring"), { userId: "user_robin" })))).toContain("Close Request");
     expect(text(bar(render(at("measuring"))))).toContain("Waiting on Robin Requester to record the result");
-    const former = { ...panel, requester: { name: "Former member", label: null, guest: false, former: true } };
+    const former = { ...panel, requester: { name: "Former member", label: null, former: true } };
     expect(text(bar(render(at("measuring"), {}, former)))).toContain("Waiting for someone to record the result");
   });
 
-  it("tells a Guest what their Request is waiting for, with no action", () => {
-    const guest = (request: RequestDetail) => bar(render(request, { role: "guest" }));
-    const waiting = { ...open, guestSubmission: { state: "waiting" } } as unknown as RequestDetail;
-    expect(text(guest(waiting))).toContain("Waiting for a Member to take this on");
-    expect(text(guest(open))).toContain("Waiting for someone to pick this up");
-    expect(text(guest(at("in_progress")))).toContain("Waiting for the work to be marked Done");
-    expect(text(guest(at("done")))).toContain("Waiting for the release to be recorded");
-    expect(text(guest(at("measuring")))).toContain("Waiting for the result to be recorded");
-    expect(buttons(guest(open))).not.toContain("Pick up");
-  });
-
-  it("gives a Viewer a read-only line, no action and no comment box", () => {
+  it("gives a Viewer their line and the comment box, with no action (#661)", () => {
     const markup = render(open, { role: "viewer" });
-    expect(text(bar(markup))).toContain("You can read this Request but not change it.");
+    expect(text(bar(markup))).toContain("You can comment but not change this Request.");
     expect(buttons(bar(markup))).not.toContain("Pick up");
-    expect(markup).not.toContain('aria-label="Comment"');
+    expect(markup).toContain('aria-label="Comment"');
   });
 });
 
@@ -200,13 +187,8 @@ describe("the Request side panel (#635)", () => {
     expect(shown).toMatch(/LAN-3 Saved cards vanish/);
   });
 
-  it("marks a waiting Guest submission's Guest, and says Former member for someone who left", () => {
-    const guest = {
-      ...panel,
-      requester: { name: "Gus Guest", label: "Developer" as const, guest: true, former: false },
-    };
-    expect(text(render(open, {}, guest))).toMatch(/Gus Guest Guest/);
-    const former = { ...panel, requester: { name: "Former member", label: null, guest: false, former: true } };
+  it("says Former member for someone who left", () => {
+    const former = { ...panel, requester: { name: "Former member", label: null, former: true } };
     expect(text(render(open, {}, former))).toContain("Former member");
   });
 
