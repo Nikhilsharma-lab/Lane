@@ -23,7 +23,9 @@ import {
 } from "@/lib/request-workspace";
 import { useRequestRowPresentation } from "../row-presentation";
 import { RequestListSummary as ListSummary } from "../request-list-summary";
-import { DataTableToolbar as Toolbar } from "./data-table-toolbar";
+// PROTO-686 BEGIN: the prototype's toolbar and picker (prototype/686-requests-list only; never merge).
+import { ProtoToolbar as Toolbar } from "../proto-686/proto-toolbar";
+// PROTO-686 END
 import { useRequestSelection } from "../use-request-selection";
 import { RequestSelectionBar } from "../request-selection-bar";
 import { useListAnnouncer } from "../list-announcer";

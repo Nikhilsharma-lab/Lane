@@ -1,0 +1,339 @@
+/* PROTOTYPE (#686), throwaway: the three directions' Triage rows. Theme names only. Never merges. */
+
+/* ---------------------------------------------------------------- Shared by the three directions */
+.row {
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.row:not(:hover, [data-menu-open], [data-selected]) {
+  background: transparent;
+}
+/* D8 (light): the previewed row is the list's current item, the sidebar's settled-row role (--interaction-pressed),
+   no longer the hover fill. Ledger marks it with an edge instead (below). */
+.row[data-previewed]:not([data-selected]) {
+  background: var(--interaction-pressed);
+}
+.row[data-previewed] [data-request-title] {
+  color: var(--foreground);
+}
+.row[data-selected] :is([data-request-title], .name, .code, .age, .text) {
+  color: var(--selection-foreground);
+}
+.selectCell {
+  align-self: flex-start;
+}
+.content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.row[data-depth] .content {
+  padding-inline-start: calc(var(--row-depth) * var(--space-6));
+}
+.nested {
+  flex: none;
+  align-self: center;
+  color: var(--text-muted);
+}
+.main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--space-1) / 2);
+}
+.row [data-request-title] {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta {
+  display: flex;
+  min-width: 0;
+  height: calc(var(--space-1) * 6);
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.meta > * {
+  flex: none;
+}
+.glyph {
+  flex: none;
+}
+/* D4: priority in one ink; Urgent keeps its own danger square. */
+.priority:not([data-priority="urgent"]) svg {
+  color: var(--text-secondary);
+}
+.priority[data-priority="none"] svg {
+  color: var(--text-muted);
+}
+.code {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.age {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Everything between the glyphs and the line's end shares what room is left, so the age and the assignee always show. */
+.mid {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+}
+.mid > * {
+  flex: none;
+}
+.mid > .text {
+  flex: 0 1 auto;
+}
+.dots {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--space-1) / 2);
+}
+.main > * {
+  min-width: 0;
+}
+/* Names and the Project give way first; the signals keep their words. */
+.text {
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+.clip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.signal,
+.signalButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.signal[data-tone="warning"] {
+  color: var(--state-warning-text);
+}
+.signalButton {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .signalButton:hover {
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: calc(var(--space-1) / 2);
+  }
+}
+.assignee {
+  display: inline-grid;
+  flex: none;
+  margin-inline-start: auto;
+  place-items: center;
+}
+.nobody {
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--text-muted);
+}
+.end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-1);
+}
+.end > .assignee {
+  margin-inline-start: 0;
+}
+
+/* ---------------------------------------------------------------- 2 Title first */
+.row[data-v="2"] .content {
+  display: grid;
+  gap: var(--space-1);
+}
+.row[data-v="2"] .titleLine {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.row[data-v="2"] .titleLine > .age {
+  margin-inline-start: auto;
+}
+/* D1, D2: the title is the strongest thing in the row and takes two lines before it ends in "…". */
+.row[data-v="2"] [data-request-title] {
+  flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- 3 Inbox (Arc's Inbox triage) */
+.row[data-v="3"] .face {
+  display: grid;
+  flex: none;
+  width: calc(var(--space-1) * 7);
+  height: calc(var(--space-1) * 7);
+  place-items: center;
+}
+.row[data-v="3"] .top {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+/* D1: the person drops to the second ink; the title takes the first. */
+.row[data-v="3"] .name {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Arc's company slot holds the Project. */
+.row[data-v="3"] .company {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row[data-v="3"] .top > .age {
+  margin-inline-start: auto;
+}
+.row[data-v="3"] .subject [data-request-title] {
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
+}
+/* D2: a Request with no problem line lets its title take the second line. */
+.row[data-v="3"] .subject[data-wrap] [data-request-title] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+}
+.row[data-v="3"] .preview {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row[data-v="3"] .meta {
+  margin-top: var(--space-1);
+}
+/* As in Arc, with a mouse the checkbox sits over the face and shows on intent; touch keeps its column. */
+@media (hover: hover) and (pointer: fine) {
+  .row[data-v="3"]:has(.face) .selectCell {
+    position: absolute;
+    z-index: var(--lane-layer-raised);
+    inset-block-start: var(--space-3);
+    inset-inline-start: calc(var(--space-3) + var(--row-depth, 0) * var(--space-6));
+    width: calc(var(--space-1) * 7);
+    height: calc(var(--space-1) * 7);
+    justify-content: center;
+  }
+  .row[data-v="3"]:has(.face):not(:hover, [data-selected], [data-menu-open]) .selectCell {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .row[data-v="3"]:is(:hover, [data-selected], [data-menu-open]) .face {
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- 4 Ledger */
+/* The lead column is the same width on every row: priority, the code at its longest, status. */
+.row[data-v="4"] .content {
+  gap: var(--space-2);
+}
+.row[data-v="4"] .lead {
+  display: grid;
+  flex: none;
+  grid-template-columns: var(--space-4) var(--space-4);
+  align-items: center;
+  gap: var(--space-2);
+  height: calc(var(--space-1) * 5);
+}
+.row[data-v="4"] .codeSlot {
+  display: inline-flex;
+  flex: none;
+  width: calc(var(--space-1) * 12);
+}
+.row[data-v="4"] .titleLine {
+  display: flex;
+  min-width: 0;
+  height: calc(var(--space-1) * 5);
+  align-items: center;
+  gap: var(--space-2);
+}
+.row[data-v="4"] [data-request-title] {
+  flex: 1;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.row[data-v="4"] .signals {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.row[data-v="4"] .assignee {
+  min-width: calc(var(--space-1) * 6);
+}
+/* D8 (light): Ledger marks the previewed row with an edge in the selection border, and keeps fills for hover and
+   selection only. */
+.row[data-v="4"][data-previewed]:not([data-selected]) {
+  background: transparent;
+  box-shadow: inset calc(var(--space-1) / 2) 0 0 var(--selection-border);
+}
+.row[data-v="4"][data-previewed]:not([data-selected]):hover {
+  background: var(--interaction-hover);
+}

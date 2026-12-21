@@ -12,7 +12,11 @@ import type { OverviewRequest } from "@/lib/request-overview";
 import type { FinishedView, RequestProjectFilter, RequestStatusFilter } from "@/lib/request-workspace";
 import { NewRequestLink } from "../new-request-link";
 import type { useRequestRowPresentation } from "../row-presentation";
-import { RequestRow } from "../request-row";
+// PROTO-686 BEGIN: the prototype's rows, group headers and empty line (prototype/686-requests-list only; never merge).
+import { ProtoRow as RequestRow } from "../proto-686/proto-row";
+import { ProtoEmptyState, ProtoGroupHeader } from "../proto-686/proto-group";
+import { useProto686 } from "../proto-686/variant";
+// PROTO-686 END
 import type { useRequestSelection } from "../use-request-selection";
 import { requestCount } from "../request-row-label";
 import type { useRequestGrid } from "../use-request-grid";
@@ -87,6 +91,7 @@ export function DataTableRecords({
   presentation: ReturnType<typeof useRequestRowPresentation>;
   footer?: ReactNode;
 }) {
+  const proto686 = useProto686(); // PROTO-686
   const emptyLine = listEmptyLine(model.filters, { workspaceEmpty, readOnly: !canCreate });
   const gridLabel = projectName
     ? `${projectName} Requests`
@@ -161,7 +166,13 @@ export function DataTableRecords({
       {emptyLine.kind === "welcome" ? (
         welcome
       ) : !matching.length ? (
-        <ListEmptyState line={emptyLine} status={filter} onClear={clearFilters} />
+        // PROTO-686 BEGIN
+        proto686 > 1 ? (
+          <ProtoEmptyState variant={proto686} line={emptyLine} status={filter} onClear={clearFilters} />
+        ) : (
+          // PROTO-686 END
+          <ListEmptyState line={emptyLine} status={filter} onClear={clearFilters} />
+        )
       ) : (
         <div
           ref={gridRef}
@@ -193,54 +204,68 @@ export function DataTableRecords({
                 const headerKey = `g:${group.key}`;
                 return (
                   <div key={group.key} role="rowgroup" className={styles.group} aria-label={`${group.label} Requests`}>
-                    <div
-                      role="row"
-                      aria-level={1}
-                      aria-expanded={!collapsed}
-                      aria-label={`${group.label}, ${count}`}
-                      tabIndex={grid.tabbable === headerKey ? 0 : -1}
-                      data-grid-row={headerKey}
-                      className={presentation ? `${styles.groupRow} ${styles.groupHeader}` : styles.groupRow}
-                    >
-                      <div role="gridcell" className={styles.groupCell}>
-                        <h2 className={styles.groupHeading}>
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            className={styles.groupButton}
-                            aria-expanded={!collapsed}
-                            aria-controls={id}
-                            aria-label={`${collapsed ? "Expand" : "Collapse"} ${group.label} group`}
-                            onClick={() => grid.toggleGroup(group.key, !collapsed)}
-                          >
-                            {collapsed ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-                            <span>{group.label}</span>
-                            <span className={styles.groupCount}>{count}</span>
-                          </button>
-                        </h2>
-                      </div>
-                      {/* #285 (C24): while the Open header holds the grid's one tab stop, Tab goes on from it to its New Request. */}
-                      {presentation && canCreate && group.key === "status:open" && (
-                        <div role="gridcell" className={styles.groupAddCell}>
-                          <Tooltip
-                            morph="plain"
-                            content={
-                              <>
-                                New Request<KeyCap className={styles.tipKey}>C</KeyCap>
-                              </>
-                            }
-                          >
-                            <NewRequestLink
-                              tabIndex={grid.tabbable === headerKey ? 0 : -1}
-                              className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.iconCircle}`}
-                              aria-label="New Request"
+                    {/* PROTO-686 BEGIN */}
+                    {proto686 > 1 ? (
+                      <ProtoGroupHeader
+                        variant={proto686}
+                        group={group}
+                        collapsed={collapsed}
+                        id={id}
+                        grid={grid}
+                        addable={Boolean(presentation && canCreate && group.key === "status:open")}
+                      />
+                    ) : (
+                      // PROTO-686 END
+                      <div
+                        role="row"
+                        aria-level={1}
+                        aria-expanded={!collapsed}
+                        aria-label={`${group.label}, ${count}`}
+                        tabIndex={grid.tabbable === headerKey ? 0 : -1}
+                        data-grid-row={headerKey}
+                        className={presentation ? `${styles.groupRow} ${styles.groupHeader}` : styles.groupRow}
+                      >
+                        <div role="gridcell" className={styles.groupCell}>
+                          <h2 className={styles.groupHeading}>
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              className={styles.groupButton}
+                              aria-expanded={!collapsed}
+                              aria-controls={id}
+                              aria-label={`${collapsed ? "Expand" : "Collapse"} ${group.label} group`}
+                              onClick={() => grid.toggleGroup(group.key, !collapsed)}
                             >
-                              <Plus aria-hidden="true" />
-                            </NewRequestLink>
-                          </Tooltip>
+                              {collapsed ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+                              <span>{group.label}</span>
+                              <span className={styles.groupCount}>{count}</span>
+                            </button>
+                          </h2>
                         </div>
-                      )}
-                    </div>
+                        {/* #285 (C24): while the Open header holds the grid's one tab stop, Tab goes on from it to its New Request. */}
+                        {presentation && canCreate && group.key === "status:open" && (
+                          <div role="gridcell" className={styles.groupAddCell}>
+                            <Tooltip
+                              morph="plain"
+                              content={
+                                <>
+                                  New Request<KeyCap className={styles.tipKey}>C</KeyCap>
+                                </>
+                              }
+                            >
+                              <NewRequestLink
+                                tabIndex={grid.tabbable === headerKey ? 0 : -1}
+                                className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.iconCircle}`}
+                                aria-label="New Request"
+                              >
+                                <Plus aria-hidden="true" />
+                              </NewRequestLink>
+                            </Tooltip>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {/* PROTO-686 END */}
                     <div id={id} hidden={collapsed}>
                       {group.entries.map((entry) => renderRow(entry, 2))}
                       {renderMore(group, 2)}

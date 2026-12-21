@@ -1,0 +1,102 @@
+/* PROTOTYPE (#686), throwaway: group headers and the empty line per direction. Theme names only. Never merges. */
+.header {
+  display: flex;
+  align-items: center;
+  border-radius: var(--request-row-radius);
+}
+.cell {
+  flex: 1;
+  min-width: 0;
+}
+.heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.button > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.count {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
+  font-variant-numeric: tabular-nums;
+}
+.addCell {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--table-head-height);
+}
+@media (pointer: coarse) {
+  .addCell {
+    width: var(--size-inner-xlarge);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    background: var(--interaction-hover);
+  }
+}
+
+/* 2 Title first: no bar; the name, then its number right beside it. */
+.header[data-v="2"] .button {
+  min-height: var(--table-head-height);
+  padding: var(--space-2);
+}
+
+/* 3 Inbox: a quiet label over its rows, smaller than a row's title. */
+.header[data-v="3"] .heading {
+  font-size: var(--text-xs);
+}
+.header[data-v="3"] .button {
+  min-height: calc(var(--space-1) * 8);
+  padding: var(--space-1) var(--space-3);
+  color: var(--text-secondary);
+}
+.header[data-v="3"] .button > svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+/* 4 Ledger: a section rule; the count sits at the row's right edge, where the ages are. */
+.header[data-v="4"] {
+  border-top: var(--border-width) solid var(--border);
+  border-radius: 0;
+}
+.header[data-v="4"] .button {
+  min-height: var(--table-head-height);
+  padding: var(--space-2) var(--space-3);
+}
+.header[data-v="4"] .count {
+  margin-inline-start: auto;
+}
+
+/* D11 */
+.empty svg[data-status],
+.empty svg {
+  color: var(--text-muted);
+}
+.empty[data-v="3"] div:has(> svg:only-child) {
+  display: none;
+}
