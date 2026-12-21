@@ -1,3 +1,4 @@
+import { readPart } from "@/test/request-part-route";
 import { addMembers, removeMember, setMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 import { randomUUID } from "node:crypto";
@@ -133,7 +134,7 @@ it("only the named reviewer answers; a concern needs a reason; they can change t
   expect(await answer(id, designer, "concern", "Missing the empty state")).toMatchObject({ success: true });
   expect((await reviewersOf(id)).map((r) => r.decision?.kind)).toEqual(["concern", "looks_good"]);
   as(designer);
-  expect(await api.readReviews(id, { orgId })).toMatchObject({
+  expect(await readPart("reviews", id, orgId)).toMatchObject({
     reviewers: [{ canAnswer: true }, { canAnswer: false }],
   });
 });
@@ -152,14 +153,13 @@ it("a reviewer who left stays listed, greyed out, and a retried answer replays",
   expect(await api.answerReview(context, { ...input, kind: "concern", reason: "x" })).toHaveProperty("error");
   await removeMember(orgId, designer);
   as(owner);
-  expect(await api.readReviews(id, { orgId })).toMatchObject({
+  expect(await readPart("reviews", id, orgId)).toMatchObject({
     reviewers: [{ name: "agreement_design", active: false, canAnswer: false }],
   });
 });
 
 it("a reviewer who left no longer counts: the list, detail and panel agree nothing is outstanding", async () => {
   const { loadRequestList, loadRequestDetail } = await import("@/lib/data/requests");
-  const api = await import("./reviewer-actions");
   const { reviewStateOf } = await import("@/lib/request-reviewer-rules");
   const id = await freshRequest();
   await add(id, [member(designer), member(developer)]);
@@ -167,7 +167,7 @@ it("a reviewer who left no longer counts: the list, detail and panel agree nothi
   const auth = { userId: owner, orgId, role: "member" as const };
   const listed = async () => (await loadRequestList(auth)).rows.find((row) => row.id === id)?.reviewState;
   const panel = async () => {
-    const view = await api.readReviews(id, { orgId });
+    const view = await readPart("reviews", id, orgId);
     if ("error" in view) throw new Error(view.error);
     return reviewStateOf(view.reviewers.map((r) => ({ ...r, counts: r.active })));
   };
@@ -181,7 +181,6 @@ it("a reviewer who left no longer counts: the list, detail and panel agree nothi
 
 it("B6: reviewers are named by their sign-in name now, in the panel, the list, detail and the Edit warning; the name saved at pick time only once they've left", async () => {
   const { loadRequestList, loadRequestDetail } = await import("@/lib/data/requests");
-  const api = await import("./reviewer-actions");
   const id = await freshRequest();
   await add(id, [member(designer), member(developer)]);
   await answer(id, designer, "concern", "No API yet.");
@@ -190,7 +189,7 @@ it("B6: reviewers are named by their sign-in name now, in the panel, the list, d
   await connection`update profiles set full_name = ${"Dev Patel"} where id = ${developer}`;
   const auth = { userId: owner, orgId, role: "member" as const };
   const named = async () => ({
-    panel: await api.readReviews(id, { orgId }),
+    panel: await readPart("reviews", id, orgId),
     listed: (await loadRequestList(auth)).rows.find((row) => row.id === id)?.reviewState,
     detail: (await loadRequestDetail(auth, id))?.request,
   });

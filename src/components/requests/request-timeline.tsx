@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Link from "@/components/link";
 import { Button } from "@/components/arc/button/button";
 import { useOptionalDetailRequest } from "./detail-context";
-import { readRequestJourney } from "@/app/(app)/requests/[id]/journey-actions";
+import type { RequestJourneyView } from "@/lib/data/request-journey";
 import { formatRequestCode } from "@/lib/request-code";
 import { plannedDay } from "@/lib/dates";
 import type { WorkspacePermission } from "@/lib/auth-guard";
@@ -37,7 +37,7 @@ function ActivityHeld({ children }: { children: ReactNode }) {
   );
 }
 
-export type Views = Exclude<Awaited<ReturnType<typeof readRequestJourney>>, { error: string }>;
+export type Views = RequestJourneyView;
 
 const NO_OUTLINE: JourneyOutline = { steps: [], history: false };
 

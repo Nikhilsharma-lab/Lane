@@ -4,6 +4,7 @@ import { cleanupTestWorkspace, e2eDatabase, getTestWorkspaceId } from "./helpers
 import { provisionAndSignIn } from "./helpers/auth";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { holdNextAction } from "./helpers/held-action";
+import { holdNextPartRead } from "./helpers/request-part-read";
 
 // #279 (Build 6.3, spec #256 "Same problem section", B10, stories 68 and 69): Remove stays instant and its message
 // offers Undo, which re-links the Request to the same group through the link action; the Iteration numbers after Undo
@@ -45,7 +46,7 @@ test("Same problem: Remove shows at once, Undo re-links it with the same Iterati
     await provisionAndSignIn(page, user, { name: "Same Problem Tester", workspaceName: "#279 same problem" });
     const [first, second] = await seedGroup(user.id);
     // Story 69: while the read is held, the section shows its heading and placeholder lines, not a line of text.
-    const read = await holdNextAction(page, ACTIONS, "readSameProblem");
+    const read = await holdNextPartRead(page, "same-problem", second);
     await page.goto(`/requests/${second}`);
     await read.seen;
     await expect(section(page).getByRole("heading", { name: "Iterations of this problem" })).toBeVisible();

@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readRequestRelease } from "@/app/(app)/requests/[id]/release-actions";
 import { createJourneyRefresh } from "@/components/requests/journey-refresh";
-import { callAction } from "@/lib/action-call";
-import { readRequestJourney } from "@/app/(app)/requests/[id]/journey-actions";
+import { readPart } from "@/test/request-part-route";
 import type { Session } from "@/lib/session";
 
 const boundary = vi.hoisted(() => ({
@@ -41,6 +40,8 @@ vi.mock("@/lib/session", () => ({
   },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+/** Decision 8.15: the page reads its Journey through GET /api/requests/[id]/journey, as this does. */
+const readRequestJourney = (requestId: string, { orgId }: { orgId: string }) => readPart("journey", requestId, orgId);
 vi.mock("@/db", async () => {
   const { drizzle } = await import("drizzle-orm/pg-proxy");
   const { getTableColumns } = await import("drizzle-orm");
@@ -198,7 +199,10 @@ it("loads the union of historical people once and prefers live names", async () 
 
 it("does not turn a failed profile query into Former member facts", async () => {
   boundary.namesFailed = true;
-  expect(await readRequestJourney(id, context)).toEqual({ error: "Couldn’t load the journey. Try again." });
+  expect(await readRequestJourney(id, context)).toEqual({
+    error: "Couldn’t load the journey. Try again.",
+    status: 500,
+  });
 });
 
 it("keeps a Viewer's Request and follow-up queries scoped to their workspace", async () => {
@@ -229,16 +233,18 @@ it("keeps a Viewer's Request and follow-up queries scoped to their workspace", a
     "child",
   ]);
   boundary.visible = false;
-  expect(await readRequestJourney(id, context)).toEqual({ error: "Couldn’t load the journey. Try again." });
+  expect(await readRequestJourney(id, context)).toEqual({ error: "Request unavailable.", status: 404 });
 });
 
 it("refuses foreign workspaces and an ended session before loading facts", async () => {
   boundary.session.orgId = "foreign";
-  expect(await readRequestJourney(id, context)).toEqual({ error: "Couldn’t load the journey. Try again." });
+  expect(await readRequestJourney(id, context)).toEqual({
+    error: "Your workspace session changed. Refresh the page to continue.",
+    status: 403,
+  });
   expect(boundary.queries).toHaveLength(0);
   boundary.session.userId = null;
-  const result = await callAction(() => readRequestJourney(id, context));
-  expect(result).toEqual({ error: "Your session ended. Sign in again to continue.", sessionExpired: true });
+  expect(await readRequestJourney(id, context)).toEqual({ error: "Sign in to continue.", status: 401 });
   expect(boundary.authReads).toBe(2);
   expect(boundary.queries).toHaveLength(0);
 });
