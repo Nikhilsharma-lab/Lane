@@ -83,9 +83,9 @@ fallback workflow is on `feat/631-requests-redesign-bug-reports` until Nikhil's 
 3. Merge it into `main`, wait a minute, then run `gh issue view n --repo Nikhilsharma-lab/lane-bug-reports`.
 4. Closed: the keyword works. Open: it doesn't. Write the row below, then follow `triage-labels.md`.
 
-| Tested  | Pull request | Report | Development box listed it | Report closed on merge |
-| ------- | ------------ | ------ | ------------------------- | ---------------------- |
-| not yet |              |        |                           |                        |
+| Tested  | Pull request | Report             | Development box listed it | Report closed on merge |
+| ------- | ------------ | ------------------ | ------------------------- | ---------------------- |
+| pending | this one     | lane-bug-reports#6 | pending                   | pending                |
 
 ### The fallback workflow's token and test (only if the keyword failed)
 
