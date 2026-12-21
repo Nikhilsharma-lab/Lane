@@ -14,6 +14,7 @@ import { requestIdOf, type GridKey } from "../request-grid-keys";
 import { restoreRequestFocus } from "../list-focus";
 import { isSameTabRequestLink, useRequestNavigation } from "../request-navigation";
 import { captureSequence } from "../request-sequence";
+import { markOpenedRow } from "../list-return-focus";
 
 /**
  * #636 (spec #631): focus drives the preview. The preview shows the Request of the list's focused row (its tab stop),
@@ -144,6 +145,8 @@ export function useDataTablePeek({
         row?.querySelector<HTMLAnchorElement>("a[data-request-title]")?.click();
         return;
       }
+      // Back focuses this row even before the Request page has loaded (list-return-focus.ts).
+      markOpenedRow(openedId);
       navigation.prepareDetail(openedId, {
         sequence: captureSequence(
           matching.map((row) => row.id),
@@ -170,6 +173,7 @@ export function useDataTablePeek({
     (event: ReactMouseEvent<HTMLAnchorElement>) => {
       // A new tab or window leaves this tab's detail session alone, as on the row (captureOpen).
       if (!shownPeek || !isSameTabRequestLink(event)) return;
+      markOpenedRow(shownPeek);
       navigation.prepareDetail(shownPeek, {
         sequence: captureSequence(
           matching.map((row) => row.id),
