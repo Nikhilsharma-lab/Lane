@@ -2,7 +2,7 @@
 
 import Link from "@/components/link";
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Hash, Inbox, Link2, Maximize2, MoreHorizontal } from "lucide-react";
+import { Bell, BellOff, Hash, Inbox, Link2, Maximize2, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
@@ -11,7 +11,7 @@ import buttonStyles from "@/components/arc/button/button.module.css";
 import { PageStrip } from "@/components/shell/page-strip";
 import { requestDetailHref } from "@/lib/request-workspace";
 import { CopyButton } from "./copy-button";
-import { useCopy } from "./use-copy";
+import { requestLink, useCopy } from "./use-copy";
 import { useDetailRequest } from "./detail-context";
 import type { RequestDetail } from "./detail-view";
 import { usePendingMutations } from "./pending-mutations-provider";
@@ -54,10 +54,10 @@ export function PeekStrip({
       tools={
         <>
           <span className={detailStyles.desktopTools}>
-            <span className={styles.copyTools}>
+            <span className={styles.foldingTools}>
               <CopyButton
                 label="Copy link"
-                value={() => new URL(`/requests/${request.id}`, window.location.origin).href}
+                value={() => requestLink(request.id)}
                 copied="Link copied."
                 icon={<Link2 strokeWidth={1.75} aria-hidden="true" />}
               />
@@ -70,26 +70,33 @@ export function PeekStrip({
                 />
               )}
             </span>
-            <span className={styles.compactCopy}>
+            {/* #696: in a narrow preview the icon tools fold here before the bar's code is cut, as the phone's do. */}
+            <span className={styles.foldedTools}>
               <DropdownMenu
-                label="Copy Request"
+                label="More actions"
                 trigger={
                   <Button
                     variant="ghost"
                     size="sm"
                     morph="plain"
                     className={detailStyles.iconButton}
-                    aria-label="Copy Request"
+                    aria-label="More actions"
                   >
                     <MoreHorizontal aria-hidden="true" />
                   </Button>
                 }
                 items={[
                   {
+                    label: subscription.subscribed ? "Unsubscribe" : "Subscribe",
+                    icon: subscription.subscribed ? <BellOff /> : <Bell />,
+                    onSelect: subscription.toggle,
+                  },
+                  {
                     label: "Copy link",
                     icon: <Link2 />,
+                    separatorBefore: true,
                     onSelect: () => {
-                      void copy(new URL(`/requests/${request.id}`, window.location.origin).href, "Link copied.");
+                      void copy(requestLink(request.id), "Link copied.");
                     },
                   },
                   ...(code
@@ -117,7 +124,9 @@ export function PeekStrip({
                 <Maximize2 strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </Tooltip>
-            <SubscribeButton subscription={subscription} />
+            <span className={styles.foldingTools}>
+              <SubscribeButton subscription={subscription} />
+            </span>
           </span>
           {editAction}
         </>

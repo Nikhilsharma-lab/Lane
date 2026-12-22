@@ -15,11 +15,8 @@ import { DetailSequence, useDetailSequence } from "./detail-sequence";
 import { SidePanelToggle } from "./detail-side-panel";
 import { SubscribeButton, useSubscription, type Subscription } from "./subscribe-button";
 import { useRequestListContext } from "./list-view-state";
-import { useCopy } from "./use-copy";
+import { requestLink, useCopy } from "./use-copy";
 import styles from "./detail.module.css";
-
-/** The canonical link the row menu also copies, read at the press: the origin is a browser-only value. */
-const requestLink = (id: string) => new URL(`/requests/${id}`, window.location.origin).href;
 
 /** At 640px and below Subscribe and the copy and sequence tools fold into one menu. */
 function PhoneOverflow({ subscription }: { subscription: Subscription }) {

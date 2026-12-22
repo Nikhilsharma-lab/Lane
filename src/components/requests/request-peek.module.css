@@ -57,21 +57,23 @@
 .kbd {
   margin-inline-start: var(--space-3);
 }
-.copyTools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
+.foldingTools {
+  display: contents;
 }
-.compactCopy {
+.foldedTools {
   display: none;
 }
-@container request-peek (max-width: 480px) {
-  .copyTools {
+/* #696: the bar's code is its only name, so it gives way last. In a preview this narrow (the list's, at 1024 and 768)
+   Copy link, Copy code and Subscribe fold into More actions, where the waiting line leaves the bar too. */
+@container request-peek (max-width: 560px) {
+  .foldingTools {
     display: none;
   }
-  .compactCopy {
+  .foldedTools {
     display: contents;
   }
+}
+@container request-peek (max-width: 480px) {
   .panel :global([data-slot="page-strip"]) {
     padding-inline: var(--space-4);
   }

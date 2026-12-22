@@ -4,6 +4,9 @@ import { useCallback } from "react";
 import { useToastStack, type ToastStackApi } from "@/components/arc/toast-stack/toast-stack";
 import { useListAnnouncer, type Announce } from "./list-announcer";
 
+/** A Request's canonical link, the one the row menu copies, read at the press: the origin is a browser-only value. */
+export const requestLink = (id: string) => new URL(`/requests/${id}`, window.location.origin).href;
+
 export type CopyDeps = {
   writeText: (value: string) => Promise<void>;
   announce: Announce;

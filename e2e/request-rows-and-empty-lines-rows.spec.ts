@@ -2,7 +2,16 @@ import { expect, test, type Locator, type Page } from "./helpers/test";
 import { cleanupTestWorkspace } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
-import { row, SCHEMES, scheme, seed, shot } from "./request-rows-and-empty-lines-fixtures";
+import {
+  dropReleasedRequest,
+  LOCAL_DATABASE,
+  row,
+  SCHEMES,
+  scheme,
+  seed,
+  seedCrowdedRows,
+  shot,
+} from "./request-rows-and-empty-lines-fixtures";
 
 /**
  * Build 5.3 of #256 (#274): Request rows, status pills, empty lines and toolbar menus, driven as a person would.
@@ -72,10 +81,13 @@ async function openStatusMenu(page: Page, target: Locator) {
 test("rows read clearly at every width, in light and dark (#274)", async ({ page }, info) => {
   test.setTimeout(600_000);
   let owner: TestUser | undefined;
+  let released: string | undefined;
   try {
     owner = await createTestUser("rows-read-clearly");
     const orgId = await provisionAndSignIn(page, owner, { name: "Rows Owner", workspaceName: "Rows read clearly" });
     const seeded = await seed(orgId, owner.id);
+    const crowded = await seedCrowdedRows(orgId, owner.id, seeded.project);
+    if (LOCAL_DATABASE) released = crowded.original;
     const open = row(page, seeded.open);
     // #636: these are the one-line rows, which the list shows with its preview folded on a wide list. A list too
     // narrow for the preview keeps Inbox triage's rows, which carry no labels; their meta line is checked instead.
@@ -88,6 +100,8 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
         await page.goto("/");
         await scheme(page, colorScheme);
         await expect(open).toBeVisible();
+        // The stored fold reaches the rows only once the list has hydrated; read which rows it shows after that.
+        await expect(page.locator('[data-slot="request-workspace-keyboard"][data-ready="true"]')).toHaveCount(1);
         const oneLine = (await open.getAttribute("data-compact-row")) === "true";
         const labels = open.locator('[data-row-property="requestType"] [data-label-tag]');
         if (oneLine) {
@@ -136,31 +150,70 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     // same session, doesn't take the folded preview this test's own tab is given.
     const triageTab = await page.context().newPage();
     await triageTab.addInitScript(() => window.localStorage.removeItem("lane:request-preview"));
-    await triageTab.setViewportSize({ width: 1440, height: 900 });
-    for (const colorScheme of SCHEMES) {
-      await triageTab.goto("/");
-      await scheme(triageTab, colorScheme);
-      const triageRow = row(triageTab, seeded.open);
-      await expect(triageRow).toHaveAttribute("data-triage-row", "");
-      // Every bordered box on the line (the pills' outlines), as [its text, how far its top and bottom pass the line's].
-      const outlines = await triageRow.locator("[data-row-meta]").evaluate((line) => {
-        const bounds = line.getBoundingClientRect();
-        return [...line.querySelectorAll("*")]
-          .filter((element) => {
-            const style = getComputedStyle(element);
-            return style.borderTopStyle !== "none" && Number.parseFloat(style.borderTopWidth) > 0;
-          })
-          .map((element) => {
-            const box = element.getBoundingClientRect();
-            return [element.textContent, Math.max(0, bounds.top - box.top, box.bottom - bounds.bottom)] as const;
-          });
-      });
-      expect(outlines.length, "the meta line shows the Project's pill").toBeGreaterThanOrEqual(1);
-      expect(
-        outlines.filter(([, cut]) => cut > 0.5),
-        `pills cut off by the meta line in ${colorScheme}`,
-      ).toEqual([]);
-      await shot(triageTab, info, `triage-1440-${colorScheme}`);
+    for (const width of [768, 1024, 1440]) {
+      await triageTab.setViewportSize({ width, height: 900 });
+      for (const colorScheme of SCHEMES) {
+        await triageTab.goto("/");
+        await scheme(triageTab, colorScheme);
+        const triageRow = row(triageTab, seeded.open);
+        await expect(triageRow).toHaveAttribute("data-triage-row", "");
+        // Every bordered box drawn on the line (the pills' outlines), as [its text, how far its top and bottom pass the
+        // line's]. #696: a pill with no room on the line starts below it and isn't drawn.
+        const outlines = await triageRow.locator("[data-row-meta]").evaluate((line) => {
+          const bounds = line.getBoundingClientRect();
+          return [...line.querySelectorAll("*")]
+            .filter((element) => {
+              const style = getComputedStyle(element);
+              return (
+                style.borderTopStyle !== "none" &&
+                Number.parseFloat(style.borderTopWidth) > 0 &&
+                element.getBoundingClientRect().top < bounds.bottom
+              );
+            })
+            .map((element) => {
+              const box = element.getBoundingClientRect();
+              return [element.textContent, Math.max(0, bounds.top - box.top, box.bottom - bounds.bottom)] as const;
+            });
+        });
+        expect(outlines.length, "the meta line shows the Project's pill").toBeGreaterThanOrEqual(1);
+        expect(
+          outlines.filter(([, cut]) => cut > 0.5),
+          `pills cut off by the meta line at ${width} in ${colorScheme}`,
+        ).toEqual([]);
+
+        // #696 (L1, L2): a pill is drawn whole or not on the line. No box on any row's meta line holds less than its
+        // words, and the due tag is on the line with all of its words. A long Project name still ends at its own
+        // widest (its pill opens the whole name), which is not the line squeezing it.
+        // The follow-up shows twice: under the Request it follows up, and in its own place.
+        await expect(row(triageTab, crowded.followUp).first()).toHaveAttribute("data-triage-row", "");
+        const stubs = await triageTab.locator("[data-triage-row] [data-row-meta]").evaluateAll((lines) =>
+          lines.flatMap((line) =>
+            [...line.querySelectorAll("*")]
+              .filter((element) => {
+                const cap = getComputedStyle(element).maxWidth;
+                const widest = cap.endsWith("px") ? Number.parseFloat(cap) : Number.NaN;
+                return (
+                  element.textContent?.trim() &&
+                  element.scrollWidth > element.clientWidth + 0.5 &&
+                  !(element.clientWidth >= widest - 0.5)
+                );
+              })
+              .map((element) => `${element.textContent} (${element.clientWidth} of ${element.scrollWidth}px)`),
+          ),
+        );
+        expect(stubs, `pills shrunk to a stub at ${width} in ${colorScheme}`).toEqual([]);
+        if (LOCAL_DATABASE) {
+          const dueTag = row(triageTab, crowded.original).locator('[data-row-property="due"]');
+          await expect(dueTag).toHaveText("Due in 2 days");
+          const dueBox = (await dueTag.boundingBox())!;
+          const lineBox = (await row(triageTab, crowded.original).locator("[data-row-meta]").boundingBox())!;
+          expect(overlaps(dueBox, lineBox), `the due tag is on the meta line at ${width}`).toBe(true);
+          expect(dueBox.x + dueBox.width, `the due tag ends inside the meta line at ${width}`).toBeLessThanOrEqual(
+            lineBox.x + lineBox.width + 0.5,
+          );
+        }
+        await shot(triageTab, info, `triage-${width}-${colorScheme}`);
+      }
     }
     await triageTab.close();
 
@@ -271,9 +324,13 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
       await shot(page, info, `phone-${colorScheme}`);
     }
   } finally {
-    if (owner) {
-      await cleanupTestWorkspace(owner.id);
-      await deleteTestUser(owner.id);
+    try {
+      if (released) await dropReleasedRequest(released);
+    } finally {
+      if (owner) {
+        await cleanupTestWorkspace(owner.id);
+        await deleteTestUser(owner.id);
+      }
     }
   }
 });

@@ -113,19 +113,22 @@ export async function pickerPicksExisting({ page }: FrameWalk) {
   await expect(sidebar(page).getByRole("link", { name: "Checkout", exact: true })).toHaveCount(1);
 }
 
-export async function trailCutsProject({ page, testInfo, request }: FrameWalk) {
+export async function trailCutsWorkspaceFirst({ page, testInfo, request }: FrameWalk) {
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.goto(`/requests/${request.id}`);
   const trail = page.getByRole("navigation", { name: "Breadcrumb" }).first();
   const workspace = trail.getByRole("link", { name: WORKSPACE });
   const project = trail.getByRole("link", { name: LONG_PROJECT });
   await expect(project).toBeVisible({ timeout: 30_000 });
-  expect(await workspace.evaluate((node) => node.scrollWidth - node.getBoundingClientRect().width)).toBeLessThan(1);
+  // #696: the long Project is cut here, so the workspace has already given up its width; the code is whole.
   expect(await project.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+  expect(await workspace.evaluate((node) => node.scrollWidth - node.getBoundingClientRect().width)).toBeGreaterThan(1);
+  const code = trail.locator('[aria-current="page"] > *');
+  expect(await code.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
   await page
     .locator("[data-slot=page-strip]")
     .first()
-    .screenshot({ path: testInfo.outputPath("A126-trail-1024.png") });
+    .screenshot({ path: testInfo.outputPath("trail-1024.png") });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(row(page, request.id)).toBeVisible();

@@ -3,7 +3,7 @@ import { expect, type Browser, type BrowserContext, type Locator, type Page, typ
 import { NAVIGATION_WIDTH } from "../src/components/shell/sidebar-motion";
 import type { TestUser } from "./helpers/test-user";
 
-// A workspace name of an everyday length: the trail keeps it whole at 1024 (A126).
+// A workspace name of an everyday length: at 1024 the trail gives it up before the long Project below (#696).
 export const WORKSPACE = `Northwind Walk ${String(Date.now()).slice(-4)}`;
 export const OTHER_WORKSPACE = `Lane E2E Frame Other ${Date.now()}`;
 export const LONG_PROJECT = "Checkout and payments redesign for returning customers";

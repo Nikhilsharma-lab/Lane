@@ -40,6 +40,12 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await shape(newer, 4);
     await shape(memberNewer, 3);
     await shape(working, 2, admin.id);
+    // #696: a Project, so the bar's trail is the workspace, the Project and the code.
+    await withE2EDatabase(async (sql) => {
+      const [{ id: project }] = await sql`
+        insert into projects (org_id, name, created_by) values (${orgId}, 'Onboarding and trials', ${admin.id}) returning id`;
+      await sql`update requests set project_id = ${project} where id = ${newer}`;
+    });
     await seedComment(newer, member, "Seen on iOS too.");
     await seedComment(newer, admin, "Thanks, looking.");
     // The list's default order: Open newest first (memberNewer, newer, older, memberOlder), then In progress (working).
@@ -151,12 +157,76 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
       expect(edge, `the bar fits at ${width}px`).toBeLessThanOrEqual(1);
     }
 
+    // #696 (R1): from 768 to 1079 the bar holds the trail, the tools and, once it scrolls away, the title. Nothing
+    // draws over anything, the code stays whole and the Project is still there.
+    for (const width of [768, 1024, 1079]) {
+      await page.setViewportSize({ width, height: 420 });
+      await page.locator("[data-detail-body]").evaluate((body) => body.scrollTo({ top: body.scrollHeight }));
+      await expect(bar(page).locator("[data-detail-bar-title]")).toHaveText("Checkout asks for the card again");
+      const crumbs = bar(page).getByRole("navigation", { name: "Breadcrumb" });
+      await expect(crumbs.getByRole("link", { name: "Onboarding and trials" })).toBeVisible();
+      const code = crumbs.locator('[aria-current="page"]');
+      await expect(code).toHaveText(/^LAN-\d+$/);
+      const parts = await bar(page).evaluate((strip) => {
+        const drawn = [...strip.querySelectorAll("nav li, [data-detail-bar-title], :is(button, a):not(nav *)")].filter(
+          (element) => element.getBoundingClientRect().width > 0,
+        );
+        const boxes = drawn.map((element) => {
+          const box = element.getBoundingClientRect();
+          const name = (element.getAttribute("aria-label") ?? element.textContent ?? "").trim();
+          return { name, left: box.left, right: box.right };
+        });
+        const over: string[] = [];
+        for (const [index, a] of boxes.entries())
+          for (const b of boxes.slice(index + 1))
+            if (a.left < b.right - 0.5 && b.left < a.right - 0.5) over.push(`${a.name} over ${b.name}`);
+        return { over, spill: strip.scrollWidth - strip.clientWidth };
+      });
+      expect(parts.over, `parts of the bar draw over each other at ${width}px`).toEqual([]);
+      expect(parts.spill, `the bar fits at ${width}px with the title in it`).toBeLessThanOrEqual(1);
+      expect(
+        await code.evaluate((element) => {
+          const words = element.querySelector("span") ?? element;
+          return words.scrollWidth - words.clientWidth;
+        }),
+        `the bar's code is cut at ${width}px`,
+      ).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: info.outputPath(`admin-bar-title-${width}.png`) });
+      await page.locator("[data-detail-body]").evaluate((body) => body.scrollTo({ top: 0 }));
+    }
+
     // A Member who isn't the one to take the next step reads who it's waiting on.
     await member.page.setViewportSize({ width: 1440, height: 900 });
     await member.page.goto(`/requests/${working}`);
     await expect(bar(member.page)).toContainText("Waiting on Ada Admin to mark it Done");
     await expect(bar(member.page).getByRole("button", { name: "Mark Done", exact: true })).toHaveCount(0);
     await member.page.screenshot({ path: info.outputPath("member-1440.png") });
+    // #696 (P7): the line is never cut, whoever it names. In the bar a long one takes a second line; below the
+    // 1080px dock width it leaves the bar and reads in full under the title.
+    await withE2EDatabase(
+      (sql) => sql`update profiles set full_name = 'Adaeze Oluwaseun Okafor-Bartholomew' where id = ${admin.id}`,
+    );
+    const waiting = "Waiting on Adaeze Oluwaseun Okafor-Bartholomew to mark it Done";
+    await member.page.reload();
+    const inBar = bar(member.page).getByText(waiting, { exact: true });
+    await expect(inBar).toBeVisible();
+    expect(
+      await inBar.evaluate((line) => line.scrollWidth - line.clientWidth),
+      "the bar's waiting line is cut at 1440px",
+    ).toBeLessThanOrEqual(0);
+    await expect(inBar).not.toHaveAttribute("title");
+    const barHeight = (await bar(member.page).boundingBox())!.height;
+    await member.page.screenshot({ path: info.outputPath("member-waiting-1440.png") });
+    await member.page.setViewportSize({ width: 1024, height: 900 });
+    await expect(inBar).toBeHidden();
+    const underTitle = member.page.getByRole("main").getByText(waiting, { exact: true }).filter({ visible: true });
+    await expect(underTitle).toBeInViewport({ ratio: 1 });
+    expect(
+      await underTitle.evaluate((line) => line.scrollWidth - line.clientWidth),
+      "the waiting line under the title is cut at 1024px",
+    ).toBeLessThanOrEqual(0);
+    expect((await bar(member.page).boundingBox())!.height, "the bar keeps its height").toBe(barHeight);
+    await member.page.screenshot({ path: info.outputPath("member-waiting-1024.png") });
 
     // A Viewer: their line and the comment box (#661), and no action.
     await viewer.page.setViewportSize({ width: 1440, height: 900 });

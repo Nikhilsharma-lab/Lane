@@ -50,13 +50,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* #696: names give way last, the nearest last of all. The trail is three columns: the workspace when a section or
+ * Project follows it, the crumb before the page, and the page. The page's column is as wide as its words, so the trail
+ * is never narrower than them and nothing after it in the strip is drawn over (LAN-12, never "LAN-…"). The crumb
+ * before it gives up its width only once the workspace's has gone: this replaces #269 (A126), which cut Request
+ * detail's Project first. */
 .crumbs {
-  min-width: 0;
   font-size: var(--text-sm);
 }
 .crumbs ol {
-  display: flex;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) max-content;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -64,31 +68,31 @@
 }
 .crumbs li {
   display: flex;
+  grid-row: 1;
+  grid-column: 1;
   align-items: center;
   min-width: 0;
   white-space: nowrap;
 }
-/* The ancestors give up their width, so the trail ends in something specific (LAN-12) rather than "LAN-…".
- * The current crumb never shrinks below its text, and truncates only past the whole trail's width. */
+.crumbs li:nth-last-child(2) {
+  grid-column: 2;
+}
 .crumbs li[aria-current] {
-  flex-shrink: 0;
-  max-width: 100%;
+  grid-column: 3;
 }
-/* #269 (A126): the workspace name says where you are, so the crumbs after it (Request detail's Project) give up
- * their width first, down to a few letters and "…", before the workspace name is cut. */
-.crumbs li:first-child:nth-last-child(n + 3) {
-  flex-shrink: 0;
-  max-width: 50%;
-}
-.crumbs li:not(:first-child, [aria-current]) {
-  min-width: calc(var(--space-1) * 16);
-}
-.crumbs li + li::before {
+/* The "/" follows its crumb and goes with it: the name shrinks first, then the "/" closes up to nothing. */
+.crumbs li:not([aria-current])::after {
   content: "/";
-  margin: 0 calc(var(--space-1) * 2.5);
+  flex: 0 1 auto;
+  width: calc(var(--space-1) * 6);
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-muted);
+  text-align: center;
 }
 .crumbs a {
+  flex: 0 1000 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   border-radius: var(--radius-control);
@@ -138,19 +142,18 @@
   .note {
     display: none;
   }
+  /* A phone's strip can be too narrow for even the page's name beside its buttons. There the name ends in "…"
+   * once the crumb before it has gone, rather than pushing the last button off the screen. */
+  .crumbs ol {
+    grid-template-columns: 0 minmax(0, 1fr) minmax(0, max-content);
+  }
   /* Phones keep the parent crumb, so Intake and Settings still link back in one tap. */
   .crumbs li:nth-last-child(n + 3) {
     display: none;
   }
-  .crumbs li:nth-last-child(2)::before {
-    content: none;
-  }
   /* Plan item 2.5: Request detail keeps only its own name; its back link stands in for the trail. */
   .strip[data-compact-trail] .crumbs li:not([aria-current]) {
     display: none;
-  }
-  .strip[data-compact-trail] .crumbs li[aria-current]::before {
-    content: none;
   }
 }
 /* Reserve the expand control where the shell auto-collapses, so it never pushes the strip after hydration. */

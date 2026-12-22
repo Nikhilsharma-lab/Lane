@@ -66,7 +66,7 @@ Headings: the title is the page's h1 and the preview's h2; sections and the pane
 List (312–360px)        Preview (the rest)                     Side panel (320px, from a 1080px window)
 Requester · LAN-n · age  stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
 title                    reading column
-status · priority · Project · pills · blocked … assignee
+status · priority · due · Project · pills · blocked … assignee
 ```
 
 - **Which panes show** is `list-panes.ts`: the preview shows beside the list while the list's area (its page width,
@@ -97,8 +97,13 @@ status · priority · Project · pills · blocked … assignee
 - While the panel isn't docked (narrower, or folded), the state line shows Status and Priority, editable as in the
   panel. Docked, it keeps only "Conversation (n)".
 - The bar shows the title once the heading leaves the column's scroller (an intersection observer). At 640px and
-  below it hides, the copy and stepper tools fold into More actions, and the waiting line moves under the title
-  (`DetailWaitingLine`). Below 1080px the bar's line truncates first, its full text in its `title`.
+  below it hides, and the copy and stepper tools fold into More actions.
+- The waiting line is never cut (#696). In the bar a long one takes a second line. Below a 1080px window, and in a
+  preview 560px wide or less, it leaves the bar and reads in full under the title (`DetailWaitingLine`).
+- Names give way last (#696). The bar's trail gives up the workspace's name first, then the Project's, and the
+  Request's code stays whole; on a phone the code ends in "…" only when the buttons leave it no room. Tools fold
+  before a name is cut: in a preview 560px wide or less Copy link, Copy code and Subscribe go into More actions, and
+  in a main area 800px wide or less the page's Edit Request and Delete show as icons.
 
 ```css
 /* Correct: the panel docks by the window's width, and the line gives way only while it does. */
