@@ -1,7 +1,5 @@
 "use client";
-import { callAction } from "@/lib/action-call";
 import { useEffect, useRef, useState } from "react";
-import { readRequestJourney } from "@/app/(app)/requests/[id]/journey-actions";
 import type { JourneyAction } from "@/lib/request-journey";
 import { reopenEndsAt } from "@/lib/reopen-window";
 import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
@@ -11,13 +9,14 @@ import { useRequestMoves } from "./request-moves";
 import type { RequestDetail } from "./detail-view";
 import { createJourneyRefresh, watchJourneyDate } from "./journey-refresh";
 import type { Views } from "./request-timeline";
+import { readRequestPart } from "./request-part-read";
 
 const LOAD_FAILED = "Couldn’t load the journey. Try again.";
 
-/** One shared projection through the explicit session-recovery path. */
+/** One shared projection, through its read route (decision 8.15): a save pressed as the page opens never waits on it. */
 async function readViews(requestId: string, orgId: string): Promise<Views | { error: string }> {
   try {
-    return await callAction(() => readRequestJourney(requestId, { orgId }));
+    return await readRequestPart<Views>(requestId, "journey", orgId, LOAD_FAILED);
   } catch {
     return { error: LOAD_FAILED };
   }
@@ -66,17 +65,19 @@ export function useRequestTimelineViews({
   }, [refresh]);
   // Pickup, Done and Reopen change status without changing the journey revision. Read again whenever the shown status
   // moves, once the move has answered (so the read sees it), in the same lifetime, deferred while a form is open.
+  // The server row catching up with that status afterwards reads nothing more (reloadFor).
   const liveStatus = live.status;
   const serverStatus = request.status;
   useEffect(() => {
+    const key = `${revision}:${liveStatus}`;
     // Nothing on its way: read now, as the page loads.
     if (liveStatus === serverStatus || !overlay) {
-      void refresh.reload();
+      void refresh.reloadFor(key);
       return;
     }
     let current = true;
     void overlay.settled(requestId).then(() => {
-      if (current) void refresh.reload();
+      if (current) void refresh.reloadFor(key);
     });
     return () => {
       current = false;

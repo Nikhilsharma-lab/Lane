@@ -1,21 +1,15 @@
 import type { Page, Request, Response } from "@playwright/test";
-import { compiledJourneyRead } from "./server-action-identity";
+import { isPartRead } from "./request-part-read";
 
 /** Passive transport metadata only; never changes reads, retains bodies, or records auth URLs. */
 export async function observeJourneyReads(page: Page, orgId: string, requestId: string) {
-  const identity = await compiledJourneyRead();
   const startedAt = new Date().toISOString();
   const reads: { sequence: number; dispatchedAt: string; respondedAt?: string; status?: number }[] = [];
   const pending = new Map<Request, (typeof reads)[number]>();
   let count = 0;
   const onRequest = (request: Request) => {
-    if (request.method() !== "POST" || request.headers()["next-action"] !== identity.id) return;
-    try {
-      const args = JSON.parse(request.postData() ?? "null");
-      if (!Array.isArray(args) || args.length !== 2 || args[0] !== requestId || args[1]?.orgId !== orgId) return;
-    } catch {
-      return;
-    }
+    // Decision 8.15: GET /api/requests/[id]/journey, never a Server Action.
+    if (!isPartRead(request, "journey", requestId, orgId)) return;
     const row = { sequence: ++count, dispatchedAt: new Date().toISOString() };
     if (reads.length < 64) {
       reads.push(row);
@@ -35,7 +29,7 @@ export async function observeJourneyReads(page: Page, orgId: string, requestId: 
   return {
     count: () => count,
     snapshot: () => ({
-      ...identity,
+      route: "/api/requests/[id]/journey",
       requestId,
       orgId,
       startedAt,

@@ -10,7 +10,7 @@ import {
   pickEarliestReleaseDay,
   recordReleaseInPrompt,
 } from "./helpers/journey";
-import { compiledJourneyRead } from "./helpers/server-action-identity";
+import { isPartRead } from "./helpers/request-part-read";
 import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
@@ -71,18 +71,9 @@ async function requestCode(id: string) {
   }
 }
 
-/** This Request's Journey reads, by the running build's own action identity. */
+/** This Request's Journey reads: GET /api/requests/[id]/journey (decision 8.15). */
 async function journeyReads(requestId: string, orgId: string) {
-  const { id } = await compiledJourneyRead();
-  return (request: Request) => {
-    if (request.method() !== "POST" || request.headers()["next-action"] !== id) return false;
-    try {
-      const args: unknown = JSON.parse(request.postData() ?? "null");
-      return Array.isArray(args) && args[0] === requestId && (args[1] as { orgId?: string } | null)?.orgId === orgId;
-    } catch {
-      return false;
-    }
-  };
+  return (request: Request) => isPartRead(request, "journey", requestId, orgId);
 }
 
 /** Holds every Journey read until released: what the Journey shows meanwhile comes from the live Request alone. */
@@ -150,20 +141,26 @@ test.describe("the Journey stays current (#278)", () => {
       });
       await expect.poll(() => hold.held()).toBeGreaterThan(0);
       await hold.release();
+      // Mark Done's hold goes on at once. Pick up asked for one read, now on its way, so the hold catches nothing of
+      // Pick up's: a second read, sent once the server row caught up, would be caught. While the Journey was read
+      // through a Server Action, that held read kept Mark Done from being sent until the hold ended (#656's and #678's
+      // CI failures); it is a GET read route now (decision 8.15), and a move still reads it once.
+      hold = await holdJourneyReads(page, reads);
       await expect(inProgress.getByRole("button", { name: "Close without a result", exact: true })).toBeVisible({
         timeout: 20_000,
       });
       await expect(inProgress.getByText(/^Picked up by .+ on /)).toBeVisible();
 
       // Mark Done: the Done step and its next steps at once; Record release once the reads agree.
-      hold = await holdJourneyReads(page, reads);
       await strip(page).getByRole("button", { name: "Mark Done", exact: true }).click();
+      // The prompt is modal, and it can open before the Done step is first read: the page behind it is inert, out of
+      // reach of getByRole. Once it closes, its reads still held, the Done step shows what the live Request alone says.
+      await answerIsItLive(page, "not yet");
       const done = journeyStep(page, "Done", "current step");
       await expect(done).toBeVisible();
       await expect(done).toContainText(
         "Record the release once the work reaches all users. Anyone working on this Request can record it.",
       );
-      await answerIsItLive(page, "not yet");
       await hold.release();
       await expect(done.getByRole("button", { name: "Record release", exact: true })).toBeVisible({ timeout: 20_000 });
       await expect(done.getByText(/^Marked Done on /)).toBeVisible();

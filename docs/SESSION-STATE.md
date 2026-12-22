@@ -37,6 +37,23 @@ with its PR open at Nikhil's word. Notes, walk scripts and before/after screensh
     and passed alone.
 - **Next:** review and merge the PR, check on Lane Staging after merge, then #697.
 
+## December 18: the Request page reads its Journey, Same problem and Reviews through GET read routes
+
+Nikhil approved (after #682's latency write-up) moving the three reads the Request page sends as it opens off Server
+Actions. Branch `fix/request-page-read-routes`, from `main` with #682 merged in. Three new read-only routes, recorded
+as an extension of decision 8.15 in `docs/superpowers/plans/2026-10-10-mvp-launch-linear.md` (decision 15, item 1.16).
+No table, AI call or cron job.
+
+- `GET /api/requests/[id]/journey`, `/same-problem` and `/reviews`, each `?org=`, through `authorizeReadRoute` like
+  the other read routes: private, no-store; 401 signed out, 400 without a workspace, 403 a forged or stale one, 404 a
+  Request the person can't see, 500 a failed read. Loaders: `readRequestJourneyFor`, `readSameProblemFor`,
+  `readReviewsFor` in `src/lib/data/`. The Server Actions `readRequestJourney`, `readSameProblem` and `readReviews`
+  are gone; tests read through the routes (`src/test/request-part-route.ts`), and e2e helpers watch or hold the GET
+  (`e2e/helpers/request-part-read.ts`).
+- The browser reads them with `readRequestPart` (`src/components/requests/request-part-read.ts`).
+- Why: Next sends Server Actions one at a time, so a Subscribe or a Priority pressed as a Request opened waited behind
+  these reads (1.3–2.6 s on Lane Staging), and a Reload accepted from #682's prompt could drop it unsent.
+
 ## December 18: spec #660 built (the Viewer is the one free role, and Guest retires); rollout waits for Nikhil
 
 Built on `feat/660-viewer-one-free-role`, draft PR #683. Tickets #661–#669 are merged into it. Lane has three roles,

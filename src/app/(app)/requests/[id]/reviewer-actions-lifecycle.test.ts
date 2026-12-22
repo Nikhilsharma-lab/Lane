@@ -1,3 +1,4 @@
+import { readPart } from "@/test/request-part-route";
 import { setMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 import { randomUUID } from "node:crypto";
@@ -121,7 +122,7 @@ it("pickup succeeds with an open concern and an unanswered review; afterwards no
   expect(await api.removeReviewer(contextFor(id, await revisionOf(id)), { reviewerId: designerReview.id })).toEqual({
     error: "Work has started. Reviews can no longer change.",
   });
-  expect(await api.readReviews(id, { orgId })).toMatchObject({
+  expect(await readPart("reviews", id, orgId)).toMatchObject({
     open: false,
     canAdd: false,
     canRemove: false,
@@ -191,7 +192,7 @@ it("#279: Undo puts a removed reviewer back exactly, note and answer, in their p
   expect(await reviewersOf(id)).toEqual(saved);
   expect(await notificationsFor(id)).toEqual([]);
   as(developer);
-  expect(await api.readReviews(id, { orgId })).toMatchObject({
+  expect(await readPart("reviews", id, orgId)).toMatchObject({
     reviewers: [
       { id: saved[0].id },
       {

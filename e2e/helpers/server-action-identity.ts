@@ -26,7 +26,7 @@ export function assertLocalUndoTarget() {
   }
 }
 
-async function compiledRequestAction(kind: "pick-up" | "done" | "undo" | "release" | "journey") {
+async function compiledRequestAction(kind: "pick-up" | "done" | "undo" | "release") {
   assertLocalUndoTarget();
   // The Playwright config launches Next in this same cwd and refuses an already-running
   // server; a dev server compiles the route before this is read.
@@ -38,7 +38,6 @@ async function compiledRequestAction(kind: "pick-up" | "done" | "undo" | "releas
     done: ["src/app/(app)/requests/[id]/actions.ts", "markDone"],
     undo: ["src/app/(app)/requests/[id]/actions.ts", "undoMarkDone"],
     release: ["src/app/(app)/requests/[id]/release-actions.ts", "changeRequestRelease"],
-    journey: ["src/app/(app)/requests/[id]/journey-actions.ts", "readRequestJourney"],
   } as const;
   const resolveExport = (kind: keyof typeof exports) => {
     const [filename, exportedName] = exports[kind];
@@ -54,7 +53,6 @@ async function compiledRequestAction(kind: "pick-up" | "done" | "undo" | "releas
 }
 
 export const compiledUndoAction = (kind: "pick-up" | "done" | "undo" | "release") => compiledRequestAction(kind);
-export const compiledJourneyRead = () => compiledRequestAction("journey");
 
 /** Keys/types only. Never emit raw Flight text, request headers, URLs or value-bearing model data. */
 export function flightResultShape(body: string) {

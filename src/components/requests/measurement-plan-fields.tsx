@@ -16,7 +16,7 @@ import {
   measurementEditorChanges,
   editorMetricLabel,
   editorUnitOptions,
-  upgradePlanMetrics,
+  shownPlanMetrics,
   type EditorPlan,
   type EditorPrimary,
   type EditorGuardrail,
@@ -48,17 +48,20 @@ export function MeasurementPlanFields<T extends PlanImpactDraft>({
   onBusyChange?: (busy: boolean) => void;
 }) {
   const source = JSON.stringify(expectedImpactDraftSchema.parse(value));
-  const [editor, setEditor] = useState(() => ({ source, plan: measurementEditorValue(value) }));
-  if (editor.source !== source) setEditor({ source, plan: measurementEditorValue(value) });
+  const [editor, setEditor] = useState(() => ({
+    source,
+    plan: measurementEditorValue(value),
+    startedBeforeLibrary: false,
+  }));
+  if (editor.source !== source) setEditor({ source, plan: measurementEditorValue(value), startedBeforeLibrary: false });
   const recovery = value.kind !== "measurement" ? value.guardrailEdit : undefined;
   const legacy = value.kind !== "measurement";
   const library = useMetricLibrary(orgId, value);
   // An older plan shows (and, once changed, saves) its metrics as the library's definitions (#198). Nothing is
-  // written until the person changes something, so opening an older Request never rewrites it.
-  const shown =
-    !legacy && library.status === "ready"
-      ? upgradePlanMetrics(editor.plan, library.saved)
-      : { plan: editor.plan, unresolved: [] };
+  // written until the person changes something, so opening an older Request never rewrites it. Once the person is
+  // in these fields before the library has answered, the plan stays as they have it when the answer lands.
+  const shown = shownPlanMetrics(editor.plan, legacy ? null : library, editor.startedBeforeLibrary);
+  const waiting = library.status !== "ready";
   return (
     <>
       <MeasurementFields
@@ -66,12 +69,20 @@ export function MeasurementPlanFields<T extends PlanImpactDraft>({
         legacy={legacy}
         library={library}
         unresolved={shown.unresolved}
-        onChange={(next) => {
+        onFocus={() => {
+          if (waiting && !editor.startedBeforeLibrary) setEditor({ ...editor, startedBeforeLibrary: true });
+        }}
+        onChange={(change) => {
+          const next = shownPlanMetrics(change, legacy ? null : library, editor.startedBeforeLibrary).plan;
           const converted = measurementEditorChanges(next, value);
           const saved = { ...converted, ...(recovery ? { guardrailEdit: recovery } : {}) } as T;
           // Keep in-progress picker choices (e.g. a custom metric before it has a
           // name) even when the older saved format cannot encode that UI state.
-          setEditor({ source: JSON.stringify(expectedImpactDraftSchema.parse(saved)), plan: next });
+          setEditor({
+            source: JSON.stringify(expectedImpactDraftSchema.parse(saved)),
+            plan: next,
+            startedBeforeLibrary: editor.startedBeforeLibrary || waiting,
+          });
           onChange(saved);
         }}
         {...props}
@@ -124,9 +135,11 @@ function MeasurementFields({
   library,
   unresolved,
   onBusyChange,
+  onFocus,
 }: {
   value: EditorPlan;
   onChange: (value: EditorPlan) => void;
+  onFocus: () => void;
   requestType: RequestType | null;
   disabled?: boolean;
   submitted?: boolean;
@@ -236,6 +249,7 @@ function MeasurementFields({
       tabIndex={-1}
       className={styles.plan}
       data-layout={layout}
+      onFocus={onFocus}
     >
       <fieldset disabled={disabled} className={styles.body}>
         <MeasurementPlanFieldsPrimary

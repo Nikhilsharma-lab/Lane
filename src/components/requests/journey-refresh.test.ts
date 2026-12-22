@@ -78,6 +78,36 @@ it("saving closes the form and consumes deferred work in one current read", asyn
   expect(shown).toEqual(["saved 1"]);
 });
 
+it("a move is read once: the server row catching up with the status it was read for asks for nothing", async () => {
+  let reads = 0;
+  const refresh = createJourneyRefresh({ read: async () => ++reads, show: () => {} });
+  refresh.activate();
+  // The page loads at Open; Pick up answers and its read goes out; then the server row shows In progress.
+  expect(await refresh.reloadFor("0:open")).toBe(true);
+  expect(await refresh.reloadFor("0:in_progress")).toBe(true);
+  expect(await refresh.reloadFor("0:in_progress")).toBe(false);
+  expect(reads).toBe(2);
+  // A new revision at the same status, a status the page moves back to, and plain reloads still read.
+  expect(await refresh.reloadFor("1:in_progress")).toBe(true);
+  expect(await refresh.reloadFor("1:open")).toBe(true);
+  expect(await refresh.reloadFor("1:in_progress")).toBe(true);
+  expect(await refresh.reload()).toBe(true);
+  expect(reads).toBe(6);
+});
+
+it("a Strict Mode effect restart reads its status again", async () => {
+  let reads = 0;
+  const shown: number[] = [];
+  const refresh = createJourneyRefresh({ read: async () => ++reads, show: (value) => shown.push(value) });
+  refresh.activate();
+  const dropped = refresh.reloadFor("0:open");
+  refresh.dispose();
+  refresh.activate();
+  expect(await refresh.reloadFor("0:open")).toBe(true);
+  expect(await dropped).toBe(false);
+  expect(shown).toEqual([2]);
+});
+
 afterEach(() => vi.useRealTimers());
 it("a midnight refresh deferred by a form runs on cancel, with no polling", async () => {
   vi.useFakeTimers();

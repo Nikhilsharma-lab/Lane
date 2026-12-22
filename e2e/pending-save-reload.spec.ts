@@ -10,9 +10,9 @@ import { button, openRequest } from "./workspace-roles-fixtures";
 // the save land. Run it with LANE_E2E_DB_DELAY_MS (docs/agents/local-browser-checks.md §7), so the save is still in
 // flight when the reload starts.
 //
-// Pressing Reload in the prompt can still lose the change: Next sends Server Actions one at a time, and a save pressed
-// as the page opens waits in the browser behind the page's own reads (readRequestJourney, readSameProblem,
-// readReviews), so it may not have left the browser yet. Staying is what keeps it.
+// Next sends Server Actions one at a time. The Request page's own reads (the Journey, Iterations of this problem and
+// Reviewers) go through GET read routes, never Server Actions (decision 8.15), so a save pressed as the page opens
+// leaves at once instead of waiting behind them. Then even pressing Reload in the prompt keeps it once it has landed.
 
 const panelPriority = (page: Page) =>
   page.getByRole("complementary", { name: "Details" }).getByRole("combobox", { name: /^Priority: / });
@@ -49,6 +49,55 @@ function answered(page: Page, args: string) {
   // A test that fails before it waits for the answer reports its own failure, not this wait's page closing.
   answer.catch(() => {});
   return answer;
+}
+
+/** When the save whose arguments start with `args` leaves the browser, as Date.now(). */
+function sentAt(page: Page, args: string) {
+  const sent = page
+    .waitForRequest((request) => request.method() === "POST" && (request.postData() ?? "").startsWith(args), {
+      timeout: 120_000,
+    })
+    .then(() => Date.now());
+  sent.catch(() => {});
+  return sent;
+}
+
+/** When `saved()` first says the save reached the database, as Date.now(). */
+function savedAt(saved: () => Promise<boolean>) {
+  const at = expect
+    .poll(saved, { timeout: 120_000, intervals: [100] })
+    .toBe(true)
+    .then(() => Date.now());
+  at.catch(() => {});
+  return at;
+}
+
+/**
+ * Reloads, and answers the browser's prompt as a person who waits a moment for the save to land, then presses Reload
+ * anyway. Returns the prompts it answered.
+ */
+async function reloadOnceSaved(page: Page, saved: () => Promise<boolean>) {
+  const prompts: string[] = [];
+  const answer = async (dialog: Dialog) => {
+    prompts.push(dialog.type());
+    await expect.poll(saved, { timeout: 120_000 }).toBe(true);
+    await dialog.accept();
+  };
+  page.on("dialog", answer);
+  try {
+    await page.reload({ timeout: 120_000 });
+  } finally {
+    page.off("dialog", answer);
+  }
+  return prompts;
+}
+
+/** How long the first save took to leave the browser and to reach the database, in the report. */
+function record(what: string, pressed: number, sent: number, saved: number) {
+  test.info().annotations.push({
+    type: "first save",
+    description: `${what}: sent ${sent - pressed} ms after the press, in the database ${saved - pressed} ms after it`,
+  });
 }
 
 /** Reload, as the page's own script asks for it: the browser runs beforeunload first, and may ask. */
@@ -131,6 +180,72 @@ test.describe("a change still saving when the page reloads", () => {
       await page.reload();
       await expect(panelPriority(page)).toHaveAccessibleName("Priority: High", { timeout: 60_000 });
       expect(prompts).toEqual(["beforeunload"]);
+    } finally {
+      await team.close();
+    }
+  });
+
+  test("Subscribe pressed as the Request opens leaves at once, and Reload in the prompt keeps it", async ({
+    browser,
+  }) => {
+    test.setTimeout(300_000);
+    const team = await createRoleWorkspace(browser, "Reload Harbour", ["admin", "member"]);
+    try {
+      const { admin, member } = team.people;
+      const id = await seedRoleRequest(team.orgId, member, "Mina's request", { prd: true });
+      const page = admin.page;
+      await page.setViewportSize({ width: 1440, height: 900 });
+      page.setDefaultNavigationTimeout(120_000);
+      await openRequest(page, id, "Mina's request");
+      const subscribe = button(page, "Subscribe");
+      await hydrated(subscribe);
+      const isSaved = async () => (await subscriptionOf(id, admin)) === "subscribed";
+      // setRequestSubscription(id, true, context)
+      const sent = sentAt(page, `["${id}",true,`);
+
+      const pressed = Date.now();
+      await subscribe.click();
+      const saved = savedAt(isSaved);
+      // The page's own reads are still out as it opens: the save doesn't wait for them.
+      const leftAt = await sent;
+      const prompts = await reloadOnceSaved(page, isSaved);
+      record("Subscribe", pressed, leftAt, await saved);
+      expect(leftAt - pressed).toBeLessThan(5_000);
+      expect(prompts).toEqual(["beforeunload"]);
+      await expect(button(page, "Unsubscribe")).toBeVisible({ timeout: 60_000 });
+    } finally {
+      await team.close();
+    }
+  });
+
+  test("a Priority picked as the Request opens leaves at once, and Reload in the prompt keeps it", async ({
+    browser,
+  }) => {
+    test.setTimeout(300_000);
+    const team = await createRoleWorkspace(browser, "Reload Harbour", ["admin", "member"]);
+    try {
+      const { admin, member } = team.people;
+      const id = await seedRoleRequest(team.orgId, member, "Mina's request", { prd: true });
+      const page = admin.page;
+      await page.setViewportSize({ width: 1440, height: 900 });
+      page.setDefaultNavigationTimeout(120_000);
+      await openRequest(page, id, "Mina's request");
+      const picker = panelPriority(page);
+      await hydrated(picker);
+      const isSaved = async () => (await priorityOf(id)) === "high";
+      // setRequestPriority(id, "high", context)
+      const sent = sentAt(page, `["${id}","high",`);
+
+      await picker.click();
+      const pressed = Date.now();
+      await page.getByRole("option", { name: "High", exact: true }).click();
+      const saved = savedAt(isSaved);
+      const leftAt = await sent;
+      const prompts = await reloadOnceSaved(page, isSaved);
+      record("Priority", pressed, leftAt, await saved);
+      expect(leftAt - pressed).toBeLessThan(5_000);
+      expect(prompts).toEqual(["beforeunload"]);
+      await expect(panelPriority(page)).toHaveAccessibleName("Priority: High", { timeout: 60_000 });
     } finally {
       await team.close();
     }

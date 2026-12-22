@@ -5,7 +5,7 @@ import type { ReviewDecision } from "@/lib/request-reviewer-rules";
  * the change, and goes back to the last read if the server refuses. Pure, so the list's rules are tested apart.
  */
 
-/** A reviewer as the panel shows them (readReviews' rows). */
+/** A reviewer as the panel shows them (GET /api/requests/[id]/reviews' rows). */
 export type ShownReviewer = {
   id: string;
   name: string;

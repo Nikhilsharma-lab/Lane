@@ -5,11 +5,9 @@ import { afterPageLoad } from "@/lib/after-page-load";
 import { callAction } from "@/lib/action-call";
 import { thrownMessage } from "@/lib/failure-messages";
 import { couldNotOpen, popupCode, usePopupCode } from "@/components/popup/lazy-popup";
-import {
-  linkSameProblem,
-  readSameProblem,
-  removeSameProblemLink,
-} from "@/app/(app)/requests/[id]/same-problem-actions";
+import { linkSameProblem, removeSameProblemLink } from "@/app/(app)/requests/[id]/same-problem-actions";
+import type { SameProblemView as SameProblemRead } from "@/lib/data/request-same-problem";
+import { readRequestPart } from "./request-part-read";
 import { formatRequestCode } from "@/lib/request-code";
 import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
 import { offerUndo } from "./undo-toast";
@@ -40,8 +38,8 @@ const SameProblemView = dynamic(() => loadView().then((module) => module.SamePro
 });
 /** Build 3: the list's code is fetched once the page has loaded and is idle (src/lib/after-page-load.ts), as Build 2's
  * lazy parts are. Fetched during hydration it held `load` back on a phone, and the loads ahead after it. Its read
- * waits behind the journey's (Next sends server reads one at a time), so the code is here before the list has
- * anything to show. Already here (the preview loads it ahead), it renders at once. It renders only once its code is
+ * may answer first; the placeholder then stays until the code is here. Already here (the preview loads it ahead), it
+ * renders at once. It renders only once its code is
  * here, so a fetch that fails (offline, an old tab after a deploy) never throws the page out to the error screen:
  * the placeholder stays, and the fetch is tried again when the browser is back online or the tab is used again. */
 function useViewCode() {
@@ -91,7 +89,8 @@ const CHANGE_FAILED = "Couldn’t change the link. Try again.";
 /** The section's state from the read. Never throws. */
 async function readView(requestId: string, orgId: string): Promise<SameProblemState> {
   try {
-    const view = await callAction(() => readSameProblem(requestId, { orgId }));
+    // A read route (decision 8.15), so a save pressed as the page opens never waits on it.
+    const view = await readRequestPart<SameProblemRead>(requestId, "same-problem", orgId, LOAD_FAILED);
     if ("error" in view) return { kind: "error", message: LOAD_FAILED };
     return { kind: "ready", iterations: view.iterations, history: view.history, canChange: view.canChange };
   } catch {

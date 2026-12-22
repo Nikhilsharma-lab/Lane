@@ -1,3 +1,4 @@
+import { readPart } from "@/test/request-part-route";
 import { addMembers, removeMember, setMembers } from "@/test/member-fixtures";
 import { requireTestDatabase } from "@/test/test-database";
 import { randomUUID } from "node:crypto";
@@ -90,11 +91,10 @@ afterEach(() => {
 afterAll(() => connection.end());
 
 it("a member adds reviewers; everyone sees them with their profile role and no answers yet", async () => {
-  const api = await import("./reviewer-actions");
   const id = await freshRequest();
   expect(await add(id, [member(designer), member(developer)])).toMatchObject({ success: true, revision: 1 });
   as(other);
-  const view = await api.readReviews(id, { orgId });
+  const view = await readPart("reviews", id, orgId);
   expect(view).toMatchObject({
     open: true,
     canAdd: true,
@@ -174,7 +174,7 @@ it("a member row with a role Lane doesn't know gives nothing: no change, no pick
     error: "Couldn’t verify active workspace membership. Try again.",
   });
   as(owner);
-  expect(await api.readReviews(id, { orgId })).toMatchObject({ reviewers: [{ active: false, decision: null }] });
+  expect(await readPart("reviews", id, orgId)).toMatchObject({ reviewers: [{ active: false, decision: null }] });
   const loaded = await api.loadReviewerPeople({ orgId });
   if ("error" in loaded) throw new Error(loaded.error);
   expect(loaded.people.map((person) => person.nominee.userId).sort()).toEqual([other, owner].sort());
@@ -209,7 +209,7 @@ it("adding reviewers asks each of them, with the optional question on their row 
     { user_id: other, type: "review_requested", actor_id: designer, detail: question },
   ]);
   as(developer);
-  expect(await api.readReviews(id, { orgId })).toMatchObject({
+  expect(await readPart("reviews", id, orgId)).toMatchObject({
     reviewers: [{ name: "agreement_dev", note: question }, { note: question }],
   });
   const plain = await freshRequest();

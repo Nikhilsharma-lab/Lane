@@ -3,6 +3,8 @@ import postgres from "postgres";
 import { createRequestThroughIntake, createReviewTeam } from "./helpers/reviewers";
 import { signInTestUser } from "./helpers/test-user";
 import { assertE2ETarget } from "./helpers/safety";
+import { withE2EDatabase } from "./helpers/database";
+import { seedConversionStarter } from "./helpers/metric-definitions";
 import { assertLocalUndoTarget } from "./helpers/server-action-identity";
 import { verifyNativeHistoryFocus } from "./helpers/request-history-focus";
 import type { CoordinationRecorder } from "./helpers/move-coordination-transport";
@@ -24,6 +26,11 @@ test("single and batch moves preserve their distinct contracts across real navig
   test.setTimeout(900_000);
   assertLocalUndoTarget();
   const team = await createReviewTeam(browser, page);
+  // These Requests' goals are an older plan naming the built-in `conversion` metric (helpers/reviewers.ts), which
+  // comes from a workspace with the Conversion rate starter. A new workspace's library is empty (#530): once it
+  // arrives, the Edit form asks for that metric again and takes its Current value away, so setCurrentValue() passed
+  // only when it typed and saved before the library landed.
+  await withE2EDatabase((sql) => seedConversionStarter(sql, team.orgId));
   const secondContext = await browser.newContext();
   const second = await secondContext.newPage();
   const requests: MoveFixtures["a"][] = [];
