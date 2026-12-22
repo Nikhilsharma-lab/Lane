@@ -131,9 +131,9 @@ GitHub can't back-date a closing, so the test forces the date with `--as-of`, wh
 5. The dry run of step 3 again lists neither, and `gh issue view c --repo Nikhilsharma-lab/lane-bug-reports` can't
    find it.
 
-| Run     | Environment | Reports deleted | Folders deleted | By  |
-| ------- | ----------- | --------------- | --------------- | --- |
-| not yet |             |                 |                 |     |
+| Run        | Environment                                   | Reports deleted                  | Folders deleted                        | By     |
+| ---------- | --------------------------------------------- | -------------------------------- | -------------------------------------- | ------ |
+| 2026-12-22 | Lane Staging, the test (`--as-of 2027-02-20`) | 7: #1 to #7, `c` was #7 (closed) | 1: `bug-reports/8bd4c3dj2n/` (`d`, #8) | Nikhil |
 
 ## Before switching reports on (#641)
 
