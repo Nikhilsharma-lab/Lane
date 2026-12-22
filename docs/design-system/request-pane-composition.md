@@ -103,7 +103,9 @@ status · priority · due · Project · pills · blocked … assignee
 - Names give way last (#696). The bar's trail gives up the workspace's name first, then the Project's, and the
   Request's code stays whole; on a phone the code ends in "…" only when the buttons leave it no room. Tools fold
   before a name is cut: in a preview 560px wide or less Copy link, Copy code and Subscribe go into More actions, and
-  in a main area 800px wide or less the page's Edit Request and Delete show as icons.
+  in a main area 800px wide or less the page's Edit Request and Delete show as icons. In a preview 440px wide or
+  less the stepper's count ("3 of 36") goes too; its name still says it. A crumb left with no room for two letters
+  is hidden whole, from sight and from Tab, never drawn as a sliver (`useSqueezedCrumbs`).
 
 ```css
 /* Correct: the panel docks by the window's width, and the line gives way only while it does. */

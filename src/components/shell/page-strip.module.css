@@ -77,6 +77,10 @@
 .crumbs li:nth-last-child(2) {
   grid-column: 2;
 }
+/* Squeezed to a sliver (page-strip.tsx marks it): gone from sight and from Tab, its room kept. */
+.crumbs li[data-squeezed] {
+  visibility: hidden;
+}
 .crumbs li[aria-current] {
   grid-column: 3;
 }

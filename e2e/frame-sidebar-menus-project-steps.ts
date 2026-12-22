@@ -120,9 +120,10 @@ export async function trailCutsWorkspaceFirst({ page, testInfo, request }: Frame
   const workspace = trail.getByRole("link", { name: WORKSPACE });
   const project = trail.getByRole("link", { name: LONG_PROJECT });
   await expect(project).toBeVisible({ timeout: 30_000 });
-  // #696: the long Project is cut here, so the workspace has already given up its width; the code is whole.
+  // #696: the long Project is cut here, so the workspace has already given up its width and is gone, not left as a
+  // sliver; the code is whole.
   expect(await project.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-  expect(await workspace.evaluate((node) => node.scrollWidth - node.getBoundingClientRect().width)).toBeGreaterThan(1);
+  await expect(workspace).toBeHidden();
   const code = trail.locator('[aria-current="page"] > *');
   expect(await code.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
   await page

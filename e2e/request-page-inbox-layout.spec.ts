@@ -183,6 +183,15 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
         return { over, spill: strip.scrollWidth - strip.clientWidth };
       });
       expect(parts.over, `parts of the bar draw over each other at ${width}px`).toEqual([]);
+      // A crumb with no room for two letters is hidden, never drawn as a sliver.
+      const slivers = await crumbs
+        .getByRole("link")
+        .evaluateAll((links) =>
+          links
+            .filter((link) => link.scrollWidth > link.clientWidth && link.clientWidth < 28)
+            .map((link) => link.textContent),
+        );
+      expect(slivers, `crumbs cut to a sliver at ${width}px`).toEqual([]);
       expect(parts.spill, `the bar fits at ${width}px with the title in it`).toBeLessThanOrEqual(1);
       expect(
         await code.evaluate((element) => {

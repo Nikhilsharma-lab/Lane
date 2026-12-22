@@ -481,6 +481,13 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* #696: in the narrowest previews (the list's, at 1024 and 768) the count gives way before the bar's code does: a
+   code past LAN-99 would lose letters beside Edit, Delete and Pick up. The stepper's name still says the count. */
+@container request-peek (max-width: 440px) {
+  .counter {
+    display: none;
+  }
+}
 .kbd {
   margin-inline-start: var(--space-3);
 }

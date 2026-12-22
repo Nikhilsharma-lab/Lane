@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ElementType, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ElementType, type ReactNode } from "react";
 import styles from "./page-strip.module.css";
 
 /** One ancestor in the strip's trail. */
@@ -20,6 +20,30 @@ const PageStripContext = createContext<PageStripFrame | null>(null);
  * copy of next/link or the shell in every route's first load. */
 export function PageStripProvider({ value, children }: { value: PageStripFrame; children: ReactNode }) {
   return <PageStripContext value={value}>{children}</PageStripContext>;
+}
+
+/**
+ * #696: a crumb squeezed to less than two letters' room is marked, and the stylesheet hides it, so the trail never
+ * shows a sliver of a name and Tab never lands on a link nobody can see. Hiding keeps its box, so the mark can't flip.
+ */
+function useSqueezedCrumbs(crumbs: number) {
+  const trailRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = trailRef.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const ancestors = [...list.querySelectorAll<HTMLElement>("li:not([aria-current])")];
+    const observer = new ResizeObserver(() => {
+      for (const crumb of ancestors) {
+        const link = crumb.firstElementChild;
+        if (!link) continue;
+        const letters = Number.parseFloat(getComputedStyle(link).fontSize) * 2;
+        crumb.toggleAttribute("data-squeezed", link.scrollWidth > link.clientWidth && link.clientWidth < letters);
+      }
+    });
+    for (const crumb of ancestors) observer.observe(crumb);
+    return () => observer.disconnect();
+  }, [crumbs]);
+  return trailRef;
 }
 
 export interface PageStripProps {
@@ -66,13 +90,14 @@ export function PageStrip({
   const CrumbLink = frame?.link ?? "a";
   const Current = heading ? "h1" : "span";
   const label = typeof title === "string" ? title : undefined;
+  const trailRef = useSqueezedCrumbs(trail.length);
   return (
     <header className={styles.strip} data-slot="page-strip" data-compact-trail={compactTrail || undefined}>
       {frame?.expand !== null && <span className={styles.expandSlot}>{frame?.expand}</span>}
       {leading}
       {trail.length > 0 ? (
         <nav aria-label="Breadcrumb" className={styles.crumbs}>
-          <ol>
+          <ol ref={trailRef}>
             {trail.map((crumb, index) => (
               <li key={index}>
                 <CrumbLink href={crumb.href} title={crumb.label}>
