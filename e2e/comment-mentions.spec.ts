@@ -125,3 +125,47 @@ test("a Member mentions a Viewer and an Admin by keyboard, and each sees “ment
     await team.close();
   }
 });
+
+// The people load once, when the comment box is first focused. On a freshly started server that first load once failed
+// while @ was typed, and the picker offered nobody until the next keystroke. Now it says people are loading and tries
+// again by itself. Here the first answer that carries the people is held until @ is typed, then lost.
+test("the picker says people are loading, and tries again by itself when their first load fails", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const team = await createRoleWorkspace(browser, "Mention Retry");
+  try {
+    const { admin, member } = team.people;
+    const adminsOwn = await seedRoleRequest(team.orgId, admin, "Ada's request");
+    const page = member.page;
+    const loading = page.getByRole("status").filter({ hasText: "Loading people…" });
+    let lost = 0;
+    let typed!: () => void;
+    const atSign = new Promise<void>((resolve) => (typed = resolve));
+    await page.route(`**/requests/${adminsOwn}*`, async (route) => {
+      const request = route.request();
+      if (lost > 0 || request.method() !== "POST" || !request.headers()["next-action"]) return route.fallback();
+      const response = await route.fetch();
+      const body = await response.text();
+      if (!body.includes('"people":[')) return route.fulfill({ response, body });
+      lost += 1;
+      await atSign;
+      return route.abort("failed");
+    });
+
+    await openRequest(page, adminsOwn, "Ada's request");
+    const box = commentBox(page);
+    await hydrated(box);
+    await box.click();
+    await box.pressSequentially("@");
+    // Soft, so a picker that shows nothing while loading also shows whether it tries again.
+    await expect.soft(loading).toBeVisible();
+    await expect(picker(page)).toHaveCount(0);
+    typed();
+    await offers(page, ["Ada Admin", "Mina Member", "Vera Viewer"]);
+    expect(lost).toBe(1);
+    await expect(loading).toHaveCount(0);
+  } finally {
+    await team.close();
+  }
+});

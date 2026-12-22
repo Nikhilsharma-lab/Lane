@@ -8,7 +8,7 @@ import {
   measurementPlanSchema,
   pickDefinition,
 } from "./request-measurement";
-import { upgradePlanMetrics } from "./request-measurement-editor";
+import { shownPlanMetrics, upgradePlanMetrics } from "./request-measurement-editor";
 import { savedMetricsOf } from "./saved-metrics";
 
 // #198: predictions and guardrails pick a Metric definition; the plan keeps a reference plus a copy of
@@ -177,5 +177,46 @@ describe("editing an older plan", () => {
 
   it("leaves a v5 plan as it is", () => {
     expect(upgradePlanMetrics(v5(), []).plan).toEqual(v5());
+  });
+
+  // The Edit form reads the library after it opens. A Current value typed before the answer landed was rewritten
+  // (the metric moved onto its definition) or removed with its metric (the library had none for it).
+  describe("as the Metrics library arrives", () => {
+    const typed = { ...v4, primary: { ...v4.primary, current: 55 } };
+    const ready = (saved: (MetricChoice | null)[]) => ({ status: "ready" as const, saved });
+
+    it("shows a plan nobody has started on as the library's definitions", () => {
+      expect(shownPlanMetrics(v4, ready([CONVERSION, REFUNDS]), false).plan.primary).toMatchObject({
+        key: "definition",
+        definitionId: CONVERSION.id,
+        current: 10,
+      });
+      expect(shownPlanMetrics(v4, ready([null, REFUNDS]), false).unresolved).toEqual(["Conversion rate"]);
+      expect(shownPlanMetrics(v4, { status: "loading", saved: [] }, false).plan).toBe(v4);
+    });
+
+    it("keeps a plan the person started on before it arrived as they typed it, whatever the library has", () => {
+      for (const saved of [
+        [CONVERSION, REFUNDS],
+        [null, REFUNDS],
+      ]) {
+        const shown = shownPlanMetrics(typed, ready(saved), true);
+        expect(shown).toEqual({ plan: typed, unresolved: [] });
+      }
+    });
+
+    it("moves a started plan onto the library once the person picks a metric from it", () => {
+      const picked = { ...typed, guardrails: typed.guardrails.map((guardrail) => pickDefinition(guardrail, REFUNDS)) };
+      const { plan } = shownPlanMetrics(picked, ready([CONVERSION, REFUNDS]), true);
+      expect(measurementPlanSchema.parse(plan)).toMatchObject({
+        version: 5,
+        primary: { key: "definition", definitionId: CONVERSION.id, current: 55 },
+        guardrails: [{ key: "definition", definitionId: REFUNDS.id }],
+      });
+    });
+
+    it("never moves a legacy-format plan", () => {
+      expect(shownPlanMetrics(v4, null, false).plan).toBe(v4);
+    });
   });
 });

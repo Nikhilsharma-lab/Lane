@@ -98,6 +98,7 @@ export default defineConfig({
       "src/components/requests/request-moves-controller-reopen-and-access.test.ts",
       "src/components/requests/viewer-request-detail.test.ts",
       "src/components/requests/comment-mentions.test.ts",
+      "src/lib/mention-people.test.ts",
       "src/components/requests/subscription-toggle.test.ts",
       "src/components/requests/subscribe-button.test.ts",
       "src/components/requests/request-page-first-render.test.ts",

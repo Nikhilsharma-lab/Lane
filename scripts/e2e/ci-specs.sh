@@ -27,6 +27,8 @@ SPECS=(
   e2e/report-a-bug.spec.ts
   # #639: the same off half for the beta bar: the note alone on four pages, and dismissal surviving a reload.
   e2e/beta-bar.spec.ts
+  # Typing in an older goal's Current value as the Metrics library arrives keeps what was typed.
+  e2e/edit-goal-as-metrics-arrive.spec.ts
 )
 port="${E2E_PORT:-3100}"
 base="http://localhost:$port"

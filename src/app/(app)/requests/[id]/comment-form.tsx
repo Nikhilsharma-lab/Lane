@@ -165,7 +165,6 @@ export function CommentForm({
     "aria-controls": mentions.listId,
     "aria-activedescendant": mentions.open ? mentions.optionId(mentions.active) : undefined,
     onFocus: mentions.load,
-    onBlur: mentions.close,
     onSelect(event) {
       mentions.read(event.currentTarget.value, event.currentTarget.selectionStart);
     },
@@ -184,6 +183,13 @@ export function CommentForm({
         event.nativeEvent.isComposing || event.metaKey || event.ctrlKey
           ? null
           : mentionPickerKey(event.key, mentions.active, mentions.options);
+      // While the picker says people are loading or couldn't load, Escape closes only that.
+      if (!picked && mentions.notice && event.key === "Escape" && !event.nativeEvent.isComposing) {
+        event.preventDefault();
+        event.stopPropagation();
+        mentions.close();
+        return;
+      }
       if (picked) {
         event.preventDefault();
         event.stopPropagation();
@@ -214,7 +220,13 @@ export function CommentForm({
     <form ref={formRef} onSubmit={handleSubmit} className={styles.form} aria-busy={pending || undefined}>
       <div className={threadStyles.composer}>
         <CommentThreadAvatar author={{ id: detail?.viewer.id ?? requestId, name: authorName }} />
-        <div className={threadStyles.fieldWrap}>
+        {/* The picker closes when focus leaves the box, but not for its own Try again. */}
+        <div
+          className={threadStyles.fieldWrap}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) mentions.close();
+          }}
+        >
           <label htmlFor={fieldId} className="sr-only">
             Comment
           </label>
@@ -243,6 +255,31 @@ export function CommentForm({
                 </li>
               ))}
             </ul>
+          )}
+          {mentions.notice && (
+            <div className={threadStyles.suggestions}>
+              {mentions.notice.kind === "loading" ? (
+                <p role="status" className={styles.pickerNote}>
+                  Loading people…
+                </p>
+              ) : (
+                <div className={styles.pickerNote}>
+                  <p role="alert">{mentions.notice.message}</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      fieldRef.current?.focus();
+                      mentions.load();
+                    }}
+                  >
+                    Try again
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
         </div>
         <div className={threadStyles.composerActions}>
