@@ -1,0 +1,316 @@
+/* PROTOTYPE (#688), throwaway: the directions' styles, from theme.css's names through Arc's bridge. Never merges. */
+
+.proto688 {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* One quiet rule between sections, none under the title (as today's column). */
+.proto688 > section,
+.proto688 > details,
+.proto688 > .proto688-goal-fallback,
+.proto688 > .proto688-reviews {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.proto688 > header + section {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* R3 (approved as a bug fix, assumed here): every section heading on one step of the scale. */
+.proto688 section h2,
+.proto688 .proto688-heading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-body);
+}
+.proto688 section h3,
+.proto688 section h4,
+.proto688 .proto688-subheading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.proto688-section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The title and the one meta line under it (PD5): the stage, and only what adds to it. */
+.proto688-title {
+  display: grid;
+  gap: var(--space-1);
+}
+.proto688-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  column-gap: var(--space-2);
+}
+.proto688-meta > * + *::before {
+  content: "·";
+  margin-inline-end: var(--space-2);
+}
+.proto688-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* RD7: the Goal in one shape, in the body's size (supporting facts never as big as the title). */
+.proto688-facts {
+  display: grid;
+  margin: 0;
+  gap: var(--space-2);
+}
+.proto688-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.proto688-facts dt {
+  color: var(--text-secondary);
+}
+.proto688-facts dd {
+  margin: 0;
+  color: var(--foreground);
+}
+.proto688-facts [data-result] dd {
+  font-weight: var(--weight-medium);
+}
+.proto688-facts [data-quiet] dd {
+  color: var(--text-secondary);
+}
+@media (max-width: 560px) {
+  .proto688-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+.proto688-learned {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.proto688-learned p {
+  margin: 0;
+}
+
+/* RD12: the PRD by its domain, not its whole address; the reuse offer kept to one line. */
+.proto688 #prd a .break-all {
+  display: none;
+}
+.proto688 #prd button {
+  max-width: 100%;
+}
+.proto688 #prd button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* RD10: an empty Iterations is its heading and Link a Request, on one line. */
+.proto688 #iterations:not(:has(ol)) > p {
+  display: none;
+}
+
+/* RD13: the reviewers without the explainer and the "no reviewers" line. */
+.proto688 #reviewers > p {
+  display: none;
+}
+
+/* RD1: the story as quiet rows (Arc Inbox triage's .event) and the comments among them. */
+.proto688-stream {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: var(--space-3);
+}
+.proto688-event {
+  display: flex;
+  align-items: flex-start;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  gap: var(--space-2);
+}
+.proto688-event p {
+  margin: 0;
+}
+.proto688-event-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--request-avatar-size);
+  height: var(--text-xs--line-height);
+}
+.proto688-event-icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+}
+.proto688-event[data-kind="closed"] {
+  color: var(--foreground);
+}
+.proto688-event-detail {
+  display: block;
+}
+.proto688-who {
+  color: var(--foreground);
+  font-weight: var(--weight-medium);
+}
+.proto688-when {
+  color: var(--text-secondary);
+}
+.proto688-comment {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.proto688-comment-body {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.proto688-comment-meta {
+  display: flex;
+  margin: 0;
+  font-size: var(--text-xs);
+  gap: var(--space-2);
+}
+.proto688-comment-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 64ch;
+}
+
+/* The current step: only this person's actions, the countdown once, the open form. */
+.proto688-current:empty {
+  display: none;
+}
+.proto688-current {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.proto688-actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: var(--space-2);
+}
+.proto688-countdown {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.proto688-countdown[data-tone="warning"] {
+  color: var(--request-warning-ink);
+}
+.proto688-error {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* The comment box. One thread docks it at the column's foot, as Arc's composer stays at the thread's foot. */
+.proto688-composer[data-docked] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: var(--space-3);
+  background: var(--background);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.proto688-count {
+  margin-inline-start: var(--space-2);
+  color: var(--text-secondary);
+  font-weight: var(--weight-normal);
+}
+
+/* Where it stands first: one block, the stage in words, then what happened last. */
+.proto688-stands {
+  display: grid;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  gap: var(--space-2);
+}
+.proto688 > header + .proto688-stands {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.proto688-stands-headline {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+.proto688-stands-since {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.proto688-stands .proto688-reviews {
+  padding-top: var(--space-2);
+}
+.proto688-history summary {
+  display: flex;
+  align-items: baseline;
+  cursor: pointer;
+}
+.proto688-history[open] summary {
+  margin-bottom: var(--space-3);
+}
+
+/* Tabs: every panel mounted, the inactive ones out of view. */
+.proto688-tabs [role="tabpanel"][data-state="inactive"] {
+  display: none;
+}
+.proto688-panel {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-4);
+  gap: var(--space-4);
+}
+.proto688-panel > section + section,
+.proto688-panel > div + section {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.proto688-steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: var(--space-4);
+}
+.proto688-steps > li {
+  display: grid;
+  gap: var(--space-2);
+}
+.proto688-result {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+.proto688-links {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}

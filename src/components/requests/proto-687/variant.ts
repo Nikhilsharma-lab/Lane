@@ -7,18 +7,13 @@ import { useSyncExternalStore } from "react";
 export const PROTO_687_VARIANTS = ["Baseline", "Only what you can do", "Middle · flagged", "Middle · fix it"] as const;
 export const PROTO_687_ON = process.env.NODE_ENV !== "production";
 
-let current = 1;
+// PROTO-688: the bar is #687's pick (Middle · fix it), fixed; #688's picker owns the keys.
+let current = 4;
 const listeners = new Set<() => void>();
 
-if (PROTO_687_ON && typeof window !== "undefined") {
-  // The list rewrites its URL before the preview's code loads, so the choice also lives in this tab's sessionStorage.
-  const asked = Number(new URLSearchParams(window.location.search).get("v") ?? sessionStorage.getItem("proto687"));
-  current = asked >= 1 && asked <= PROTO_687_VARIANTS.length ? asked : 1;
-  document.documentElement.dataset.proto687 = String(current);
-  sessionStorage.setItem("proto687", String(current));
-}
 
 export function setProto687(next: number) {
+  if (next) return; // PROTO-688: fixed on the pick.
   current = ((next - 1 + PROTO_687_VARIANTS.length) % PROTO_687_VARIANTS.length) + 1;
   const url = new URL(window.location.href);
   url.searchParams.set("v", String(current));

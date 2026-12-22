@@ -55,7 +55,8 @@ export function Proto687Picker() {
     return () => window.removeEventListener("keydown", onKey);
   }, [current]);
 
-  if (!PROTO_687_ON || !mounted) return null;
+  // PROTO-688: #687's picker is off; the bar stays on its pick.
+  if (true || !PROTO_687_ON || !mounted) return null;
   return createPortal(
     <nav ref={pickerRef} className="proto-picker" aria-label="Prototype variants">
       <span ref={highlightRef} className="proto-picker-highlight" aria-hidden="true" />

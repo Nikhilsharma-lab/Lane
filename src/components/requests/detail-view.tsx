@@ -23,6 +23,9 @@ import { LinkedText } from "@/components/linked-text";
 import type { PickupBlock } from "@/lib/request-pickup";
 import type { AnsweredReviews } from "@/lib/review-reset";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
+// PROTO-688 BEGIN
+import { Proto688Column } from "./proto-688/column";
+// PROTO-688 END
 
 export type RequestStatus = "open" | "in_progress" | "done";
 
@@ -179,6 +182,106 @@ export function RequestDetailView({
   const Title = peekStrip ? "h2" : "h1";
   const action = viewer.readOnly ? undefined : lifecycleActions;
   const panelData = sidePanel ?? null;
+  // PROTO-688 BEGIN: the column's sections as consts, so the prototype's directions can rank them (never merge).
+  const problemSection = (
+    <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
+      <SectionHeading level={2} id="problem-heading" className={detailStyles.blockHeading}>
+        Problem to solve
+      </SectionHeading>
+      <FoldedText className={detailStyles.description}>
+        <LinkedText text={problem} />
+      </FoldedText>
+      {supportingLink && (
+        <a href={supportingLink} target="_blank" rel="noopener noreferrer" className={styles.fileRow}>
+          <LinkIcon aria-hidden="true" />
+          <span className="min-w-0 flex-1 break-all text-sm">
+            {supportingLink}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </span>
+          <ExternalLink aria-hidden="true" />
+        </a>
+      )}
+      {request.reframedProblem && (
+        <details className={detailStyles.disclosure}>
+          <summary>
+            <SectionHeading level={3}>Original Request</SectionHeading>
+          </summary>
+          <div className={detailStyles.disclosureBody}>
+            <p className={detailStyles.secondaryText}>
+              <LinkedText text={request.description} />
+            </p>
+          </div>
+        </details>
+      )}
+      {request.extractedSolution && (
+        <div className={detailStyles.block}>
+          <SectionHeading level={3} className={detailStyles.blockHeading}>
+            Suggested change
+          </SectionHeading>
+          <p className={detailStyles.secondaryText}>
+            <LinkedText text={request.extractedSolution} />
+          </p>
+        </div>
+      )}
+      {context.length > 0 && (
+        <dl className={detailStyles.context}>
+          {context.map((item) => (
+            <div key={item.label}>
+              <dt>{item.label}</dt>
+              <dd>
+                <LinkedText text={item.value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+  const goalSection = (request.expectedImpact ?? request.measurementDraft) && (
+    <ExpectedImpactSummary
+      id="expected-impact"
+      impact={(request.expectedImpact ?? request.measurementDraft)!}
+      metricNames={request.metricNames}
+    />
+  );
+  const noImpactSection = request.noMeasurableImpactReason && (
+    <section id="no-measurable-impact" aria-labelledby="no-measurable-impact-heading" className={detailStyles.section}>
+      <SectionHeading level={2} id="no-measurable-impact-heading">
+        No measurable impact
+      </SectionHeading>
+      <p className="whitespace-pre-wrap break-words">{request.noMeasurableImpactReason}</p>
+    </section>
+  );
+  const filesSection = attachments.length > 0 && (
+    <section id="files" aria-labelledby="files-heading" className={detailStyles.section}>
+      <div className={detailStyles.sectionHeader}>
+        <SectionHeading level={2} id="files-heading" className={detailStyles.sectionHeading}>
+          Files
+        </SectionHeading>
+        <span className={detailStyles.sectionCount}>{attachments.length}</span>
+      </div>
+      <ul aria-label="Request files" className={detailStyles.files}>
+        {attachments.map((attachment) => (
+          <li key={attachment.id} className={styles.fileRow}>
+            {attachment.mimeType.startsWith("image/") ? (
+              <ImageIcon aria-hidden="true" />
+            ) : (
+              <FileText aria-hidden="true" />
+            )}
+            <div className="min-w-0 flex-1">
+              <p className={detailStyles.fileName}>{attachment.fileName}</p>
+              <p className={detailStyles.fileMeta}>
+                {formatAttachmentSize(attachment.sizeBytes)} · Added{" "}
+                {attachment.uploadedAt ? <LocalTime iso={new Date(attachment.uploadedAt).toISOString()} /> : "just now"}
+              </p>
+            </div>
+            {attachmentAction(attachment)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  // PROTO-688 END
   return (
     <DetailRequestProvider request={request} viewer={viewer} orgId={orgId} arrival={!peekStrip}>
       <DetailDefaultOrder order={defaultOrder}>
@@ -204,124 +307,48 @@ export function RequestDetailView({
               data-detail-body=""
             >
               <div className={detailStyles.main} data-detail-main="">
-                <header className={detailStyles.titleBlock} data-detail-title="">
-                  <RequestTitle as={Title} className={detailStyles.title}>
-                    <ShownTitle saved={request.title} />
-                  </RequestTitle>
-                  <DetailStateLine comments={comments} />
-                  <DetailWaitingLine people={panelData} />
-                </header>
-                {!viewer.readOnly && pickupBlocked}
-                <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
-                  <SectionHeading level={2} id="problem-heading" className={detailStyles.blockHeading}>
-                    Problem to solve
-                  </SectionHeading>
-                  <FoldedText className={detailStyles.description}>
-                    <LinkedText text={problem} />
-                  </FoldedText>
-                  {supportingLink && (
-                    <a href={supportingLink} target="_blank" rel="noopener noreferrer" className={styles.fileRow}>
-                      <LinkIcon aria-hidden="true" />
-                      <span className="min-w-0 flex-1 break-all text-sm">
-                        {supportingLink}
-                        <span className="sr-only"> (opens in a new tab)</span>
-                      </span>
-                      <ExternalLink aria-hidden="true" />
-                    </a>
-                  )}
-                  {request.reframedProblem && (
-                    <details className={detailStyles.disclosure}>
-                      <summary>
-                        <SectionHeading level={3}>Original Request</SectionHeading>
-                      </summary>
-                      <div className={detailStyles.disclosureBody}>
-                        <p className={detailStyles.secondaryText}>
-                          <LinkedText text={request.description} />
-                        </p>
-                      </div>
-                    </details>
-                  )}
-                  {request.extractedSolution && (
-                    <div className={detailStyles.block}>
-                      <SectionHeading level={3} className={detailStyles.blockHeading}>
-                        Suggested change
-                      </SectionHeading>
-                      <p className={detailStyles.secondaryText}>
-                        <LinkedText text={request.extractedSolution} />
-                      </p>
-                    </div>
-                  )}
-                  {context.length > 0 && (
-                    <dl className={detailStyles.context}>
-                      {context.map((item) => (
-                        <div key={item.label}>
-                          <dt>{item.label}</dt>
-                          <dd>
-                            <LinkedText text={item.value} />
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </section>
-                {(request.expectedImpact ?? request.measurementDraft) && (
-                  <ExpectedImpactSummary
-                    id="expected-impact"
-                    impact={(request.expectedImpact ?? request.measurementDraft)!}
-                    metricNames={request.metricNames}
-                  />
-                )}
-                {request.noMeasurableImpactReason && (
-                  <section
-                    id="no-measurable-impact"
-                    aria-labelledby="no-measurable-impact-heading"
-                    className={detailStyles.section}
-                  >
-                    <SectionHeading level={2} id="no-measurable-impact-heading">
-                      No measurable impact
-                    </SectionHeading>
-                    <p className="whitespace-pre-wrap break-words">{request.noMeasurableImpactReason}</p>
-                  </section>
-                )}
-                {prd}
-                {currentValues}
-                {requestPanels}
-                {relatedRequests}
-                {attachments.length > 0 && (
-                  <section id="files" aria-labelledby="files-heading" className={detailStyles.section}>
-                    <div className={detailStyles.sectionHeader}>
-                      <SectionHeading level={2} id="files-heading" className={detailStyles.sectionHeading}>
-                        Files
-                      </SectionHeading>
-                      <span className={detailStyles.sectionCount}>{attachments.length}</span>
-                    </div>
-                    <ul aria-label="Request files" className={detailStyles.files}>
-                      {attachments.map((attachment) => (
-                        <li key={attachment.id} className={styles.fileRow}>
-                          {attachment.mimeType.startsWith("image/") ? (
-                            <ImageIcon aria-hidden="true" />
-                          ) : (
-                            <FileText aria-hidden="true" />
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className={detailStyles.fileName}>{attachment.fileName}</p>
-                            <p className={detailStyles.fileMeta}>
-                              {formatAttachmentSize(attachment.sizeBytes)} · Added{" "}
-                              {attachment.uploadedAt ? (
-                                <LocalTime iso={new Date(attachment.uploadedAt).toISOString()} />
-                              ) : (
-                                "just now"
-                              )}
-                            </p>
-                          </div>
-                          {attachmentAction(attachment)}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-                <RequestDesignLink relatedLink={request.usefulLink} reviews={request.designReviews} />
-                <DetailConversation comments={comments}>{commentForm}</DetailConversation>
+                {/* PROTO-688 BEGIN: the reading column prototype (prototype/688-reading-column only; never merge). */}
+                <Proto688Column
+                  request={request}
+                  comments={comments}
+                  peek={Boolean(peekStrip)}
+                  title={
+                    <RequestTitle as={Title} className={detailStyles.title}>
+                      <ShownTitle saved={request.title} />
+                    </RequestTitle>
+                  }
+                  problem={problemSection}
+                  goal={goalSection}
+                  noImpact={noImpactSection}
+                  prd={prd}
+                  iterations={relatedRequests}
+                  files={filesSection}
+                  design={<RequestDesignLink relatedLink={request.usefulLink} reviews={request.designReviews} />}
+                  commentForm={commentForm}
+                  baseline={
+                    <>
+                      <header className={detailStyles.titleBlock} data-detail-title="">
+                        <RequestTitle as={Title} className={detailStyles.title}>
+                          <ShownTitle saved={request.title} />
+                        </RequestTitle>
+                        <DetailStateLine comments={comments} />
+                        <DetailWaitingLine people={panelData} />
+                      </header>
+                      {!viewer.readOnly && pickupBlocked}
+                      {problemSection}
+                      {goalSection}
+                      {noImpactSection}
+                      {prd}
+                      {currentValues}
+                      {requestPanels}
+                      {relatedRequests}
+                      {filesSection}
+                      <RequestDesignLink relatedLink={request.usefulLink} reviews={request.designReviews} />
+                      <DetailConversation comments={comments}>{commentForm}</DetailConversation>
+                    </>
+                  }
+                />
+                {/* PROTO-688 END */}
               </div>
             </div>
             {(!peekStrip || dockPanel) && <DetailSidePanelDock data={panelData} />}
