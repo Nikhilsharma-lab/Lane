@@ -17,6 +17,11 @@ import { SubscribeButton, useSubscription, type Subscription } from "./subscribe
 import { useRequestListContext } from "./list-view-state";
 import { useCopy } from "./use-copy";
 import styles from "./detail.module.css";
+// PROTO-687 BEGIN: the action bar prototype (prototype/687-action-bar only; never merge).
+import { ProtoBar } from "./proto-687/proto-bar";
+import { Proto687Picker } from "./proto-687/picker";
+import { useProto687 } from "./proto-687/variant";
+// PROTO-687 END
 
 /** The canonical link the row menu also copies, read at the press: the origin is a browser-only value. */
 const requestLink = (id: string) => new URL(`/requests/${id}`, window.location.origin).href;
@@ -129,56 +134,90 @@ export function DetailStrip({
     request.projectId && request.projectName
       ? { label: request.projectName, href: requestListHref(listContext?.status ?? "all", request.projectId) }
       : null;
+  // PROTO-687 BEGIN: directions 2–4 draw the prototype's bar; Baseline (1) and production draw today's.
+  const proto687 = useProto687();
+  if (proto687 > 1)
+    return (
+      <ProtoBar
+        where="page"
+        parent={parent}
+        leading={
+          <span className={styles.barStart}>
+            <DetailBackLink href={returnHref} />
+            <span className={styles.desktopTools}>
+              <DetailSequence requestId={request.id} />
+            </span>
+          </span>
+        }
+        aside={
+          titleOut ? (
+            <span className={styles.barTitle} aria-hidden="true" data-detail-bar-title="">
+              {request.title}
+            </span>
+          ) : undefined
+        }
+        action={action}
+        canEdit={Boolean(editAction)}
+        panelToggle={<SidePanelToggle data={sidePanel} />}
+        people={sidePanel}
+      />
+    );
+  // PROTO-687 END
   return (
-    <PageStrip
-      compactTrail
-      parent={parent}
-      title={code ?? "Request"}
-      leading={
-        <span className={styles.barStart}>
-          <DetailBackLink href={returnHref} />
-          <span className={styles.desktopTools}>
-            <DetailSequence requestId={request.id} />
+    <>
+      {/* PROTO-687 BEGIN */}
+      <Proto687Picker />
+      {/* PROTO-687 END */}
+      <PageStrip
+        compactTrail
+        parent={parent}
+        title={code ?? "Request"}
+        leading={
+          <span className={styles.barStart}>
+            <DetailBackLink href={returnHref} />
+            <span className={styles.desktopTools}>
+              <DetailSequence requestId={request.id} />
+            </span>
           </span>
-        </span>
-      }
-      aside={
-        titleOut ? (
-          <span className={styles.barTitle} aria-hidden="true" data-detail-bar-title="">
-            {request.title}
-          </span>
-        ) : undefined
-      }
-      tools={
-        <>
-          <span className={styles.desktopTools}>
-            <CopyButton
-              label="Copy link"
-              value={() => requestLink(request.id)}
-              copied="Link copied."
-              icon={<Link2 strokeWidth={1.75} aria-hidden="true" />}
-            />
-            {code && (
+        }
+        aside={
+          titleOut ? (
+            <span className={styles.barTitle} aria-hidden="true" data-detail-bar-title="">
+              {request.title}
+            </span>
+          ) : undefined
+        }
+        tools={
+          <>
+            <span className={styles.desktopTools}>
               <CopyButton
-                label={`Copy code ${code}`}
-                value={code}
-                copied={`${code} copied.`}
-                icon={<Hash strokeWidth={1.75} aria-hidden="true" />}
+                label="Copy link"
+                value={() => requestLink(request.id)}
+                copied="Link copied."
+                icon={<Link2 strokeWidth={1.75} aria-hidden="true" />}
               />
-            )}
-            <SubscribeButton subscription={subscription} />
-          </span>
-          {editAction}
-        </>
-      }
-      // A section form the person opened is the page's one filled button while it's open.
-      action={formsOpen > 0 ? undefined : <DetailNextStep slot={action} people={sidePanel} />}
-      overflow={
-        <>
-          <SidePanelToggle data={sidePanel} />
-          <PhoneOverflow subscription={subscription} />
-        </>
-      }
-    />
+              {code && (
+                <CopyButton
+                  label={`Copy code ${code}`}
+                  value={code}
+                  copied={`${code} copied.`}
+                  icon={<Hash strokeWidth={1.75} aria-hidden="true" />}
+                />
+              )}
+              <SubscribeButton subscription={subscription} />
+            </span>
+            {editAction}
+          </>
+        }
+        // A section form the person opened is the page's one filled button while it's open.
+        action={formsOpen > 0 ? undefined : <DetailNextStep slot={action} people={sidePanel} />}
+        overflow={
+          <>
+            <SidePanelToggle data={sidePanel} />
+            <PhoneOverflow subscription={subscription} />
+          </>
+        }
+      />
+    </>
   );
 }

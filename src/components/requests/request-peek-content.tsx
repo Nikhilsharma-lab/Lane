@@ -24,6 +24,11 @@ import detailStyles from "./detail.module.css";
 import styles from "./request-peek.module.css";
 import { PreviewFrame, RequestPeekSkeleton, previewLeading } from "./request-peek-skeleton";
 import { PreviewHeadings } from "./section-heading";
+// PROTO-687 BEGIN: the action bar prototype (prototype/687-action-bar only; never merge).
+import { ProtoBar } from "./proto-687/proto-bar";
+import { useProto687 } from "./proto-687/variant";
+import { Proto687Picker } from "./proto-687/picker";
+// PROTO-687 END
 
 /**
  * The preview's bar (#635): its code, copy, Open full page, Subscribe (#621), Edit Request, the one next step and the
@@ -47,84 +52,104 @@ export function PeekStrip({
   const { request, code, formsOpen } = useDetailRequest();
   const copy = useCopy();
   const subscription = useSubscription();
+  // PROTO-687 BEGIN: directions 2–4 draw the prototype's bar; Baseline (1) and production draw today's.
+  const proto687 = useProto687();
+  if (proto687 > 1)
+    return (
+      <ProtoBar
+        where="preview"
+        leading={previewLeading(stepper, onClose)}
+        action={action}
+        canEdit={Boolean(editAction)}
+        panelToggle={panelToggle}
+        people={null}
+        onOpenFullPage={onOpenFullPage}
+      />
+    );
+  // PROTO-687 END
   return (
-    <PageStrip
-      title={code ?? "Request"}
-      leading={previewLeading(stepper, onClose)}
-      tools={
-        <>
-          <span className={detailStyles.desktopTools}>
-            <span className={styles.copyTools}>
-              <CopyButton
-                label="Copy link"
-                value={() => new URL(`/requests/${request.id}`, window.location.origin).href}
-                copied="Link copied."
-                icon={<Link2 strokeWidth={1.75} aria-hidden="true" />}
-              />
-              {code && (
+    <>
+      {/* PROTO-687 BEGIN */}
+      <Proto687Picker />
+      {/* PROTO-687 END */}
+      <PageStrip
+        title={code ?? "Request"}
+        leading={previewLeading(stepper, onClose)}
+        tools={
+          <>
+            <span className={detailStyles.desktopTools}>
+              <span className={styles.copyTools}>
                 <CopyButton
-                  label={`Copy code ${code}`}
-                  value={code}
-                  copied={`${code} copied.`}
-                  icon={<Hash strokeWidth={1.75} aria-hidden="true" />}
+                  label="Copy link"
+                  value={() => new URL(`/requests/${request.id}`, window.location.origin).href}
+                  copied="Link copied."
+                  icon={<Link2 strokeWidth={1.75} aria-hidden="true" />}
                 />
-              )}
-            </span>
-            <span className={styles.compactCopy}>
-              <DropdownMenu
-                label="Copy Request"
-                trigger={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    morph="plain"
-                    className={detailStyles.iconButton}
-                    aria-label="Copy Request"
-                  >
-                    <MoreHorizontal aria-hidden="true" />
-                  </Button>
-                }
-                items={[
-                  {
-                    label: "Copy link",
-                    icon: <Link2 />,
-                    onSelect: () => {
-                      void copy(new URL(`/requests/${request.id}`, window.location.origin).href, "Link copied.");
+                {code && (
+                  <CopyButton
+                    label={`Copy code ${code}`}
+                    value={code}
+                    copied={`${code} copied.`}
+                    icon={<Hash strokeWidth={1.75} aria-hidden="true" />}
+                  />
+                )}
+              </span>
+              <span className={styles.compactCopy}>
+                <DropdownMenu
+                  label="Copy Request"
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      morph="plain"
+                      className={detailStyles.iconButton}
+                      aria-label="Copy Request"
+                    >
+                      <MoreHorizontal aria-hidden="true" />
+                    </Button>
+                  }
+                  items={[
+                    {
+                      label: "Copy link",
+                      icon: <Link2 />,
+                      onSelect: () => {
+                        void copy(new URL(`/requests/${request.id}`, window.location.origin).href, "Link copied.");
+                      },
                     },
-                  },
-                  ...(code
-                    ? [
-                        {
-                          label: `Copy code ${code}`,
-                          icon: <Hash />,
-                          onSelect: () => {
-                            void copy(code, `${code} copied.`);
+                    ...(code
+                      ? [
+                          {
+                            label: `Copy code ${code}`,
+                            icon: <Hash />,
+                            onSelect: () => {
+                              void copy(code, `${code} copied.`);
+                            },
                           },
-                        },
-                      ]
-                    : []),
-                ]}
-              />
+                        ]
+                      : []),
+                  ]}
+                />
+              </span>
+              <Tooltip morph="plain" side="bottom" content="Open full page">
+                <Link
+                  href={requestDetailHref(request.id, "all")}
+                  onClick={onOpenFullPage}
+                  aria-label="Open full page"
+                  className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.sm} ${detailStyles.iconButton}`}
+                  data-request-peek-open=""
+                >
+                  <Maximize2 strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+              </Tooltip>
+              <SubscribeButton subscription={subscription} />
             </span>
-            <Tooltip morph="plain" side="bottom" content="Open full page">
-              <Link
-                href={requestDetailHref(request.id, "all")}
-                onClick={onOpenFullPage}
-                aria-label="Open full page"
-                className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.sm} ${detailStyles.iconButton}`}
-                data-request-peek-open=""
-              >
-                <Maximize2 strokeWidth={1.75} aria-hidden="true" />
-              </Link>
-            </Tooltip>
-            <SubscribeButton subscription={subscription} />
-          </span>
-          {editAction}
-        </>
-      }
-      action={formsOpen > 0 ? undefined : action}
-      overflow={panelToggle}
-    />
+            {editAction}
+          </>
+        }
+        action={formsOpen > 0 ? undefined : action}
+        overflow={panelToggle}
+      />
+    </>
   );
 }
 

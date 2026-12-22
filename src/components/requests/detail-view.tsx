@@ -23,6 +23,9 @@ import { LinkedText } from "@/components/linked-text";
 import type { PickupBlock } from "@/lib/request-pickup";
 import type { AnsweredReviews } from "@/lib/review-reset";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
+// PROTO-687 BEGIN
+import { ProtoTitleActions } from "./proto-687/proto-bar";
+// PROTO-687 END
 
 export type RequestStatus = "open" | "in_progress" | "done";
 
@@ -210,6 +213,9 @@ export function RequestDetailView({
                   </RequestTitle>
                   <DetailStateLine comments={comments} />
                   <DetailWaitingLine people={panelData} />
+                  {/* PROTO-687 BEGIN: direction 4's action row under the title (prototype/687-action-bar only). */}
+                  <ProtoTitleActions action={action} canEdit={Boolean(editRequest)} people={panelData} />
+                  {/* PROTO-687 END */}
                 </header>
                 {!viewer.readOnly && pickupBlocked}
                 <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
