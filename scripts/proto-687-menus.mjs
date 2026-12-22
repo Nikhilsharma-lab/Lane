@@ -31,10 +31,20 @@ const menu = (label, item) => async () => {
   await page.getByRole("button", { name: label }).first().click();
   await page.getByRole("menuitem", { name: item }).click();
 };
-await open(2, menu("More actions", "Edit Request"));
-await open(2, menu("More actions", "Delete Request"));
-await open(3, () => page.getByRole("button", { name: "Edit Request" }).first().click());
-await open(3, menu("More actions", "Delete Request"));
-await open(4, () => page.getByRole("button", { name: "Edit", exact: true }).click());
-await open(4, menu("More Request actions", "Delete Request"));
+for (const v of [2, 3, 4]) {
+  await open(v, menu("More actions", "Edit Request"));
+  await open(v, menu("More actions", "Delete Request"));
+}
+// Add PRD or brief (4, Priya is an Admin) opens the PRD section's own control.
+await page.goto(`http://localhost:3687/requests/${REQUESTS["LAN-12"]}?v=4`);
+await page.getByRole("button", { name: "Add PRD or brief" }).click();
+await page.waitForTimeout(800);
+const opened = await page.evaluate(() => ({
+  expanded: document.getElementById("prd-button")?.getAttribute("aria-expanded"),
+  focus: document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.tagName,
+  dialogs: [...document.querySelectorAll("[role=dialog]")].map(
+    (d) => d.getAttribute("aria-label") ?? d.textContent?.slice(0, 40),
+  ),
+}));
+console.log("Add PRD:", JSON.stringify(opened));
 await browser.close();

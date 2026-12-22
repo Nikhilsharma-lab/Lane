@@ -14,9 +14,9 @@ mkdirSync(OUT, { recursive: true });
 const WALK = [
   ["priya", ["LAN-22", "LAN-12", "LAN-11", "LAN-5", "LAN-3"]],
   ["hannah", ["LAN-22", "LAN-14", "LAN-18", "LAN-3"]],
-  ["daniel", ["LAN-11", "LAN-8"]],
+  ["daniel", ["LAN-11", "LAN-8", "LAN-12"]],
   ["lucas", ["LAN-6"]],
-  ["sofia", ["LAN-22"]],
+  ["sofia", ["LAN-22", "LAN-12"]],
 ];
 const WIDTHS = (process.env.WIDTHS ?? "1440").split(",").map(Number);
 const VARIANTS = (process.env.VARIANTS ?? "1,2,3,4").split(",").map(Number);

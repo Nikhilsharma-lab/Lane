@@ -63,7 +63,6 @@ export function PeekStrip({
         canEdit={Boolean(editAction)}
         panelToggle={panelToggle}
         people={null}
-        onOpenFullPage={onOpenFullPage}
       />
     );
   // PROTO-687 END
