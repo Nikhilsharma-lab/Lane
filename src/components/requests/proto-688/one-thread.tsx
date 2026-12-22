@@ -4,6 +4,7 @@
 // rows among the comments, the current step at its end, and the comment box docked at the column's foot. No Journey
 // outline, no Activity section.
 import type { ColumnParts } from "./column";
+import { useProto689 } from "../proto-689/variant";
 import { useProtoJourney } from "./journey";
 import {
   CommentItem,
@@ -31,6 +32,8 @@ export function OneThread({
   commentForm,
 }: ColumnParts) {
   const journey = useProtoJourney(request);
+  // PROTO-689: the column lists follow-ups only in Baseline and Properties; Facts and Two subjects list them in the panel.
+  const panelVariant = useProto689();
   const stage = useStage();
   const { list, names } = useShownComments(comments);
   const until = measuringUntil(journey.views);
@@ -62,7 +65,7 @@ export function OneThread({
       {files}
       {design}
       {iterations}
-      <FollowUps views={journey.views} />
+      {(panelVariant === 1 || panelVariant === 3) && <FollowUps views={journey.views} />}
       <section id="proto688-thread" aria-labelledby="proto688-thread-heading" className="proto688-section">
         <h2 id="proto688-thread-heading" className="proto688-heading">
           Activity

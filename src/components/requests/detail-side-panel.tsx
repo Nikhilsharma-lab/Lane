@@ -19,6 +19,10 @@ import { StatusGlyph } from "./status-glyph";
 import { PANEL_DOCKS, usePanelDocks } from "./side-panel-dock";
 import { useSidePanelFolded } from "./side-panel-fold";
 import styles from "./detail.module.css";
+// PROTO-689 BEGIN
+import { Proto689Panel } from "./proto-689/panel";
+import { PROTO_689_ON } from "./proto-689/variant";
+// PROTO-689 END
 
 /** The panel's name, Arc ScreenShell's default: its aside, its toggle and its popup say it. */
 export const SIDE_PANEL_LABEL = "Details";
@@ -66,7 +70,17 @@ function RequestList({ heading, requests }: { heading: string; requests: Request
  * No email on the card: who may see one differs by role.
  */
 export function DetailSidePanel({ data, inSheet = false }: { data: RequestSidePanelData | null; inSheet?: boolean }) {
+  // PROTO-689 BEGIN: the side panel's directions (never merge). Baseline is today's, its five Other Requests.
+  if (PROTO_689_ON) {
+    const today = data && { ...data, others: data.others.slice(0, 5) };
+    return <Proto689Panel data={data} baseline={<DetailSidePanelToday data={today} inSheet={inSheet} />} />;
+  }
+  return <DetailSidePanelToday data={data} inSheet={inSheet} />;
+}
+
+function DetailSidePanelToday({ data, inSheet = false }: { data: RequestSidePanelData | null; inSheet?: boolean }) {
   const requester = data?.requester;
+  // PROTO-689 END
   return (
     <div className={styles.sidePanel} data-detail-side-panel="">
       {requester && (

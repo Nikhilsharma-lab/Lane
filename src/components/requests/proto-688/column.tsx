@@ -7,7 +7,7 @@ import "./proto.css";
 import type { ReactNode } from "react";
 import type { RequestComment, RequestDetail } from "../detail-view";
 import { useProto688 } from "./variant";
-import { Proto688Picker } from "./picker";
+import { Proto689Picker } from "../proto-689/picker";
 import { OneThread } from "./one-thread";
 import { StandsFirst } from "./stands-first";
 import { TabsColumn } from "./tabs";
@@ -32,7 +32,8 @@ export function Proto688Column({ baseline, ...parts }: ColumnParts & { baseline:
   const variant = useProto688();
   return (
     <>
-      <Proto688Picker />
+      {/* PROTO-689: #689's picker owns the keys, mounted with the column so it shows while the panel is folded. */}
+      <Proto689Picker />
       {variant === 1 ? (
         baseline
       ) : (

@@ -10,7 +10,14 @@ import { PROFILE_ROLE_LABELS } from "@/lib/request-reviewer-rules";
 import { isUuid } from "@/lib/uuid";
 
 /** A Request named in the side panel: its code, title and journey status. */
-export type RequestRef = { id: string; requestNumber: number; title: string; status: JourneyStatus };
+export type RequestRef = {
+  id: string;
+  requestNumber: number;
+  title: string;
+  status: JourneyStatus;
+  // PROTO-689: when it was filed, for the panel directions' "Open · 2 Oct" (never merge).
+  createdAt?: string;
+};
 
 /** Who asked. No email: who may see an email differs by role. */
 export type RequesterCard = {
@@ -32,22 +39,27 @@ export type RequestSidePanelData = {
   assigneeLeft: boolean;
 };
 
-export const OTHER_REQUESTS = 5;
+// PROTO-689: ten, so a direction can drop follow-ups (P1) and still show five (never merge).
+export const OTHER_REQUESTS = 10;
 
 const refColumns = {
   id: requests.id,
   requestNumber: requests.requestNumber,
   title: requests.title,
+  createdAt: requests.createdAt, // PROTO-689
   status: requests.status,
   releaseState: requests.releaseState,
   outcomeClosure: requests.outcomeClosure,
   exceptionClosure: requests.exceptionClosure,
 };
-type RefRow = { id: string; requestNumber: number; title: string } & Parameters<typeof journeyStatus>[0];
-const toRef = ({ id, requestNumber, title, ...facts }: RefRow): RequestRef => ({
+type RefRow = { id: string; requestNumber: number; title: string; createdAt: Date } & Parameters<
+  typeof journeyStatus
+>[0];
+const toRef = ({ id, requestNumber, title, createdAt, ...facts }: RefRow): RequestRef => ({
   id,
   requestNumber,
   title,
+  createdAt: createdAt.toISOString(), // PROTO-689
   status: journeyStatus(facts).status,
 });
 

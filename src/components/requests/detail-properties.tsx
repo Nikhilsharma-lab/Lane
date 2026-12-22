@@ -45,13 +45,15 @@ export function detailJourney(
   return { journey: journeyStatus(facts), due: peek ? dueSignal(facts, now) : { kind: "none" } };
 }
 
-function useDetailJourney() {
+// PROTO-689: exported for the side panel directions (never merge).
+export function useDetailJourney() {
   const { request, peek } = useDetailRequest();
   return detailJourney(request, useDueNow(), { peek });
 }
 
 /** The Status and Priority moves, the same ones the strip and the list run. */
-function useDetailMoves() {
+// PROTO-689: exported for the side panel directions (never merge).
+export function useDetailMoves() {
   const { orgId, viewer, request, name } = useDetailRequest();
   const announce = useListAnnouncer();
   const moves = useRequestMoves({ orgId, announce });
