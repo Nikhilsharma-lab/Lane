@@ -173,3 +173,20 @@ export function upgradePlanMetrics<P extends EditorPlan>(
     unresolved,
   };
 }
+
+/**
+ * The plan the goal editor shows. The Metrics library arrives after the editor opens; once it has, an older plan shows
+ * as the library's definitions (`upgradePlanMetrics`). A plan the person started on before then stays as they have it,
+ * since moving it would swap or clear the field they are typing in and rewrite or drop what they typed. It moves onto
+ * the library when they pick a metric from it, as an older plan can't name a definition.
+ */
+export function shownPlanMetrics<P extends EditorPlan>(
+  plan: P,
+  library: { status: "loading" | "ready" | "error"; saved: readonly (MetricChoice | null)[] } | null,
+  startedBeforeLibrary: boolean,
+): { plan: P; unresolved: string[] } {
+  const picked = [plan.primary, ...plan.guardrails].some((metric) => metric.key === "definition");
+  return library?.status === "ready" && (!startedBeforeLibrary || picked)
+    ? upgradePlanMetrics(plan, library.saved)
+    : { plan, unresolved: [] };
+}
