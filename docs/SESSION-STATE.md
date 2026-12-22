@@ -1,5 +1,39 @@
 # Shared Claude / Codex handoff
 
+## December 22: names give way last (#696), built and committed; not pushed
+
+Issue [#696](https://github.com/Nikhilsharma-lab/Lane/issues/696), the first of the seven bug PRs from #685. Branch
+`fix/696-names-give-way-last` (two commits on `4c6c64ad`), in the worktree `.claude/worktrees/696-names-give-way-last`.
+No push and no PR yet: both wait for Nikhil's word. Notes, walk scripts and before/after screenshots:
+`~/Documents/Work/lane-build-notes/696/`.
+
+- **Built:**
+  - **L1, L2:** a Triage row's pill is drawn whole or left off the meta line, and the due tag leads the pills.
+  - **P2:** in a preview 560px wide or less, Copy link, Copy code and Subscribe fold into More actions; at 440px or
+    less the stepper's count goes too.
+  - **R1:** the page bar's trail gives up the workspace's name, then the Project's, never the code. A crumb with no
+    room for two letters is hidden whole. This replaces #269's A126 order.
+  - **P7:** the waiting line is never cut: two lines in the bar, and under the title below a 1080px window.
+  - The rules are in `docs/design-system/request-pane-composition.md`.
+- **Nikhil chose (2026-12-22):** the due tag leads, and P7's under-the-title line.
+- **Chosen without asking, for Nikhil to confirm or reverse:**
+  - Edit Request and Delete show as icons in a main area 800px wide or less, which includes a 1024px window.
+  - The preview's count is hidden at 440px or less, which includes the list's preview at 1024 and 768.
+  - The Project pill keeps its own 144px cap, so a long Project name still ends in "…".
+- **Checked locally:** typecheck, lint, `design:check`, the full unit suite (5,228 passed, before the review fixes;
+  the two touched folders since), and the three specs the issue names plus `frame-sidebar-menus` and
+  `request-pane-finish`. Walked as Admin, Member and Viewer, light and dark, 390 to 1440, keyboard, reduced motion.
+- **L2's due-tag check runs only on a local database:** a released Request can't be deleted on Lane Staging, so check
+  the due tag by eye there after merge.
+- **Found outside #696, not fixed (for Nikhil):**
+  - On a 390px touch phone an Admin's Open Request bar spills 9px and has no room for the code, and "LAN-5" is cut
+    beside Close Request. The same on `main`; fixing it means moving Edit or Delete into More actions on phones.
+  - Under `next dev`, `request-rows-and-empty-lines-empty-lines.spec.ts` failed twice in its first run after the
+    server started (once at the URL check after Clear all, once at `data-pressed`), and passed 8 other runs; the
+    pair passes 3 of 3 on `main` and on the branch. `frame-sidebar-menus` failed once at the sidebar's name tooltip
+    and passed alone.
+- **Next:** push and open the PR, check on Lane Staging after merge, then #697.
+
 ## December 18: spec #660 built (the Viewer is the one free role, and Guest retires); rollout waits for Nikhil
 
 Built on `feat/660-viewer-one-free-role`, draft PR #683. Tickets #661–#669 are merged into it. Lane has three roles,
