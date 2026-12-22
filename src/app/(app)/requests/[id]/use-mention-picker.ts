@@ -9,46 +9,40 @@ import {
   type MentionPerson,
   type MentionQuery,
 } from "@/lib/comment-mentions";
+import { mentionPeopleLoader, type MentionPeople } from "@/lib/mention-people";
 import { loadMentionPeople } from "./mention-actions";
 
 /**
  * #623: the comment box's @ picker. The people who can see the Request load once, when the box is first focused, so
- * the list is there by the time @ is typed; a failed load tries again on the next @. The people picked in this box
- * come first when the comment is posted, so of two people with the same name the one picked is mentioned.
+ * the list is there by the time @ is typed. Until they arrive an open picker says they're loading, and a failed load
+ * tries again by itself (src/lib/mention-people.ts); once those tries are spent it says so, with Try again, and typing
+ * again starts over too. The people picked in this box come first when the comment is posted, so of two people with the
+ * same name the one picked is mentioned.
  */
 export function useMentionPicker(requestId: string, context: { orgId: string }) {
   const listId = `${useId().replace(/[^a-zA-Z0-9_-]/g, "")}-people`;
-  const [people, setPeople] = useState<MentionPerson[] | null>(null);
+  const [people, setPeople] = useState<MentionPeople>({ kind: "idle" });
   const [query, setQuery] = useState<MentionQuery | null>(null);
   const [active, setActive] = useState(0);
-  const loading = useRef<Promise<MentionPerson[]> | null>(null);
+  const loader = useRef<ReturnType<typeof mentionPeopleLoader> | null>(null);
   const picked = useRef<MentionPerson[]>([]);
 
   function load(): Promise<MentionPerson[]> {
-    if (people) return Promise.resolve(people);
-    loading.current ??= callAction(() => loadMentionPeople(requestId, context)).then(
-      (result) => {
-        if ("people" in result) {
-          setPeople(result.people);
-          return result.people;
-        }
-        loading.current = null;
-        return [];
-      },
-      () => {
-        loading.current = null;
-        return [];
-      },
-    );
-    return loading.current;
+    loader.current ??= mentionPeopleLoader({
+      fetchPeople: () => callAction(() => loadMentionPeople(requestId, context)),
+      onChange: setPeople,
+    });
+    return loader.current.load();
   }
 
-  const options = query && people ? mentionOptions(people, query) : [];
+  const options = query && people.kind === "loaded" ? mentionOptions(people.people, query) : [];
   return {
     listId,
     optionId: (index: number) => `${listId}-${index}`,
     options,
     open: options.length > 0,
+    /** What an open picker says instead of names: that people are loading, or that they couldn't be loaded. */
+    notice: query && (people.kind === "loading" || people.kind === "failed") ? people : null,
     active: Math.min(active, Math.max(options.length - 1, 0)),
     setActive,
     load() {
