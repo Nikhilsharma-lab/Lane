@@ -93,7 +93,10 @@ export async function undoDriver(
   navigate = () => page.goto(new URL(`/requests/${request.id}`, assertE2ETarget().baseURL).href).then(() => undefined),
 ) {
   await navigate();
-  await expect(page.locator("#request-title")).toBeVisible();
+  // A navigation by link returns before the page changes: until this Request's page is in, `#request-title` is the
+  // previous one's, and pickUp() below found no Pick up on it and skipped the pick up.
+  await expect(page).toHaveURL((url) => url.pathname === `/requests/${request.id}`);
+  await expect(page.locator("#request-title")).toHaveText(request.title);
   const matches = (candidate: Request, move: UndoMove, id: string) =>
     candidate.headers()["next-action"] === id && argsFor(candidate, orgId, request.id, move === "release");
 
