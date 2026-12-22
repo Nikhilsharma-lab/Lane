@@ -86,7 +86,8 @@ export function EditRequest({
           }
         }}
       >
-        {/* At 640px and below the strip has room for an icon only; the name stays "Edit Request". */}
+        {/* In a narrow bar or preview the trigger is an icon only; the name stays "Edit Request". On a phone the
+            page's More actions presses it (detail-strip.tsx). */}
         <DialogTrigger asChild>
           <Button
             variant="secondary"

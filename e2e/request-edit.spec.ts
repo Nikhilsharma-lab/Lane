@@ -90,7 +90,12 @@ async function dropReviewers(requestId: string) {
 const editor = (page: Page) => page.getByRole("dialog", { name: "Edit Request" });
 
 async function openEditor(page: Page) {
-  await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Edit Request", exact: true }).click();
+  const strip = page.locator('[data-slot="page-strip"]');
+  // #696: on a phone Edit Request is in the bar's More actions.
+  if ((page.viewportSize()?.width ?? 1280) <= 640) {
+    await strip.getByRole("button", { name: "More actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Edit Request", exact: true }).click();
+  } else await strip.getByRole("button", { name: "Edit Request", exact: true }).click();
   await expect(editor(page).getByRole("textbox", { name: "Request title" })).toBeVisible({ timeout: 20_000 });
 }
 

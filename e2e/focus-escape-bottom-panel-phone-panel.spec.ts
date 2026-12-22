@@ -18,8 +18,13 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await withWorkspace(page, "bottom-panel", async (_user, id) => {
       await openRequest(page, id);
-      const del = page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Delete Request", exact: true });
-      await del.click();
+      // #696: on a phone Delete Request is in the bar's More actions, and focus goes back to that button.
+      const more = page.locator('[data-slot="page-strip"]').getByRole("button", { name: "More actions", exact: true });
+      const openDelete = async () => {
+        await more.click();
+        await page.getByRole("menuitem", { name: "Delete Request", exact: true }).click();
+      };
+      await openDelete();
       const panel = page.getByRole("dialog", { name: "Delete this Request?", exact: true });
       await expect(panel.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
       // A bottom panel: full width, resting on the bottom edge.
@@ -45,13 +50,13 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       await expect(panel).toHaveCount(0);
       await expect(page).toHaveURL(new RegExp(`/requests/${id}$`));
       await expect(page.locator("#request-title")).toBeVisible();
-      await expect(del).toBeFocused();
+      await expect(more).toBeFocused();
       // Its close button closes it too, and Back afterwards leaves the Request as before.
-      await del.click();
+      await openDelete();
       await expect(panel).toBeVisible();
       await panel.getByRole("button", { name: "Close", exact: true }).click();
       await expect(panel).toHaveCount(0);
-      await expect(del).toBeFocused();
+      await expect(more).toBeFocused();
 
       // The phone side panel (#635, once the Properties panel) is the same bottom panel.
       await page.getByRole("button", { name: "Show details", exact: true }).click();
@@ -87,10 +92,8 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
 
       // A panel whose action moves to another page lands there: deleting the Request opens the list.
       await openRequest(page, id);
-      await page
-        .locator('[data-slot="page-strip"]')
-        .getByRole("button", { name: "Delete Request", exact: true })
-        .click();
+      await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "More actions", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Delete Request", exact: true }).click();
       await page
         .getByRole("dialog", { name: "Delete this Request?", exact: true })
         .getByRole("button", { name: "Delete Request", exact: true })

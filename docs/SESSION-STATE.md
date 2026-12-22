@@ -1,10 +1,10 @@
 # Shared Claude / Codex handoff
 
-## December 22: names give way last (#696), built and committed; not pushed
+## December 22: names give way last (#696), built; its PR is open
 
 Issue [#696](https://github.com/Nikhilsharma-lab/Lane/issues/696), the first of the seven bug PRs from #685. Branch
-`fix/696-names-give-way-last` (two commits on `4c6c64ad`), in the worktree `.claude/worktrees/696-names-give-way-last`.
-No push and no PR yet: both wait for Nikhil's word. Notes, walk scripts and before/after screenshots:
+`fix/696-names-give-way-last` (on `4c6c64ad`), in the worktree `.claude/worktrees/696-names-give-way-last`, pushed
+with its PR open at Nikhil's word. Notes, walk scripts and before/after screenshots:
 `~/Documents/Work/lane-build-notes/696/`.
 
 - **Built:**
@@ -14,6 +14,9 @@ No push and no PR yet: both wait for Nikhil's word. Notes, walk scripts and befo
   - **R1:** the page bar's trail gives up the workspace's name, then the Project's, never the code. A crumb with no
     room for two letters is hidden whole. This replaces #269's A126 order.
   - **P7:** the waiting line is never cut: two lines in the bar, and under the title below a 1080px window.
+  - **Phones (Nikhil asked, 2026-12-22):** Edit Request and Delete are in the page bar's More actions at 640px and
+    below, so an Admin's Open Request bar no longer spills and shows its whole code. Closing either dialog hands
+    focus back to More actions.
   - The rules are in `docs/design-system/request-pane-composition.md`.
 - **Nikhil chose (2026-12-22):** the due tag leads, and P7's under-the-title line.
 - **Chosen without asking, for Nikhil to confirm or reverse:**
@@ -26,13 +29,13 @@ No push and no PR yet: both wait for Nikhil's word. Notes, walk scripts and befo
 - **L2's due-tag check runs only on a local database:** a released Request can't be deleted on Lane Staging, so check
   the due tag by eye there after merge.
 - **Found outside #696, not fixed (for Nikhil):**
-  - On a 390px touch phone an Admin's Open Request bar spills 9px and has no room for the code, and "LAN-5" is cut
-    beside Close Request. The same on `main`; fixing it means moving Edit or Delete into More actions on phones.
+  - On a 390px touch phone "LAN-5" still ends in "…" beside Close Request (11px short; 41px at 360). The same on
+    `main`. Nothing is left to fold there but the panel toggle.
   - Under `next dev`, `request-rows-and-empty-lines-empty-lines.spec.ts` failed twice in its first run after the
     server started (once at the URL check after Clear all, once at `data-pressed`), and passed 8 other runs; the
     pair passes 3 of 3 on `main` and on the branch. `frame-sidebar-menus` failed once at the sidebar's name tooltip
     and passed alone.
-- **Next:** push and open the PR, check on Lane Staging after merge, then #697.
+- **Next:** review and merge the PR, check on Lane Staging after merge, then #697.
 
 ## December 18: spec #660 built (the Viewer is the one free role, and Guest retires); rollout waits for Nikhil
 

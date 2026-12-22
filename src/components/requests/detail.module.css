@@ -471,6 +471,9 @@
   align-items: center;
   gap: var(--space-1);
 }
+.barEdit {
+  display: contents;
+}
 .sequence {
   gap: 0;
 }
@@ -568,20 +571,11 @@
   .phoneOnly {
     display: contents;
   }
-  /* The tools box goes only when the desktop tools are all it holds: Edit Request shares it and stays on phones. */
+  /* #696: the tools box goes whole. A phone's bar has no room for Edit Request and Delete beside the code, the
+     action, the panel toggle and More actions, so they are in More actions with the rest (detail-strip.tsx). */
   .desktopTools,
-  :global([data-slot="page-strip"]) div:has(> .desktopTools:only-child) {
-    display: none;
-  }
-  /* Edit Request folds to its icon, so the code, the action and More actions keep their room. */
-  .editTrigger {
-    min-width: var(--control-height-sm);
-    padding-inline: 0;
-  }
-  .editIcon {
-    display: block;
-  }
-  .editLabel {
+  .barEdit,
+  :global([data-slot="page-strip"]) div:has(> .desktopTools) {
     display: none;
   }
 }

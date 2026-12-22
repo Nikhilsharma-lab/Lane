@@ -18,14 +18,29 @@ import { useRequestListContext } from "./list-view-state";
 import { requestLink, useCopy } from "./use-copy";
 import styles from "./detail.module.css";
 
-/** At 640px and below Subscribe and the copy and sequence tools fold into one menu. */
-function PhoneOverflow({ subscription }: { subscription: Subscription }) {
+/**
+ * At 640px and below Subscribe and the copy and sequence tools fold into one menu. #696: Edit Request and Delete too,
+ * so the bar keeps room for the Request's code. Their items press the bar's own buttons, which stay in the page
+ * unseen, so each opens its one dialog.
+ */
+function PhoneOverflow({
+  subscription,
+  editable,
+}: {
+  subscription: Subscription;
+  /** The bar holds Edit Request and Delete: this person can change the Request. */
+  editable: boolean;
+}) {
   const { request, code } = useDetailRequest();
   const { position, go } = useDetailSequence(request.id);
   const copy = useCopy();
+  const press = (name: string) => () =>
+    document.querySelector<HTMLElement>(`[data-detail-bar-edit] [aria-label="${name}"]`)?.click();
   const items: DropdownItem[] = [
+    ...(editable ? [{ label: "Edit Request", onSelect: press("Edit Request") }] : []),
     {
       label: subscription.subscribed ? "Unsubscribe" : "Subscribe",
+      separatorBefore: editable,
       onSelect: subscription.toggle,
     },
     {
@@ -67,6 +82,7 @@ function PhoneOverflow({ subscription }: { subscription: Subscription }) {
           },
         ]
       : []),
+    ...(editable ? [{ label: "Delete Request", separatorBefore: true, onSelect: press("Delete Request") }] : []),
   ];
   return (
     <span className={styles.phoneOnly}>
@@ -104,7 +120,7 @@ export function useTitleOutOfView() {
  * #635: the Request page's bar, after Inbox triage's open item: Back to Requests and the stepper, the trail ending in
  * the Request's code (and its title once that scrolls away), Copy link and Copy code, Subscribe (#621, every role),
  * Edit and Delete under today's rule, the one next step (an action or who it's waiting on) and the side panel toggle.
- * On phones the copy and stepper tools fold into More actions, as before, and Subscribe with them.
+ * On phones the copy and stepper tools fold into More actions, as before, with Subscribe, Edit Request and Delete.
  */
 export function DetailStrip({
   returnHref,
@@ -165,7 +181,11 @@ export function DetailStrip({
             )}
             <SubscribeButton subscription={subscription} />
           </span>
-          {editAction}
+          {editAction && (
+            <span className={styles.barEdit} data-detail-bar-edit="">
+              {editAction}
+            </span>
+          )}
         </>
       }
       // A section form the person opened is the page's one filled button while it's open.
@@ -173,7 +193,7 @@ export function DetailStrip({
       overflow={
         <>
           <SidePanelToggle data={sidePanel} />
-          <PhoneOverflow subscription={subscription} />
+          <PhoneOverflow subscription={subscription} editable={Boolean(editAction)} />
         </>
       }
     />

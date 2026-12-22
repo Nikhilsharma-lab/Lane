@@ -97,7 +97,8 @@ status · priority · due · Project · pills · blocked … assignee
 - While the panel isn't docked (narrower, or folded), the state line shows Status and Priority, editable as in the
   panel. Docked, it keeps only "Conversation (n)".
 - The bar shows the title once the heading leaves the column's scroller (an intersection observer). At 640px and
-  below it hides, and the copy and stepper tools fold into More actions.
+  below it hides, and the copy and stepper tools fold into More actions, with Subscribe, Edit Request and Delete
+  (#696: a phone's bar has no room for them beside the code, the action and the panel toggle).
 - The waiting line is never cut (#696). In the bar a long one takes a second line. Below a 1080px window, and in a
   preview 560px wide or less, it leaves the bar and reads in full under the title (`DetailWaitingLine`).
 - Names give way last (#696). The bar's trail gives up the workspace's name first, then the Project's, and the
