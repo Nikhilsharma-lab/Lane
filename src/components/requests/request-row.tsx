@@ -382,7 +382,8 @@ export const RequestRow = memo(function RequestRow({
               <span className={triageStyles.pills}>
                 {statusControl}
                 {priorityControl}
-                {/* #133, #696: the due tag leads, so it is the last pill to lose its place on the line. */}
+                {/* #133, #696: the due tag leads the pills, so it is the last to lose its place on the line. Only the
+                    follow-ups fold control is drawn before it (request-triage-row.module.css). */}
                 {dueTag}
                 {property("project")}
                 {pills}

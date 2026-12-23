@@ -9,6 +9,9 @@ with its PR open at Nikhil's word. Notes, walk scripts and before/after screensh
 
 - **Built:**
   - **L1, L2:** a Triage row's pill is drawn whole or left off the meta line, and the due tag leads the pills.
+    The pill that folds a Request's follow-ups is a control, so it is drawn before the due tag and shows only its
+    count and chevron in Triage rows (PR #708's first CI run dropped it off the line, and the fold couldn't be
+    clicked).
   - **P2:** in a preview 560px wide or less, Copy link, Copy code and Subscribe fold into More actions; at 440px or
     less the stepper's count goes too.
   - **R1:** the page bar's trail gives up the workspace's name, then the Project's, never the code. A crumb with no

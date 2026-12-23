@@ -115,8 +115,21 @@
    negative margins stop a taller control (a glyph button, any trigger on touch) from growing it. */
 .pills::before {
   content: "";
+  order: -3;
   height: 100%;
   margin-inline-end: calc(var(--space-2) * -1);
+}
+/* The pill that folds a Request's follow-ups is a control, not only words, so it comes straight after the glyphs and
+   is never the one left off the line. The due tag follows it. For both to fit the list's width, the control keeps
+   only its count and chevron here; its name still says "Show 2 follow-ups". */
+.pills > [data-row-property="follow-ups"] .secondaryLabel {
+  display: none;
+}
+.pills :is(button, span):is([data-status], [data-priority]) {
+  order: -2;
+}
+.pills > [data-row-property="follow-ups"] {
+  order: -1;
 }
 .pills > *,
 .pills button:is([data-status], [data-priority]) {

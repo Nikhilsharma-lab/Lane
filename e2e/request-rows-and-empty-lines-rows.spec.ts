@@ -202,6 +202,9 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
           ),
         );
         expect(stubs, `pills shrunk to a stub at ${width} in ${colorScheme}`).toEqual([]);
+        // The pill that folds its follow-ups is a control, so it is always on the line and takes a click.
+        const fold = row(triageTab, crowded.original).locator('[data-row-property="follow-ups"]');
+        await fold.click({ trial: true });
         if (LOCAL_DATABASE) {
           const dueTag = row(triageTab, crowded.original).locator('[data-row-property="due"]');
           await expect(dueTag).toHaveText("Due in 2 days");

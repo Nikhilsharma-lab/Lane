@@ -66,7 +66,7 @@ Headings: the title is the page's h1 and the preview's h2; sections and the pane
 List (312–360px)        Preview (the rest)                     Side panel (320px, from a 1080px window)
 Requester · LAN-n · age  stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
 title                    reading column
-status · priority · due · Project · pills · blocked … assignee
+status · priority · follow-ups fold · due · Project · pills · blocked … assignee
 ```
 
 - **Which panes show** is `list-panes.ts`: the preview shows beside the list while the list's area (its page width,
