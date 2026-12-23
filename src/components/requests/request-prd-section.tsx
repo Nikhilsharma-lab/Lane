@@ -37,7 +37,7 @@ export function RequestPrdSection({
   if (!prdUrl && !file && !needed) return null;
   return (
     <section id="prd" aria-labelledby="prd-heading" className={detailStyles.section}>
-      <SectionHeading level={2} id="prd-heading">
+      <SectionHeading level={2} id="prd-heading" className={detailStyles.sectionHeading}>
         {PRD_LABEL}
       </SectionHeading>
       {prdUrl ? (

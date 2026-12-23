@@ -213,7 +213,7 @@ export function RequestDetailView({
                 </header>
                 {!viewer.readOnly && pickupBlocked}
                 <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
-                  <SectionHeading level={2} id="problem-heading" className={detailStyles.blockHeading}>
+                  <SectionHeading level={2} id="problem-heading" className={detailStyles.sectionHeading}>
                     Problem to solve
                   </SectionHeading>
                   <FoldedText className={detailStyles.description}>
@@ -277,7 +277,7 @@ export function RequestDetailView({
                     aria-labelledby="no-measurable-impact-heading"
                     className={detailStyles.section}
                   >
-                    <SectionHeading level={2} id="no-measurable-impact-heading">
+                    <SectionHeading level={2} id="no-measurable-impact-heading" className={detailStyles.sectionHeading}>
                       No measurable impact
                     </SectionHeading>
                     <p className="whitespace-pre-wrap break-words">{request.noMeasurableImpactReason}</p>

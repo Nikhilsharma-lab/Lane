@@ -15,6 +15,9 @@
  * `utc-day.ts`, not a display format.
  */
 
+/** The locale an Arc component that formats its own dates takes, so it writes them in this order: day, month, 24-hour. */
+export const DATE_LOCALE = "en-GB";
+
 export type Moment = Date | string;
 /** A calendar day, "YYYY-MM-DD". */
 export type PlannedDay = string;

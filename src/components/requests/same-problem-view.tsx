@@ -10,6 +10,7 @@ import { plannedDay } from "@/lib/dates";
 import { LocalTime } from "./local-time";
 import { ITERATIONS_SECTION_ID, type SameProblemHistoryLine } from "@/lib/same-problem-rules";
 import { IterationsPlaceholder, ITERATIONS_HEADING_ID, LINK_HINT, NO_LINKS_YET } from "./same-problem-placeholder";
+import detailStyles from "./detail.module.css";
 import styles from "./same-problem.module.css";
 import { SectionHeading } from "./section-heading";
 
@@ -202,7 +203,13 @@ export function SameProblemView({
     return () => window.cancelAnimationFrame(frame);
   }, [state]);
   const heading = (
-    <SectionHeading level={2} id={ITERATIONS_HEADING_ID} ref={headingRef} tabIndex={-1} className={styles.heading}>
+    <SectionHeading
+      level={2}
+      id={ITERATIONS_HEADING_ID}
+      ref={headingRef}
+      tabIndex={-1}
+      className={detailStyles.sectionHeading}
+    >
       Iterations of this problem
     </SectionHeading>
   );

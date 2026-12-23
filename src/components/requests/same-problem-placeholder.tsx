@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 import { ITERATIONS_SECTION_ID } from "@/lib/same-problem-rules";
+import detailStyles from "./detail.module.css";
 import styles from "./same-problem.module.css";
 import { SectionHeading } from "./section-heading";
 import { Placeholder } from "@/components/loading/placeholder";
@@ -26,7 +27,13 @@ export function IterationsPlaceholder({
   return (
     <section id={ITERATIONS_SECTION_ID} aria-labelledby={ITERATIONS_HEADING_ID} className={styles.section}>
       <div className={`${styles.header} ${styles.holdsButton}`} data-holds-button="">
-        <SectionHeading level={2} id={ITERATIONS_HEADING_ID} ref={headingRef} tabIndex={-1} className={styles.heading}>
+        <SectionHeading
+          level={2}
+          id={ITERATIONS_HEADING_ID}
+          ref={headingRef}
+          tabIndex={-1}
+          className={detailStyles.sectionHeading}
+        >
           Iterations of this problem
         </SectionHeading>
       </div>

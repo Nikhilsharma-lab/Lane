@@ -2,11 +2,13 @@
 import { useEffect, useState } from "react";
 import { Timeline, type TimelineEvent } from "@/components/arc/timeline/timeline";
 import { Check, CirclePlus, Play, History } from "lucide-react";
+import { DATE_LOCALE } from "@/lib/dates";
 import { useInBrowser } from "./local-time";
 import { FORMER_MEMBER } from "@/lib/request-journey";
 import type { ReleaseEvent } from "@/lib/request-release";
 import type { RequestDetail } from "./detail-view";
 import { EvidenceLine } from "./journey-step-details";
+import detailStyles from "./detail.module.css";
 import styles from "./request-timeline.module.css";
 import { SectionHeading } from "./section-heading";
 import type { Views } from "./request-timeline";
@@ -82,7 +84,7 @@ export function RequestActivity({ request, views: { release, outcome } }: { requ
   ];
   return (
     <section id="request-activity" aria-labelledby="request-activity-heading" className={styles.timeline}>
-      <SectionHeading level={2} id="request-activity-heading" tabIndex={-1} className={styles.heading}>
+      <SectionHeading level={2} id="request-activity-heading" tabIndex={-1} className={detailStyles.sectionHeading}>
         Activity
       </SectionHeading>
       <Timeline
@@ -90,6 +92,7 @@ export function RequestActivity({ request, views: { release, outcome } }: { requ
         now={now}
         label="Recorded Request activity"
         timeZone={inBrowser ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC"}
+        locale={DATE_LOCALE}
         scrollToNew={false}
       />
     </section>

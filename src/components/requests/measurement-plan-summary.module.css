@@ -4,14 +4,6 @@
   gap: var(--space-4);
 }
 
-.heading {
-  margin: 0;
-  color: var(--foreground);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-body);
-}
-
 .metricGroup,
 .check {
   display: grid;
