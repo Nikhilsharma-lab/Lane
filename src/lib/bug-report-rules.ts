@@ -215,9 +215,22 @@ export function browserName(userAgent: string | null | undefined): string {
   return system ? `${browser} on ${system}` : browser;
 }
 
-/** Lane's build: the deployed commit, short, or "local" off Vercel. */
-export function laneBuild(env: Env = process.env): string {
-  return env.VERCEL_GIT_COMMIT_SHA?.trim().slice(0, 7) || "local";
+/**
+ * Lane's build: the deployed commit, short. Lane's releases deploy a `git archive` through the CLI, which Vercel gives
+ * no VERCEL_GIT_COMMIT_SHA, so they pass the commit as LANE_BUILD_COMMIT (`vercel deploy --build-env`) and next.config
+ * writes it into the build; a Git deploy has VERCEL_GIT_COMMIT_SHA. On Vercel without either it says "unknown", and
+ * "local" off Vercel. The names are spelled out so the build can replace the first one.
+ */
+export function laneBuild(
+  env: Env = {
+    LANE_BUILD_COMMIT: process.env.LANE_BUILD_COMMIT,
+    VERCEL_GIT_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA,
+    VERCEL: process.env.VERCEL,
+  },
+): string {
+  const commit = env.LANE_BUILD_COMMIT?.trim() || env.VERCEL_GIT_COMMIT_SHA?.trim();
+  if (commit) return commit.slice(0, 7);
+  return env.VERCEL ? "unknown" : "local";
 }
 
 /** Which Lane this is. Lane Staging is its own Vercel project, so its production is still VERCEL_ENV=production. */

@@ -359,7 +359,9 @@ Fetched 2026-11-27.
 - Vercel CLI: [`vercel env`](https://vercel.com/docs/cli/env) (`env list`/`add`/`remove` with `--environment`,
   values from stdin, Production variables are Secret by default, `--force` overwrites);
   [`vercel deploy`](https://vercel.com/docs/cli/deploy) (`--prod --skip-domain` doesn't assign the domains; stdout is
-  the deployment URL); [`vercel promote`](https://vercel.com/docs/cli/promote);
+  the deployment URL; `--build-env` gives the build step a variable: since 2026-12-23 each release passes
+  `--build-env LANE_BUILD_COMMIT=<commit>`, which next.config writes into the build for a Bug report's "Lane build"
+  line, since a CLI deploy of a `git archive` has no `VERCEL_GIT_COMMIT_SHA`); [`vercel promote`](https://vercel.com/docs/cli/promote);
   [promoting deployments](https://vercel.com/docs/deployments/promoting-a-deployment) (a staged production build
   promotes without a rebuild; a deployment promoted before can't be promoted again: roll back to it);
   [`vercel rollback`](https://vercel.com/docs/cli/rollback) and
