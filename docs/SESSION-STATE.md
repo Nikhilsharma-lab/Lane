@@ -29,6 +29,7 @@ pushed with its PR open at Nikhil's word. Notes, the walk script and before/afte
   - The new e2e spec is not in the CI set; the unit test is what guards this in CI.
   - A hydration warning in the app's log under reduced motion, on `main` too; it appears to come from the beta bar.
 - **Next:** review and merge the PR, check on Lane Staging after merge, then the third bug PR from #685.
+
 ## December 23: `main` released to production (0061–0066, Guest retires)
 
 Release ticket #713 (go-ahead in chat, recorded on it), kit and record in
