@@ -274,6 +274,13 @@ test("the Requests list in the Triage layout (#636)", async ({ page, browser }, 
       await page.setViewportSize({ width: 1024, height: 800 });
       await settled(preview);
       await expect(page.getByRole("button", { name: "Hide preview" })).toBeVisible();
+      // #696 (P2): the bar's only name, the Request's code, shows whole here; the icon tools fold before it is cut.
+      const code = preview.locator('[data-slot="page-strip"]').getByText(/^LAN-\d+$/);
+      await expect(code).toBeVisible();
+      expect(
+        await code.evaluate((element) => element.scrollWidth - element.clientWidth),
+        "the preview bar's code is cut at 1024",
+      ).toBeLessThanOrEqual(0);
       await shot(page, info, "triage-1024");
     });
 

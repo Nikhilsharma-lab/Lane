@@ -292,8 +292,6 @@ test.describe("#281 the Request pane", () => {
         // B29: every control the walk measured at 26px is at least 44px to tap.
         const taps = [
           strip.getByRole("link", { name: "Back to Requests", exact: true }),
-          strip.getByRole("button", { name: "Edit Request", exact: true }),
-          strip.getByRole("button", { name: "Delete Request", exact: true }),
           strip.getByRole("button", { name: "More actions", exact: true }),
           strip.getByRole("button", { name: "Show details", exact: true }),
           lifecycle.getByRole("button", { name: "Pick up", exact: true }),
@@ -308,6 +306,22 @@ test.describe("#281 the Request pane", () => {
           expect(Math.round(box!.width), `${tap} width`).toBeGreaterThanOrEqual(44);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        // #696: the bar holds every control and the Request's whole code: Edit Request and Delete are in More actions.
+        expect(await strip.evaluate((bar) => bar.scrollWidth - bar.clientWidth), "the bar spills").toBeLessThanOrEqual(
+          1,
+        );
+        const code = strip.locator('[aria-current="page"] > *');
+        await expect(code).toHaveText(/^LAN-\d+$/);
+        expect(
+          await code.evaluate((words) => words.scrollWidth - words.clientWidth),
+          "the code is cut",
+        ).toBeLessThanOrEqual(0);
+        await strip.getByRole("button", { name: "More actions", exact: true }).tap();
+        const more = page.getByRole("menu", { name: "More actions" });
+        await expect(more.getByRole("menuitem", { name: "Edit Request", exact: true })).toBeVisible();
+        await expect(more.getByRole("menuitem", { name: "Delete Request", exact: true })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(more).toHaveCount(0);
         await page.screenshot({ path: test.info().outputPath("281-phone-strip-390-dark.png") });
 
         // B30: Mark Done's message sits at the bottom; once the side panel's bottom sheet opens (#635), it moves to the top

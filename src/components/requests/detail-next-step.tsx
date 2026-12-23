@@ -69,7 +69,8 @@ function jumpTo(action: JumpAction) {
   heading?.focus({ preventScroll: true });
 }
 
-/** On phones the bar has no room for the line, so it sits under the title instead (the stylesheet picks one). */
+/** Below the 1080px dock width, and in a narrow preview, the bar has no room for the line, so it sits under the title
+ * instead (the stylesheet picks one). */
 export function DetailWaitingLine({ people }: { people: People }) {
   const { request, viewer } = useDetailRequest();
   const step = nextStep(request, { id: viewer.id, readOnly: Boolean(viewer.readOnly) }, people);
@@ -84,7 +85,7 @@ export function DetailNextStep({ slot, people }: { slot?: ReactNode; people: Peo
   if (step.kind === "slot") return slot;
   if (step.kind === "waiting")
     return (
-      <p className={styles.waiting} data-detail-waiting="" title={step.line}>
+      <p className={styles.waiting} data-detail-waiting="">
         {step.line}
       </p>
     );

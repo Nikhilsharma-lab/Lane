@@ -93,28 +93,52 @@
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-2);
-  overflow: hidden;
 }
 .meta > * {
   flex: none;
 }
-/* The pills and the Project give way before the glyphs and the assignee, ending in "…" inside their own box. */
-.meta > [data-row-property]:not(.assignee) {
+/* #696: a pill is drawn whole, its own words in full, or not on this line: none shrinks to a stub. One that doesn't
+   fit wraps to a second line, which starts below the first and is never shown, so the pills never reach into the
+   assignee (A22's rule, for this line). The preview and the Request page show every property. */
+.meta > .pills {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1;
   min-width: 0;
-  overflow: hidden;
+  height: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  /* The row gap is taller than any control, so the second line starts below this box whatever it holds. */
+  gap: calc(var(--space-6) * 2) var(--space-2);
+  overflow: clip;
 }
-/* Every box from the item down to its words may shrink, so the words end in "…" inside the badge's own border and
-   never reach into the assignee (A22's rule, for this line). */
-.meta > [data-row-property]:not(.assignee) :is(span, button) {
-  min-width: 0;
-  max-width: 100%;
+/* The first line is as tall as this box and no taller, so what is on it stays centred: this holds it open, and the
+   negative margins stop a taller control (a glyph button, any trigger on touch) from growing it. */
+.pills::before {
+  content: "";
+  order: -3;
+  height: 100%;
+  margin-inline-end: calc(var(--space-2) * -1);
 }
-.meta > [data-row-property]:not(.assignee) span:not(:has(*)) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* The pill that folds a Request's follow-ups is a control, not only words, so it comes straight after the glyphs and
+   is never the one left off the line. The due tag follows it. For both to fit the list's width, the control keeps
+   only its count and chevron here; its name still says "Show 2 follow-ups". */
+.pills > [data-row-property="follow-ups"] .secondaryLabel {
+  display: none;
+}
+.pills :is(button, span):is([data-status], [data-priority]) {
+  order: -2;
+}
+.pills > [data-row-property="follow-ups"] {
+  order: -1;
+}
+.pills > *,
+.pills button:is([data-status], [data-priority]) {
+  flex: none;
+  margin-block: calc(var(--space-6) * -1);
+}
+.pills > span[data-row-property] {
+  display: flex;
+  align-items: center;
 }
 .meta > .assignee {
   margin-inline-start: auto;

@@ -76,7 +76,11 @@ test("a reviewer added while creating raises a concern; pickup confirms, then go
         // An unwanted Request is deleted before pickup, for good.
         const unwanted = await createRequestThroughIntake(team, `${width} ${colorScheme}: not needed`);
         await page.goto(`/requests/${unwanted.id}`);
-        await page.getByRole("button", { name: "Delete Request" }).click();
+        // #696: on a phone Delete Request is in the bar's More actions.
+        if (width <= 640) {
+          await page.getByRole("button", { name: "More actions", exact: true }).click();
+          await page.getByRole("menuitem", { name: "Delete Request", exact: true }).click();
+        } else await page.getByRole("button", { name: "Delete Request" }).click();
         // The confirming button is the dialog's own; its place in the page differs on a phone.
         await page
           .getByRole("dialog", { name: "Delete this Request?", exact: true })

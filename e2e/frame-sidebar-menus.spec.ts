@@ -30,7 +30,7 @@ import {
   nameFitsWhole,
   newProjectReadsOnce,
   pickerPicksExisting,
-  trailCutsProject,
+  trailCutsWorkspaceFirst,
 } from "./frame-sidebar-menus-project-steps";
 import {
   memberSeesMembers,
@@ -136,8 +136,8 @@ test("the sidebar, account menu and New Project: menus only close, names and lim
       await pickerPicksExisting(walk);
     });
 
-    await test.step("A126: at 1024 the Request trail cuts the Project before the workspace name", async () => {
-      await trailCutsProject(walk);
+    await test.step("#696: at 1024 the Request trail cuts the workspace name before the Project, and never the code", async () => {
+      await trailCutsWorkspaceFirst(walk);
     });
 
     await test.step("A127: offline, a sidebar link and a ⌘K move keep the page and say it's offline", async () => {

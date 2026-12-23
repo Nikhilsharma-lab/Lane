@@ -451,14 +451,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* #696: the line is never cut. A long one takes a second line, which the 44px bar holds; only a name too long for
+   two lines grows the bar. */
 .waiting {
   max-width: calc(var(--space-1) * 80);
   margin: 0;
-  overflow: hidden;
   color: var(--text-secondary);
   font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: var(--text-sm--line-height);
+  text-wrap: balance;
 }
 .iconButton {
   min-width: var(--control-height-sm);
@@ -470,6 +471,9 @@
   align-items: center;
   gap: var(--space-1);
 }
+.barEdit {
+  display: contents;
+}
 .sequence {
   gap: 0;
 }
@@ -479,6 +483,13 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* #696: in the narrowest previews (the list's, at 1024 and 768) the count gives way before the bar's code does: a
+   code past LAN-99 would lose letters beside Edit, Delete and Pick up. The stepper's name still says the count. */
+@container request-peek (max-width: 440px) {
+  .counter {
+    display: none;
+  }
 }
 .kbd {
   margin-inline-start: var(--space-3);
@@ -501,6 +512,21 @@
     display: none;
   }
 }
+/* #696: the Request page's bar in a main area this narrow (windows from 881 to about 1056px, beside the sidebar)
+   has no room for the Project beside the tools, so Edit Request and Delete fold to their icons first, as they do in
+   the preview and on phones. */
+@container main (max-width: 800px) {
+  .editTrigger {
+    min-width: var(--control-height-sm);
+    padding-inline: 0;
+  }
+  .editIcon {
+    display: block;
+  }
+  .editLabel {
+    display: none;
+  }
+}
 .peekBody {
   padding: var(--space-4) var(--space-6) var(--space-6);
 }
@@ -512,56 +538,44 @@
     padding-inline: var(--space-4);
   }
 }
-/* Below the dock width the bar holds the trail, Edit, Delete and the line together: the line gives way first. */
-@media (max-width: 1079.98px) {
-  .waiting {
-    max-width: calc(var(--space-1) * 40);
-  }
-}
 .waitingLine {
   display: none;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }
-/* #636: a preview this narrow (the list's, at 1024 and 768) moves the waiting line under the title, as a phone does,
-   so the stepper, the code and the tools keep the bar. */
+/* Below the dock width the bar can't hold the trail, the tools and the line together, so the line moves under the
+   title and reads in full there, as on a phone (#696: it used to stay, cut to half its width). */
+@media (max-width: 1079.98px) {
+  .waiting {
+    display: none;
+  }
+  .waitingLine {
+    display: block;
+  }
+}
+/* #636: so does a preview this narrow (the list's, at 1024 and 768), where the stepper, the code and the tools keep
+   the bar. */
 @container request-peek (max-width: 560px) {
   .waiting {
     display: none;
   }
   .waitingLine {
     display: block;
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
   }
 }
 @media (max-width: 640px) {
-  .barTitle,
-  .waiting {
+  .barTitle {
     display: none;
-  }
-  .waitingLine {
-    display: block;
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
   }
   .phoneOnly {
     display: contents;
   }
-  /* The tools box goes only when the desktop tools are all it holds: Edit Request shares it and stays on phones. */
+  /* #696: the tools box goes whole. A phone's bar has no room for Edit Request and Delete beside the code, the
+     action, the panel toggle and More actions, so they are in More actions with the rest (detail-strip.tsx). */
   .desktopTools,
-  :global([data-slot="page-strip"]) div:has(> .desktopTools:only-child) {
-    display: none;
-  }
-  /* Edit Request folds to its icon, so the code, the action and More actions keep their room. */
-  .editTrigger {
-    min-width: var(--control-height-sm);
-    padding-inline: 0;
-  }
-  .editIcon {
-    display: block;
-  }
-  .editLabel {
+  .barEdit,
+  :global([data-slot="page-strip"]) div:has(> .desktopTools) {
     display: none;
   }
 }

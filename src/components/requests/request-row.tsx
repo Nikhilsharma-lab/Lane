@@ -237,7 +237,7 @@ export const RequestRow = memo(function RequestRow({
         </span>
       </Tooltip>
     ));
-  // The signals a row carries whatever its layout: the follow-up pills, the blocked badge, concerns and the due tag.
+  // The signals a row carries whatever its layout: the follow-up pills, the blocked badge and concerns, then the due tag.
   // #636: in a Triage row on a very narrow list the pills keep only their code and count (their full words are in the
   // row's name and their own labels).
   const pills = (
@@ -293,12 +293,12 @@ export const RequestRow = memo(function RequestRow({
           </Badge>
         </span>
       )}
-      {due.kind !== "none" && (
-        <span data-row-property="due" aria-hidden="true">
-          <DueTag signal={due} />
-        </span>
-      )}
     </>
+  );
+  const dueTag = due.kind !== "none" && (
+    <span data-row-property="due" aria-hidden="true">
+      <DueTag signal={due} />
+    </span>
   );
   const nestedMark = depth > 0 && (
     <CornerDownRight className={styles.nestedMark} data-icon-size="xs" aria-hidden="true" />
@@ -360,7 +360,8 @@ export const RequestRow = memo(function RequestRow({
       </div>
       {triage ? (
         // #636, after Arc Pro Inbox triage's row: the Requester's avatar; their name, the code and the age; the title;
-        // then a quiet line with status, priority, Project, the pills, the blocked badge and, at its end, the assignee.
+        // then a quiet line with status, priority, the due tag, Project, the pills, the blocked badge and, at its end, the
+        // assignee.
         <div role="gridcell" className={triageStyles.content}>
           <span className={triageStyles.face} aria-hidden="true">
             <Avatar name={requester} size="sm" />
@@ -378,10 +379,15 @@ export const RequestRow = memo(function RequestRow({
             </span>
             {columns[0].render(request, isHomeCopy ? undefined : rowKey)}
             <span data-row-meta="" className={triageStyles.meta}>
-              {statusControl}
-              {priorityControl}
-              {property("project")}
-              {pills}
+              <span className={triageStyles.pills}>
+                {statusControl}
+                {priorityControl}
+                {/* #133, #696: the due tag leads the pills, so it is the last to lose its place on the line. Only the
+                    follow-ups fold control is drawn before it (request-triage-row.module.css). */}
+                {dueTag}
+                {property("project")}
+                {pills}
+              </span>
               {visibility.pickedUpBy !== false && (
                 <span data-row-property="pickedUpBy" className={triageStyles.assignee}>
                   {columns.find((column) => column.key === "pickedUpBy")?.render(request)}
@@ -403,6 +409,7 @@ export const RequestRow = memo(function RequestRow({
           {priorityControl}
           <div className={styles.properties}>
             {pills}
+            {dueTag}
             {columns
               .filter(
                 (column) =>
