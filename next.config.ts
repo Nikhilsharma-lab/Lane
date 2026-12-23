@@ -16,6 +16,9 @@ dotenv.config({
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
+  // The commit a release deploys (`vercel deploy --build-env LANE_BUILD_COMMIT=<sha>`), written into the build: a CLI
+  // deploy of a `git archive` has no VERCEL_GIT_COMMIT_SHA. A Bug report's "Lane build" line reads it (laneBuild).
+  env: { LANE_BUILD_COMMIT: process.env.LANE_BUILD_COMMIT ?? "" },
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   experimental: {
     // Plan item 1.11: Request titles fully prefetch the detail route on

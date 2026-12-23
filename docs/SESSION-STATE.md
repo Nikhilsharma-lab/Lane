@@ -30,6 +30,19 @@ pushed with its PR open at Nikhil's word. Notes, the walk script and before/afte
   - A hydration warning in the app's log under reduced motion, on `main` too; it appears to come from the beta bar.
 - **Next:** review and merge the PR, check on Lane Staging after merge, then the third bug PR from #685.
 
+## December 23: Bug reports are on in production (#641)
+
+`LANE_BUG_REPORTS=1` (a Config) on Lane's Production, after #641's staging checks and with the privacy policy's Bug
+report lines live there (effective 15 December 2026). `07f368d8` rebuilt with it as `dpl_EZUQNNumKjeAA1g4TEZbjsMDNtM5`,
+checked without the domain, promoted; the switch-off build `dpl_QXU3KePyo8vLrkDGqA84vqGsNfxa` is the rollback.
+Nikhil's report from production filed as `lane-bug-reports#10` with `bug-report` and no `staging`, the note in a code
+block and a screenshot link to production's project; he accepted it. Lane Staging has had reports on since
+2026-12-18. `docs/operations/bug-reports.md` records both switches and how to turn one off.
+
+- **Found:** every report so far said "Lane build: `local`": a release's CLI deploy of a `git archive` has no
+  `VERCEL_GIT_COMMIT_SHA`. #724 has each release pass `--build-env LANE_BUILD_COMMIT=<sha>`; the release wizards
+  in `lane-build-notes` do from now on.
+
 ## December 23: `main` released to production (0061–0066, Guest retires)
 
 Release ticket #713 (go-ahead in chat, recorded on it), kit and record in
