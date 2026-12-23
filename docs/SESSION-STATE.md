@@ -1,5 +1,35 @@
 # Shared Claude / Codex handoff
 
+## December 23: one section heading style, and Activity's dates (#697), built; its PR is open
+
+Issue [#697](https://github.com/Nikhilsharma-lab/Lane/issues/697), the second of the seven bug PRs from #685. Branch
+`fix/697-reading-column-headings` (on `ef35c7db`), in the worktree `.claude/worktrees/697-reading-column-headings`,
+pushed with its PR open at Nikhil's word. Notes, the walk script and before/after screenshots:
+`~/Documents/Work/lane-build-notes/697/`.
+
+- **Built:**
+  - **R3:** every section heading in the reading column takes `.sectionHeading` (`detail.module.css`): 16px, weight
+    500, on the page and in the preview. "PRD or brief" and "No measurable impact" were 20px at 600, and "Problem to
+    solve" 14px. The three `.heading` rules that repeated the style are gone. The rule is in
+    `docs/design-system/request-pane-composition.md`.
+  - **R4:** Activity passes `DATE_LOCALE` (`en-GB`, `src/lib/dates.ts`) to Arc's Timeline: "Tuesday 15 December" and
+    "19:09". Arc's `timeline.tsx` is unchanged.
+- **Checked locally:** typecheck, lint, `design:check`, the full unit suite (5,242 passed), and the new
+  `e2e/request-section-headings.spec.ts`, which fails on `main`'s code. Walked as Admin, Member and Viewer, light and
+  dark, 390 to 1440, with reduced motion, on the e2e helpers' own rows (not Copperline).
+- **Not done:** the CI e2e set locally (`scripts/e2e/ci-specs.sh`; the PR's CI runs it), a keyboard walk (no focus
+  code changed), the Inbox's preview (the list's preview is the same component), and the Lane Staging check after
+  merge. Files, Design and Iterations headings are held by the unit test only.
+- **Found outside #697, not fixed (for Nikhil, on the issue):**
+  - Activity writes a morning time as "7:26", where Lane's other dates write "07:26". Arc's Timeline formats the hour,
+    so padding it means editing Arc's file.
+  - Section headings are 22.4px tall on the page and 24px in the preview: `.sectionHeading` sets no line height. The
+    same on `main`.
+  - `DATE_LOCALE` is used by Activity only; five other Arc date components still pass the literal `"en-GB"`.
+  - The new e2e spec is not in the CI set; the unit test is what guards this in CI.
+  - A hydration warning in the app's log under reduced motion, on `main` too; it appears to come from the beta bar.
+- **Next:** review and merge the PR, check on Lane Staging after merge, then the third bug PR from #685.
+
 ## December 23: Bug reports are on in production (#641)
 
 `LANE_BUG_REPORTS=1` (a Config) on Lane's Production, after #641's staging checks and with the privacy policy's Bug

@@ -4,6 +4,7 @@ import { goalText } from "@/lib/impact-presenter";
 import { MeasurementPlanSummary } from "./measurement-plan-summary";
 import { measurementAudienceLabel } from "@/lib/measurement-audience";
 import { measurementPlatformLabel } from "@/lib/request-measurement";
+import detailStyles from "./detail.module.css";
 import { SectionHeading } from "./section-heading";
 
 /** A Request's Goal section (#261). Plan item 2.5: Request detail passes id="expected-impact", a stable region its strip and stories address; the heading takes `${id}-heading`. */
@@ -52,7 +53,7 @@ export function ExpectedImpactSummary({
       aria-labelledby={id ? `${id}-heading` : undefined}
       className="space-y-3"
     >
-      <SectionHeading level={2} id={id ? `${id}-heading` : undefined} className="text-base font-medium">
+      <SectionHeading level={2} id={id ? `${id}-heading` : undefined} className={detailStyles.sectionHeading}>
         Goal
       </SectionHeading>
       <dl className="grid gap-4 sm:grid-cols-2">

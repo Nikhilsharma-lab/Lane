@@ -8,6 +8,7 @@ import {
   measurementUnitLabel,
   type MeasurementPlan,
 } from "@/lib/request-measurement";
+import detailStyles from "./detail.module.css";
 import styles from "./measurement-plan-summary.module.css";
 import { passFailDetails } from "@/lib/pass-fail-check";
 import { SectionHeading } from "./section-heading";
@@ -49,7 +50,7 @@ export function MeasurementPlanSummary({
       aria-labelledby={id ? `${id}-heading` : undefined}
       className={styles.summary}
     >
-      <SectionHeading level={2} id={id ? `${id}-heading` : undefined} className={styles.heading}>
+      <SectionHeading level={2} id={id ? `${id}-heading` : undefined} className={detailStyles.sectionHeading}>
         Goal
       </SectionHeading>
       {primary.key === "check" ? (

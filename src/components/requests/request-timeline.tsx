@@ -18,6 +18,7 @@ import { liveJourney, timelineSteps, type JourneyOutline } from "./request-timel
 import { JourneyLine } from "./journey-line";
 import { LocalTime } from "./local-time";
 import { viewerToday } from "./journey-refresh";
+import detailStyles from "./detail.module.css";
 import styles from "./request-timeline.module.css";
 import { Placeholder } from "@/components/loading/placeholder";
 import { SectionHeading } from "./section-heading";
@@ -29,7 +30,7 @@ import { useRequestTimelineViews } from "./use-request-timeline-views";
 function ActivityHeld({ children }: { children: ReactNode }) {
   return (
     <section id="request-activity" aria-labelledby="request-activity-heading" className={styles.timeline}>
-      <SectionHeading level={2} id="request-activity-heading" className={styles.heading}>
+      <SectionHeading level={2} id="request-activity-heading" className={detailStyles.sectionHeading}>
         Activity
       </SectionHeading>
       {children}
@@ -98,7 +99,7 @@ function JourneyTimeline({ request, orgId, readOnly = false, reader }: Props) {
     return (
       <>
         <section id="journey" aria-labelledby="journey-heading" className={styles.timeline}>
-          <SectionHeading level={2} id="journey-heading" className={styles.heading}>
+          <SectionHeading level={2} id="journey-heading" className={detailStyles.sectionHeading}>
             Journey
           </SectionHeading>
           <p role="alert">{error}</p>
@@ -150,7 +151,13 @@ function JourneyTimeline({ request, orgId, readOnly = false, reader }: Props) {
       <>
         <section id="journey" aria-labelledby="journey-heading" className={styles.timeline}>
           <div className={styles.header}>
-            <SectionHeading level={2} id="journey-heading" tabIndex={-1} ref={heading} className={styles.heading}>
+            <SectionHeading
+              level={2}
+              id="journey-heading"
+              tabIndex={-1}
+              ref={heading}
+              className={detailStyles.sectionHeading}
+            >
               Journey
             </SectionHeading>
             <p className={`${styles.end} ${styles.muted}`}>
@@ -240,7 +247,13 @@ function JourneyTimeline({ request, orgId, readOnly = false, reader }: Props) {
     <>
       <section id="journey" aria-labelledby="journey-heading" className={styles.timeline}>
         <div className={styles.header}>
-          <SectionHeading level={2} id="journey-heading" tabIndex={-1} ref={heading} className={styles.heading}>
+          <SectionHeading
+            level={2}
+            id="journey-heading"
+            tabIndex={-1}
+            ref={heading}
+            className={detailStyles.sectionHeading}
+          >
             Journey
           </SectionHeading>
           <p className={`${styles.end} ${styles.muted}`}>Requester: {release.requesterName}</p>
