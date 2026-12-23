@@ -136,7 +136,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     down, the report sends and the server logs one line.
   - **The switch:** reports are off until `LANE_BUG_REPORTS` is `1` and `LANE_GITHUB_ISSUES_TOKEN` is set. While off,
     the row and the bar's action are hidden (the bar keeps its beta note) and the server refuses, so a stale page files
-    nothing. The privacy policy's lines about reports are live in production before the switch goes on there.
+    nothing. The privacy policy's lines about reports are live in production before the switch goes on there. On in
+    both since #641: Lane Staging from 2026-12-18, production from 2026-12-23.
   - **Retention:** a report closes when its Lane fix merges. A script Nikhil runs monthly (no cron job) deletes closed
     reports closed more than 60 days ago with their screenshots (so each goes within 90 days of closing, as the privacy
     policy says), and screenshot folders older than a day with no issue.
