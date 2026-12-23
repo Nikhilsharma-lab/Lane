@@ -42,7 +42,7 @@ the registry's own.
   `--interaction-hover` in place of `currentColor` mixes. The inverted tone's muted text, a `color-mix` upstream, is
   `--background`: Lane uses only the neutral tone, and the theme file has no see-through background ink.
 - `src/components/arc/announcement-bar/announcement-bar.tsx` (local SHA-256
-  `b855c7e2d1d340bfe295b1278feea522b6ea1aa92d6e50f687ad1216a410d6f9`): `motion.*` components are `m.*`, as in every
+  `7e5a5b63e463a38596f63a34a52799587f50b3175fd3c8f5fa5780f985408bc1`): `motion.*` components are `m.*`, as in every
   Arc component Lane renders under its strict `LazyMotion` boundary (#266). The three physical springs (stiffness and damping
   worked out from `spring.smooth`) are `spring.smooth` itself, and the countdown digits' spring is `spring.snappy`, so
   the motion contract holds (presets, bounce 0). The ring's remaining time is written

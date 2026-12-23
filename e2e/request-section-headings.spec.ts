@@ -1,6 +1,6 @@
 /**
- * #697 (R3): every section heading in the reading column is one size and weight, on the Request page (h2) and in the
- * list's preview (h3), for each role. Before, "PRD or brief" and "No measurable impact" took the global heading
+ * #697 (R3): every section heading in the reading column is one size, weight and line height, on the Request page (h2)
+ * and in the list's preview (h3), for each role. Before, "PRD or brief" and "No measurable impact" took the global heading
  * (larger, weight 600) and "Problem to solve" was a size smaller.
  */
 import type { Locator, Page } from "@playwright/test";
@@ -10,19 +10,19 @@ import { createRoleWorkspace, seedComment, seedRoleRequest } from "./helpers/rol
 
 const column = (page: Page) => page.getByRole("main").locator("[data-detail-main]");
 
-/** Each heading's name with its computed size and weight. */
+/** Each heading's name with its computed size, weight and line height. */
 const drawn = (headings: Locator) =>
   headings.evaluateAll((nodes) =>
     nodes.map((node) => {
-      const { fontSize, fontWeight } = getComputedStyle(node);
-      return { name: node.textContent?.trim() ?? "", fontSize, fontWeight };
+      const { fontSize, fontWeight, lineHeight } = getComputedStyle(node);
+      return { name: node.textContent?.trim() ?? "", fontSize, fontWeight, lineHeight };
     }),
   );
 
-async function oneStyle(headings: Locator, names: string[]) {
-  // The Journey's reads have arrived, so its sections are the saved ones.
-  await expect(headings.filter({ hasText: "Activity" })).toBeVisible();
-  const found = await drawn(headings);
+async function oneStyle(column: Locator, tag: "h2" | "h3", names: string[]) {
+  // The Journey's reads have arrived, so the headings are the saved sections' and none is swapped while measured.
+  await expect(column.getByRole("region", { name: "Recorded Request activity" })).toBeVisible();
+  const found = await drawn(column.locator(tag));
   expect(found.map(({ name }) => name)).toEqual(expect.arrayContaining(names));
   const [first] = found;
   expect(first.fontWeight).toBe("500");
@@ -30,11 +30,12 @@ async function oneStyle(headings: Locator, names: string[]) {
     expect(heading, `${heading.name} is drawn as ${first.name}`).toMatchObject({
       fontSize: first.fontSize,
       fontWeight: first.fontWeight,
+      lineHeight: first.lineHeight,
     });
   return first;
 }
 
-test("the reading column's section headings are one size and weight, on the page and in the preview (#697)", async ({
+test("the reading column's section headings are one size, weight and line height, on the page and in the preview (#697)", async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -56,19 +57,17 @@ test("the reading column's section headings are one size and weight, on the page
       await test.step(name, async () => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(`/requests/${measured}`);
-        const onPage = await oneStyle(column(page).locator("h2"), sections);
+        const onPage = await oneStyle(column(page), "h2", sections);
 
         await page.goto(`/requests/${unmeasured}`);
-        expect(await oneStyle(column(page).locator("h2"), ["Problem to solve", "No measurable impact"])).toEqual(
-          onPage,
-        );
+        expect(await oneStyle(column(page), "h2", ["Problem to solve", "No measurable impact"])).toEqual(onPage);
 
         await page.goto("/");
         const preview = page.getByRole("main").locator("[data-detail-peek] [data-detail-main]");
         await expect(
           preview.getByRole("heading", { level: 2, name: "Checkout asks for the card again" }),
         ).toBeVisible();
-        expect(await oneStyle(preview.locator("h3"), sections)).toEqual(onPage);
+        expect(await oneStyle(preview, "h3", sections)).toEqual(onPage);
       });
     }
   } finally {

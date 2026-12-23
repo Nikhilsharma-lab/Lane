@@ -32,6 +32,28 @@ before/after screenshots: `~/Documents/Work/lane-build-notes/700/`.
   installed), and the Lane Staging check after merge.
 - **Next:** review and merge the PR, check on Lane Staging after merge, then the next bug PR from #685.
 
+## December 23: #697's follow-ups, built at Nikhil's word; its PR is open
+
+#697 merged as #723 (`5b2f0dba`). Nikhil then asked for the points found outside it to be fixed. Branch
+`fix/697-follow-ups`, in the worktree `.claude/worktrees/697-reading-column-headings`. Notes and screenshots:
+`~/Documents/Work/lane-build-notes/697/follow-ups/`.
+
+- **Built:**
+  - Activity writes a morning time as "07:26": Arc's Timeline formats the hour as two digits (an Arc edit, in the
+    ledger).
+  - `.sectionHeading` sets its line height (`--text-base--line-height`), so section headings are 24px tall on the page
+    as in the preview. Chosen without asking: the line height that goes with the heading's size.
+  - The five date pickers that passed the literal `"en-GB"` take `DATE_LOCALE`.
+  - `e2e/request-section-headings.spec.ts` is in the CI set, and compares line height too.
+  - The beta bar no longer reports a hydration mismatch with reduced motion on: Arc's Announcement bar takes reduced
+    motion after hydration (an Arc edit, in the ledger).
+- **Checked locally:** typecheck, lint, `design:check`, the touched unit tests, the kept e2e spec, and a walk as
+  Admin, Member and Viewer, light and dark, 390 to 1440, with reduced motion (no hydration warning in the app's log).
+  The full unit suite and the CI e2e set are left to the PR's CI.
+- **Not done: the Lane Staging check of #697.** Lane Staging serves `07f368d8`, from before #723; it needs a release
+  of `main` (a release ticket and Nikhil's go-ahead), and its signed-in check needs `.env.staging.local`.
+- **Next:** review and merge this PR, release `main` to Lane Staging and check #696 and #697 there, then #698 or #699.
+
 ## December 23: the bar says when Close Request opens, and its jump scrolls only the column (#699), built; its PR is open
 
 Issue [#699](https://github.com/Nikhilsharma-lab/Lane/issues/699), the third of the seven bug PRs from #685. Branch

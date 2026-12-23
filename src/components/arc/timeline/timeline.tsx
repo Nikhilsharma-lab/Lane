@@ -206,8 +206,8 @@ export function Timeline({ events, now, label, timeZone = "UTC", locale = "en-US
     return [...byDay].map(([day, rows]) => ({ day, rows, label: day === today ? "Today" : day === yesterday ? "Yesterday" : heading.format(new Date(rows[0]!.time)) }));
   }, [events, now, timeZone, locale]);
   const formats = useMemo(() => ({
-    clock: new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone }),
-    full: new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone }),
+    clock: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone }),
+    full: new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone }),
   }), [locale, timeZone]);
 
   // Rows that come into view together are spaced a beat apart, so the line reads as drawing down the feed.
