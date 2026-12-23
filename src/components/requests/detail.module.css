@@ -220,6 +220,7 @@
   color: var(--foreground);
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
+  line-height: var(--text-base--line-height);
 }
 .sectionCount,
 .muted {

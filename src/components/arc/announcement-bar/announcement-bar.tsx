@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatePresence, animate, m, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { AnimationPlaybackControls, Transition, Variants } from "motion/react";
@@ -161,11 +161,18 @@ function Face({ announcement, direction, reduced, position, total, onSize, onAct
 
 const RING = 2 * Math.PI * 8;
 
+const subscribeNothing = () => () => {};
+/** Reduced motion is only known in the browser, so the first client render matches the server before it takes effect. */
+function useReducedMotionSafe() {
+  const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  return !!useReducedMotion() && hydrated;
+}
+
 export const AnnouncementBar = forwardRef<HTMLElement, AnnouncementBarProps>(function AnnouncementBar({
   messages, id, open: openProp, defaultOpen = true, onOpenChange, index: indexProp, defaultIndex = 0, onIndexChange,
   interval = 6000, autoPlay = true, controls = false, dismissible = true, tone = "neutral", onAction, onCountdownEnd, label = "Announcements", className,
 }, ref) {
-  const reduced = !!useReducedMotion();
+  const reduced = useReducedMotionSafe();
   const uid = useId();
   const total = messages.length;
 

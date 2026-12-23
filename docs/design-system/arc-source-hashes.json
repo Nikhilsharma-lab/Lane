@@ -25,7 +25,7 @@
     "source": "https://uiarc.dev/r/announcement-bar.json",
     "file": "src/components/arc/announcement-bar/announcement-bar.tsx",
     "upstreamSha256": "6e899a85b341fc3283caac486e462f263443711f8011c34b32993bafe1a273dc",
-    "localSha256": "b855c7e2d1d340bfe295b1278feea522b6ea1aa92d6e50f687ad1216a410d6f9"
+    "localSha256": "7e5a5b63e463a38596f63a34a52799587f50b3175fd3c8f5fa5780f985408bc1"
   },
   {
     "id": "arc-foundation",
@@ -513,7 +513,7 @@
     "source": "https://uiarc.dev/r/timeline.json",
     "file": "src/components/arc/timeline/timeline.tsx",
     "upstreamSha256": "ea458dc8893e9f70957e027859501f29af48e85e06915ead7443eb8e31635490",
-    "localSha256": "8eae591b33e3ffc1ce386ac6f7c56274706683761d5e8c7c79085e3b542b48fb"
+    "localSha256": "fb17e1d051401ab2e1e6d877cfebabb8bc0399aa06ab56c91afb632ab5a134e2"
   },
   {
     "id": "timeline",

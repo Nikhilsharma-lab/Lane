@@ -3,7 +3,7 @@
 import { useRef, useState, type RefObject } from "react";
 import { DateRangePicker, type DateRange } from "@/components/date-range-picker-lazy";
 import { useToday } from "@/components/arc/lib/use-today";
-import { plannedDay } from "@/lib/dates";
+import { DATE_LOCALE, plannedDay } from "@/lib/dates";
 import { Dialog, DialogContent } from "@/components/popup/adaptive-dialog";
 import styles from "./measurement-date-dialog.module.css";
 
@@ -82,7 +82,7 @@ export function MeasurementDateDialog({
           <DateRangePicker
             key={session.version}
             embedded
-            locale="en-GB"
+            locale={DATE_LOCALE}
             label="Measurement dates"
             value={value}
             presets={[]}

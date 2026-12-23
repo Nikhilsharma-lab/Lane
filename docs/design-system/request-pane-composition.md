@@ -52,7 +52,7 @@ Side panel      Requester's card · properties · Follow-up of / Follow-ups · O
 
 Headings: the title is the page's h1 and the preview's h2; sections and the panel's blocks are one level below
 (`SectionHeading`, `PreviewHeadings`). Every section heading in the reading column takes `.sectionHeading`
-(`detail.module.css`), so they are one size and weight on the page and in the preview (#697).
+(`detail.module.css`), so they are one size, weight and line height on the page and in the preview (#697).
 
 ## Folding and widths
 

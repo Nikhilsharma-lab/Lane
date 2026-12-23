@@ -22,16 +22,23 @@ const views = {
 
 const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
+const shown = (views: Views) =>
+  renderToStaticMarkup(createElement(AppProviders, null, createElement(RequestActivity, { request, views })));
+
 describe("the Request page's Activity", () => {
   it("writes a day as “Wednesday 21 October” and a time as “19:09”", () => {
-    const markup = renderToStaticMarkup(
-      createElement(AppProviders, null, createElement(RequestActivity, { request, views })),
-    );
-    const shown = text(markup);
-    expect(shown).toContain("Wednesday 21 October");
-    expect(shown).toContain("19:09");
+    const markup = shown(views);
+    expect(text(markup)).toContain("Wednesday 21 October");
+    expect(text(markup)).toContain("19:09");
     expect(markup).toContain("Wednesday 21 October at 19:09");
-    expect(shown).not.toContain("October 21");
-    expect(shown).not.toMatch(/\d [AP]M\b/);
+    expect(text(markup)).not.toContain("October 21");
+    expect(text(markup)).not.toMatch(/\d [AP]M\b/);
+  });
+
+  it("writes a morning time with two digits, “07:26”, as Lane's other times are", () => {
+    const morning = { ...views, release: { ...views.release, pickedUpAt: "2026-10-21T07:26:00Z" } } as Views;
+    const markup = shown(morning);
+    expect(text(markup)).toContain(" 07:26 ");
+    expect(markup).toContain("Wednesday 21 October at 07:26");
   });
 });

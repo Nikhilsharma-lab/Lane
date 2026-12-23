@@ -14,6 +14,7 @@ import { useEscapeClosesPickerFirst } from "./picker-escape";
 import styles from "./request-timeline.module.css";
 import noteStyles from "./is-it-live.module.css";
 import popupStyles from "@/components/popup/popup.module.css";
+import { DATE_LOCALE } from "@/lib/dates";
 
 preloadDatePicker();
 
@@ -111,7 +112,7 @@ export function ReleaseForm({
         onChange={(day) => setDate(day ? localDay(day) : "")}
         minDate={localDate(earliest)}
         maxDate={localDate(today)}
-        locale="en-GB"
+        locale={DATE_LOCALE}
         disabled={busy}
       />
       {measured && (

@@ -26,6 +26,7 @@ import { countLabel, dayKey, isApple, SORTS, type Data } from "./workspace-searc
 import { Preview, RecentQuery, ResultRow } from "./workspace-search-results-rows";
 import { Facets } from "./workspace-search-results-facets";
 import { useWorkspaceSearchResultsView } from "./use-workspace-search-results-view";
+import { DATE_LOCALE } from "@/lib/dates";
 
 /** The licensed block's count movement follows the direction of a real result change. */
 function CountRoll({ value }: { value: number }) {
@@ -476,7 +477,7 @@ export function WorkspaceSearchResults({
         >
           <DateRangePicker
             embedded
-            locale="en-GB"
+            locale={DATE_LOCALE}
             value={range}
             label="Created date range"
             months={1}
