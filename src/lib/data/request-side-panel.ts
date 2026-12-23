@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, notInArray, or } from "drizzle-orm";
 import { db, member, profiles, requests } from "@/db";
 import type { MemberAuth } from "@/lib/auth-guard";
 import { seeable } from "@/lib/request-access";
@@ -26,7 +26,7 @@ export type RequestSidePanelData = {
   /** The Request this one follows up, when the reader may see it. */
   followUpOf: RequestRef | null;
   followUps: RequestRef[];
-  /** The Requester's five most recent other Requests the reader may see. */
+  /** The Requester's five most recent other Requests the reader may see, not counting the follow-up rows above. */
   others: RequestRef[];
   /** The assignee has left the workspace, so the bar waits on "someone" (Nikhil, PR #642). */
   assigneeLeft: boolean;
@@ -96,7 +96,15 @@ export async function loadRequestSidePanel(auth: MemberAuth, requestId: string):
     db
       .select(refColumns)
       .from(requests)
-      .where(and(eq(requesterColumn, requesterId), ne(requests.id, request.id), visible))
+      .where(
+        and(
+          eq(requesterColumn, requesterId),
+          // #698: the Request itself, the Request it follows up and its own follow-ups have their own rows.
+          notInArray(requests.id, request.followUpOf ? [request.id, request.followUpOf] : [request.id]),
+          or(isNull(requests.followUpOf), ne(requests.followUpOf, request.id)),
+          visible,
+        ),
+      )
       .orderBy(desc(requests.createdAt), desc(requests.id))
       .limit(OTHER_REQUESTS),
   ]);

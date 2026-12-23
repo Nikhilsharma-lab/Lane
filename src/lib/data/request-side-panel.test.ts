@@ -1,7 +1,7 @@
 /**
  * #635: the Request side panel's server read. The Requester's card (name and profile label of whoever an Admin
  * handed it over to, else whoever filed it; "Former member" once they've left), the follow-ups or the Request it follows up, and the
- * Requester's five most recent other Requests, all under `seeable`, which every role in the workspace reads alike (#665).
+ * Requester's five most recent other Requests (not the follow-ups or the Original Request, #698), all under `seeable`, which every role in the workspace reads alike (#665).
  *
  * ISOLATION: its own workspace, which the test database reset removes; every Request id is fresh, so a rerun adds
  * rows apart.
@@ -22,7 +22,8 @@ const ANA = "user_side_panel_ana",
   MINA = "user_side_panel_mina",
   GUS = "user_side_panel_gus",
   VIC = "user_side_panel_vic",
-  LEO = "user_side_panel_leo";
+  LEO = "user_side_panel_leo",
+  FAY = "user_side_panel_fay";
 const as = (userId: string, role: MemberAuth["role"]): MemberAuth => ({ userId, orgId: ORG, role });
 const admin = as(ANA, "admin"),
   member = as(MINA, "member"),
@@ -40,6 +41,12 @@ const ids = {
   followUp: randomUUID(),
   closedFollowUp: randomUUID(),
 };
+// #698: Fay's Requests, oldest first: five others, then an Original Request and three follow-ups of it, all hers.
+const fay = {
+  others: Array.from({ length: 5 }, () => randomUUID()),
+  original: randomUUID(),
+  followUps: Array.from({ length: 3 }, () => randomUUID()),
+};
 
 beforeAll(async () => {
   await db.insert(organizations).values({ id: ORG, name: "Side panel", slug: ORG }).onConflictDoNothing();
@@ -52,9 +59,10 @@ beforeAll(async () => {
       { id: VIC, fullName: "Vic Viewer", email: "side-panel-vic@test.local", role: "pm" },
       // Leo filed a Request and has since left the workspace: a profile, no member row.
       { id: LEO, fullName: "Leo Left", email: "side-panel-leo@test.local", role: "developer" },
+      { id: FAY, fullName: "Fay Follow", email: "side-panel-fay@test.local", role: "pm" },
     ])
     .onConflictDoNothing();
-  await addMembers(ORG, { [ANA]: "admin", [MINA]: "member", [GUS]: "member", [VIC]: "viewer" });
+  await addMembers(ORG, { [ANA]: "admin", [MINA]: "member", [GUS]: "member", [VIC]: "viewer", [FAY]: "member" });
   const row = (id: string, day: number, facts: Partial<typeof requests.$inferInsert> = {}) => ({
     id,
     orgId: ORG,
@@ -86,6 +94,15 @@ beforeAll(async () => {
       row(ids.followUp, 24, { createdBy: ANA, followUpOf: current }),
       row(ids.closedFollowUp, 25, { createdBy: ANA, followUpOf: current, status: "done" }),
     ]);
+  await db
+    .insert(requests)
+    .values([
+      ...fay.others.map((id, index) => row(id, 40 + index, { createdBy: FAY })),
+      row(fay.original, 45, { createdBy: FAY }),
+    ]);
+  await db
+    .insert(requests)
+    .values(fay.followUps.map((id, index) => row(id, 46 + index, { createdBy: FAY, followUpOf: fay.original })));
 });
 
 const codesOf = (refs: { id: string }[]) => refs.map((ref) => ref.id);
@@ -144,6 +161,19 @@ describe("the Request side panel (#635)", () => {
     const followUp = await loadRequestSidePanel(member, ids.followUp);
     expect(followUp!.followUpOf).toMatchObject({ id: current, title: "Request 14", status: "open" });
     expect(followUp!.followUps).toEqual([]);
+  });
+
+  it("leaves the Request's own follow-ups out of Other Requests, so five other Requests fill it (#698)", async () => {
+    const panel = await loadRequestSidePanel(member, fay.original);
+    expect(codesOf(panel!.followUps)).toEqual(fay.followUps);
+    expect(codesOf(panel!.others)).toEqual([...fay.others].reverse());
+  });
+
+  it("leaves the Original Request out of a follow-up's Other Requests (#698)", async () => {
+    const panel = await loadRequestSidePanel(member, fay.followUps[0]);
+    expect(panel!.followUpOf).toMatchObject({ id: fay.original });
+    expect(codesOf(panel!.others)).not.toContain(fay.original);
+    expect(panel!.others).toHaveLength(5);
   });
 
   it("shows whoever filed it when nothing was handed over, with the other Requests they're the Requester of", async () => {
