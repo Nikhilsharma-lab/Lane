@@ -1,5 +1,29 @@
 # Shared Claude / Codex handoff
 
+## December 23: `main` released to production (0061–0066, Guest retires)
+
+Release ticket #713 (go-ahead in chat, recorded on it), kit and record in
+`lane-build-notes/release-production-2026-12-23/`, run by Nikhil as one wizard (`release-production.sh`). Production
+went from `877a8c17` at 0060 to `07f368d8`, the build Lane Staging passed in #707, at 0066. It closes #582's
+production half and #670's production steps.
+
+- **Found first: production was down.** Its Supabase project (free plan) had been paused for inactivity: the project's
+  host stopped resolving, the pooler answered `tenant/user postgres.<ref> not found`, and every database read failed
+  (`/api/auth/get-session` 500, so no sign-in). Nikhil resumed it from the dashboard. Supabase pauses free projects
+  after about a week of low activity; Pro projects aren't paused. Undecided: Pro, or keeping traffic up.
+- **Two kits, in this order:** 0061–0064 with the 2026-12-16 kit (`bb5ece2b`), which rehearses only to 0064; then the
+  Guest script; then 0065 and 0066 with main's kit. main's kit rehearses to 0066, which refuses while a Guest row is
+  left, and the Guest script can't run before 0062 (it deletes from `request_subscriptions`).
+- **Migrated:** export `lane-production-2026-12-23T06-40-12-331Z` (45 rows, 2 files), 0061–0064 (0062 backfilled 2
+  Requests; 0064 found 0 saved Where choices); export `…T06-58-40-496Z`, 0065; deploy; export `…T07-33-59-284Z`, 0066
+  (pre-check all 0). At 0066 with nothing missing; `check-blanks` passed at 0064 and at 0066.
+- **Guests:** none on production. The dry run found no Guest, Guest invitation or Guest submission; nothing deleted.
+- **Deployed:** `dpl_QXU3KePyo8vLrkDGqA84vqGsNfxa`, checked without the domain, promoted. Bug reports stay off
+  (#641's production half). No rollback past 0066.
+- **Checked:** Nikhil, signed in: no Guest submission or "waiting to be taken on" on Requests, none on a Request,
+  Invite people offers Admin, Member, Viewer. The e2e harness refuses production; the Viewer's half was walked on
+  staging on this build. Exports tracked for deletion by 2027-01-20 in #709.
+
 ## December 22: `main` released to Lane Staging with #660's rollout (Guest deleted, 0065, 0066)
 
 Release ticket #707 (go-ahead in chat, recorded on it), kit and record in
@@ -30,7 +54,7 @@ merge), in #670's order. Production wasn't touched: it still serves `877a8c17` a
 - **Left over, fixed in #711:** the Same problem actions still refused with "Guests can’t link Requests in this
   workspace." A Viewer gets guardCanChange's own refusal; only someone outside the workspace saw it, and now sees
   "Request unavailable."
-- **Production:** Nikhil's go-ahead on 2026-12-23; its release has its own ticket and kit.
+- **Production:** released the next day (#713, above).
 
 ## December 22: names give way last (#696), built; its PR is open
 
