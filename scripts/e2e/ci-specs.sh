@@ -29,6 +29,8 @@ SPECS=(
   e2e/beta-bar.spec.ts
   # Typing in an older goal's Current value as the Metrics library arrives keeps what was typed.
   e2e/edit-goal-as-metrics-arrive.spec.ts
+  # #699: the bar's Close Request waits for the due date, and its jump scrolls the column, not the frame.
+  e2e/request-bar-close-jump.spec.ts
 )
 port="${E2E_PORT:-3100}"
 base="http://localhost:$port"
