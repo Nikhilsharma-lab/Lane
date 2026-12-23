@@ -19,10 +19,10 @@ const drawn = (headings: Locator) =>
     }),
   );
 
-async function oneStyle(headings: Locator, names: string[]) {
-  // The Journey's reads have arrived, so its sections are the saved ones.
-  await expect(headings.filter({ hasText: "Activity" })).toBeVisible();
-  const found = await drawn(headings);
+async function oneStyle(column: Locator, tag: "h2" | "h3", names: string[]) {
+  // The Journey's reads have arrived, so the headings are the saved sections' and none is swapped while measured.
+  await expect(column.getByRole("region", { name: "Recorded Request activity" })).toBeVisible();
+  const found = await drawn(column.locator(tag));
   expect(found.map(({ name }) => name)).toEqual(expect.arrayContaining(names));
   const [first] = found;
   expect(first.fontWeight).toBe("500");
@@ -57,19 +57,17 @@ test("the reading column's section headings are one size, weight and line height
       await test.step(name, async () => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(`/requests/${measured}`);
-        const onPage = await oneStyle(column(page).locator("h2"), sections);
+        const onPage = await oneStyle(column(page), "h2", sections);
 
         await page.goto(`/requests/${unmeasured}`);
-        expect(await oneStyle(column(page).locator("h2"), ["Problem to solve", "No measurable impact"])).toEqual(
-          onPage,
-        );
+        expect(await oneStyle(column(page), "h2", ["Problem to solve", "No measurable impact"])).toEqual(onPage);
 
         await page.goto("/");
         const preview = page.getByRole("main").locator("[data-detail-peek] [data-detail-main]");
         await expect(
           preview.getByRole("heading", { level: 2, name: "Checkout asks for the card again" }),
         ).toBeVisible();
-        expect(await oneStyle(preview.locator("h3"), sections)).toEqual(onPage);
+        expect(await oneStyle(preview, "h3", sections)).toEqual(onPage);
       });
     }
   } finally {
