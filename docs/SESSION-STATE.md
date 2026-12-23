@@ -22,6 +22,31 @@
   of `main` (a release ticket and Nikhil's go-ahead), and its signed-in check needs `.env.staging.local`.
 - **Next:** review and merge this PR, release `main` to Lane Staging and check #696 and #697 there, then #698 or #699.
 
+## December 23: the bar says when Close Request opens, and its jump scrolls only the column (#699), built; its PR is open
+
+Issue [#699](https://github.com/Nikhilsharma-lab/Lane/issues/699), the third of the seven bug PRs from #685. Branch
+`fix/699-close-opens-on` (on `5b2f0dba`), in an agent worktree. Notes, the run scripts and before/after
+screenshots: `~/Documents/Work/lane-build-notes/699/`.
+
+- **Built:**
+  - On a Measuring Request before its result is due, the Requester's bar reads "Close opens on ‹date›" in the waiting
+    line's style, with no button (under the title below 1080px, as the waiting line does). From the due date it is
+    Close Request, as before. The date comes from `closeOpensOn` in `src/lib/request-journey.ts`, which the Journey's
+    "Opens on" now reads too, so the two can't disagree.
+  - The bar's jump (`jumpTo`, `detail-next-step.tsx`) scrolls only the box that scrolls the Journey's button: the
+    reading column from 640px up, the pane's content area on a phone (where the column grows with the page). It used
+    `scrollIntoView`, which also scrolled the shell (clipped, so the frame, bar and beta note slid up 45px).
+- **Checked locally:** typecheck, lint, biome, `design:check`, the full unit suite (5,247 passed), the CI e2e set
+  with the new `e2e/request-bar-close-jump.spec.ts` (now in it; red on `main`'s code). Walked as Admin (the
+  Requester), Member and Viewer, light and dark, 390 to 1440, reduced motion, the jump by keyboard (Enter opens the
+  form, Escape returns focus to the Journey's Close Request), on the e2e helpers' rows (not Copperline).
+- **Not done:** the Inbox preview walk (same component as the page's bar), a physical phone, and the Lane Staging
+  check after merge.
+- **Found outside #699, not fixed (for Nikhil, on the issue):** the bar still offers Close Request when the Journey
+  greys it for "There is no agreed goal to measure against."; the state line's Conversation jump
+  (`detail-properties.tsx`) still uses `scrollIntoView`, so it can move the frame the same way.
+- **Next:** review and merge the PR, check on Lane Staging after merge, then the next bug PR from #685.
+
 ## December 23: one section heading style, and Activity's dates (#697), built; its PR is open
 
 Issue [#697](https://github.com/Nikhilsharma-lab/Lane/issues/697), the second of the seven bug PRs from #685. Branch

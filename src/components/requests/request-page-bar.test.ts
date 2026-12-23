@@ -142,10 +142,27 @@ describe("the Request page's bar (#635)", () => {
   it("offers Record release to the assignee once Done, and Close Request to the Requester once Measuring", () => {
     expect(buttons(bar(render(at("done"), { userId: "user_dev" })))).toContain("Record release");
     expect(text(bar(render(at("done"))))).toContain("Waiting on Dev Designer to record the release");
-    expect(buttons(bar(render(at("measuring"), { userId: "user_robin" })))).toContain("Close Request");
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-01T09:00:00Z") });
+    try {
+      expect(buttons(bar(render(at("measuring"), { userId: "user_robin" })))).toContain("Close Request");
+    } finally {
+      vi.useRealTimers();
+    }
     expect(text(bar(render(at("measuring"))))).toContain("Waiting on Robin Requester to record the result");
     const former = { ...panel, requester: { name: "Former member", label: null, former: true } };
     expect(text(bar(render(at("measuring"), {}, former)))).toContain("Waiting for someone to record the result");
+  });
+
+  it("tells the Requester when Close Request opens, with no action, before the result is due (#699)", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-31T23:00:00Z") });
+    try {
+      const shown = bar(render(at("measuring"), { userId: "user_robin" }));
+      expect(text(shown)).toContain("Close opens on 1 Nov");
+      expect(buttons(shown)).not.toContain("Close Request");
+      expect(shown).not.toContain("data-detail-jump");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("gives a Viewer their line and the comment box, with no action (#661)", () => {

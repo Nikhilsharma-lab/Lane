@@ -31,6 +31,8 @@ SPECS=(
   e2e/edit-goal-as-metrics-arrive.spec.ts
   # #697: the reading column's section headings are one size, weight and line height, on the page and in the preview.
   e2e/request-section-headings.spec.ts
+  # #699: the bar's Close Request waits for the due date, and its jump scrolls the column, not the frame.
+  e2e/request-bar-close-jump.spec.ts
 )
 port="${E2E_PORT:-3100}"
 base="http://localhost:$port"
