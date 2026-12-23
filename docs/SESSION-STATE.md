@@ -29,6 +29,61 @@ pushed with its PR open at Nikhil's word. Notes, the walk script and before/afte
   - The new e2e spec is not in the CI set; the unit test is what guards this in CI.
   - A hydration warning in the app's log under reduced motion, on `main` too; it appears to come from the beta bar.
 - **Next:** review and merge the PR, check on Lane Staging after merge, then the third bug PR from #685.
+## December 23: `main` released to production (0061–0066, Guest retires)
+
+Release ticket #713 (go-ahead in chat, recorded on it), kit and record in
+`lane-build-notes/release-production-2026-12-23/`, run by Nikhil as one wizard (`release-production.sh`). Production
+went from `877a8c17` at 0060 to `07f368d8`, the build Lane Staging passed in #707, at 0066. It closes #582's
+production half and #670's production steps.
+
+- **Found first: production was down.** Its Supabase project (free plan) had been paused for inactivity: the project's
+  host stopped resolving, the pooler answered `tenant/user postgres.<ref> not found`, and every database read failed
+  (`/api/auth/get-session` 500, so no sign-in). Nikhil resumed it from the dashboard. Supabase pauses free projects
+  after about a week of low activity; Pro projects aren't paused. Undecided: Pro, or keeping traffic up.
+- **Two kits, in this order:** 0061–0064 with the 2026-12-16 kit (`bb5ece2b`), which rehearses only to 0064; then the
+  Guest script; then 0065 and 0066 with main's kit. main's kit rehearses to 0066, which refuses while a Guest row is
+  left, and the Guest script can't run before 0062 (it deletes from `request_subscriptions`).
+- **Migrated:** export `lane-production-2026-12-23T06-40-12-331Z` (45 rows, 2 files), 0061–0064 (0062 backfilled 2
+  Requests; 0064 found 0 saved Where choices); export `…T06-58-40-496Z`, 0065; deploy; export `…T07-33-59-284Z`, 0066
+  (pre-check all 0). At 0066 with nothing missing; `check-blanks` passed at 0064 and at 0066.
+- **Guests:** none on production. The dry run found no Guest, Guest invitation or Guest submission; nothing deleted.
+- **Deployed:** `dpl_QXU3KePyo8vLrkDGqA84vqGsNfxa`, checked without the domain, promoted. Bug reports stay off
+  (#641's production half). No rollback past 0066.
+- **Checked:** Nikhil, signed in: no Guest submission or "waiting to be taken on" on Requests, none on a Request,
+  Invite people offers Admin, Member, Viewer. The e2e harness refuses production; the Viewer's half was walked on
+  staging on this build. Exports tracked for deletion by 2027-01-20 in #709.
+
+## December 22: `main` released to Lane Staging with #660's rollout (Guest deleted, 0065, 0066)
+
+Release ticket #707 (go-ahead in chat, recorded on it), kit and record in
+`lane-build-notes/release-main-2026-12-22/`. Lane Staging went from `4fcb7351` to `main` at `07f368d8` (#706's
+merge), in #670's order. Production wasn't touched: it still serves `877a8c17` at 0060.
+
+- **Guests deleted (Nikhil, `1-guests.sh`):** 7 Guests in 7 workspaces, 0 Guest invitations, 4 Guest submissions (3
+  waiting, 1 taken on), 0 attachment files, all test data; the dry run after found nothing. Copperline's Omar and his
+  two Requests went with them; `pnpm seed:demo` after 0066 brings them back as a Viewer's.
+- **Deployed (Claude):** `dpl_6DsBEWgUA27kcKYnXYaGuKxRtF7F`, checked without the domain, then promoted; Bug reports
+  stay on. No new env name.
+- **Migrated (Nikhil, `3-migrate.sh`):** export `lane-staging-2026-12-22T09-17-06-323Z`, rehearsed, 0065; a fresh
+  export `lane-staging-2026-12-22T09-26-55-275Z`, rehearsed, 0066 (its pre-check: 0 Guest submissions, members and
+  invitations). Staging is at 0066 with nothing missing; `check-blanks` passed. From here a rollback can't reach
+  `4fcb7351` (runbook 11.5): fix forward.
+- **Checks (`07f368d8`):** on staging, #670's walk (`release-walk-707`: no Guest column, member or invitation; the
+  invite offers Admin, Member, Viewer; no Guest or taken-on wording on the list or a Request; a Member comments),
+  `workspace-roles-viewer` (comments with a mention, subscribed, subscribed by a first mention, changes nothing),
+  `comment-mentions` and `request-list-follow-ups`. Locally, `scripts/e2e/ci-specs.sh` with `LANE_E2E_START=1` plus
+  `request-move-coordination`: 19 passed, 4 skipped (the Bug-reports-on halves).
+- **Exports:** the four staging exports kept (2026-12-11, 2026-12-16, and these two) are tracked for deletion by their
+  day 28 in #709 (#550 is closed).
+- **Not run on staging, by design:** `request-journey-current` and `request-list-create-follow-up` release or close
+  Requests, which outlive their workspace's delete there; `report-a-bug`'s switch-off half expects Bug reports off;
+  `edit-goal-as-metrics-arrive`, `composer-opens-as-its-code-arrives`, `instant-create` and `request-move-coordination`
+  hold a read, a chunk or a save by the local build's own identifiers (`instant-create`'s `compiledActionId` reads the
+  local manifest: on staging its hold never matched, while the save itself went through). All are in the local run above.
+- **Left over, fixed in #711:** the Same problem actions still refused with "Guests can’t link Requests in this
+  workspace." A Viewer gets guardCanChange's own refusal; only someone outside the workspace saw it, and now sees
+  "Request unavailable."
+- **Production:** released the next day (#713, above).
 
 ## December 22: names give way last (#696), built; its PR is open
 

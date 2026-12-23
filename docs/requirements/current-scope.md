@@ -68,9 +68,11 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   profile label; no email; "Former member" once they've
   left), the properties (editable as today, read-only for Viewers), the follow-ups or "Follow-up of", and the
   Requester's five most recent other Requests the reader may see. It docks at a window of 1080px or more and opens in
-  Lane's popup below that; on the list it docks only where the window also fits the list and the preview, and
-  otherwise opens in the popup while the preview stays (Nikhil, 2026-12-16). Its fold is remembered per browser and shared with the list. Esc goes back to the list
-  after closing any open form. Nothing on today's page is dropped, and no route is added.
+  Lane's popup below that; on the list it docks only where the preview's reading column keeps at least 420px, and
+  otherwise opens in the popup while the preview stays (spec #715, replacing Nikhil's 2026-12-16 rule; to be built
+  in #720). Its fold is remembered per browser and shared with the list. Esc goes back to the list after closing any
+  open form. Every action and saved fact stays reachable, and no route is added; spec #715 (below) replaces this
+  paragraph's bar, column and panel as its tickets ship.
 - **Requests list in the Triage layout (#597, spec #631, approved 2026-12-14; built in #636):** each row shows the
   Requester's avatar, a top line with their name, LAN-n and the age, the title, and a quiet line with status,
   priority, Project, the follow-up pills, the blocked badge and the assignee. Beside the list, the preview shows the
@@ -83,7 +85,32 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   longer closes the preview. With the list's area at 680px or narrower, the list stands alone and opening goes to the
   page; at 440px rows hide secondary labels and the Project. Saved views, filters, Display, nesting, selection, bulk
   actions and the other list keys work as today, and the list summary takes the preview's place while open. The Inbox
-  shows the same Request view beside its own list.
+  shows the same Request view beside its own list. Spec #715 (below) replaces these rows as its tickets ship.
+- **The Requests list and Request view polished (map #673, spec #715, approved 2026-12-23; to be built in #716 to
+  #721):**
+  - **Rows:** each row puts the title first, on up to two lines, then cut (read whole by screen readers, shown whole
+    in the preview), with the age beside it. A quiet second line holds the status and priority glyphs, the code, the
+    Project, label dots, Follow-up of and the follow-ups fold as quiet text, blocked, concerns and due as words in the
+    warning ink, and the assignee's avatar (a dashed circle when nobody is assigned). With the preview folded,
+    one-line rows take the same choices. One "Requester" Display switch, off by default, acts on both layouts and
+    replaces "Submitted by". Priority draws in one colour, Urgent in red.
+  - **Toolbar:** the status filter is one menu listing every view with its count.
+  - **Bar:** the preview's and the page's bar holds the stepper, the code, Subscribe, More actions (Copy link, Copy
+    code, Open full page, Edit Request, then Delete Request last) and one slot. The slot holds your step's button,
+    "Add PRD or brief" for whoever can add one while pickup waits on it, "Needs a PRD or brief from ‹name›" for
+    everyone else, "Close opens on ‹date›", or whose step it is. It holds nothing once Closed, and never a greyed
+    button. A Viewer reads whose step it is like anyone else.
+  - **Column:** the title, a meta line (the stage with the Measuring countdown, a comment count when there are
+    comments, Follow-up of), Problem, the Goal with the result beside it once Closed, the PRD, Reviewers while
+    Open, Files, the design link, Iterations, then one oldest-first Activity stream. The stream holds what happened
+    (reviewers' answers included) among the comments, then your step's actions and the comment box. The "Can’t pick
+    up yet" Alert, the Journey outline and the separate Activity timeline go.
+  - **Side panel:** "This Request" (Priority, Assignee, Project, Labels; no Status, Submitted or due tag), the
+    follow-up tree (the Original Request, this Request, every direct follow-up; the only place follow-ups are listed),
+    then the Requester's card and their five most recent other Requests, or "First Request from ‹name›". On the list
+    the panel docks beside the preview only where the preview's reading column keeps at least 420px.
+  - **Unchanged:** the list stays 312 to 360px, and the Request page keeps its 1080px rule. Nothing adds a table,
+    route, AI call, cron job or `localStorage` key.
 
 ### Talking to Lane
 

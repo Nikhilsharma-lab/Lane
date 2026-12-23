@@ -5,6 +5,12 @@ two widths (spec #631, #635): today's `RequestDetailPane` / `RequestDetailView` 
 Inbox triage's open item. Never build a second visual mock. For colour provenance, read [Lane tokens](lane-tokens.md);
 runtime values and editing rules are in [the theme file](theme-file.md).
 
+**Approved, being built (spec #715, approved 2026-12-23):** the bar's slot and More actions (#718), the column's
+meta line, Goal, PRD and prose measure (#719), the side panel's This Request, follow-up tree and 420px dock rule
+(#720), the Activity stream (#721), and the list's rows and toolbar (#716, #717) replace what this page describes.
+This page still describes what is built; each ticket rewrites its part as it ships. Build from the spec, not from
+the sections below, where they differ.
+
 ## Sources and responsibilities
 
 | Reference                                                                     | Reused structure                                                     | Lane responsibility                                                   |
