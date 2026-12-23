@@ -7,17 +7,17 @@ working.
 
 ## What exists
 
-| Piece           | Where                                                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| The repo        | `Nikhilsharma-lab/lane-bug-reports`, private, issues on. Created 2026-12-15 with `gh repo create --private` (#637).        |
-| Its labels      | `bug-report` and `staging`, defined in `docs/agents/triage-labels.md`. Created the same day with `gh label create`.        |
-| The switch      | `LANE_BUG_REPORTS` (`src/lib/feature-switches.ts`), off by default. Reports run only when it is `1` and the token is set.  |
-| The token       | `LANE_GITHUB_ISSUES_TOKEN`, a Vercel Secret on Lane (Production) and Lane Staging (Production and Preview).                |
-| The flood limit | 5 an hour per person on Upstash, `lane:ratelimit:bug-report`. It fails open: without Upstash a report sends, logged once.  |
-| Screenshots     | Up to 3 per report in the private `request-attachments` bucket, `bug-reports/<report-id>/screenshot-<n>.<ext>` (#638).     |
-| Local runs      | No token in `.env.local`, so nothing files. The app Playwright starts on a local database files through a stand-in.        |
-| Deletion        | `scripts/bug-reports/delete-reports.mts`, run by Nikhil monthly per environment, dry run by default (#640, below).         |
-| Auto-close      | The closing keyword: the fix's pull request says `Fixes Nikhilsharma-lab/lane-bug-reports#<n>` (tested 2026-12-21, below). |
+| Piece           | Where                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| The repo        | `Nikhilsharma-lab/lane-bug-reports`, private, issues on. Created 2026-12-15 with `gh repo create --private` (#637).             |
+| Its labels      | `bug-report` and `staging`, defined in `docs/agents/triage-labels.md`. Created the same day with `gh label create`.             |
+| The switch      | `LANE_BUG_REPORTS` (`src/lib/feature-switches.ts`), off by default; `1` (a Config) on Lane Staging and Lane, Production (#641). |
+| The token       | `LANE_GITHUB_ISSUES_TOKEN`, a Vercel Secret on Lane (Production) and Lane Staging (Production and Preview).                     |
+| The flood limit | 5 an hour per person on Upstash, `lane:ratelimit:bug-report`. It fails open: without Upstash a report sends, logged once.       |
+| Screenshots     | Up to 3 per report in the private `request-attachments` bucket, `bug-reports/<report-id>/screenshot-<n>.<ext>` (#638).          |
+| Local runs      | No token in `.env.local`, so nothing files. The app Playwright starts on a local database files through a stand-in.             |
+| Deletion        | `scripts/bug-reports/delete-reports.mts`, run by Nikhil monthly per environment, dry run by default (#640, below).              |
+| Auto-close      | The closing keyword: the fix's pull request says `Fixes Nikhilsharma-lab/lane-bug-reports#<n>` (tested 2026-12-21, below).      |
 
 Lane Staging's reports carry the `staging` label: Lane tells the two apart by Vercel's project name
 (`VERCEL_PROJECT_NAME=lane-staging`), because Lane Staging's own production is still `VERCEL_ENV=production`.
@@ -135,10 +135,20 @@ GitHub can't back-date a closing, so the test forces the date with `--as-of`, wh
 | ---------- | --------------------------------------------- | -------------------------------- | -------------------------------------- | ------ |
 | 2026-12-22 | Lane Staging, the test (`--as-of 2027-02-20`) | 7: #1 to #7, `c` was #7 (closed) | 1: `bug-reports/8bd4c3dj2n/` (`d`, #8) | Nikhil |
 
-## Before switching reports on (#641)
+## Switching reports on (#641)
+
+Each was checked before its switch went on:
 
 - The privacy policy's Bug report lines (effective 15 December 2026) are live in production.
 - On Lane Staging: the labels survive filing, an `@mention` inside the report's code block notifies nobody, and the
   cross-repo closing keyword is tested and its result written above (#640), a real run of the deletion has deleted a
   closed report and a stray folder, and a screenshot's dashboard link opens its preview.
 - Screenshots (#638), the Announcement bar (#639) and deletion and auto-close (#640) are in.
+
+| Switched on | Environment  | Build (deployment)                              | Checked by                                                                           |
+| ----------- | ------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 2026-12-18  | Lane Staging | `4fcb7351` (`dpl_8GPxUcXKFa84fHMEErGtGpa9BWHK`) | #641's walk (#658), the keyword test (#703) and the deletion run, above              |
+| 2026-12-23  | Production   | `07f368d8` (`dpl_EZUQNNumKjeAA1g4TEZbjsMDNtM5`) | one report, `lane-bug-reports#10`: `bug-report` and no `staging`; Nikhil accepted it |
+
+To switch one off: `vercel env rm LANE_BUG_REPORTS production` in that project's linked folder, then roll back to, or
+deploy, a build made without it (a change to an env var reaches a deployment only when it's built again).
