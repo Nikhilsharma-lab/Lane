@@ -212,6 +212,11 @@ export function followUpAction(
   return releasedOnce(facts) ? ALLOWED : refuse("Opens once the work is released.");
 }
 
+/** The day a Measuring Request's Close Request opens (its result's due date), or null once the result is due. */
+export function closeOpensOn(release: ReleaseFact, now: Date): string | null {
+  return releaseMeasurement(release, now)!.days > 0 ? release.dueDate : null;
+}
+
 export function journeyActions(
   facts: JourneyFacts & JourneyGoal & { createdBy: string },
   viewer: JourneyViewer,
@@ -250,9 +255,8 @@ export function journeyActions(
     if (status === "closed") return closedReason;
     if (!isRequester) return notRequester("close this");
     if (status !== "measuring") return refuse("Opens once the release is recorded and the result is due.");
-    const dueDate = facts.releaseState!.release!.dueDate;
-    if (releaseMeasurement(facts.releaseState!.release, now)!.days > 0)
-      return { allowed: false, reason: `Opens on ${plannedDay(dueDate, { now })}.`, opensOn: dueDate };
+    const opensOn = closeOpensOn(facts.releaseState!.release!, now);
+    if (opensOn) return { allowed: false, reason: `Opens on ${plannedDay(opensOn, { now })}.`, opensOn };
     return ALLOWED;
   };
 
