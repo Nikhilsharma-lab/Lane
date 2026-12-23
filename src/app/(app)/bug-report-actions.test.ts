@@ -305,6 +305,22 @@ describe("the issue", () => {
     expect(filed[0].issue.body.endsWith(`\n${fence}\n${text}\n${fence}\n`)).toBe(true);
   });
 
+  // 2026-12-23: production's first report said `local`. Lane's releases deploy a git archive through the CLI, which
+  // has no VERCEL_GIT_COMMIT_SHA, so each release passes LANE_BUILD_COMMIT.
+  it("names the commit a release passed as LANE_BUILD_COMMIT, ahead of Vercel's", async () => {
+    vi.stubEnv("LANE_BUILD_COMMIT", "07f368d81b98a8cf38962dfb80c41505a32f461c");
+    await send("The list is blank");
+    expect(filed[0].issue.body).toContain("- Lane build: `07f368d`");
+  });
+
+  it("says unknown on Vercel with no commit, not local", async () => {
+    vi.stubEnv("LANE_BUILD_COMMIT", "");
+    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "");
+    await send("The list is blank");
+    expect(filed[0].issue.body).toContain("- Lane build: `unknown`");
+    expect(filed[0].issue.body).toContain("- Environment: `Lane, production`");
+  });
+
   it("says local, with no Vercel, and a page path that isn't one becomes /", async () => {
     vi.stubEnv("VERCEL", "");
     vi.stubEnv("VERCEL_ENV", "");
