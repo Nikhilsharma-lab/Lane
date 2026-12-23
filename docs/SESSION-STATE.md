@@ -1,5 +1,37 @@
 # Shared Claude / Codex handoff
 
+## December 22: `main` released to Lane Staging with #660's rollout (Guest deleted, 0065, 0066)
+
+Release ticket #707 (go-ahead in chat, recorded on it), kit and record in
+`lane-build-notes/release-main-2026-12-22/`. Lane Staging went from `4fcb7351` to `main` at `07f368d8` (#706's
+merge), in #670's order. Production wasn't touched: it still serves `877a8c17` at 0060.
+
+- **Guests deleted (Nikhil, `1-guests.sh`):** 7 Guests in 7 workspaces, 0 Guest invitations, 4 Guest submissions (3
+  waiting, 1 taken on), 0 attachment files, all test data; the dry run after found nothing. Copperline's Omar and his
+  two Requests went with them; `pnpm seed:demo` after 0066 brings them back as a Viewer's.
+- **Deployed (Claude):** `dpl_6DsBEWgUA27kcKYnXYaGuKxRtF7F`, checked without the domain, then promoted; Bug reports
+  stay on. No new env name.
+- **Migrated (Nikhil, `3-migrate.sh`):** export `lane-staging-2026-12-22T09-17-06-323Z`, rehearsed, 0065; a fresh
+  export `lane-staging-2026-12-22T09-26-55-275Z`, rehearsed, 0066 (its pre-check: 0 Guest submissions, members and
+  invitations). Staging is at 0066 with nothing missing; `check-blanks` passed. From here a rollback can't reach
+  `4fcb7351` (runbook 11.5): fix forward.
+- **Checks (`07f368d8`):** on staging, #670's walk (`release-walk-707`: no Guest column, member or invitation; the
+  invite offers Admin, Member, Viewer; no Guest or taken-on wording on the list or a Request; a Member comments),
+  `workspace-roles-viewer` (comments with a mention, subscribed, subscribed by a first mention, changes nothing),
+  `comment-mentions` and `request-list-follow-ups`. Locally, `scripts/e2e/ci-specs.sh` with `LANE_E2E_START=1` plus
+  `request-move-coordination`: 19 passed, 4 skipped (the Bug-reports-on halves).
+- **Exports:** the four staging exports kept (2026-12-11, 2026-12-16, and these two) are tracked for deletion by their
+  day 28 in #709 (#550 is closed).
+- **Not run on staging, by design:** `request-journey-current` and `request-list-create-follow-up` release or close
+  Requests, which outlive their workspace's delete there; `report-a-bug`'s switch-off half expects Bug reports off;
+  `edit-goal-as-metrics-arrive`, `composer-opens-as-its-code-arrives`, `instant-create` and `request-move-coordination`
+  hold a read, a chunk or a save by the local build's own identifiers (`instant-create`'s `compiledActionId` reads the
+  local manifest: on staging its hold never matched, while the save itself went through). All are in the local run above.
+- **Left over, fixed in #711:** the Same problem actions still refused with "Guests can’t link Requests in this
+  workspace." A Viewer gets guardCanChange's own refusal; only someone outside the workspace saw it, and now sees
+  "Request unavailable."
+- **Production:** Nikhil's go-ahead on 2026-12-23; its release has its own ticket and kit.
+
 ## December 22: names give way last (#696), built; its PR is open
 
 Issue [#696](https://github.com/Nikhilsharma-lab/Lane/issues/696), the first of the seven bug PRs from #685. Branch
