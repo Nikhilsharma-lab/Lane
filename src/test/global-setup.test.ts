@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { execFileSync, execSync } from "node:child_process";
 import { resolveTestDatabase } from "./test-database";
-import { setup } from "./global-setup";
+import { WORKSPACE } from "../../scripts/seed/demo-write";
+import { DEMO_WORKSPACE_SLUG, setup } from "./global-setup";
 
 vi.mock("node:child_process", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:child_process")>();
@@ -47,6 +48,24 @@ describe("disposable database reset boundary", () => {
     expect(execSync).not.toHaveBeenCalled();
   });
 
+  it("refuses to reset a database that holds the demo workspace until told the walk is over", async () => {
+    expect(DEMO_WORKSPACE_SLUG).toBe(WORKSPACE.slug);
+    vi.stubEnv("LANE_TEST_RESET_DEMO", "");
+    const fake = vi.mocked(execFileSync).getMockImplementation()!;
+    vi.mocked(execFileSync).mockImplementation((binary, args, options) =>
+      String(binary).endsWith("/psql") && args?.some((arg) => arg.includes(DEMO_WORKSPACE_SLUG))
+        ? Buffer.from("1\n")
+        : fake(binary, args, options),
+    );
+    await expect(setup()).rejects.toThrow("LANE_TEST_RESET_DEMO=1");
+    expect(pgCalls().some(([binary]) => String(binary).endsWith("/dropdb"))).toBe(false);
+
+    vi.stubEnv("LANE_TEST_RESET_DEMO", "1");
+    const release = await setup();
+    if (release) releases.push(release);
+    expect(pgCalls().some(([binary]) => String(binary).endsWith("/dropdb"))).toBe(true);
+  });
+
   it("pins every command to the validated target and removes inherited PG routing", async () => {
     vi.stubEnv("PGHOST", "production.example.com");
     vi.stubEnv("PGHOSTADDR", "203.0.113.1");
@@ -79,10 +98,16 @@ describe("disposable database reset boundary", () => {
       return previous(binary, args, options);
     });
     await expect(setup()).rejects.toThrow("invalid SQL");
+    // The look for the demo workspace comes first and may fail: a database not made yet has none.
     expect(
       vi
         .mocked(execFileSync)
-        .mock.calls.filter(([binary, args]) => String(binary).endsWith("/psql") && !args?.includes("--version")),
+        .mock.calls.filter(
+          ([binary, args]) =>
+            String(binary).endsWith("/psql") &&
+            !args?.includes("--version") &&
+            !args?.some((arg) => arg.includes(DEMO_WORKSPACE_SLUG)),
+        ),
     ).toHaveLength(1);
     vi.mocked(execFileSync).mockImplementation(previous);
     const recovered = await setup();

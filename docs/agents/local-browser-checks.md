@@ -27,8 +27,10 @@ pnpm exec vitest run src/lib/env.test.ts
 ```
 
 Use the exact name printed by `[test-setup]`. The reset applies migrations 0013 through the latest, with their
-pre-migration fixtures. It is not a hosted restore. Once browser work starts, don't run reset-capable tests in that
-checkout: the run lease stops two resets, but doesn't protect a running server. The UI configuration has no
+pre-migration fixtures. It is not a hosted restore. A reset deletes everything a walk made, and its sign-ins with
+it. The run lease stops two resets, and the reset refuses a database that holds the demo workspace
+(`pnpm seed:demo local`) until `LANE_TEST_RESET_DEMO=1` says the walk is over; `pnpm vitest run <file>` resets too.
+A walk on rows of its own has no such guard, so finish it before running a test. The UI configuration has no
 database setup.
 
 ## 2. Env
@@ -197,6 +199,9 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
   request, names some lazy files differently in the server's page and the browser, and keeps only the sRGB fallback of
   wide-gamut colours. That covers loading ahead, load order, layout shift, painted colours and offline before lazy
   parts arrive. Run those specs with `LANE_E2E_START=1`, and re-record `e2e/theme-parity` only from a build.
+- A check that words fit (a pill on a line, a name in a bar) depends on the font. CI's Linux draws Lane's text wider
+  than a Mac, so a fit with a few pixels to spare here fails there (#708's first run). Leave room, and pass the CI
+  set on CI before calling it done.
 - Keep the Mac awake and its lid open: asleep, a run only fails its time limits. With the display off, headed
   (native) suites draw no frames.
 - A staging run needs Lane Staging's own `BETTER_AUTH_SECRET` in `.env.staging.local`, which is checked by

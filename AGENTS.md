@@ -9,23 +9,27 @@ Lane's foundations are **one source of truth for the product/journeys** and **go
 
 ## Current implementation — target contract is in REQUIREMENTS.md
 
-1. On first login a person creates or joins a workspace, then picks a role — **PM, Designer, or Developer** (a label, editable later in Settings; it does NOT change what they can see or do). Anyone can submit a design request with a title, freeform description and a Goal (Metric or Verified result), optional Project, Request type, related link and private file attachments; before a request can be saved, an AI gate classifies it as a **problem**, a **solution**, or a **hybrid**, reframing solution-shaped requests into a problem the submitter confirms; text nobody could read is refused as **unclear** and never saved.
-2. The current app has a shared **Open → In progress → Done → Measuring → Closed** board with pickup/completion, comments and private attachments; every role shares the same view. Goal creation → signed review → saved detail is implemented and locally verified. This is implementation scope, not proof that every production release gate passed.
-3. **Confirmed 2026-09-28 target:** optional reviewers on a Request (Looks good / Raise a concern; never block pickup; an edit resets answers; delete before pickup), assignment separate from start, complete readiness, success/evidence, Requester-owned outcome closure and linked follow-ups; Closed never reopens. See `REQUIREMENTS.md` §§4–5. Alignment, launch and actual-result closure remain target only; quarter/year totals are approved (2026-10-23, #151) and built on the integration branch, not yet shipped; the local Goal increment does not implement the whole pipeline.
+A person creates or joins a workspace, picks a profile label (PM, Designer or Developer; it grants nothing) and files
+Requests through Intake, where the AI gate classifies each as a **problem**, a **solution** or a **hybrid**, and refuses
+**unclear** text. Every role shares one board: **Open → In progress → Done → Measuring → Closed**. The confirmed target
+(optional reviewers, readiness, Requester-owned closure, follow-ups) is in `REQUIREMENTS.md` §§4–5 and is not all built.
 
 ## The only screens that exist in the MVP
 
-1. **Auth** — login / signup / forgot and reset password / accept-invite (`/invite/[id]`). Lane's own forms: password, email code or Google (Better Auth increment 5; production since the cutover on 2026-12-04, increment 6).
-2. **Onboarding** — join a workspace from a pending invitation or create one → pick a role (PM / Designer / Developer) → Requests. Membership is required; someone signed in with no workspace lands on `/onboarding` (increment 5). Role editable later in Settings. Then a first run on Requests (#217, integration branch): the workspace's first person is guided to file a first real Request, people who join later are shown their Inbox; skippable, reopened from "First-run guide" in the account menu; no new route.
-3. **Intake** — title/description, Goal, optional Project, Request type, Add link and private attachments + the AI gate. Earlier draft details remain visible read-only; existing saved context is preserved.
-4. **Requests** — one workspace-wide board everyone sees, grouped by the five Request statuses (Open / In progress / Done / Measuring / Closed), with an optional `?status=` filter. Same view for every role. The workspace search pane (`/`) belongs to this screen: Requests and Projects by saved code, title, description and Goal text, with status, type and created-date filters, recent searches and a result preview; Enter on an exact saved code opens that Request. Whitelisted 2026-10-10; this scope approved 2026-10-20. Saved views (#219, integration branch): anyone, Viewers included, saves the list's status and Project filters under a name; their own views sit under "Your views" in the sidebar and open through the normal list; personal only, never shared or published.
-5. **Request detail** — current problem/context, saved Goal, pickup, Done and comments; confirmed alignment/readiness/outcome additions need scoped implementation approval. Profile labels never gate actions; named Request responsibilities may. Same problem links group repeat attempts into numbered Iterations, shown in an "Iterations of this problem" section (#218, integration branch; Admins and Members link, everyone sees them).
-6. **Inbox** — one page of a person's updates, the list beside the Request preview; the sidebar bell leads to it (approved in #195, 2026-10-25, on the integration branch).
-7. **Settings → Members** (invite teammates and change their roles, #210; Admins remove people, increment 5) + **Settings → Profile** (change your role; includes browser-local theme preference; name, password, Google and signed-in devices, increment 5) + **Settings → Metrics** (Standard metrics, then the workspace's Custom metrics; Members and Admins add Standard metrics and edit, only Admins create their own, Viewers read; #195, 2026-10-25; two sections 2026-12-12) + **Settings → Notifications** (Allow notifications, Email or Slack DM, and All activity, per workspace; #206/#207, same approval; reshaped by #620) and the **unsubscribe page** each email links to, signed in or not (#625) + **Settings → Slack** (Admins connect or disconnect Slack; #207, same approval, switched off until Nikhil approves the Slack app) + **Settings → Billing** (Admins see the Free Requests left and the one plan; once billing is enforced also seats, next bill and invoices, and they pay by card on the payment provider's hosted checkout, and change period, card or cancel on its hosted pages; a lapsed plan blocks only new Requests; #213/#214/#216, same approval; nothing is blocked and nothing can be paid while `LANE_BILLING_ENFORCED` is off, and paying also needs the Stripe keys). The workspace's name (Admins edit) and Leave are rows in Settings with no page of their own (increment 5). Nothing else under settings.
+1. **Auth**: login, signup, forgot and reset password, accept-invite (`/invite/[id]`).
+2. **Onboarding**: join or create a workspace, pick a role, then the first run on Requests.
+3. **Intake**: the New Request form and the AI gate.
+4. **Requests**: the one workspace-wide board, with the workspace search pane and saved views.
+5. **Request detail**.
+6. **Inbox**.
+7. **Settings**: Members, Profile, Metrics, Notifications (and the unsubscribe page), Slack and Billing. The
+   workspace's name and Leave are rows in Settings. Nothing else under settings.
 
-Settings → Profile is shipped. The Viewer rule (#210, #660, integration branch): a Viewer reads what a Member reads except Members, and comments on Requests; a Viewer cannot file, edit, delete, review or pick up a Request, upload files, or create Projects or labels. Guest retired in #660: nobody files for free, and a stored `guest` role grants nothing. Every workspace can invite all three roles (#333 Q15; increment 5). Public / anonymous Intake is separate and deferred.
+Roles are Admin, Member and Viewer; Guest is retired. Public or anonymous Intake is deferred.
 
-If a screen isn't on this list, it does not get built without an explicit written decision from Nikhil first.
+If a screen isn't on this list, it does not get built without an explicit written decision from Nikhil first. Before
+changing what a screen holds, read `docs/agents/screens.md`: each screen's contents, the Viewer rule and the approval
+behind each.
 
 ## Vocabulary (locked — never rename)
 
@@ -38,7 +42,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Arc UI (shad
 
 ## Agent skills
 
-For issue/spec work, use GitHub Issues in `Nikhilsharma-lab/Lane`; read `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`. For domain exploration, read `docs/agents/domain.md`. For work in a git worktree, read `docs/agents/worktrees.md`.
+For issue/spec work, use GitHub Issues in `Nikhilsharma-lab/Lane`; read `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`. For domain exploration, read `docs/agents/domain.md`. Build a ticket on its own branch in a git worktree, whatever branch the session opened on: read `docs/agents/worktrees.md`. For code review, read `CODING_STANDARDS.md`.
 `docs/adr/` records why Lane made its hard-to-reverse choices (identity, Request status, closure, reviewers,
 design tools, profile labels, theme); read the matching record before changing one.
 

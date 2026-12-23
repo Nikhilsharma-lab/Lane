@@ -4,6 +4,10 @@ Agent worktrees live under `.claude/worktrees/` (git-ignored; lint and typecheck
 
 ## Setup
 
+A ticket is built on a new branch cut from the base it names (`origin/main` unless it names an integration branch), in
+a worktree of its own. The checkout a session opens in may sit on an unrelated branch far behind that base, and it may
+be someone's work in progress, so leave it as it is.
+
 1. Confirm the worktree is based on the branch you were told to build on (`git merge-base --is-ancestor <branch> HEAD`).
 2. `.env.test`: Claude Code copies it in through `.worktreeinclude`. If the worktree was made another way and it is
    missing, copy it from the main checkout. Every checkout gets its own local test database
@@ -14,6 +18,11 @@ Agent worktrees live under `.claude/worktrees/` (git-ignored; lint and typecheck
 4. `.env.local`, for anything that runs Next or Playwright: write it from the made-up template in
    `docs/agents/local-browser-checks.md` §2. Copy the main checkout's file only for a walk that needs real values,
    as §2 says.
+
+## Commands
+
+A worktree session's shell runs one plain command at a time. Put anything longer (a heredoc, a pipeline into `git`,
+`source`, a `cd` into a computed folder) in a script file outside the repo and run it by path.
 
 ## Gates
 
