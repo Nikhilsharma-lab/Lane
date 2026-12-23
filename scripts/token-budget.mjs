@@ -1,6 +1,8 @@
-// Pre-commit check: every staged code or doc file stays under 5,000 tokens, so an agent can read it whole.
-// lint-staged passes the staged paths. Tokens are estimated as bytes / 4, which is cheap and close enough.
-import { readFileSync, statSync } from "node:fs";
+// Every code or doc file stays under 5,000 tokens, so an agent can read it whole. The pre-commit hook checks the staged
+// paths lint-staged passes; `pnpm lint` passes none and checks every tracked file, so a file over budget shows before
+// the commit. Tokens are estimated as bytes / 4, which is cheap and close enough.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const BUDGET = 5000;
@@ -25,8 +27,19 @@ const EXEMPT = [
 // Files already over budget when the hook arrived (2026-12-03). They pass until they are split; the list only shrinks.
 const BASELINE = new Set(JSON.parse(readFileSync(join(import.meta.dirname, "token-budget-baseline.json"), "utf8")));
 
-const over = process.argv
-  .slice(2)
+// The kinds .lintstagedrc sends here.
+const KINDS = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "css", "md", "mdx", "sql"];
+const staged = process.argv.slice(2);
+const paths = staged.length
+  ? staged
+  : execFileSync("git", ["ls-files", "-z", ...KINDS.map((kind) => `*.${kind}`)], {
+      encoding: "utf8",
+      maxBuffer: 2 ** 26,
+    })
+      .split("\0")
+      .filter((file) => file && existsSync(file));
+
+const over = paths
   .map((path) => relative(process.cwd(), path).replaceAll("\\", "/"))
   .filter((file) => !EXEMPT.some(([pattern]) => pattern.test(file)) && !BASELINE.has(file))
   .map((file) => ({ file, tokens: Math.ceil(statSync(file).size / BYTES_PER_TOKEN) }))

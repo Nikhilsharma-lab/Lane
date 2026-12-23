@@ -7,6 +7,8 @@ import { requireTestDatabase } from "./test-database";
 import { acquireTestRunLock } from "./test-run-lock";
 
 const BASELINE_PATH = path.resolve(__dirname, "../db/baseline.sql");
+/** The demo workspace's slug (`WORKSPACE` in scripts/seed/demo-write.ts; global-setup.test.ts holds the two equal). */
+export const DEMO_WORKSPACE_SLUG = "copperline-demo";
 
 function getPgBinDir(): string {
   const candidates = ["/opt/homebrew/opt/postgresql@17/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
@@ -45,6 +47,18 @@ export async function setup() {
       execFileSync(`${pgBin}/${binary}`, [...connection, ...args], { env, input, stdio: "pipe" });
     const sql = (args: string[], input?: string) =>
       run("psql", ["-X", "-v", "ON_ERROR_STOP=1", "--dbname", DB_NAME, ...args], input);
+
+    // A browser walk seeds the demo workspace and signs its people in. A reset in the middle of one deletes both
+    // (#696), so it waits for a word that the walk is over. A database that isn't there yet has nothing to lose.
+    let holdsDemo = false;
+    try {
+      const found = sql(["-At", "-c", `select 1 from organizations where slug = '${DEMO_WORKSPACE_SLUG}'`]);
+      holdsDemo = found.toString().trim() === "1";
+    } catch {}
+    if (holdsDemo && process.env.LANE_TEST_RESET_DEMO !== "1")
+      throw new Error(
+        `[test-setup] ${DB_NAME} holds the demo workspace (pnpm seed:demo local), so a browser walk may be using it. A reset deletes it and signs its people out. Finish the walk, then run again with LANE_TEST_RESET_DEMO=1.`,
+      );
 
     run("dropdb", ["--if-exists", DB_NAME]);
     run("createdb", [DB_NAME]);
