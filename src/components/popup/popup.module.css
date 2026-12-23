@@ -24,6 +24,16 @@
 .sheet :is(button[aria-label="Close"]) {
   min-width: var(--size-inner-xlarge);
 }
+/* #700 (P4): the centred dialog's Close (640px and wider) keeps Arc's size and, on touch, takes a tap across the touch
+   target through an invisible extension (--touch-target, 0px with a mouse). The phone panel's Close is matched above. */
+.dialog button[aria-label="Close dialog"] {
+  position: relative;
+}
+.dialog button[aria-label="Close dialog"]::before {
+  position: absolute;
+  inset: min(0px, calc((100% - var(--touch-target)) / 2));
+  content: "";
+}
 
 /* #527 (#505): a fixed panel keeps one height whatever it holds. It stops short of the form's panel (the largest detent,
    --sheet-max) so the form's top shows behind it; while the on-screen keyboard is up it takes the full height. Its

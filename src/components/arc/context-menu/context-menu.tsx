@@ -17,6 +17,8 @@ export interface ContextMenuItem {
   onSelect?: () => void;
   disabled?: boolean;
   destructive?: boolean;
+  /** One of a set of choices (Lane #700, as Arc's dropdown-menu): the item is a menuitemradio and says whether it is
+   * the current one. */
   checked?: boolean;
   /** Optional nested choices; leaf actions retain the original API. */
   children?: ContextMenuItem[];
@@ -173,7 +175,7 @@ function MenuPanel({ id, treeId, label, items, point, panelRef, reduced, isLive,
       </button><div className={styles.separator} role="separator" /></>}
       {items.map((item, index) => { const unavailable = Boolean(item.disabled && item.description); const descriptionId = `${id}-${item.id}-description`; return <Fragment key={item.id}>
         {item.separatorBefore && index > 0 && <div className={styles.separator} role="separator" />}
-        <button type="button" role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"} aria-checked={item.checked}
+        <button type="button" role={item.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={item.checked}
           aria-haspopup={item.children?.length ? "menu" : undefined} aria-expanded={item.children?.length ? openedItem?.id === item.id : undefined}
           aria-controls={openedItem?.id === item.id ? submenuId : undefined}
           tabIndex={-1} data-index={index} data-tone={item.destructive ? "danger" : undefined} data-submenu-open={openedItem?.id === item.id || undefined}

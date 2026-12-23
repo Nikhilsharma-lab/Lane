@@ -221,7 +221,12 @@ export function DialogContent({
     </div>
   );
   const desktop = (
-    <ArcDialogContent {...props} onOpenAutoFocus={opened} onCloseAutoFocus={closed}>
+    <ArcDialogContent
+      {...props}
+      className={[styles.dialog, props.className].filter(Boolean).join(" ")}
+      onOpenAutoFocus={opened}
+      onCloseAutoFocus={closed}
+    >
       {body}
     </ArcDialogContent>
   );
