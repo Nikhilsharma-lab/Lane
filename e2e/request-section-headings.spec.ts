@@ -1,6 +1,6 @@
 /**
- * #697 (R3): every section heading in the reading column is one size and weight, on the Request page (h2) and in the
- * list's preview (h3), for each role. Before, "PRD or brief" and "No measurable impact" took the global heading
+ * #697 (R3): every section heading in the reading column is one size, weight and line height, on the Request page (h2)
+ * and in the list's preview (h3), for each role. Before, "PRD or brief" and "No measurable impact" took the global heading
  * (larger, weight 600) and "Problem to solve" was a size smaller.
  */
 import type { Locator, Page } from "@playwright/test";
@@ -10,12 +10,12 @@ import { createRoleWorkspace, seedComment, seedRoleRequest } from "./helpers/rol
 
 const column = (page: Page) => page.getByRole("main").locator("[data-detail-main]");
 
-/** Each heading's name with its computed size and weight. */
+/** Each heading's name with its computed size, weight and line height. */
 const drawn = (headings: Locator) =>
   headings.evaluateAll((nodes) =>
     nodes.map((node) => {
-      const { fontSize, fontWeight } = getComputedStyle(node);
-      return { name: node.textContent?.trim() ?? "", fontSize, fontWeight };
+      const { fontSize, fontWeight, lineHeight } = getComputedStyle(node);
+      return { name: node.textContent?.trim() ?? "", fontSize, fontWeight, lineHeight };
     }),
   );
 
@@ -30,11 +30,12 @@ async function oneStyle(headings: Locator, names: string[]) {
     expect(heading, `${heading.name} is drawn as ${first.name}`).toMatchObject({
       fontSize: first.fontSize,
       fontWeight: first.fontWeight,
+      lineHeight: first.lineHeight,
     });
   return first;
 }
 
-test("the reading column's section headings are one size and weight, on the page and in the preview (#697)", async ({
+test("the reading column's section headings are one size, weight and line height, on the page and in the preview (#697)", async ({
   browser,
 }) => {
   test.setTimeout(300_000);

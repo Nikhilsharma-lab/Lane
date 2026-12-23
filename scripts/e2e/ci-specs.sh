@@ -29,6 +29,8 @@ SPECS=(
   e2e/beta-bar.spec.ts
   # Typing in an older goal's Current value as the Metrics library arrives keeps what was typed.
   e2e/edit-goal-as-metrics-arrive.spec.ts
+  # #697: the reading column's section headings are one size, weight and line height, on the page and in the preview.
+  e2e/request-section-headings.spec.ts
 )
 port="${E2E_PORT:-3100}"
 base="http://localhost:$port"

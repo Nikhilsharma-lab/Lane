@@ -26,3 +26,16 @@ removed, and the components read the theme's values.
 - `src/components/arc/filter-toolbar/filter-toolbar.module.css`: A227's comment on `.filterPopover` no longer names
   "Waiting to be taken on", an option that went with Guest submissions (#664); the panel still fits its longest option
   with its count. Only the comment changed.
+
+### Activity's times keep two digits (#697, 2026-12-23)
+
+Nikhil (2026-12-23): fix the morning time. Lane writes a time as "07:26" (`src/lib/dates.ts`); upstream's
+`hour: "numeric"` wrote "7:26" in the locale Lane passes (`DATE_LOCALE`).
+
+- `src/components/arc/timeline/timeline.tsx`: a row's time and its full hover text format the hour as `"2-digit"`.
+
+### The beta bar hydrates the same with reduced motion on (#697, 2026-12-23)
+
+- `src/components/arc/announcement-bar/announcement-bar.tsx`: reduced motion takes effect after hydration
+  (`useReducedMotionSafe`, as in the sidebar and the Timeline). Before, someone with reduced motion on got the fade's
+  styles in the browser over the server's slide styles, and React reported the mismatch.

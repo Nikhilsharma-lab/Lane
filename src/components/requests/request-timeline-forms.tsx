@@ -27,6 +27,7 @@ import { useJourneyChange } from "./use-journey-change";
 import { resultValue } from "./result-value";
 import styles from "./request-timeline.module.css";
 import popupStyles from "@/components/popup/popup.module.css";
+import { DATE_LOCALE } from "@/lib/dates";
 
 preloadDatePicker();
 
@@ -313,7 +314,7 @@ export function MeasuredCloseForm({
           onChange={(day) => setFrom(day ? localDay(day) : "")}
           minDate={earliest ? localDate(earliest) : undefined}
           maxDate={localDate(to || latest)}
-          locale="en-GB"
+          locale={DATE_LOCALE}
           disabled={busy}
         />
         <DatePicker
@@ -322,7 +323,7 @@ export function MeasuredCloseForm({
           onChange={(day) => setTo(day ? localDay(day) : "")}
           minDate={from || earliest ? localDate(from || earliest!) : undefined}
           maxDate={localDate(latest)}
-          locale="en-GB"
+          locale={DATE_LOCALE}
           disabled={busy}
         />
       </div>
