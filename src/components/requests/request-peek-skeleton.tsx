@@ -8,6 +8,7 @@ import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { Placeholder } from "@/components/loading/placeholder";
 import { KeyCap } from "@/components/keyboard/key-caps";
 import { PageStrip, PageStripProvider } from "@/components/shell/page-strip";
+import { useSidePanelFolded } from "./side-panel-fold";
 import detailStyles from "./detail.module.css";
 import styles from "./request-peek.module.css";
 
@@ -50,8 +51,19 @@ export function previewLeading(stepper: ReactNode, onClose?: () => void) {
 }
 
 /** The pane's boxes while its code or its Request loads. Close (the Inbox) or the stepper (the list) is there from the
- * first frame. #271 (A116): its own module, so the pane draws it before the content's code arrives, never a bare Close. */
-export function RequestPeekSkeleton({ onClose, leading }: { onClose?: () => void; leading?: ReactNode }) {
+ * first frame. #271 (A116): its own module, so the pane draws it before the content's code arrives, never a bare Close.
+ * #701: where the loaded pane will dock the side panel (`dockPanel`, unless folded), the skeleton keeps the panel's
+ * place, so the reading column doesn't narrow when the Request lands. */
+export function RequestPeekSkeleton({
+  onClose,
+  leading,
+  dockPanel = false,
+}: {
+  onClose?: () => void;
+  leading?: ReactNode;
+  dockPanel?: boolean;
+}) {
+  const [panelFolded] = useSidePanelFolded();
   return (
     <section className={detailStyles.root} aria-busy="true" data-skeleton="request-preview">
       <PreviewFrame>
@@ -65,20 +77,31 @@ export function RequestPeekSkeleton({ onClose, leading }: { onClose?: () => void
         />
       </PreviewFrame>
       <Placeholder>
-        <div className={`${detailStyles.body} ${detailStyles.peekBody}`}>
-          {/* #635: the preview's one reading column: its title and state line, then the record. */}
-          <header className={detailStyles.titleBlock}>
-            <div className={styles.skeletonTitle}>
-              <Skeleton label="Loading Request preview" lines={1} />
+        <div className={detailStyles.frame}>
+          <div className={`${detailStyles.body} ${detailStyles.peekBody}`}>
+            {/* #635: the preview's one reading column: its title and state line, then the record. */}
+            <header className={detailStyles.titleBlock}>
+              <div className={styles.skeletonTitle}>
+                <Skeleton label="Loading Request preview" lines={1} />
+              </div>
+              <div aria-hidden="true" className={styles.skeletonStatus}>
+                <Skeleton lines={1} />
+              </div>
+            </header>
+            <div aria-hidden="true" className={styles.skeletonBlocks}>
+              <Skeleton lines={3} />
+              <Skeleton lines={4} />
             </div>
-            <div aria-hidden="true" className={styles.skeletonStatus}>
-              <Skeleton lines={1} />
-            </div>
-          </header>
-          <div aria-hidden="true" className={styles.skeletonBlocks}>
-            <Skeleton lines={3} />
-            <Skeleton lines={4} />
           </div>
+          {/* The docked panel's box (detail-side-panel.tsx): the Requester's card, then the properties. */}
+          {dockPanel && !panelFolded && (
+            <div aria-hidden="true" className={detailStyles.panel}>
+              <div className={styles.skeletonBlocks}>
+                <Skeleton avatar lines={2} />
+                <Skeleton lines={4} />
+              </div>
+            </div>
+          )}
         </div>
       </Placeholder>
     </section>

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "./helpers/test";
-import { cleanupTestWorkspace } from "./helpers/cleanup";
-import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
+import { cleanupTestWorkspace, finishFirstRuns } from "./helpers/cleanup";
+import { withE2EDatabase } from "./helpers/database";
+import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "./helpers/test-user";
+import { addTestMember } from "./helpers/workspaces";
 import { provisionAndSignIn } from "./helpers/auth";
 import { streamedIn } from "./helpers/streamed";
 import { row, SCHEMES, scheme, seed, shot } from "./request-rows-and-empty-lines-fixtures";
@@ -22,6 +24,7 @@ test("each status pill has its own empty line; chips only for added filters (#27
 }, info) => {
   test.setTimeout(600_000);
   let owner: TestUser | undefined;
+  const teammates: TestUser[] = [];
   try {
     owner = await createTestUser("rows-empty-lines");
     const orgId = await provisionAndSignIn(page, owner, { name: "Empty Lines Owner", workspaceName: "Empty lines" });
@@ -36,6 +39,45 @@ test("each status pill has its own empty line; chips only for added filters (#27
     // On an empty Project page, each pill's line: no chip, no match bar, no Clear filters; Open's has New Request.
     await page.goto(`/?project=${seeded.emptyProject}`);
     await expect(line("No Requests in this Project yet")).toBeVisible();
+
+    // #701 (L4): the empty Project's line offers New Request, into that Project, to the Admin and the Member; the
+    // Viewer, who files nothing, gets the heading alone.
+    for (const role of ["admin", "member", "viewer"] as const) {
+      const context = role === "admin" ? undefined : await browser.newContext();
+      try {
+        let on = page;
+        if (context) {
+          const teammate = await createTestUser(`rows-empty-lines-${role}`);
+          teammates.push(teammate);
+          await addTestMember(orgId, teammate.id, role);
+          await withE2EDatabase(async (sql) => {
+            await sql`update profiles set last_workspace_id = ${orgId} where id = ${teammate.id}`;
+            await finishFirstRuns(sql, orgId, [teammate.id], "joined");
+          });
+          on = await context.newPage();
+          await on.setViewportSize({ width: 1440, height: 900 });
+          await on.addInitScript(() => window.localStorage.setItem("lane:request-preview", "folded"));
+          await signInTestUser(on, teammate, orgId);
+          await on.goto(`/?project=${seeded.emptyProject}`);
+        }
+        const heading = on.getByRole("heading", { level: 2, name: "No Requests in this Project yet", exact: true });
+        await expect(heading).toBeVisible();
+        const state = on.locator("section").filter({ has: heading });
+        const newRequest = state.getByRole("link", { name: "New Request", exact: true });
+        const sentence = state.getByText("Create a Request to get started.", { exact: true });
+        if (role === "viewer") {
+          await expect(newRequest).toHaveCount(0);
+          await expect(sentence).toHaveCount(0);
+        } else {
+          await expect(newRequest).toBeVisible();
+          await expect(newRequest).toHaveAttribute("href", `/intake?project=${seeded.emptyProject}`);
+          await expect(sentence).toBeVisible();
+        }
+        await shot(on, info, `empty-project-${role}`);
+      } finally {
+        await context?.close();
+      }
+    }
     const lines = [
       ["Open", "Nothing is Open", "New Requests start here."],
       ["In progress", "Nothing is In progress", "Requests move here when someone picks them up."],
@@ -201,5 +243,6 @@ test("each status pill has its own empty line; chips only for added filters (#27
       await cleanupTestWorkspace(owner.id);
       await deleteTestUser(owner.id);
     }
+    for (const teammate of teammates) await deleteTestUser(teammate.id);
   }
 });

@@ -2,13 +2,14 @@
 
 import Link from "@/components/link";
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Bell, BellOff, Hash, Inbox, Link2, Maximize2, MoreHorizontal } from "lucide-react";
+import { Bell, BellOff, CircleAlert, Hash, Inbox, Link2, Maximize2, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu";
 import buttonStyles from "@/components/arc/button/button.module.css";
 import { PageStrip } from "@/components/shell/page-strip";
+import { requestCodeOrNull } from "@/lib/request-code";
 import { requestDetailHref } from "@/lib/request-workspace";
 import { CopyButton } from "./copy-button";
 import { requestLink, useCopy } from "./use-copy";
@@ -154,6 +155,7 @@ export function RequestPeekContent({
   onClose,
   stepper,
   dockPanel = false,
+  requestNumber,
   onOpenFullPage,
 }: RequestPeekProps) {
   const key = peekKey({ orgId, viewerId: viewer.id, requestId });
@@ -213,7 +215,17 @@ export function RequestPeekContent({
     return merged;
   }, [detail, serverRow]);
 
-  if (!entry) return <RequestPeekSkeleton onClose={onClose} leading={stepper} />;
+  // #701 (P5): a read that failed, offline among other reasons, is read again once the connection is back, as the
+  // list does; Try again stays for a failure the connection didn’t cause.
+  const failed = entry?.status === "error";
+  useEffect(() => {
+    if (!failed) return;
+    const readAgain = () => setRetry((count) => count + 1);
+    addEventListener("online", readAgain);
+    return () => removeEventListener("online", readAgain);
+  }, [failed]);
+
+  if (!entry) return <RequestPeekSkeleton onClose={onClose} leading={stepper} dockPanel={dockPanel} />;
   if (entry.status !== "ready" || !request || !detail) {
     const unavailable = entry.status === "unavailable";
     return (
@@ -221,7 +233,11 @@ export function RequestPeekContent({
         <PreviewFrame>
           <PageStrip
             leading={previewLeading(stepper, onClose)}
-            title={unavailable ? "Request unavailable" : "Request preview"}
+            title={
+              unavailable
+                ? "Request unavailable"
+                : (requestCodeOrNull(serverRow?.requestNumber ?? requestNumber ?? undefined) ?? "Request")
+            }
           />
         </PreviewFrame>
         <div className={styles.state}>
@@ -234,7 +250,7 @@ export function RequestPeekContent({
             />
           ) : (
             <EmptyState
-              icon={<Inbox />}
+              icon={<CircleAlert aria-hidden="true" />}
               title="This Request couldn’t be loaded"
               description={entry.status === "error" ? entry.message : "Try again."}
               action={
