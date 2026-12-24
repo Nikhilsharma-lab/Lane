@@ -201,7 +201,7 @@ export async function verifyPendingNavigation(
   });
   try {
     await priority.click();
-    await page.getByRole("menuitemcheckbox", { name: chosen, exact: true }).click();
+    await page.getByRole("menuitemradio", { name: chosen, exact: true }).click();
     const body = await hold.received();
     expect(body).toContain('"success":true');
     expect(body).toContain(`"priority":"${chosen.toLowerCase()}"`);

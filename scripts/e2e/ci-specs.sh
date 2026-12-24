@@ -33,6 +33,8 @@ SPECS=(
   e2e/request-section-headings.spec.ts
   # #699: the bar's Close Request waits for the due date, and its jump scrolls the column, not the frame.
   e2e/request-bar-close-jump.spec.ts
+  # #700: on touch the row's controls, a popup's Close and Conversation (n) take a full tap, and a tap leaves no hover.
+  e2e/touch-targets.spec.ts
 )
 port="${E2E_PORT:-3100}"
 base="http://localhost:$port"

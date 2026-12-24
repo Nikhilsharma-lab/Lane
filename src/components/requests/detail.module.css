@@ -176,11 +176,18 @@
   gap: var(--space-2) var(--space-4);
   max-width: 100%;
 }
+/* #700 (R6): on touch it takes a tap across the touch target, an invisible extension (--touch-target, 0px with a mouse). */
 .conversationJump {
+  position: relative;
   border-radius: var(--radius-control);
   color: var(--text-secondary);
   font-size: var(--text-sm);
   text-decoration: none;
+}
+.conversationJump::before {
+  position: absolute;
+  inset: min(0px, calc((100% - var(--touch-target)) / 2));
+  content: "";
 }
 @media (hover: hover) and (pointer: fine) {
   .conversationJump:hover {

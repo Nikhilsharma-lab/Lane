@@ -31,7 +31,6 @@
 .row {
   --focus-outline-offset: calc(-1 * var(--focus-outline-width));
 }
-.row:hover,
 .row[data-menu-open] {
   background: var(--interaction-hover);
 }
@@ -41,8 +40,14 @@
 .row[data-selected] {
   background: var(--selection-background);
 }
-.row[data-selected]:hover {
-  background: var(--selection-hover);
+/* #700 (L5): hover fills only where the pointer hovers. A phone leaves a tapped element under :hover. */
+@media (hover: hover) {
+  .row:hover {
+    background: var(--interaction-hover);
+  }
+  .row[data-selected]:hover {
+    background: var(--selection-hover);
+  }
 }
 .row[data-selected]:active {
   background: var(--selection-pressed);
@@ -217,8 +222,10 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.groupButton:hover {
-  background: var(--interaction-hover);
+@media (hover: hover) {
+  .groupButton:hover {
+    background: var(--interaction-hover);
+  }
 }
 .groupCount {
   flex-shrink: 0;
@@ -543,4 +550,29 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* #700 (L6), #631's pattern: on touch the row's checkbox, status and priority glyphs and assignee keep the size they
+   show and take a tap across the touch target, through an invisible extension (--touch-target, 0px with a mouse).
+   Where two controls sat closer than that, the gaps below open on touch only, so no extension reaches another
+   control (Nikhil's call on #700). With a mouse every value here is 0. */
+button.identityControl {
+  position: relative;
+}
+:is(button.identityControl, .selectCell [role="checkbox"])::before {
+  position: absolute;
+  inset: min(0px, calc((100% - var(--touch-target)) / 2));
+  content: "";
+}
+/* A line row: status sits before the title link and priority after it, then the properties, --space-2 apart. */
+.row[data-compact-row] .rowContent button.identityControl {
+  --glyph-clearance: max(0px, calc((var(--touch-target) - var(--icon-size-md)) / 2 - var(--space-2)));
+  margin-inline-end: var(--glyph-clearance);
+}
+.row[data-compact-row] .rowContent button.identityControl[data-priority] {
+  margin-inline-start: var(--glyph-clearance);
+}
+/* …and the assignee among the properties, which sit 1.5 spacing units apart. */
+.row[data-compact-row] .properties > [data-row-property="pickedUpBy"] {
+  margin-inline: max(0px, calc((var(--touch-target) - var(--space-8)) / 2 - var(--spacing) * 1.5));
 }
