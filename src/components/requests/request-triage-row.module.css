@@ -192,3 +192,33 @@
     display: none;
   }
 }
+/* #700 (L6): on touch the meta line's glyphs and assignee take a tap across the touch target (request-rows.module.css
+   draws the extensions; --touch-target is 0px with a mouse, so nothing here moves). The status and priority glyphs
+   open the gap between them and after them so neither extension reaches another control; the line moves down from
+   the title until theirs clears the title link; and the line's clip lets the extensions through. The assignee's
+   --space-1 and the line's gap already clear its extension. */
+.pills button:is([data-status], [data-priority]) {
+  margin-inline-end: max(0px, calc((var(--touch-target) - var(--icon-size-md)) / 2 - var(--space-2) / 2));
+}
+.pills button[data-priority] {
+  margin-inline-start: max(0px, calc((var(--touch-target) - var(--icon-size-md)) / 2 - var(--space-2) / 2));
+}
+/* The clip's box reaches past the line by the extensions (above and below, and before the first glyph) through padding
+   that negative margins cancel, so nothing on the line moves and the hidden second line, 40px down, stays hidden.
+   (overflow-clip-margin would say it more simply, but Safari has none, and Chromium takes no calc() in it.) */
+.meta > .pills {
+  --pills-reach-block: max(0px, calc((var(--touch-target) - max(var(--space-6), var(--badge-sm-height))) / 2));
+  --pills-reach-start: max(0px, calc((var(--touch-target) - var(--icon-size-md)) / 2));
+  box-sizing: border-box;
+  height: calc(100% + var(--pills-reach-block) * 2);
+  margin-block: calc(var(--pills-reach-block) * -1);
+  padding-block: var(--pills-reach-block);
+  margin-inline-start: calc(var(--pills-reach-start) * -1);
+  padding-inline-start: var(--pills-reach-start);
+}
+.meta {
+  margin-top: max(
+    var(--space-2),
+    calc(var(--touch-target) / 2 - max(var(--space-6), var(--badge-sm-height)) / 2 - var(--space-1) / 2)
+  );
+}

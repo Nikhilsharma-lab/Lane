@@ -94,8 +94,8 @@ test("Mark Done shows on the row in the next frame and never reverts", async ({ 
     await glyph.scrollIntoViewIfNeeded();
     await nextFrames(page, 2);
     await glyph.click();
-    // The status menu's choices are checkbox items: the current status is the checked one.
-    const item = page.getByRole("menuitemcheckbox", { name: /mark done/i }).first();
+    // The status menu's choices are radio items (#700): the current status is the checked one.
+    const item = page.getByRole("menuitemradio", { name: /mark done/i }).first();
     await expect(item).toBeVisible();
 
     // Records the time from the input to the first frame that shows Done, and

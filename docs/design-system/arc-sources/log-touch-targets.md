@@ -39,3 +39,13 @@ Nikhil (2026-12-23): fix the morning time. Lane writes a time as "07:26" (`src/l
 - `src/components/arc/announcement-bar/announcement-bar.tsx`: reduced motion takes effect after hydration
   (`useReducedMotionSafe`, as in the sidebar and the Timeline). Before, someone with reduced motion on got the fade's
   styles in the browser over the server's slide styles, and React reported the mismatch.
+
+### Single-choice menu items read as radios (#700, 2026-12-23)
+
+- `src/components/arc/context-menu/context-menu.tsx`: an item with `checked` renders as `menuitemradio` with
+  `aria-checked`, as Arc's `dropdown-menu.tsx` already does (its Build 5 entry in
+  [Intake and the Request composer](log-intake-and-composer.md)), in place of `menuitemcheckbox`. This replaces the
+  "Checked leaves use `menuitemcheckbox`" line of [Linear preview and toolbar follow-ups](log-linear-preview-and-toolbar.md).
+  Every Lane menu that passes `checked` is a single choice: Status and Priority, in the row menu and the row's glyph
+  menus (`request-row-actions.tsx`). No Lane menu is multi-choice (`project-context-menu.tsx` passes no `checked`), so
+  no item keeps the checkbox role. The visible check is unchanged.

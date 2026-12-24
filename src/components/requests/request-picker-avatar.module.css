@@ -47,3 +47,13 @@
   background: var(--request-property-background);
   color: var(--request-property-foreground);
 }
+/* #700 (L6): on touch the assignee takes a tap across the touch target (--touch-target, 0px with a mouse); the row
+   opens the gaps around it (request-rows.module.css, request-triage-row.module.css). */
+.trigger {
+  position: relative;
+}
+.trigger::before {
+  position: absolute;
+  inset: min(0px, calc((100% - var(--touch-target)) / 2));
+  content: "";
+}

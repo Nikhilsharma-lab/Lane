@@ -254,13 +254,13 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
 
     // A228: greyed statuses name the step that comes first, or say Requests don't move back.
     const openStatuses = await openStatusMenu(page, open);
-    await expect(openStatuses.getByRole("menuitemcheckbox", { name: /^Done/ })).toHaveAccessibleDescription(
+    await expect(openStatuses.getByRole("menuitemradio", { name: /^Done/ })).toHaveAccessibleDescription(
       "Pick it up first",
     );
-    await expect(openStatuses.getByRole("menuitemcheckbox", { name: /^Measuring/ })).toHaveAccessibleDescription(
+    await expect(openStatuses.getByRole("menuitemradio", { name: /^Measuring/ })).toHaveAccessibleDescription(
       "Record the release first",
     );
-    await expect(openStatuses.getByRole("menuitemcheckbox", { name: /^Closed/ })).toHaveAccessibleDescription(
+    await expect(openStatuses.getByRole("menuitemradio", { name: /^Closed/ })).toHaveAccessibleDescription(
       "Record the result once it’s Measuring",
     );
     await shot(page, info, "row-menu-status-reasons");
@@ -268,7 +268,7 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     const doneStatuses = await openStatusMenu(page, row(page, seeded.done));
     for (const earlier of ["Open", "In progress"])
       await expect(
-        doneStatuses.getByRole("menuitemcheckbox", { name: new RegExp(`^${earlier} Requests`) }),
+        doneStatuses.getByRole("menuitemradio", { name: new RegExp(`^${earlier} Requests`) }),
       ).toHaveAccessibleDescription("Requests don’t move back");
     await closeMenus(page);
 

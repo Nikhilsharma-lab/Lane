@@ -109,7 +109,7 @@ test("offline, list changes roll back, pages stay put, and Try again works once 
     await context.setOffline(true);
     await row(page, priority.id).click({ button: "right" });
     await page.getByRole("menuitem", { name: "Priority" }).click();
-    await page.getByRole("menuitemcheckbox", { name: "High" }).click();
+    await page.getByRole("menuitemradio", { name: "High" }).click();
     await expect(toasts(page)).toContainText(OFFLINE_ANSWER);
     await expect(row(page, priority.id).locator("button[data-priority]")).toHaveAttribute("data-priority", "none");
     await expectStillInLane(page, "/");

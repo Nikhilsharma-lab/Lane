@@ -395,7 +395,7 @@
     "source": "https://uiarc.dev/r/context-menu.json",
     "file": "src/components/arc/context-menu/context-menu.tsx",
     "upstreamSha256": "84301492fadf8cfb3dfa1682381932c4b986404b2adc2ef4e868de1582eb367e",
-    "localSha256": "0e4ef020081e0638aff5468543024541c9feb2124fcd809c463d0f3d09873db2"
+    "localSha256": "33bebb8f968cd0f2d367b8b4a2e8068dc94c16a0ac803930607a19128250add8"
   },
   {
     "id": "context-menu",
