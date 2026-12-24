@@ -30,3 +30,14 @@ or `pnpm design:check` instead. Also binding: the working rules in `AGENTS.md`, 
   comments and test titles (`A126`, `B29`, `#269`). Search `e2e/`, `src/` and `docs/` for the ID: a spec step that
   still asserts the old behaviour, or a doc that still states it, changes in the same diff. #708 reversed A126's
   trail order and left the `frame-sidebar-menus` step "A126: …" asserting it.
+
+## Browser specs
+
+- **A wait names something only the loaded state draws.** A loading placeholder often draws the same heading, label
+  or button as the part it stands in for, so a wait on that passes early and the next step reads a node React is about
+  to swap. Wait on what the placeholder lacks: a saved row, a region only the loaded part has. #697's spec waited for
+  the "Activity" heading, which the held Activity also draws, measured the heading mid-swap, and passed one CI run in
+  two.
+- **A read of several nodes finds and reads them in one `evaluate`.** `locator.evaluateAll` finds the nodes, then
+  calls the function, and React can swap one in between; a node taken off the page has an empty computed style. The
+  same spec, waiting correctly for Activity, then read "Iterations of this problem" mid-swap one run in three.
