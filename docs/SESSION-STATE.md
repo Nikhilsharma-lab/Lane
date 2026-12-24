@@ -32,10 +32,25 @@ before/after screenshots: `~/Documents/Work/lane-build-notes/700/`.
   installed), and the Lane Staging check after merge.
 - **Next:** review and merge the PR, check on Lane Staging after merge, then the next bug PR from #685.
 
-## December 23: #697's follow-ups, built at Nikhil's word; its PR is open
+## December 23: `main` released twice to Lane Staging and production (#727, #730), no migration
 
-#697 merged as #723 (`5b2f0dba`). Nikhil then asked for the points found outside it to be fixed. Branch
-`fix/697-follow-ups`, in the worktree `.claude/worktrees/697-reading-column-headings`. Notes and screenshots:
+Written on 2026-12-24 from the two release tickets' logs, by the session that built #697; neither release had an
+entry here. Both were deploy-only, at Nikhil's go-ahead in chat, run by Claude, each build passing a
+`--build-env LANE_BUILD_COMMIT` (#724).
+
+- **#727, `5b2f0dba`:** carries #696, #697 and what merged with them. Record: `lane-build-notes/release-main-2026-12-23/`.
+  Staging `dpl_GYonkkAikSxtdX38h89uRTXKm8tW`, production `dpl_4vaW4KrP3CtnvBQnLKK46c7E7uEK` (promoted 09:19 UTC).
+- **#730, `b65f5133`:** carries #699 (#729) and #697's follow-ups (#728). Record:
+  `lane-build-notes/release-main-2026-12-23b/`. Staging `dpl_ALmAsZ7AgfPvbLqmhhStewDmD4v6`, production
+  `dpl_GuYLGcbhhXFYrpupRKEg6oYTFikn` (promoted 10:24 UTC). Rollback for both environments is #727's build.
+- **Both environments serve `b65f5133` at 0066.** `main` is one PR ahead: #731, a spec-only fix.
+- **#685 said production takes the seven bug PRs in one release.** Three of them (#696, #697, #699) are there already,
+  by these two go-aheads.
+
+## December 23: #697's follow-ups, built at Nikhil's word; merged and released
+
+#697 merged as #723 (`5b2f0dba`). Nikhil then asked for the points found outside it to be fixed. Merged as #728
+(`b65f5133`) and released in #730; the branch and its worktree are gone. Notes and screenshots:
 `~/Documents/Work/lane-build-notes/697/follow-ups/`.
 
 - **Built:**
@@ -50,9 +65,11 @@ before/after screenshots: `~/Documents/Work/lane-build-notes/700/`.
 - **Checked locally:** typecheck, lint, `design:check`, the touched unit tests, the kept e2e spec, and a walk as
   Admin, Member and Viewer, light and dark, 390 to 1440, with reduced motion (no hydration warning in the app's log).
   The full unit suite and the CI e2e set are left to the PR's CI.
-- **Not done: the Lane Staging check of #697.** Lane Staging serves `07f368d8`, from before #723; it needs a release
-  of `main` (a release ticket and Nikhil's go-ahead), and its signed-in check needs `.env.staging.local`.
-- **Next:** review and merge this PR, release `main` to Lane Staging and check #696 and #697 there, then #698 or #699.
+- **The spec's race, fixed after the merge (#731, `e33ca9ed`):** #728 merged with its `e2e` job red. The new spec
+  waited only for the Activity heading, which the loading placeholder also draws, so it could measure a heading as it
+  was swapped. It now waits for the loaded Activity. A spec-only change: no release needed.
+- **On Lane Staging:** #730's release ran `request-section-headings` there on `b65f5133`, and it passed.
+- **Next:** #698, then the rest of #685's order.
 
 ## December 23: the bar says when Close Request opens, and its jump scrolls only the column (#699), built; its PR is open
 
@@ -79,7 +96,7 @@ screenshots: `~/Documents/Work/lane-build-notes/699/`.
   (`detail-properties.tsx`) still uses `scrollIntoView`, so it can move the frame the same way.
 - **Next:** review and merge the PR, check on Lane Staging after merge, then the next bug PR from #685.
 
-## December 23: one section heading style, and Activity's dates (#697), built; its PR is open
+## December 23: one section heading style, and Activity's dates (#697), built; merged and released
 
 Issue [#697](https://github.com/Nikhilsharma-lab/Lane/issues/697), the second of the seven bug PRs from #685. Branch
 `fix/697-reading-column-headings` (on `ef35c7db`), in the worktree `.claude/worktrees/697-reading-column-headings`,
@@ -107,7 +124,7 @@ pushed with its PR open at Nikhil's word. Notes, the walk script and before/afte
   - `DATE_LOCALE` is used by Activity only; five other Arc date components still pass the literal `"en-GB"`.
   - The new e2e spec is not in the CI set; the unit test is what guards this in CI.
   - A hydration warning in the app's log under reduced motion, on `main` too; it appears to come from the beta bar.
-- **Next:** review and merge the PR, check on Lane Staging after merge, then the third bug PR from #685.
+- **Since:** merged as #723 (`5b2f0dba`) and released in #727; all five points above were fixed in #728.
 
 ## December 23: Bug reports are on in production (#641)
 
