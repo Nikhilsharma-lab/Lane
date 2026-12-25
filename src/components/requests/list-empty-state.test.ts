@@ -62,6 +62,23 @@ describe("the list's empty line (#240 decision 8)", () => {
     expect(listEmptyLine(view({ status: "open", title: "checkout", project: "project-1" }), person)).toEqual(filtered);
   });
 
+  it("offers New Request on an empty Project page to anyone who can file, and tells a Viewer nothing to do (#701)", () => {
+    expect(listEmptyLine(view({ project: "project-1" }), person)).toEqual({
+      kind: "empty",
+      title: "No Requests in this Project yet",
+      description: "Create a Request to get started.",
+      newRequest: true,
+      clearFilters: false,
+    });
+    expect(listEmptyLine(view({ project: "project-1" }), { ...person, readOnly: true })).toEqual({
+      kind: "empty",
+      title: "No Requests in this Project yet",
+      description: "",
+      newRequest: false,
+      clearFilters: false,
+    });
+  });
+
   it("names an empty Project page, or an empty list, without Clear filters", () => {
     expect(listEmptyLine(view({ project: "project-1" }), person)).toMatchObject({
       kind: "empty",
