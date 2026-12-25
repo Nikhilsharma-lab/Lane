@@ -156,9 +156,14 @@ jobs:
       # The local server; the script resets this checkout's own database on it, as `pnpm test` does.
       DATABASE_URL: postgresql://postgres@localhost:5432/lane_test
       LANE_E2E_START: "1"
+      # A spec of the set that the pull request adds or changes runs three more times (scripts/e2e/ci-specs.sh).
+      LANE_E2E_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
 
     steps:
+      # The whole history, so the script can compare with the base.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
 

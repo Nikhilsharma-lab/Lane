@@ -118,6 +118,17 @@ caffeinate -i pnpm exec playwright test e2e/walk-<ticket>.spec.ts --workers=1 --
 
 Done when the spec passes and there is a signed-in screenshot for each role.
 
+For the audit's grid (each role, light and dark, each width), `walkEach` in `e2e/helpers/walk.ts` runs one visit per
+cell with the page already themed and sized, and names the screenshots:
+
+```ts
+await walkEach(team.people, "<scratch folder>", async ({ page, shot }) => {
+  await page.goto(`/requests/${id}`);
+  await expect(page.getByRole("main").getByRole("region", { name: "Recorded Request activity" })).toBeVisible();
+  await shot("page"); // <scratch folder>/admin-light-1440-page.png
+});
+```
+
 - **By hand**: add `--headed`, and `await team.people.admin.page.pause()` where you want to take over. The people
   exist until you press Resume. To sign in from another browser, print `email` and `password` and use the form (§4).
 - **More fixtures**: `createTestUser`, `createTestWorkspace`, `addTestMember`, `setTestMemberRole`,
@@ -209,6 +220,11 @@ caffeinate -i pnpm exec playwright test e2e/<spec>.spec.ts --output=<scratch fol
 - The app Playwright starts reports nothing to Sentry, whatever `.env.local` says.
 - Kept runs (logs, Playwright output, `error-context.md`) live in `~/Documents/Work/lane-build-notes/<build>/suites/`.
   An issue citing one gives its absolute path.
+
+**Wait on what only the loaded state draws.** A placeholder can draw the same heading as the part it holds a place
+for (`CODING_STANDARDS.md`, Browser specs). CI runs a spec its pull request adds or changes three more times
+(`LANE_E2E_CHANGED_SINCE`), and before a spec joins the CI set, run it here with `--repeat-each=3` and
+`LANE_E2E_START=1`.
 
 **Scope locators to `getByRole("main")`.** While a page streams in, React keeps the finished page in a hidden
 `div#S:<n>` for a moment before swapping it in, so a page-wide `#id` or text locator can match twice and fail strict
