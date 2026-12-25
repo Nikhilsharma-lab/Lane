@@ -31,7 +31,8 @@ const PILL_LINES: Record<Exclude<RequestStatusFilter, "all">, [string, string]> 
 /**
  * In this order: the empty workspace's welcome; a status pill's own line when only a pill narrows the list (on a
  * Project page too), with New Request on Open's for anyone who can file; otherwise the generic line, whose Clear
- * filters clears only what was added.
+ * filters clears only what was added; otherwise the empty line, with New Request on a Project page for anyone who can
+ * file.
  */
 export function listEmptyLine(
   view: ListView,
@@ -50,15 +51,19 @@ export function listEmptyLine(
     const [title, description] = PILL_LINES[view.status];
     return { kind: "status", title, description, newRequest: view.status === "open" && !readOnly, clearFilters: false };
   }
-  const title =
-    view.project === "none"
-      ? "No Requests without a Project"
-      : view.project !== "all"
-        ? "No Requests in this Project yet"
-        : "No Requests yet";
+  // #701: an empty Project page offers New Request (filed into that Project) to anyone who can file; a Viewer gets
+  // its heading alone.
+  if (view.project !== "all" && view.project !== "none")
+    return {
+      kind: "empty",
+      title: "No Requests in this Project yet",
+      description: readOnly ? "" : "Create a Request to get started.",
+      newRequest: !readOnly,
+      clearFilters: false,
+    };
   return {
     kind: "empty",
-    title,
+    title: view.project === "none" ? "No Requests without a Project" : "No Requests yet",
     description: "Create a Request to get started.",
     newRequest: false,
     clearFilters: false,

@@ -4,6 +4,7 @@ import { cleanupTestWorkspace, seedPreviewFixtures, seedTestRequest } from "./he
 import { provisionAndSignIn } from "./helpers/auth";
 import { skipUnlessProductionBuild } from "./helpers/production-build";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
+import { settled } from "./helpers/settled";
 import { streamedIn } from "./helpers/streamed";
 
 // #271 (Build 4 of #256, walk findings A115 and A116): opening a Request from Impact shows the Request's own
@@ -138,12 +139,25 @@ test("the Request preview draws its skeleton with Close from its first frame whi
     );
     expect(first).toEqual({ skeleton: true, stepper: true, blocks: true });
     await expect(preview.locator(stepper)).toBeVisible();
+    // #701 (P3): at 1440 the loaded preview docks the side panel, so the skeleton keeps its place and the reading
+    // column doesn't jump narrower when the Request lands.
+    await settled(preview);
+    const loading = await preview
+      .getByRole("status", { name: "Loading Request preview" })
+      .evaluate(
+        (title) =>
+          title.closest("header")!.parentElement!.getBoundingClientRect().toJSON() as { x: number; width: number },
+      );
 
     hold.release();
     await page.unroute("**/_next/static/chunks/**");
     await expect(
       preview.getByRole("heading", { level: 2, name: "Preview while its code loads", exact: true }),
     ).toBeVisible();
+    await expect(preview.getByRole("complementary", { name: "Details", exact: true })).toBeVisible();
+    const loaded = (await preview.locator("[data-detail-body]").boundingBox())!;
+    expect(Math.abs(loaded.x - loading.x), "the reading column's start moved").toBeLessThanOrEqual(1);
+    expect(Math.abs(loaded.width - loading.width), "the reading column's width changed").toBeLessThanOrEqual(1);
     await page.getByRole("button", { name: "Hide preview", exact: true }).click();
     await expect(preview).toHaveCount(0);
   } finally {

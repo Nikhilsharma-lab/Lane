@@ -58,6 +58,9 @@ export type RequestPeekProps = {
   requestId: string;
   /** The list's server row for this Request (before the overlay): its moves and priority keep the preview level with the row. */
   serverRow: OverviewRequest | null;
+  /** #701: the Inbox item's Request number, so a preview that couldn't load names the Request as its item does (the
+   * list's comes with `serverRow`). */
+  requestNumber?: number | null;
   orgId: string;
   viewer: PeekViewer;
   /** The Inbox's Esc and Close preview, which put focus back on its item. The Requests list's preview doesn't close
@@ -116,7 +119,7 @@ function PreviewFailed({ onClose }: { onClose?: () => void }) {
  * /requests/[id] stays one action away.
  */
 export function RequestPeek(props: RequestPeekProps) {
-  const { requestId, onClose, stepper } = props;
+  const { requestId, onClose, stepper, dockPanel } = props;
   const present = useIsPresent();
   const reduced = !!useReducedMotion();
   const panel = useRef<HTMLElement>(null);
@@ -171,7 +174,7 @@ export function RequestPeek(props: RequestPeekProps) {
       >
         {/* Until the chunk arrives (it is fetched once a row takes focus, so rarely) the pane shows the content's own
           skeleton, with Close, from its first frame: never an empty frame or a bare button (#271, A116). */}
-        <Suspense fallback={<RequestPeekSkeleton onClose={onClose} leading={stepper} />}>
+        <Suspense fallback={<RequestPeekSkeleton onClose={onClose} leading={stepper} dockPanel={dockPanel} />}>
           <Content key={requestId} {...props} />
         </Suspense>
       </m.section>

@@ -37,6 +37,8 @@ SPECS=(
   e2e/request-bar-close-jump.spec.ts
   # #700: on touch the row's controls, a popup's Close and Conversation (n) take a full tap, and a tap leaves no hover.
   e2e/touch-targets.spec.ts
+  # #701: the preview's error names the Request by its code and reads it again once the connection is back.
+  e2e/request-preview-offline.spec.ts
 )
 port="${E2E_PORT:-3100}"
 base="http://localhost:$port"

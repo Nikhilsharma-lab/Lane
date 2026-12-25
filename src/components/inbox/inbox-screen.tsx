@@ -386,10 +386,8 @@ export function InboxScreen({
     });
   };
 
-  const selectedRequest =
-    items.find((item) => item.id === selectedId)?.requestId ??
-    needsYou.find((item) => item.key === selectedId)?.requestId ??
-    null;
+  const selectedItem = items.find((item) => item.id === selectedId) ?? needsYou.find((item) => item.key === selectedId);
+  const selectedRequest = selectedItem?.requestId ?? null;
   const previewId = peekAvailable ? selectedRequest : null;
   // Also cover a disappearing item or viewport change; an unchanged preview does not cancel work.
   useLayoutEffect(() => {
@@ -418,6 +416,7 @@ export function InboxScreen({
                 key="request-peek"
                 requestId={previewId}
                 serverRow={null}
+                requestNumber={selectedItem?.requestNumber}
                 orgId={orgId}
                 viewer={viewer}
                 onClose={closePreview}
