@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint && node scripts/token-budget.mjs",
+    "serving": "scripts/release/serving.sh",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

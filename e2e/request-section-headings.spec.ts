@@ -10,19 +10,24 @@ import { createRoleWorkspace, seedComment, seedRoleRequest } from "./helpers/rol
 
 const column = (page: Page) => page.getByRole("main").locator("[data-detail-main]");
 
-/** Each heading's name with its computed size, weight and line height. */
-const drawn = (headings: Locator) =>
-  headings.evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const { fontSize, fontWeight, lineHeight } = getComputedStyle(node);
-      return { name: node.textContent?.trim() ?? "", fontSize, fontWeight, lineHeight };
-    }),
+/**
+ * Each heading's name with its computed size, weight and line height. Found and measured in one call, so React can't
+ * swap a section's placeholder for the section in between: a heading taken off the page has no computed style.
+ */
+const drawn = (column: Locator, tag: "h2" | "h3") =>
+  column.evaluate(
+    (root, tag) =>
+      [...root.querySelectorAll(tag)].map((node) => {
+        const { fontSize, fontWeight, lineHeight } = getComputedStyle(node);
+        return { name: node.textContent?.trim() ?? "", fontSize, fontWeight, lineHeight };
+      }),
+    tag,
   );
 
 async function oneStyle(column: Locator, tag: "h2" | "h3", names: string[]) {
-  // The Journey's reads have arrived, so the headings are the saved sections' and none is swapped while measured.
+  // The Journey's reads have arrived, so Journey and Activity are the saved sections'.
   await expect(column.getByRole("region", { name: "Recorded Request activity" })).toBeVisible();
-  const found = await drawn(column.locator(tag));
+  const found = await drawn(column, tag);
   expect(found.map(({ name }) => name)).toEqual(expect.arrayContaining(names));
   const [first] = found;
   expect(first.fontWeight).toBe("500");

@@ -73,7 +73,7 @@ design tools, profile labels, theme); read the matching record before changing o
 - **Decisions live in their canonical doc.** When Nikhil changes a decision, edit it into the canonical doc that states it (runbook, REQUIREMENTS, roadmap, ADR) in the same session; the plan issue links to it.
 - **One record of production problems.** Before touching production for a problem, read `docs/operations/INCIDENT.md` and add a line (who, what, since when); remove it when the problem is closed.
 - **This file is the primary repository instruction file.** `CLAUDE.md` is only a compatibility pointer.
-- **Shared session handoff:** read `docs/SESSION-STATE.md` before resuming Claude or Codex work, and keep one editing session per checkout. Every build, increment or retro adds a dated entry at its top, in its own PR or a follow-up handoff PR.
+- **Shared session handoff:** read `docs/SESSION-STATE.md` before resuming Claude or Codex work, and keep one editing session per checkout. Every build, release, increment or retro adds a dated entry file under `docs/session-state/`, in its own PR or a follow-up handoff PR.
 
 ## Do NOT build (these sank v1 — they are banned until there is a paying customer asking)
 

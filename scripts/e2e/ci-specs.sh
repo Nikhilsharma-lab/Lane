@@ -11,6 +11,8 @@
 #
 # DATABASE_URL     the local server, as in .env.test (default: .env.test's), e.g. postgresql://postgres@localhost:5432/lane_test
 # E2E_PORT         the app's port (default 3100); nothing may be listening there
+# LANE_E2E_CHANGED_SINCE  a git ref (CI: the pull request's base). Each spec of the set that differs from it then runs
+#                  three more times, so a spec that passes by timing fails on the change that brings it in (#697's retro)
 # LANE_E2E_START=1 builds, then serves the production build with `next start`, as CI does (default: `next dev`)
 # LANE_E2E_OUTPUT  Playwright's output folder (default test-results)
 set -euo pipefail
@@ -106,4 +108,16 @@ fi
 step "Playwright: ${SPECS[*]}"
 clean DATABASE_URL="$url" pnpm exec playwright test "${SPECS[@]}" --workers=1 \
   --output="${LANE_E2E_OUTPUT:-test-results}" "$@"
+
+if [[ -n "${LANE_E2E_CHANGED_SINCE:-}" ]]; then
+  changed=()
+  while IFS= read -r spec; do
+    if [[ " ${SPECS[*]} " == *" $spec "* ]]; then changed+=("$spec"); fi
+  done < <(git diff --name-only --diff-filter=d "$LANE_E2E_CHANGED_SINCE"...HEAD -- 'e2e/*.spec.ts')
+  if ((${#changed[@]})); then
+    step "Playwright, three more times, the specs this change touches: ${changed[*]}"
+    clean DATABASE_URL="$url" pnpm exec playwright test "${changed[@]}" --workers=1 --repeat-each=3 \
+      --output="${LANE_E2E_OUTPUT:-test-results}/changed" "$@"
+  fi
+fi
 step "done"
