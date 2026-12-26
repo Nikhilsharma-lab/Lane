@@ -1,4 +1,4 @@
-import { expect, test } from "./helpers/test";
+import { expect, test, type Locator } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase, provisionTestWorkspace } from "./helpers/cleanup";
 import { nextActionResponse } from "./helpers/action-response";
@@ -277,6 +277,69 @@ test("the first Request guide reopens at the step left on, even after Back, and 
     // page asks for a file dev never wrote. Only a production build's file names are the ones that ship.
     if (servesProductionBuild()) expect(missing).toEqual([]);
   } finally {
+    await cleanupTestWorkspace(user.id);
+    await deleteTestUser(user.id);
+  }
+});
+
+/** The guide footer's buttons as rows, top to bottom, with each button's width, and the footer's inner width. */
+async function footerRows(guide: Locator) {
+  return guide.evaluate((section) => {
+    const actions = section.querySelector<HTMLElement>("[data-first-run-actions]")!;
+    const style = getComputedStyle(actions);
+    const inner = actions.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const rows = new Map<number, { name: string; width: number }[]>();
+    for (const control of actions.querySelectorAll<HTMLElement>("a, button")) {
+      const box = control.getBoundingClientRect();
+      const top = Math.round(box.top);
+      rows.set(top, [...(rows.get(top) ?? []), { name: control.textContent ?? "", width: Math.round(box.width) }]);
+    }
+    return { inner: Math.round(inner), rows: [...rows.entries()].sort(([a], [b]) => a - b).map(([, row]) => row) };
+  });
+}
+
+// #702 (L12, Nikhil's call on #702): on a 390px phone the footer's buttons don't fit one line. File your first Request
+// takes a full-width row of its own below, and every other button shares the one row above it. Intake's guide has no
+// File button, so its buttons share one row.
+test("at 390 the guide's File button takes its own full-width row, under the others on one row; Intake's share one row", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const user = await createTestUser("first-run-phone-footer");
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const orgId = await provisionTestWorkspace({
+      userId: user.id,
+      email: user.email,
+      name: "Footer Tester",
+      workspaceName: "#702 guide footer",
+      freshFirstRun: true,
+    });
+    const page = await context.newPage();
+    await signInTestUser(page, user, orgId);
+    const guide = page.getByRole("region", { name: "File your first Request", exact: true });
+    const progress = guide.getByRole("progressbar");
+    const next = guide.getByRole("button", { name: "Next step", exact: true });
+
+    await page.goto("/");
+    await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 30_000 });
+    for (const step of [1, 2, 3, 4, 5]) {
+      await expect(progress).toHaveAccessibleName(new RegExp(`^Step ${step} of 5`));
+      const { inner, rows } = await footerRows(guide);
+      const label = `step ${step}: ${JSON.stringify(rows)}`;
+      expect(rows, label).toHaveLength(2);
+      expect(rows[1], label).toEqual([{ name: "File your first Request", width: inner }]);
+      expect(rows[0].length, label).toBeGreaterThan(1);
+      if (step < 5) await next.click();
+    }
+
+    await page.goto("/intake");
+    await expect(guide).toBeVisible({ timeout: 30_000 });
+    const { rows } = await footerRows(guide);
+    expect(rows, `Intake: ${JSON.stringify(rows)}`).toHaveLength(1);
+    expect(rows[0].map((button) => button.name)).not.toContain("File your first Request");
+  } finally {
+    await context.close();
     await cleanupTestWorkspace(user.id);
     await deleteTestUser(user.id);
   }

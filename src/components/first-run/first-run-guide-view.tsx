@@ -162,7 +162,7 @@ export function FirstRunGuideView({
           )}
         </div>
         {failure}
-        <div className={styles.actions}>
+        <div className={styles.actions} data-first-run-actions="">
           <Button variant="ghost" size="sm" onClick={onSkip} disabled={busy}>
             Skip
           </Button>
@@ -197,7 +197,7 @@ export function FirstRunGuideView({
           </p>
         </div>
         {failure}
-        <div className={styles.actions}>
+        <div className={styles.actions} data-first-run-actions="">
           <Button variant="ghost" size="sm" onClick={onShowSteps}>
             See the steps again
           </Button>
@@ -234,7 +234,7 @@ export function FirstRunGuideView({
         </div>
       </div>
       {failure}
-      <div className={styles.actions}>
+      <div className={styles.actions} data-first-run-actions="">
         {view.filed ? (
           <Button variant="ghost" size="sm" onClick={onFinish} disabled={busy}>
             Finish the guide
@@ -259,7 +259,7 @@ export function FirstRunGuideView({
           <NewRequestLink
             guided
             onClick={onFile}
-            className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.sm}`}
+            className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.sm} ${styles.file}`}
           >
             {view.filed ? "File a Request" : "File your first Request"}
           </NewRequestLink>

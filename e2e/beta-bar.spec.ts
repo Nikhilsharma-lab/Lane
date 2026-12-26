@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "./helpers/test";
 import { cleanupTestWorkspace, provisionTestWorkspace } from "./helpers/cleanup";
 import { createRoleWorkspace, hydrated, seedRoleRequest } from "./helpers/role-workspace";
+import { skipUnlessProductionBuild } from "./helpers/production-build";
 import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";
 
 /**
@@ -174,6 +175,59 @@ test("Dismiss is 32px with a mouse and the touch size with a 44px tap target on 
       } finally {
         await live.close();
         await html.close();
+      }
+    }
+  } finally {
+    await cleanupTestWorkspace(owner.id);
+    await deleteTestUser(owner.id);
+  }
+});
+
+// #702 (L9): either half. The app frame's "You're offline" line floats at the top of the window; while the beta note
+// is shown, it sits below the note rather than over its words. On a phone and at a desktop width, on four pages.
+test("offline, the offline line covers none of the beta note's words", async ({ browser }) => {
+  skipUnlessProductionBuild(
+    "`next dev` compiles each lazy part on its first request, so offline the page can't load them",
+  );
+  test.setTimeout(240_000);
+  const owner = await createTestUser("beta-offline");
+  try {
+    const orgId = await provisionTestWorkspace({
+      userId: owner.id,
+      email: owner.email,
+      name: "Offline Reader",
+      workspaceName: "Beta Offline",
+    });
+    const requestId = await seedRoleRequest(orgId, { id: owner.id }, "Checkout asks for the card twice");
+    for (const surface of [SURFACES[0], SURFACES[2]]) {
+      const context = await browser.newContext({
+        viewport: surface.viewport,
+        hasTouch: surface.touch,
+        isMobile: surface.touch,
+      });
+      try {
+        const page = await context.newPage();
+        await signInTestUser(page, owner, orgId);
+        for (const path of ["/", `/requests/${requestId}`, "/inbox", "/settings/profile"]) {
+          await page.goto(path);
+          const words = bar(page).getByText(/^Lane is in beta/);
+          await expect(words).toBeVisible();
+          // The line is its own chunk, fetched once the page is idle (offline-guard.tsx): let it arrive first.
+          await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+          await context.setOffline(true);
+          const line = page.getByRole("status").filter({ hasText: /^You.re offline$/ });
+          await expect(line).toBeVisible();
+          const [a, b] = [(await line.boundingBox())!, (await words.boundingBox())!];
+          const overlaps = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+          expect(
+            overlaps,
+            `${surface.name} ${path}: the line ${JSON.stringify(a)}, the words ${JSON.stringify(b)}`,
+          ).toBe(false);
+          await context.setOffline(false);
+          await expect(line).toHaveCount(0);
+        }
+      } finally {
+        await context.close();
       }
     }
   } finally {

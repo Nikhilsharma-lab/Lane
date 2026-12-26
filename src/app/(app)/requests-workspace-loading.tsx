@@ -90,6 +90,9 @@ export function RequestsWorkspaceLoading() {
                       <span className={styles.groupLabel}>
                         <Skeleton lines={1} />
                       </span>
+                      <span className={styles.groupCount}>
+                        <Skeleton lines={1} />
+                      </span>
                     </div>
                     <div>
                       <div className={rowStyles.list}>

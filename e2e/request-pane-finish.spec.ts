@@ -316,10 +316,24 @@ test.describe("#281 the Request pane", () => {
           await code.evaluate((words) => words.scrollWidth - words.clientWidth),
           "the code is cut",
         ).toBeLessThanOrEqual(0);
+        // #702 (R5): opening the menu leaves the page where it was. Before #696 the bar was 9px wider than the pane, so
+        // focus on More actions scrolled the page's scroll area 9px sideways and cut its right edge off.
+        const edges = () =>
+          Promise.all([strip, page.locator("#request-title")].map(async (part) => (await part.boundingBox())!.x));
+        const closedEdges = await edges();
         await strip.getByRole("button", { name: "More actions", exact: true }).tap();
         const more = page.getByRole("menu", { name: "More actions" });
         await expect(more.getByRole("menuitem", { name: "Edit Request", exact: true })).toBeVisible();
         await expect(more.getByRole("menuitem", { name: "Delete Request", exact: true })).toBeVisible();
+        expect(await edges(), "the bar's and the title's left edges with More actions open").toEqual(closedEdges);
+        expect(
+          await page
+            .locator("#lane-main")
+            .evaluate(
+              (pane) => [pane, ...pane.querySelectorAll("*")].filter((element) => element.scrollLeft !== 0).length,
+            ),
+          "nothing in the page scrolled sideways",
+        ).toBe(0);
         await page.keyboard.press("Escape");
         await expect(more).toHaveCount(0);
         await page.screenshot({ path: test.info().outputPath("281-phone-strip-390-dark.png") });

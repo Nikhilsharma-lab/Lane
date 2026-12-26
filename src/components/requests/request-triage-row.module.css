@@ -37,7 +37,18 @@
   align-items: baseline;
   gap: var(--space-2);
 }
-.top > svg {
+/* #702 (L8): a nested row's ↳ mark takes a column of its own beside the first line, so the name, the title and the
+   meta line below start at one edge. */
+.row[data-depth] .main {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+.row[data-depth] .main > * {
+  grid-column: 2;
+}
+.row[data-depth] .main > svg {
+  grid-row: 1;
+  grid-column: 1;
   align-self: center;
 }
 .name {

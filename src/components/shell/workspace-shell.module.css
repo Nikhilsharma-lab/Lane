@@ -148,9 +148,11 @@
 .content[hidden] {
   display: none;
 }
-/* #639: the beta bar opens the page pane and keeps its height; the content scroll area below takes the rest. */
+/* #639: the beta bar opens the page pane and keeps its height; the content scroll area below takes the rest. #702 (L9):
+   it names itself as the anchor the offline line sits below (offline-guard.module.css). */
 .betaBar {
   flex: none;
+  anchor-name: --lane-beta-bar;
 }
 /* Settings has no workspace sidebar: its bare main stacks the bar over the Settings frame, which gives up the bar's
    height (its 100dvh shrinks as a flex item), so the window still never scrolls. */

@@ -186,17 +186,27 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--table-head-height);
+  width: var(--group-add-width);
 }
 /* #285 (C24): one touch target on touch screens. */
 @media (pointer: coarse) {
-  .groupAddCell {
-    width: var(--size-inner-xlarge);
-  }
   .groupAddCell > a {
     min-width: var(--size-inner-xlarge);
     min-height: var(--size-inner-xlarge);
   }
+}
+/* #702 (L11): while Open's header holds its +, every other header keeps the +'s width free, so each group's count
+   ends at the same edge down the list. The loading placeholder's header keeps it too (app-skeletons.module.css). */
+:is(.list, .records) {
+  --group-add-width: var(--table-head-height);
+}
+@media (pointer: coarse) {
+  :is(.list, .records) {
+    --group-add-width: var(--size-inner-xlarge);
+  }
+}
+.list:has(.groupAddCell) .groupRow:not(:has(.groupAddCell)) .groupCell {
+  margin-inline-end: var(--group-add-width);
 }
 .groupRow + div:not([hidden]) {
   padding-block-start: var(--request-group-gap);

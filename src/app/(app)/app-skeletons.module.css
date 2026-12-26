@@ -34,6 +34,12 @@
   max-width: 50%;
   padding-inline: var(--space-2);
 }
+/* #702 (L11): the count ends where the loaded header's does, before the room Open's + takes. */
+.groupCount {
+  display: block;
+  width: calc(var(--space-1) * 16);
+  margin-inline: auto calc(var(--group-add-width) + var(--space-2));
+}
 /* #636: Inbox triage's row. Each line keeps the loaded row's type and holds a space, so it is as tall; its bar sits
    over it. The face is the avatar's circle. */
 .face {

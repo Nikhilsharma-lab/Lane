@@ -367,8 +367,9 @@ export const RequestRow = memo(function RequestRow({
             <Avatar name={requester} size="sm" />
           </span>
           <span className={triageStyles.main}>
+            {/* #702 (L8): the ↳ mark stands before all three lines, so they share one left edge. */}
+            {nestedMark}
             <span className={triageStyles.top}>
-              {nestedMark}
               <span className={triageStyles.name}>{requester}</span>
               {code && (
                 <span className={triageStyles.code} data-request-code>
