@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { Button } from "@/components/arc/button/button";
 import { useDelayedBusy } from "@/hooks/use-delayed-busy";
@@ -29,26 +29,22 @@ const NETWORK_ERRORS: Record<LifecycleMove, string> = {
  * #280: the slot shows the next state at once, so after Pick up it already
  * holds Mark Done. Until the move is confirmed that button can't be pressed
  * (the double-submit guard) and looks busy only past the placeholder delay;
- * a refusal rolls the overlay back, and Pick up with it. A Pick up that
- * can't be made yet stays greyed in the strip and says why in the body
- * (PickupBlockedAlert, #591), never only on hover.
+ * a refusal rolls the overlay back, and Pick up with it. #718: a Pick up
+ * that can't be made yet isn't drawn: the bar's slot offers the fix or says
+ * whose it is instead (detail-next-step.tsx), so the bar never greys a button.
  */
 export function LifecycleButtons({
   requestId,
   status,
   context,
   pickupBlockedReason = null,
-  pickupRequester = null,
 }: {
   requestId: string;
   status: RequestStatus;
   context: { orgId: string };
   /** Why pickup isn't possible yet (the loader's measurementReadiness). */
   pickupBlockedReason?: PickupBlock | null;
-  /** Set for a viewer who cannot edit the requester's current values. */
-  pickupRequester?: string | null;
 }) {
-  const reasonId = useId();
   const { pending: running, run } = useRecoverableAction();
   const overlay = usePendingMutations();
   const detail = useOptionalDetailRequest();
@@ -111,18 +107,7 @@ export function LifecycleButtons({
     keepFocus.current = false;
   }
 
-  if (!move) return null;
-  if (move.blockedReason)
-    return (
-      <div ref={slot} data-slot="request-lifecycle-actions" className="flex items-center">
-        <span id={reasonId} className="sr-only">
-          {pickupBlockedMessage(move.blockedReason, pickupRequester)}
-        </span>
-        <Button size="sm" disabled aria-describedby={reasonId} className={styles.move}>
-          Pick up
-        </Button>
-      </div>
-    );
+  if (!move || move.blockedReason) return null;
 
   return (
     <div ref={slot} data-slot="request-lifecycle-actions" className="flex items-center">
@@ -144,7 +129,7 @@ export function LifecycleButtons({
 }
 
 /**
- * #591: why Pick up is greyed, as an Alert under the title (the strip is one 44px row on every page, so the reason
+ * #591: why Pick up can't be made yet, as an Alert under the title (until #719 takes it out) (the strip is one 44px row on every page, so the reason
  * gets the body's full width).
  */
 export function PickupBlockedAlert({

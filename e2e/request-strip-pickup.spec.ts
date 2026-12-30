@@ -7,11 +7,14 @@ import { answerIsItLive } from "./helpers/journey";
 import { streamedIn } from "./helpers/streamed";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
+import { hydrated } from "./helpers/role-workspace";
 
 /**
  * #280: the strip's Pick up and Mark Done show the next state at once (first change within 0.1s), the new button
  * can't be pressed until the move is confirmed and looks busy only past the placeholder delay, and a refusal rolls
- * back with a message. A greyed Pick up says why in visible text (B19), in an Alert under the title (#591).
+ * back with a message. A pickup that can't be made yet says why in visible text (B19), in an Alert under the title
+ * (#591, until #719). #718: the bar never greys Pick up. Pickup waiting on an unfinished goal offers its Requester
+ * "Finish the goal", which opens Edit Request (Nikhil, 2026-12-25, spec #715 decision 3).
  */
 
 const goal = (current: number | null) => ({
@@ -110,7 +113,9 @@ async function pressAndWatch(page: Page, from: string) {
   );
 }
 
-test("a greyed Pick up says why in an Alert under the title, not only on hover (B19, #591)", async ({ page }, info) => {
+test("a pickup that waits on the goal says why under the title, and the bar offers the fix, never a greyed Pick up (B19, #591, #718)", async ({
+  page,
+}, info) => {
   test.setTimeout(180_000);
   let user: TestUser | undefined;
   try {
@@ -122,9 +127,11 @@ test("a greyed Pick up says why in an Alert under the title, not only on hover (
       await page.goto(`/requests/${id}`);
       // Until the streamed page is swapped in, its hidden copy holds a second Alert, title and strip.
       await streamedIn(page);
-      const pickUp = strip(page).getByRole("button", { name: "Pick up", exact: true });
-      await expect(pickUp).toBeDisabled();
-      await expect(pickUp).toHaveAccessibleDescription("Add the metric’s current value before pickup.");
+      const bar = page.locator('[data-slot="page-strip"]').first();
+      await expect(bar.getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
+      await expect(bar.locator("button:disabled")).toHaveCount(0);
+      const fix = bar.getByRole("button", { name: "Finish the goal", exact: true });
+      await expect(fix).toBeVisible();
       const alert = page.locator("[data-pickup-blocked]");
       await expect(alert).toContainText("Can’t pick up yet");
       await expect(alert).toContainText("Add the metric’s current value before pickup.");
@@ -146,6 +153,14 @@ test("a greyed Pick up says why in an Alert under the title, not only on hover (
         `the code is whole at ${width}px`,
       ).toBe(true);
       await page.screenshot({ path: info.outputPath(`strip-reason-${width}.png`) });
+      // Finish the goal opens Edit Request, where the goal is edited; closing it hands focus back.
+      await hydrated(fix);
+      await fix.click();
+      const editor = page.getByRole("dialog", { name: "Edit Request", exact: true });
+      await expect(editor.getByRole("textbox", { name: "Request title" })).toBeVisible({ timeout: 20_000 });
+      await page.keyboard.press("Escape");
+      await expect(editor).toHaveCount(0);
+      await expect(fix).toBeFocused();
     }
   } finally {
     if (user)

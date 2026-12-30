@@ -7,6 +7,7 @@ import { seedConversionStarter } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 import { runningActionManifestPath } from "./helpers/server-action-identity";
+import { chooseBarAction } from "./helpers/bar-more-actions";
 
 /**
  * #280: an honest Edit Request. A title-only edit keeps "Problem to solve" and "Suggested change" (B8); before
@@ -90,12 +91,8 @@ async function dropReviewers(requestId: string) {
 const editor = (page: Page) => page.getByRole("dialog", { name: "Edit Request" });
 
 async function openEditor(page: Page) {
-  const strip = page.locator('[data-slot="page-strip"]');
-  // #696: on a phone Edit Request is in the bar's More actions.
-  if ((page.viewportSize()?.width ?? 1280) <= 640) {
-    await strip.getByRole("button", { name: "More actions", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Edit Request", exact: true }).click();
-  } else await strip.getByRole("button", { name: "Edit Request", exact: true }).click();
+  // #718: Edit Request is in the bar's More actions at every width.
+  await chooseBarAction(page, "Edit Request");
   await expect(editor(page).getByRole("textbox", { name: "Request title" })).toBeVisible({ timeout: 20_000 });
 }
 

@@ -19,6 +19,7 @@ import {
   teamWithRequests,
   TITLES,
 } from "./workspace-roles-fixtures";
+import { barActionLabels } from "./helpers/bar-more-actions";
 
 /**
  * #402 (#383 stories 57–60, 68–72): what an Admin, a Member and a Viewer read, change and invite, as
@@ -41,8 +42,7 @@ test("an Admin reads everything, changes others' Requests, and invites people an
       await expect(commentBy(page, "Ada Admin")).toContainText("From the Admin.");
       await pickPriority(page, "High");
       await expect(priorityPicker(page)).toHaveAccessibleName("Priority: High");
-      await expect(button(page, "Edit Request")).toBeVisible();
-      await expect(button(page, "Delete Request")).toBeVisible();
+      expect(await barActionLabels(page)).toEqual(expect.arrayContaining(["Edit Request", "Delete Request"]));
       await button(page, "Pick up").click();
       await expect(button(page, "Mark Done")).toBeEnabled();
       await page.reload();
@@ -96,13 +96,14 @@ test("a Member reads everything and works on Requests, and invites no one", asyn
       await comment(page, "From the Member.");
       await expect(commentBy(page, "Mina Member")).toContainText("From the Member.");
       await expect(priorityPicker(page)).toHaveCount(0);
-      await expect(button(page, "Edit Request")).toHaveCount(0);
-      await expect(button(page, "Delete Request")).toHaveCount(0);
+      const actions = await barActionLabels(page);
+      expect(actions).not.toContain("Edit Request");
+      expect(actions).not.toContain("Delete Request");
       await button(page, "Pick up").click();
       await expect(button(page, "Mark Done")).toBeEnabled();
 
       await openRequest(page, team.requests.member, "Mina's request");
-      await expect(button(page, "Edit Request")).toBeVisible();
+      expect(await barActionLabels(page)).toContain("Edit Request");
       await pickPriority(page, "Low");
       await expect(priorityPicker(page)).toHaveAccessibleName("Priority: Low");
     });

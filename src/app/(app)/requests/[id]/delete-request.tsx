@@ -3,7 +3,6 @@ import { callAction } from "@/lib/action-call";
 import { thrownMessage } from "@/lib/failure-messages";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
 import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
 import { Button } from "@/components/arc/button/button";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/popup/adaptive-dialog";
@@ -45,10 +44,10 @@ export function DeleteRequest({ requestId, title, orgId }: { requestId: string; 
         }
       }}
     >
+      {/* #718: unseen in the bar; its More actions presses it, and the dialog hands focus back to More actions. */}
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" morph="plain" className={styles.editTrigger} aria-label="Delete Request">
-          <Trash2 className={styles.editIcon} strokeWidth={1.75} aria-hidden="true" />
-          <span className={styles.editLabel}>Delete</span>
+        <Button variant="ghost" size="sm" morph="plain" aria-label="Delete Request">
+          Delete Request
         </Button>
       </DialogTrigger>
       <DialogContent

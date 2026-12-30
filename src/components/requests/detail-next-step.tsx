@@ -1,11 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
+import { CalendarClock, CircleAlert } from "lucide-react";
+import { Avatar } from "@/components/arc/avatar/avatar";
 import { Button } from "@/components/arc/button/button";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import { plannedDay } from "@/lib/dates";
+import { canChange } from "@/lib/request-access-rules";
 import { closeOpensOn, journeyFactsOf, journeyStatus, requesterOf, type JourneyAction } from "@/lib/request-journey";
-import { useDetailRequest } from "./detail-context";
+import { missingPrd } from "@/lib/request-pickup";
+import { roleOfFlags } from "@/lib/role-rules";
+import { useDetailRequest, type DetailViewer } from "./detail-context";
 import type { RequestDetail } from "./detail-view";
 import { actionButton } from "./journey-step-actions";
 import { ACTION_LABELS } from "./request-timeline-model-step-actions";
@@ -14,54 +19,90 @@ import styles from "./detail.module.css";
 /** The journey actions the bar can jump to: the Journey keeps their forms. */
 export type JumpAction = Extract<JourneyAction, "release" | "close" | "closeWithoutResult">;
 
-export type NextStep =
-  /** Today's lifecycle slot: Pick up (greyed when blocked) or Mark Done. */
-  { kind: "slot" } | { kind: "jump"; action: JumpAction } | { kind: "waiting"; line: string };
-
-type Reader = { id: string; readOnly: boolean };
-type People = Pick<RequestSidePanelData, "requester" | "assigneeLeft"> | null;
-
-/** The draft lines Nikhil approved on PR #642; "someone" when the person has left or there is nobody (2026-12-15). */
-const waitingOn = (name: string | null, step: string) =>
-  name ? `Waiting on ${name} to ${step}` : `Waiting for someone to ${step}`;
-export const VIEWER_LINE = "You can comment but not change this Request.";
+/** A step on the journey, as the bar names it. */
+type Step = "pickUp" | "markDone" | "recordRelease" | "close";
 
 /**
- * #635: the bar's one next step, following the journey: Pick up, then Mark Done (the assignee's), then Record release
- * (the assignee's), then Close Request (the Requester's). Whoever isn't the one to take it reads who it's waiting on;
- * a Viewer reads that they can't change it. Nobody's permissions change: Status in the side panel and the Journey
- * still offer what they did. #699: before the result is due, the Requester reads the day Close Request opens (the
- * Journey's own date) instead of a button the Journey would grey.
+ * #718 (spec #715, "The action bar"): what the bar's one slot holds for this reader now. It never holds a button the
+ * reader can't press.
  */
-export function nextStep(request: RequestDetail, reader: Reader, people: People): NextStep | null {
-  if (reader.readOnly) return { kind: "waiting", line: VIEWER_LINE };
+export type Slot =
+  /** Your step's one filled button. Pick up and Mark Done are the lifecycle slot; the rest open the Journey's form. */
+  | { kind: "action"; step: Step | "closeWithoutResult" }
+  /** Pickup waits on a PRD (or, decision 3 of 2026-12-25, an unfinished goal) and the reader can add it. */
+  | { kind: "addPrd" }
+  | { kind: "finishGoal" }
+  /** The same blocker, for everyone else, with the Requester's first name. */
+  | { kind: "needsPrd"; firstName: string | null }
+  | { kind: "needsGoal"; firstName: string | null }
+  /** The Requester's close waits on the due date. */
+  | { kind: "closeOpens"; date: string }
+  /** Someone else's step: who (null when nobody is named or they have left) and what. */
+  | { kind: "theirStep"; person: string | null; step: Step }
+  /** Closed. */
+  | { kind: "none" };
+
+type People = Pick<RequestSidePanelData, "requester" | "assigneeLeft"> | null;
+
+const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] || null;
+
+/** Today's step words (PR #642), after the person's first name or "Waiting for someone to". */
+const STEP_WORDS: Record<Step, string> = {
+  pickUp: "pick it up",
+  markDone: "mark it Done",
+  recordRelease: "record the release",
+  close: "close it",
+};
+
+/**
+ * #635, #718: the bar's one slot, following the journey. Pick up while Open (anyone who may change Requests), then Mark
+ * Done and Record release (the assignee's), then Close Request or Close without a result (the Requester's). Pickup
+ * blocked on a PRD or a goal offers the fix to whoever can make it (the Requester, an Admin), and tells everyone else
+ * whose it is; the PRD comes first. Before the result is due the Requester reads when closing opens (#699). Anyone
+ * else reads whose step it is; a Viewer on an Open Request reads that it waits for someone to pick it up. Nobody's
+ * permissions change: Status in the side panel and the Journey still offer what they did.
+ */
+export function nextStep(request: RequestDetail, reader: DetailViewer, people: People, now = new Date()): Slot {
   const { status } = journeyStatus(journeyFactsOf(request));
-  if (request.agreementBlocked || status === "open") return { kind: "slot" };
+  if (request.agreementBlocked || status === "closed") return { kind: "none" };
+  const acts = !reader.readOnly;
   const assignee = request.assignedTo && !people?.assigneeLeft ? request.assigneeName?.trim() || null : null;
-  const isAssignee = request.assignedTo === reader.id;
   const requester = people?.requester.former ? null : (people?.requester.name ?? request.creatorName);
-  const isRequester = requesterOf(request) === reader.id;
-  if (status === "in_progress")
-    return isAssignee ? { kind: "slot" } : { kind: "waiting", line: waitingOn(assignee, "mark it Done") };
-  if (status === "done" && request.noMeasurableImpactReason)
-    return isRequester
-      ? { kind: "jump", action: "closeWithoutResult" }
-      : { kind: "waiting", line: waitingOn(requester, "close it") };
-  if (status === "done")
-    return isAssignee
-      ? { kind: "jump", action: "release" }
-      : { kind: "waiting", line: waitingOn(assignee, "record the release") };
-  if (status === "measuring" && !isRequester)
-    return { kind: "waiting", line: waitingOn(requester, "record the result") };
-  if (status === "measuring") {
-    const now = new Date();
-    const opensOn = request.releaseState?.release ? closeOpensOn(request.releaseState.release, now) : null;
-    return opensOn
-      ? { kind: "waiting", line: `Close opens on ${plannedDay(opensOn, { now })}` }
-      : { kind: "jump", action: "close" };
+  const isAssignee = acts && request.assignedTo === reader.id;
+  const isRequester = acts && requesterOf(request) === reader.id;
+  const theirs = (person: string | null, step: Step): Slot => ({ kind: "theirStep", person, step });
+  if (status === "open") {
+    const blocked = request.pickupBlockedReason;
+    if (blocked) {
+      const prd =
+        blocked.code === "prd" ||
+        missingPrd({
+          expectedImpact: request.expectedImpact,
+          prdUrl: request.prdUrl ?? null,
+          prdAttachmentId: request.prdAttachmentId ?? null,
+        });
+      const fixes = canChange({ userId: reader.id, role: roleOfFlags(reader) }, request);
+      if (fixes) return { kind: prd ? "addPrd" : "finishGoal" };
+      return { kind: prd ? "needsPrd" : "needsGoal", firstName: firstName(requester) };
+    }
+    return acts ? { kind: "action", step: "pickUp" } : theirs(null, "pickUp");
   }
-  return null;
+  if (status === "in_progress") return isAssignee ? { kind: "action", step: "markDone" } : theirs(assignee, "markDone");
+  if (status === "done" && request.noMeasurableImpactReason)
+    return isRequester ? { kind: "action", step: "closeWithoutResult" } : theirs(requester, "close");
+  if (status === "done")
+    return isAssignee ? { kind: "action", step: "recordRelease" } : theirs(assignee, "recordRelease");
+  if (!isRequester) return theirs(requester, "close");
+  const opensOn = request.releaseState?.release ? closeOpensOn(request.releaseState.release, now) : null;
+  return opensOn ? { kind: "closeOpens", date: plannedDay(opensOn, { now }) } : { kind: "action", step: "close" };
 }
+
+/** The steps whose form the Journey holds; Pick up and Mark Done are the lifecycle slot's own buttons. */
+const JUMPS: Partial<Record<Extract<Slot, { kind: "action" }>["step"], JumpAction>> = {
+  recordRelease: "release",
+  close: "close",
+  closeWithoutResult: "closeWithoutResult",
+};
 
 /**
  * #699: scrolls only the box that scrolls the target: the reading column, or on a phone, where the column grows with
@@ -99,29 +140,103 @@ function jumpTo(action: JumpAction) {
   heading.focus({ preventScroll: true });
 }
 
-/** Below the 1080px dock width, and in a narrow preview, the bar has no room for the line, so it sits under the title
- * instead (the stylesheet picks one). */
-export function DetailWaitingLine({ people }: { people: People }) {
-  const { request, viewer } = useDetailRequest();
-  const step = nextStep(request, { id: viewer.id, readOnly: Boolean(viewer.readOnly) }, people);
-  return step?.kind === "waiting" ? <p className={styles.waitingLine}>{step.line}</p> : null;
+/** #718: "Add PRD or brief" brings the PRD section's own button into the column's view and focuses it. */
+function focusPrdControl(event: MouseEvent<HTMLElement>) {
+  const control = event.currentTarget.closest("[data-detail]")?.querySelector<HTMLElement>("#prd-button");
+  if (!control) return;
+  scrollColumnTo(control, "center");
+  control.focus({ preventScroll: true });
 }
 
-/** The bar's action slot: today's lifecycle buttons, a jump into the Journey, or one quiet line. */
-export function DetailNextStep({ slot, people }: { slot?: ReactNode; people: People }) {
-  const { request, viewer } = useDetailRequest();
-  const step = nextStep(request, { id: viewer.id, readOnly: Boolean(viewer.readOnly) }, people);
-  if (!step) return null;
-  if (step.kind === "slot") return slot;
-  if (step.kind === "waiting")
-    return (
-      <p className={styles.waiting} data-detail-waiting="">
-        {step.line}
-      </p>
-    );
+/** "Finish the goal" opens Edit Request, where the goal is edited: the bar keeps its trigger unseen (detail-strip.tsx). */
+function openGoalEditor(event: MouseEvent<HTMLElement>) {
+  event.currentTarget
+    .closest('[data-slot="page-strip"]')
+    ?.querySelector<HTMLElement>('[data-detail-bar-edit] [aria-label="Edit Request"]')
+    ?.click();
+}
+
+/** A slot that reads as a line: its words, and its icon or the person's avatar. Null for one that is a button. */
+function slotLine(slot: Slot): { words: string; icon?: ReactNode; warning?: boolean } | null {
+  const blocker = { icon: <CircleAlert strokeWidth={1.75} aria-hidden="true" />, warning: true };
+  if (slot.kind === "needsPrd")
+    return { ...blocker, words: `Needs a PRD or brief${slot.firstName ? ` from ${slot.firstName}` : ""}` };
+  if (slot.kind === "needsGoal")
+    return { ...blocker, words: `Needs a goal${slot.firstName ? ` from ${slot.firstName}` : ""}` };
+  if (slot.kind === "closeOpens")
+    return { words: `Close opens on ${slot.date}`, icon: <CalendarClock strokeWidth={1.75} aria-hidden="true" /> };
+  if (slot.kind !== "theirStep") return null;
+  const name = slot.person ? firstName(slot.person) : null;
+  if (!slot.person || !name) return { words: `Waiting for someone to ${STEP_WORDS[slot.step]}` };
+  return {
+    words: `${name} to ${STEP_WORDS[slot.step]}`,
+    icon: <Avatar name={slot.person} size="sm" className={styles.slotAvatar} aria-hidden="true" />,
+  };
+}
+
+function SlotLine({ slot, className }: { slot: Slot; className: string }) {
+  const line = slotLine(slot);
+  if (!line) return null;
   return (
-    <Button size="sm" data-detail-jump={step.action} onClick={() => jumpTo(step.action)}>
-      {ACTION_LABELS[step.action]}
-    </Button>
+    <p className={[className, line.warning && styles.slotWarning].filter(Boolean).join(" ")}>
+      {line.icon}
+      <span>{line.words}</span>
+    </p>
+  );
+}
+
+function useSlot(people: People) {
+  const { request, viewer } = useDetailRequest();
+  return nextStep(request, viewer, people);
+}
+
+/** Below the 1080px dock width, and in a narrow preview, the bar has no room for a line, so it reads in full under the
+ * title instead (the stylesheet picks one). The slot's buttons stay in the bar. */
+export function DetailWaitingLine({ people }: { people: People }) {
+  return <SlotLine slot={useSlot(people)} className={styles.waitingLine} />;
+}
+
+/** The bar's one slot (#718): your step's filled button, the fix for a blocked pickup, or one line. */
+export function DetailNextStep({ slot: lifecycle, people }: { slot?: ReactNode; people: People }) {
+  const slot = useSlot(people);
+  if (slot.kind === "none") return null;
+  let held: ReactNode;
+  if (slot.kind === "action") {
+    const jump = JUMPS[slot.step];
+    held = jump ? (
+      <Button size="sm" data-detail-jump={jump} onClick={() => jumpTo(jump)}>
+        {ACTION_LABELS[jump]}
+      </Button>
+    ) : (
+      lifecycle
+    );
+  } else if (slot.kind === "addPrd") {
+    held = (
+      <Button
+        variant="secondary"
+        size="sm"
+        className={styles.slotFix}
+        aria-label="Add PRD or brief"
+        onClick={focusPrdControl}
+      >
+        <CircleAlert strokeWidth={1.75} aria-hidden="true" />
+        {/* At 390 "or brief" gives way before the Request's code does; the name stays whole. */}
+        <span>
+          Add PRD<span className={styles.slotFixMore}> or brief</span>
+        </span>
+      </Button>
+    );
+  } else if (slot.kind === "finishGoal") {
+    held = (
+      <Button variant="secondary" size="sm" className={styles.slotFix} onClick={openGoalEditor}>
+        <CircleAlert strokeWidth={1.75} aria-hidden="true" />
+        Finish the goal
+      </Button>
+    );
+  } else held = <SlotLine slot={slot} className={styles.waiting} />;
+  return (
+    <div className={styles.slot} data-bar-slot="">
+      {held}
+    </div>
   );
 }

@@ -1,103 +1,18 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Ellipsis, Hash, Link2 } from "lucide-react";
-import { Button } from "@/components/arc/button/button";
-import { DropdownMenu, type DropdownItem } from "@/components/arc/dropdown-menu/dropdown-menu";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PageStrip } from "@/components/shell/page-strip";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import { requestListHref } from "@/lib/request-workspace";
-import { CopyButton } from "./copy-button";
+import { BarHiddenControls, BarMoreActions, useHiddenByBar } from "./bar-more-actions";
 import { DetailBackLink } from "./detail-back-link";
 import { useDetailRequest } from "./detail-context";
 import { DetailNextStep } from "./detail-next-step";
-import { DetailSequence, useDetailSequence } from "./detail-sequence";
+import { DetailSequence } from "./detail-sequence";
 import { SidePanelToggle } from "./detail-side-panel";
-import { SubscribeButton, useSubscription, type Subscription } from "./subscribe-button";
+import { SubscribeButton, useSubscription } from "./subscribe-button";
 import { useRequestListContext } from "./list-view-state";
-import { requestLink, useCopy } from "./use-copy";
 import styles from "./detail.module.css";
-
-/**
- * At 640px and below Subscribe and the copy and sequence tools fold into one menu. #696: Edit Request and Delete too,
- * so the bar keeps room for the Request's code. Their items press the bar's own buttons, which stay in the page
- * unseen, so each opens its one dialog.
- */
-function PhoneOverflow({
-  subscription,
-  editable,
-}: {
-  subscription: Subscription;
-  /** The bar holds Edit Request and Delete: this person can change the Request. */
-  editable: boolean;
-}) {
-  const { request, code } = useDetailRequest();
-  const { position, go } = useDetailSequence(request.id);
-  const copy = useCopy();
-  const press = (name: string) => () =>
-    document.querySelector<HTMLElement>(`[data-detail-bar-edit] [aria-label="${name}"]`)?.click();
-  const items: DropdownItem[] = [
-    ...(editable ? [{ label: "Edit Request", onSelect: press("Edit Request") }] : []),
-    {
-      label: subscription.subscribed ? "Unsubscribe" : "Subscribe",
-      separatorBefore: editable,
-      onSelect: subscription.toggle,
-    },
-    {
-      label: "Copy link",
-      separatorBefore: true,
-      onSelect: () => {
-        void copy(requestLink(request.id), "Link copied.");
-      },
-    },
-    ...(code
-      ? [
-          {
-            label: "Copy code",
-            onSelect: () => {
-              void copy(code, `${code} copied.`);
-            },
-          },
-        ]
-      : []),
-    ...(position?.previousId
-      ? [
-          {
-            label: "Previous Request",
-            separatorBefore: true,
-            onSelect: () => {
-              go("previous");
-            },
-          },
-        ]
-      : []),
-    ...(position?.nextId
-      ? [
-          {
-            label: "Next Request",
-            separatorBefore: !position.previousId,
-            onSelect: () => {
-              go("next");
-            },
-          },
-        ]
-      : []),
-    ...(editable ? [{ label: "Delete Request", separatorBefore: true, onSelect: press("Delete Request") }] : []),
-  ];
-  return (
-    <span className={styles.phoneOnly}>
-      <DropdownMenu
-        label="More actions"
-        items={items}
-        trigger={
-          <Button variant="ghost" size="sm" morph="plain" className={styles.iconButton} aria-label="More actions">
-            <Ellipsis strokeWidth={1.75} aria-hidden="true" />
-          </Button>
-        }
-      />
-    </span>
-  );
-}
 
 /**
  * #635 (from Reader, #598): once the title's heading leaves the reading column's view, the bar shows the title. An
@@ -117,10 +32,11 @@ export function useTitleOutOfView() {
 }
 
 /**
- * #635: the Request page's bar, after Inbox triage's open item: Back to Requests and the stepper, the trail ending in
- * the Request's code (and its title once that scrolls away), Copy link and Copy code, Subscribe (#621, every role),
- * Edit and Delete under today's rule, the one next step (an action or who it's waiting on) and the side panel toggle.
- * On phones the copy and stepper tools fold into More actions, as before, with Subscribe, Edit Request and Delete.
+ * #635, #718 (spec #715): the Request page's bar, after Inbox triage's open item. Back to Requests and the stepper, the
+ * trail ending in the Request's code (and its title once that scrolls away), Subscribe (#621, every role), one More
+ * actions menu, the one slot (your step's button, the fix for a blocked pickup, or whose step it is) and the side
+ * panel toggle. More actions holds Copy link, Copy code, and Edit and Delete under today's rule; on phones Subscribe
+ * and the stepper fold into it too (#696).
  */
 export function DetailStrip({
   returnHref,
@@ -137,6 +53,11 @@ export function DetailStrip({
   const listContext = useRequestListContext();
   const titleOut = useTitleOutOfView();
   const subscription = useSubscription();
+  const controls = useRef<HTMLSpanElement>(null);
+  const subscribe = useRef<HTMLSpanElement>(null);
+  const sequence = useRef<HTMLSpanElement>(null);
+  const subscribeFolded = useHiddenByBar(subscribe);
+  const sequenceFolded = useHiddenByBar(sequence);
   // The Request's own Project keeps the list's status view; no Project, or one this person cannot see, leaves only the workspace.
   const parent =
     request.projectId && request.projectName
@@ -150,7 +71,7 @@ export function DetailStrip({
       leading={
         <span className={styles.barStart}>
           <DetailBackLink href={returnHref} />
-          <span className={styles.desktopTools}>
+          <span ref={sequence} className={styles.desktopTools}>
             <DetailSequence requestId={request.id} />
           </span>
         </span>
@@ -164,38 +85,22 @@ export function DetailStrip({
       }
       tools={
         <>
-          <span className={styles.desktopTools}>
-            <CopyButton
-              label="Copy link"
-              value={() => requestLink(request.id)}
-              copied="Link copied."
-              icon={<Link2 strokeWidth={1.75} aria-hidden="true" />}
-            />
-            {code && (
-              <CopyButton
-                label={`Copy code ${code}`}
-                value={code}
-                copied={`${code} copied.`}
-                icon={<Hash strokeWidth={1.75} aria-hidden="true" />}
-              />
-            )}
+          <span ref={subscribe} className={styles.barSubscribe}>
             <SubscribeButton subscription={subscription} />
           </span>
-          {editAction && (
-            <span className={styles.barEdit} data-detail-bar-edit="">
-              {editAction}
-            </span>
-          )}
+          <BarMoreActions
+            controls={controls}
+            editable={Boolean(editAction)}
+            subscription={subscription}
+            subscribeFolded={subscribeFolded}
+            sequenceFolded={sequenceFolded}
+          />
+          {editAction && <BarHiddenControls ref={controls}>{editAction}</BarHiddenControls>}
         </>
       }
       // A section form the person opened is the page's one filled button while it's open.
       action={formsOpen > 0 ? undefined : <DetailNextStep slot={action} people={sidePanel} />}
-      overflow={
-        <>
-          <SidePanelToggle data={sidePanel} />
-          <PhoneOverflow subscription={subscription} editable={Boolean(editAction)} />
-        </>
-      }
+      overflow={<SidePanelToggle data={sidePanel} />}
     />
   );
 }

@@ -7,6 +7,7 @@ import { seedConversionStarter } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 import { runningActionManifestPath } from "./helpers/server-action-identity";
+import { chooseBarAction } from "./helpers/bar-more-actions";
 
 // The Edit form reads the Metrics library after it opens, and shows an older goal (v2–v4) as the library's
 // definitions once the library answers (#198). Typing in Current value before that answer was thrown away when it
@@ -89,7 +90,7 @@ async function holdLibrary(page: Page, requestId: string) {
 
 async function openEditor(page: Page, requestId: string) {
   await page.goto(`/requests/${requestId}`);
-  await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Edit Request", exact: true }).click();
+  await chooseBarAction(page, "Edit Request");
   const editor = page.getByRole("dialog", { name: "Edit Request", exact: true });
   await expect(editor.getByRole("textbox", { name: "Request title" })).toBeVisible({ timeout: 20_000 });
   return editor;

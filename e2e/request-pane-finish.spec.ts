@@ -7,6 +7,7 @@ import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 import { seedRequest } from "./request-pane-finish-fixtures";
+import { chooseBarAction } from "./helpers/bar-more-actions";
 
 /**
  * #281 (Build 6.5): the Request pane and its properties, finished. "Problem to solve" is a visible label above
@@ -247,7 +248,7 @@ test.describe("#281 the Request pane", () => {
     await withWorkspace(page, "copy", async (user) => {
       const id = await seedRequest(user.id, "Checkout keeps the saved card");
       await openRequest(page, id);
-      await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Copy link", exact: true }).click();
+      await chooseBarAction(page, "Copy link");
 
       const message = toastRegion(page).locator("li").filter({ hasText: "Couldn’t copy" });
       await expect(message).toContainText("Select the link and copy it instead.");

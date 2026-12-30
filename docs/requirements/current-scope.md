@@ -54,15 +54,12 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   or published. Workspace search text, ordering, grouping and columns are not saved. Saving, renaming and deleting
   a view show at once, in the list and in "Your views", and go back with a message if the server refuses (#276).
 - **Request page in the Inbox layout (#598, spec #631, approved 2026-12-14; built in #635):** a sticky bar holds
-  Back to Requests, the stepper ("29 of 32", J/K, previous or next disabled at the ends), the one next action
-  (Pick up, then Mark Done, then Record release, then Close Request; no single-key shortcut) and the side panel
-  toggle (]), with Copy link, Copy code, Subscribe or Unsubscribe (#621, every role), More actions, and Edit and
-  Delete for the Requester or an Admin while Open.
+  Back to Requests, the stepper ("29 of 32", J/K, previous or next disabled at the ends), the code, Subscribe or
+  Unsubscribe (#621, every role), More actions, the one slot and the side panel toggle (]); since #718 the bar is
+  spec #715's (below), with no single-key shortcut for the slot's action.
   Opened from a link or after a reload, the stepper steps through the list's default order (the Requests the reader
-  may see, grouped by status, newest first). A blocked Pick up is greyed, with the "Can’t pick up yet" Alert under
-  the title (#591). A person who can't take the step sees whose step it is ("Waiting on ‹name› to ‹step›"), and a
-  Viewer sees a line saying they can read and comment but can't change the Request, with no actions. Once
-  the title scrolls away, the bar shows it. One reading column follows: the title, the state line with a
+  may see, grouped by status, newest first). A pickup that can't be made yet has the "Can’t pick up yet" Alert under
+  the title (#591, until #719). Once the title scrolls away, the bar shows it. One reading column follows: the title, the state line with a
   "Conversation (n)" jump, the Alert, Problem, Goal, the rest of today's record, the PRD, Journey and Activity,
   Iterations of this problem, Files, then the Conversation. The side panel holds the Requester's card (avatar, name,
   profile label; no email; "Former member" once they've
@@ -95,11 +92,12 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     one-line rows take the same choices. One "Requester" Display switch, off by default, acts on both layouts and
     replaces "Submitted by". Priority draws in one colour, Urgent in red.
   - **Toolbar:** the status filter is one menu listing every view with its count.
-  - **Bar:** the preview's and the page's bar holds the stepper, the code, Subscribe, More actions (Copy link, Copy
-    code, Open full page, Edit Request, then Delete Request last) and one slot. The slot holds your step's button,
-    "Add PRD or brief" for whoever can add one while pickup waits on it, "Needs a PRD or brief from ‹name›" for
-    everyone else, "Close opens on ‹date›", or whose step it is. It holds nothing once Closed, and never a greyed
-    button. A Viewer reads whose step it is like anyone else.
+  - **Bar (built in #718):** the preview's and the page's bar holds the stepper, the code, Subscribe, More actions
+    (Copy link, Copy code, Open full page, Edit Request, then Delete Request last) and one slot. The slot holds your
+    step's button, "Add PRD or brief" for whoever can add one while pickup waits on it, "Needs a PRD or brief from
+    ‹name›" for everyone else (likewise "Finish the goal" and "Needs a goal from ‹name›", Nikhil 2026-12-25), "Close
+    opens on ‹date›", or whose step it is. It holds nothing once Closed, and never a greyed button. A Viewer reads
+    whose step it is like anyone else.
   - **Column:** the title, a meta line (the stage with the Measuring countdown, a comment count when there are
     comments, Follow-up of), Problem, the Goal with the result beside it once Closed, the PRD, Reviewers while
     Open, Files, the design link, Iterations, then one oldest-first Activity stream. The stream holds what happened

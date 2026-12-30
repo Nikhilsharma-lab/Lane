@@ -18,7 +18,7 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await withWorkspace(page, "bottom-panel", async (_user, id) => {
       await openRequest(page, id);
-      // #696: on a phone Delete Request is in the bar's More actions, and focus goes back to that button.
+      // #696, #718: Delete Request is in the bar's More actions, and focus goes back to that button.
       const more = page.locator('[data-slot="page-strip"]').getByRole("button", { name: "More actions", exact: true });
       const openDelete = async () => {
         await more.click();

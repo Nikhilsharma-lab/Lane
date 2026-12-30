@@ -4,6 +4,7 @@ import { cleanupTestWorkspace, seedTestRequest } from "./helpers/cleanup";
 import { provisionAndSignIn } from "./helpers/auth";
 import { hydrated } from "./helpers/role-workspace";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
+import { chooseBarAction } from "./helpers/bar-more-actions";
 
 // #267 (Build 3): the popups whose code arrives when someone reaches for it (src/components/popup/lazy-popup.tsx:
 // Edit Request's form, the discard question, the Properties sheet and the rest that never shipped with the page) may
@@ -43,8 +44,8 @@ test("a popup whose code can't load says so inside Lane, keeps typed text, and o
       // code it needs to answer a press.
       const unblock = await blockScriptsCarrying(page, "Save changes");
       await page.goto(`/requests/${request.id}`, { waitUntil: "load" });
-      await hydrated(page.getByRole("button", { name: "Edit Request" }));
-      await page.getByRole("button", { name: "Edit Request" }).click();
+      await hydrated(page.getByRole("button", { name: "More actions" }));
+      await chooseBarAction(page, "Edit Request");
       await expect(toasts(page).getByText(COULDNT_OPEN).first()).toBeVisible();
       await expect(page.getByRole("dialog", { name: "Edit Request" })).toHaveCount(0);
       await expect(thrownOut).toHaveCount(0);

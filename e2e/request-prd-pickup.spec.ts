@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "./helpers/test";
 
 import { withE2EDatabase } from "./helpers/database";
-import { createRoleWorkspace, seedRoleRequest } from "./helpers/role-workspace";
+import { createRoleWorkspace, hydrated, seedRoleRequest } from "./helpers/role-workspace";
 
-// #534 (#497): a measured Open Request without a PRD wears "Needs a PRD or brief" on the list, its Pick up is greyed
-// and the Alert under the title says "Add a PRD or brief before pickup." (#591), and adding a PRD on the Request page
-// lets it be picked up.
+// #534 (#497): a measured Open Request without a PRD wears "Needs a PRD or brief" on the list, the Alert under the
+// title says "Add a PRD or brief before pickup." (#591, until #719), and adding a PRD on the Request page lets it be
+// picked up. #718: the bar never greys Pick up; it offers whoever can add the PRD "Add PRD or brief", which brings the
+// PRD section's own button into the column's view and focuses it, and the frame around the column doesn't move.
 
 const LINK = "https://docs.google.com/document/d/checkout-prd";
 const NEEDS = "Needs a PRD or brief";
@@ -15,8 +16,18 @@ const row = (page: Page, id: string) =>
   page.locator(`[data-request-grid] [data-request-id="${id}"]`).filter({ visible: true });
 const badge = (page: Page, id: string) => row(page, id).locator('[data-row-property="needs-prd"]');
 const strip = (page: Page) => page.locator('[data-slot="page-strip"] [data-slot="request-lifecycle-actions"]');
+const bar = (page: Page) => page.getByRole("main").locator('[data-slot="page-strip"]');
+/** The scroll of every box around the reading column, up to the document. */
+const frameScroll = (page: Page) =>
+  page.evaluate(() => {
+    const column = document.querySelector<HTMLElement>("main [data-detail-body]")!;
+    const scrolls: number[] = [];
+    for (let node = column.parentElement; node; node = node.parentElement)
+      scrolls.push(node.scrollTop, node.scrollLeft);
+    return scrolls;
+  });
 
-test("#534: the list badge, the greyed Pick up and its reason, and a PRD that lets pickup through", async ({
+test("#534: the list badge, the bar's Add PRD or brief and the reason, and a PRD that lets pickup through", async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -47,12 +58,24 @@ test("#534: the list badge, the greyed Pick up and its reason, and a PRD that le
       }
     });
 
-    await test.step("its Pick up is greyed and says why", async () => {
+    await test.step("the bar offers Add PRD or brief, which focuses the PRD section's button (#718)", async () => {
+      // Short enough that the PRD section starts below the column's fold.
+      await page.setViewportSize({ width: 1440, height: 560 });
       await page.goto(`/requests/${needs}`);
       await expect(page.locator("[data-pickup-blocked]")).toContainText(REASON);
-      const pickUp = strip(page).getByRole("button", { name: "Pick up", exact: true });
-      await expect(pickUp).toBeDisabled();
-      await expect(pickUp).toHaveAccessibleDescription(REASON);
+      await expect(bar(page).getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
+      const fix = bar(page).getByRole("button", { name: "Add PRD or brief", exact: true });
+      await hydrated(fix);
+      const control = page
+        .getByRole("region", { name: "PRD or brief", exact: true })
+        .getByRole("button", { name: "Add PRD or brief", exact: true });
+      await hydrated(control);
+      const frame = await frameScroll(page);
+      await fix.click();
+      await expect(control).toBeFocused();
+      await expect(control).toBeInViewport();
+      expect(await frameScroll(page), "the frame around the column keeps its scroll").toEqual(frame);
+      await page.setViewportSize({ width: 1280, height: 900 });
     });
 
     await test.step("adding a PRD lets it be picked up, and the badge goes", async () => {

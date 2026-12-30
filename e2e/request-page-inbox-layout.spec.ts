@@ -1,8 +1,9 @@
 /**
- * #635: the Request page in the Inbox layout. The bar (Back, the stepper on a deep link, the one next step or who it
- * waits on, the panel toggle), the title in the bar once it scrolls away, the Conversation jump, and the side panel:
- * the Requester's card, the editable properties, the Requester's other Requests under `seeable`, ] folding it for
- * good, and the popup below the 1080px dock width.
+ * #635: the Request page in the Inbox layout. The bar (Back, the stepper on a deep link, the one slot, the panel
+ * toggle), the title in the bar once it scrolls away, the Conversation jump, and the side panel: the Requester's card,
+ * the editable properties, the Requester's other Requests under `seeable`, ] folding it for good, and the popup below
+ * the 1080px dock width. #718 (spec #715): the slot says whose step it is; its states at 390 are in
+ * request-page-inbox-layout-slots.spec.ts.
  */
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
@@ -30,11 +31,13 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
   try {
     const { admin, member, viewer } = team.people;
     const orgId = team.orgId;
-    const older = await seedRoleRequest(orgId, admin, "Saved cards vanish after an update");
-    const newer = await seedRoleRequest(orgId, admin, "Checkout asks for the card again");
-    const working = await seedRoleRequest(orgId, admin, "Receipts arrive twice");
-    const memberOlder = await seedRoleRequest(orgId, member, "The invoice page is blank");
-    const memberNewer = await seedRoleRequest(orgId, member, "Export drops the last row");
+    // With a PRD, so each Open one is ready for pickup (#534).
+    const prd = { prd: true };
+    const older = await seedRoleRequest(orgId, admin, "Saved cards vanish after an update", prd);
+    const newer = await seedRoleRequest(orgId, admin, "Checkout asks for the card again", prd);
+    const working = await seedRoleRequest(orgId, admin, "Receipts arrive twice", prd);
+    const memberOlder = await seedRoleRequest(orgId, member, "The invoice page is blank", prd);
+    const memberNewer = await seedRoleRequest(orgId, member, "Export drops the last row", prd);
     await shape(memberOlder, 6);
     await shape(older, 5);
     await shape(newer, 4);
@@ -204,18 +207,19 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
       await page.locator("[data-detail-body]").evaluate((body) => body.scrollTo({ top: 0 }));
     }
 
-    // A Member who isn't the one to take the next step reads who it's waiting on.
+    // A Member who isn't the one to take the next step reads whose step it is (#718).
     await member.page.setViewportSize({ width: 1440, height: 900 });
     await member.page.goto(`/requests/${working}`);
-    await expect(bar(member.page)).toContainText("Waiting on Ada Admin to mark it Done");
+    await expect(bar(member.page)).toContainText("Ada to mark it Done");
     await expect(bar(member.page).getByRole("button", { name: "Mark Done", exact: true })).toHaveCount(0);
     await member.page.screenshot({ path: info.outputPath("member-1440.png") });
     // #696 (P7): the line is never cut, whoever it names. In the bar a long one takes a second line; below the
     // 1080px dock width it leaves the bar and reads in full under the title.
     await withE2EDatabase(
-      (sql) => sql`update profiles set full_name = 'Adaeze Oluwaseun Okafor-Bartholomew' where id = ${admin.id}`,
+      (sql) =>
+        sql`update profiles set full_name = 'Adaeze-Oluwaseunfunmilayo-Chiamaka Okafor-Bartholomew' where id = ${admin.id}`,
     );
-    const waiting = "Waiting on Adaeze Oluwaseun Okafor-Bartholomew to mark it Done";
+    const waiting = "Adaeze-Oluwaseunfunmilayo-Chiamaka to mark it Done";
     await member.page.reload();
     const inBar = bar(member.page).getByText(waiting, { exact: true });
     await expect(inBar).toBeVisible();
@@ -237,10 +241,11 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     expect((await bar(member.page).boundingBox())!.height, "the bar keeps its height").toBe(barHeight);
     await member.page.screenshot({ path: info.outputPath("member-waiting-1024.png") });
 
-    // A Viewer: their line and the comment box (#661), and no action.
+    // A Viewer reads where it stands, as anyone does, never what they can't do (#718); the comment box stays (#661).
     await viewer.page.setViewportSize({ width: 1440, height: 900 });
     await viewer.page.goto(`/requests/${newer}`);
-    await expect(bar(viewer.page)).toContainText("You can comment but not change this Request.");
+    await expect(bar(viewer.page)).toContainText("Waiting for someone to pick it up");
+    await expect(viewer.page.getByRole("main")).not.toContainText("You can comment but not change this Request.");
     await expect(bar(viewer.page).getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
     await expect(viewer.page.getByRole("combobox", { name: "Comment" })).toBeVisible();
     await expect(panel(viewer.page).getByRole("combobox", { name: /^Priority: / })).toHaveCount(0);

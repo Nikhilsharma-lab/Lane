@@ -443,8 +443,7 @@
   }
 }
 
-/* The bar: icon buttons, the stepper, the title once it scrolls away, the waiting line, and which tools each width
- * shows. */
+/* The bar: icon buttons, the stepper, the title once it scrolls away, the slot, and which tools each width shows. */
 .barStart {
   display: flex;
   flex: none;
@@ -459,15 +458,55 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* #718: the slot holds one filled button, the fix for a blocked pickup, or one line. */
+.slot {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
 /* #696: the line is never cut. A long one takes a second line, which the 44px bar holds; only a name too long for
-   two lines grows the bar. */
-.waiting {
-  max-width: calc(var(--space-1) * 80);
+   two lines grows the bar. Its icon, or the person's avatar, sits on its first line. */
+.waiting,
+.waitingLine {
+  align-items: flex-start;
+  gap: var(--space-2);
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
+}
+.waiting {
+  display: flex;
+  max-width: calc(var(--space-1) * 80);
   text-wrap: balance;
+}
+.waiting > svg,
+.waitingLine > svg {
+  flex: none;
+  width: var(--icon-size-sm);
+  height: calc(var(--text-sm) * var(--text-sm--line-height));
+}
+/* A blocked pickup is a problem, so it takes the list's warning ink and icon (#715). A wait on a date isn't. */
+.slotWarning {
+  color: var(--state-warning-text);
+}
+.slotWarning > svg {
+  color: var(--state-warning-icon);
+}
+.slotAvatar {
+  width: var(--request-avatar-size);
+  height: var(--request-avatar-size);
+  flex: none;
+  margin-block: calc((var(--text-sm) * var(--text-sm--line-height) - var(--request-avatar-size)) / 2);
+  font-size: calc(var(--text-xs) * 0.833333);
+}
+/* "Add PRD or brief" and "Finish the goal": a secondary button in the warning ink, label and icon alike. */
+.slotFix {
+  color: var(--state-warning-text);
+}
+.slotFix > span > svg,
+.slotFix svg {
+  color: var(--state-warning-icon);
 }
 .iconButton {
   min-width: var(--control-height-sm);
@@ -479,8 +518,14 @@
   align-items: center;
   gap: var(--space-1);
 }
+/* #718: Edit Request, Delete and the preview's Open full page are in More actions at every width, which presses
+   these unseen controls (bar-more-actions.tsx). */
 .barEdit {
-  display: contents;
+  display: none;
+}
+.barSubscribe {
+  display: flex;
+  align-items: center;
 }
 .sequence {
   gap: 0;
@@ -502,39 +547,6 @@
 .kbd {
   margin-inline-start: var(--space-3);
 }
-.phoneOnly {
-  display: none;
-}
-.editIcon {
-  display: none;
-}
-@container request-peek (max-width: 640px) {
-  .editTrigger {
-    min-width: var(--control-height-sm);
-    padding-inline: 0;
-  }
-  .editIcon {
-    display: block;
-  }
-  .editLabel {
-    display: none;
-  }
-}
-/* #696: the Request page's bar in a main area this narrow (windows from 881 to about 1056px, beside the sidebar)
-   has no room for the Project beside the tools, so Edit Request and Delete fold to their icons first, as they do in
-   the preview and on phones. */
-@container main (max-width: 800px) {
-  .editTrigger {
-    min-width: var(--control-height-sm);
-    padding-inline: 0;
-  }
-  .editIcon {
-    display: block;
-  }
-  .editLabel {
-    display: none;
-  }
-}
 .peekBody {
   padding: var(--space-4) var(--space-6) var(--space-6);
 }
@@ -548,52 +560,49 @@
 }
 .waitingLine {
   display: none;
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
 }
-/* Below the dock width the bar can't hold the trail, the tools and the line together, so the line moves under the
-   title and reads in full there, as on a phone (#696: it used to stay, cut to half its width). */
+/* Below the dock width the bar can't hold the trail, the tools and a line together, so the slot's line moves under the
+   title and reads in full there, as on a phone (#696: it used to stay, cut to half its width). Its buttons stay. */
 @media (max-width: 1079.98px) {
   .waiting {
     display: none;
   }
   .waitingLine {
-    display: block;
+    display: flex;
   }
 }
 /* #636: so does a preview this narrow (the list's, at 1024 and 768), where the stepper, the code and the tools keep
-   the bar. */
+   the bar. #696: Subscribe folds into More actions there, before the bar's code is cut. */
 @container request-peek (max-width: 560px) {
   .waiting {
     display: none;
   }
   .waitingLine {
-    display: block;
+    display: flex;
   }
-}
-@media (max-width: 640px) {
-  .barTitle {
+  .barSubscribe {
     display: none;
   }
-  .phoneOnly {
-    display: contents;
-  }
-  /* #696: the tools box goes whole. A phone's bar has no room for Edit Request and Delete beside the code, the
-     action, the panel toggle and More actions, so they are in More actions with the rest (detail-strip.tsx). */
+}
+/* #696: a phone's bar holds Back, the code, More actions, the slot and the panel toggle. Subscribe and the stepper are
+   in More actions (bar-more-actions.tsx), and "Add PRD or brief" reads "Add PRD", so the code stays whole. */
+@media (max-width: 640px) {
+  .barTitle,
   .desktopTools,
-  .barEdit,
-  :global([data-slot="page-strip"]) div:has(> .desktopTools) {
+  .barSubscribe,
+  .slotFixMore {
     display: none;
   }
 }
 
-/* #281 (B29): on a touch screen Back, Copy, the sequence, More actions, Edit and Delete are 44px to tap. After the
-   width rules above, so it wins; the strip is 44px, so it doesn't grow. */
+/* #281 (B29): on a touch screen Back, the sequence, Subscribe, More actions and the panel toggle are 44px to tap.
+   After the width rules above, so it wins; the strip is 44px, so it doesn't grow. */
 @media (pointer: coarse) {
-  .iconButton,
-  .editTrigger {
+  .iconButton {
     min-width: var(--size-inner-xlarge);
+    min-height: var(--size-inner-xlarge);
+  }
+  .slotFix {
     min-height: var(--size-inner-xlarge);
   }
 }

@@ -90,11 +90,13 @@ describe("the Subscribe button", () => {
         expect(buttons(render(role, true, preview))).toEqual(["Unsubscribe"]);
       });
 
-  it("sits in the bar's tools (#631), not in the conversation", () => {
+  // #718: on the bar's face before More actions, at every width it has room (phones fold it into More actions).
+  it("sits in the bar's tools (#631), before More actions, not in the conversation", () => {
     for (const preview of [false, true]) {
       const html = render("member", false, preview);
       const bar = html.match(/<header[^>]*data-slot="page-strip"[\s\S]*?<\/header>/)?.[0];
       expect(buttons(bar ?? "")).toEqual(["Subscribe"]);
+      expect(bar!.indexOf('aria-label="Subscribe"')).toBeLessThan(bar!.indexOf('aria-label="More actions"'));
       const conversation = html.match(/<section id="conversation"[\s\S]*?<\/section>/)?.[0];
       expect(conversation).toBeDefined();
       expect(buttons(conversation!)).toEqual([]);
