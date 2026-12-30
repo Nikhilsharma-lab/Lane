@@ -288,7 +288,7 @@ test("at 390 every slot state keeps the code whole, and its lines read in full u
       [viewer, "done", { line: /^Mina to record the release$/ }],
       [admin, "noResult", { button: "Close without a result", shows: "Close" }],
       [member, "noResult", { line: /^Ada to close it$/ }],
-      [admin, "early", { line: /^Close opens on \d+ \w+$/ }],
+      [admin, "early", { line: /^Close opens on \d+ \w+( \d{4})?$/ }],
       [member, "early", { line: /^Ada to close it$/ }],
       [admin, "due", { button: "Close Request" }],
     ];

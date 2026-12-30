@@ -220,7 +220,10 @@ export function DetailNextStep({ lifecycle, people }: { lifecycle?: ReactNode; p
         onClick={addPrd}
       >
         <CircleAlert strokeWidth={1.75} aria-hidden="true" />
-        Add PRD<span className={styles.rest}> or brief</span>
+        {/* One box of text: the button sets its children apart, and " or brief" must sit right after "Add PRD". */}
+        <span>
+          Add PRD<span className={styles.rest}> or brief</span>
+        </span>
       </Button>
     );
   if (slot.kind === "finishGoal")
@@ -238,7 +241,9 @@ export function DetailNextStep({ lifecycle, people }: { lifecycle?: ReactNode; p
   if (action === "closeWithoutResult")
     return (
       <Button size="sm" data-detail-jump={action} aria-label={ACTION_LABELS[action]} onClick={() => jumpTo(action)}>
-        Close<span className={styles.rest}> without a result</span>
+        <span>
+          Close<span className={styles.rest}> without a result</span>
+        </span>
       </Button>
     );
   return (

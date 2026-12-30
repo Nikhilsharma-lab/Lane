@@ -38,7 +38,6 @@
   width: calc(var(--space-1) * 5);
   height: calc(var(--space-1) * 5);
   flex: none;
-  font-size: var(--text-xs);
 }
 .under {
   display: none;

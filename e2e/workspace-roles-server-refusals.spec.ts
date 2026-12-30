@@ -147,7 +147,11 @@ test("writes a role may not make are refused by the server itself, and change no
         await openRequest(page, id, title);
         await expect(page.getByText("0 comments", { exact: true })).toBeVisible();
         await expect(priorityPicker(page)).toHaveAccessibleName("Priority: No priority");
-        await expect(button(page, "Pick up")).toBeVisible();
+        // Still Open: the bar offers Pick up, or the fix for Vera's, which waits on a PRD (#718).
+        const step = id === adas ? "Pick up" : "Add PRD or brief";
+        await expect(
+          page.locator('[data-slot="page-strip"]').getByRole("button", { name: step, exact: true }),
+        ).toBeVisible();
       }
       await openMembers(page);
       await expect(people(page).getByRole("listitem")).toHaveCount(4);
