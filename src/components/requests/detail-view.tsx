@@ -88,7 +88,7 @@ export type RequestDetail = {
   subscribed?: boolean;
 };
 
-/** What the preview's bar holds from the shared view (#635): the next step, Edit and Delete, and the panel toggle. */
+/** What the preview's bar holds from the shared view (#635, #718): the slot, Edit and Delete (for More actions), and the panel toggle. */
 export type PeekBarSlots = { action?: ReactNode; editAction?: ReactNode; panelToggle?: ReactNode };
 
 export type RequestComment = {
@@ -148,8 +148,9 @@ export function RequestDetailView({
   viewer: DetailViewer;
   orgId: string;
   returnHref?: string;
+  /** Pick up and Mark Done (LifecycleButtons), for the bar's slot when the step is the reader's. */
   lifecycleActions?: ReactNode;
-  /** #591: why Pick up is greyed, under the title. */
+  /** #591: why pickup waits, under the title (until #719). */
   pickupBlocked?: ReactNode;
   commentForm: ReactNode;
   attachmentAction: (attachment: RequestAttachment) => ReactNode;
@@ -191,7 +192,7 @@ export function RequestDetailView({
         >
           {peekStrip ? (
             peekStrip({
-              action: <DetailNextStep slot={action} people={panelData} />,
+              action: <DetailNextStep lifecycle={action} people={panelData} />,
               editAction: editRequest,
               panelToggle: <SidePanelToggle data={panelData} popupOnly={!dockPanel} />,
             })

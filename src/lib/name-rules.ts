@@ -31,3 +31,6 @@ export function plainName(stored: string): string {
   const all = characters(line);
   return all.length > NAME_MAX ? `${all.slice(0, NAME_MAX - 1).join("")}…` : line;
 }
+
+/** The accepted prototype's rule (#346): a person's first name is their name up to its first space. */
+export const firstName = (name: string) => name.trim().split(" ")[0];

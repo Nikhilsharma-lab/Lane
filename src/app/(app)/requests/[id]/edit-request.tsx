@@ -1,13 +1,11 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import { Pencil } from "lucide-react";
 import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
 import { Button } from "@/components/arc/button/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/popup/adaptive-dialog";
 import { couldNotOpen, popupCode, usePopupCode } from "@/components/popup/lazy-popup";
 import type { RequestDetail } from "@/components/requests/detail-view";
 import type { IntakeCloseAttempt, RegisterIntakeCloseAttempt } from "@/components/requests/intake-navigation-guard";
-import styles from "@/components/requests/detail.module.css";
 import { Placeholder } from "@/components/loading/placeholder";
 import { useServerRefresh } from "@/components/requests/use-optimistic-action";
 import { useDelayedBusy } from "@/hooks/use-delayed-busy";
@@ -86,20 +84,18 @@ export function EditRequest({
           }
         }}
       >
-        {/* In a narrow bar or preview the trigger is an icon only; the name stays "Edit Request". On a phone the
-            page's More actions presses it (detail-strip.tsx). */}
+        {/* #718: never shown. The bar's More actions presses it (detail-more-actions.tsx), so the dialog keeps its
+            own state and hands focus back to More actions. */}
         <DialogTrigger asChild>
           <Button
             variant="secondary"
             size="sm"
             morph="plain"
-            className={styles.editTrigger}
             aria-label="Edit Request"
             aria-disabled={pendingSave || undefined}
             loading={savingLooksBusy}
           >
-            <Pencil className={styles.editIcon} strokeWidth={1.75} aria-hidden="true" />
-            <span className={styles.editLabel}>Edit Request</span>
+            Edit Request
           </Button>
         </DialogTrigger>
         <DialogContent

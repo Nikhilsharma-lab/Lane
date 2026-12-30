@@ -2,18 +2,14 @@
 
 import Link from "@/components/link";
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Bell, BellOff, CircleAlert, Hash, Inbox, Link2, Maximize2, MoreHorizontal } from "lucide-react";
+import { CircleAlert, Inbox } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { EmptyState } from "@/components/arc/empty-state/empty-state";
-import { Tooltip } from "@/components/arc/tooltip/tooltip";
-import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu";
-import buttonStyles from "@/components/arc/button/button.module.css";
 import { PageStrip } from "@/components/shell/page-strip";
 import { requestCodeOrNull } from "@/lib/request-code";
 import { requestDetailHref } from "@/lib/request-workspace";
-import { CopyButton } from "./copy-button";
-import { requestLink, useCopy } from "./use-copy";
 import { useDetailRequest } from "./detail-context";
+import { HiddenEdit, MoreActions, subscribeItem, useMoreActions } from "./detail-more-actions";
 import type { RequestDetail } from "./detail-view";
 import { usePendingMutations } from "./pending-mutations-provider";
 import { RequestDetailPane } from "./request-detail-pane";
@@ -27,8 +23,9 @@ import { PreviewFrame, RequestPeekSkeleton, previewLeading } from "./request-pee
 import { PreviewHeadings } from "./section-heading";
 
 /**
- * The preview's bar (#635): its code, copy, Open full page, Subscribe (#621), Edit Request, the one next step and the
- * panel toggle.
+ * #718 (spec #715): the preview's bar: the list's stepper (or the Inbox's Close), the code, Subscribe (#621), one More
+ * actions menu (with Open full page), the slot and the panel toggle. In a preview 560px wide or less Subscribe folds
+ * into More actions before the code is cut (#696).
  */
 export function PeekStrip({
   action,
@@ -46,95 +43,34 @@ export function PeekStrip({
   onOpenFullPage: RequestPeekProps["onOpenFullPage"];
 }) {
   const { request, code, formsOpen } = useDetailRequest();
-  const copy = useCopy();
   const subscription = useSubscription();
+  const items = useMoreActions({
+    editable: Boolean(editAction),
+    fullPage: <Link href={requestDetailHref(request.id, "all")} onClick={onOpenFullPage} data-request-peek-open="" />,
+  });
   return (
-    <PageStrip
-      title={code ?? "Request"}
-      leading={previewLeading(stepper, onClose)}
-      tools={
-        <>
-          <span className={detailStyles.desktopTools}>
+    <>
+      <PageStrip
+        title={code ?? "Request"}
+        leading={previewLeading(stepper, onClose)}
+        tools={
+          <>
             <span className={styles.foldingTools}>
-              <CopyButton
-                label="Copy link"
-                value={() => requestLink(request.id)}
-                copied="Link copied."
-                icon={<Link2 strokeWidth={1.75} aria-hidden="true" />}
-              />
-              {code && (
-                <CopyButton
-                  label={`Copy code ${code}`}
-                  value={code}
-                  copied={`${code} copied.`}
-                  icon={<Hash strokeWidth={1.75} aria-hidden="true" />}
-                />
-              )}
+              <span className={detailStyles.desktopTools}>
+                <SubscribeButton subscription={subscription} />
+                <MoreActions items={items()} />
+              </span>
             </span>
-            {/* #696: in a narrow preview the icon tools fold here before the bar's code is cut, as the phone's do. */}
             <span className={styles.foldedTools}>
-              <DropdownMenu
-                label="More actions"
-                trigger={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    morph="plain"
-                    className={detailStyles.iconButton}
-                    aria-label="More actions"
-                  >
-                    <MoreHorizontal aria-hidden="true" />
-                  </Button>
-                }
-                items={[
-                  {
-                    label: subscription.subscribed ? "Unsubscribe" : "Subscribe",
-                    icon: subscription.subscribed ? <BellOff /> : <Bell />,
-                    onSelect: subscription.toggle,
-                  },
-                  {
-                    label: "Copy link",
-                    icon: <Link2 />,
-                    separatorBefore: true,
-                    onSelect: () => {
-                      void copy(requestLink(request.id), "Link copied.");
-                    },
-                  },
-                  ...(code
-                    ? [
-                        {
-                          label: `Copy code ${code}`,
-                          icon: <Hash />,
-                          onSelect: () => {
-                            void copy(code, `${code} copied.`);
-                          },
-                        },
-                      ]
-                    : []),
-                ]}
-              />
+              <MoreActions items={items([subscribeItem(subscription)])} />
             </span>
-            <Tooltip morph="plain" side="bottom" content="Open full page">
-              <Link
-                href={requestDetailHref(request.id, "all")}
-                onClick={onOpenFullPage}
-                aria-label="Open full page"
-                className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.sm} ${detailStyles.iconButton}`}
-                data-request-peek-open=""
-              >
-                <Maximize2 strokeWidth={1.75} aria-hidden="true" />
-              </Link>
-            </Tooltip>
-            <span className={styles.foldingTools}>
-              <SubscribeButton subscription={subscription} />
-            </span>
-          </span>
-          {editAction}
-        </>
-      }
-      action={formsOpen > 0 ? undefined : action}
-      overflow={panelToggle}
-    />
+          </>
+        }
+        action={formsOpen > 0 ? undefined : action}
+        overflow={panelToggle}
+      />
+      <HiddenEdit editAction={editAction} />
+    </>
   );
 }
 

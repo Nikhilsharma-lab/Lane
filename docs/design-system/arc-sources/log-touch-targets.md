@@ -49,3 +49,16 @@ Nikhil (2026-12-23): fix the morning time. Lane writes a time as "07:26" (`src/l
   Every Lane menu that passes `checked` is a single choice: Status and Priority, in the row menu and the row's glyph
   menus (`request-row-actions.tsx`). No Lane menu is multi-choice (`project-context-menu.tsx` passes no `checked`), so
   no item keeps the checkbox role. The visible check is unchanged.
+
+### More actions holds a link: Open full page (#718, 2026-12-30)
+
+Spec #715 (approved 2026-12-23) moves the preview's Open full page into the bar's one More actions menu. The
+orchestrator's call on the spec's decisions: it stays a real link inside the item, so a modified click opens a new tab.
+
+- `src/components/arc/dropdown-menu/dropdown-menu.tsx`: an item may carry `link`, an empty link element; the item then
+  renders as it (Radix `Item` `asChild`) with its icon and label inside. Enter presses the link as a click would.
+- In use, not in Arc source: the bar's More actions (`detail-more-actions.tsx`) is `DropdownMenu` with a ghost icon
+  trigger, Delete Request last with `separatorBefore` and `destructive`; Edit Request and Delete keep their dialogs,
+  whose triggers are never shown and which the items press. The slot's "Add PRD or brief" and "Finish the goal" are
+  Arc's secondary `Button` in the warning ink; someone else's step shows Arc's `Avatar` at 20px, hidden from screen
+  readers beside the first name (`detail-next-step.tsx`).

@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import type { DropdownItem } from "@/components/arc/dropdown-menu/dropdown-menu";
 import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack";
 import { AppProviders } from "@/test/app-providers";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
@@ -22,58 +23,36 @@ vi.mock("@/app/(app)/requests/[id]/actions", () => ({
   deleteRequest: vi.fn(),
   getAttachmentDownloadUrl: vi.fn(),
 }));
+// Radix draws a menu's items only once it opens in a browser, so the test reads what each More actions menu is given.
+const menus = vi.hoisted(() => [] as { label: string; items: DropdownItem[] }[]);
+vi.mock("@/components/arc/dropdown-menu/dropdown-menu", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/arc/dropdown-menu/dropdown-menu")>();
+  return {
+    ...actual,
+    DropdownMenu: (props: Parameters<typeof actual.DropdownMenu>[0]) => {
+      menus.push({ label: props.label, items: props.items });
+      return createElement(actual.DropdownMenu, props);
+    },
+  };
+});
 
 import { RequestDetailPane } from "./request-detail-pane";
-
-const READER = "user_reader";
-const open = {
-  id: "request-1",
-  requestNumber: 7,
-  priority: "none",
-  title: "Checkout fails on mobile",
-  description: "People can't pay on phones.",
-  affectedPeople: null,
-  desiredChange: null,
-  observedEvidence: null,
-  uncertainty: null,
-  usefulLink: null,
-  reframedProblem: null,
-  extractedSolution: null,
-  classification: "problem",
-  status: "open",
-  assignedTo: null,
-  createdBy: "user_robin",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  creatorName: "Robin Requester",
-  assigneeName: null,
-  agreementRevision: 1,
-  reviewerOutline: [],
-} as unknown as RequestDetail;
-const release = {
-  exposureDate: "2026-10-01",
-  audience: "All shoppers",
-  evidence: "Rollout log",
-  dueDate: "2026-11-01",
-  startDate: "2026-10-01",
-  windowKind: "relative",
-};
-const at = (status: "in_progress" | "done" | "measuring", facts: Partial<RequestDetail> = {}): RequestDetail =>
-  ({
-    ...open,
-    status: status === "measuring" ? "done" : status,
-    assignedTo: "user_dev",
-    assigneeName: "Dev Designer",
-    ...(status === "measuring" ? { releaseState: { version: 1, ownerId: "user_robin", release, history: [] } } : {}),
-    ...facts,
-  }) as RequestDetail;
-
-const panel: RequestSidePanelData = {
-  requester: { name: "Robin Requester", label: "PM", former: false },
-  followUpOf: null,
-  followUps: [{ id: "request-2", requestNumber: 8, title: "Retry the payment", status: "open" }],
-  others: [{ id: "request-3", requestNumber: 3, title: "Saved cards vanish", status: "in_progress" }],
-  assigneeLeft: false,
-};
+import { PeekStrip } from "./request-peek-content";
+import {
+  READER,
+  at,
+  bar,
+  buttons,
+  closed,
+  needsBoth,
+  needsGoal,
+  needsPrd,
+  noResult,
+  open,
+  panel,
+  slot,
+  text,
+} from "./request-page-bar-fixtures";
 
 type Reader = { role?: "admin" | "member" | "viewer"; peek?: boolean; userId?: string };
 const render = (
@@ -100,76 +79,184 @@ const render = (
           isAdmin: role === "admin",
           readOnly: role === "viewer",
           sidePanel,
-          peekStrip: peek ? (slots) => createElement("div", { "data-peek-bar": "" }, slots.action) : undefined,
+          peekStrip: peek ? (slots) => createElement(PeekStrip, { ...slots, onOpenFullPage: vi.fn() }) : undefined,
         }),
       ),
     ),
   );
-const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-/** The page's bar: the page strip, up to the end of its header. */
-const bar = (markup: string) => {
-  const start = markup.indexOf('data-slot="page-strip"');
-  return markup.slice(start, markup.indexOf("</header>", start));
-};
-const buttons = (markup: string) =>
-  [...markup.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => text(m[1]).trim());
 
-describe("the Request page's bar (#635)", () => {
-  it("holds Back to Requests, the one next action and the side panel toggle", () => {
+/** Five readers. The Requester is Robin and the assignee Dev. */
+const READERS: Record<string, Reader> = {
+  Admin: { role: "admin", userId: "user_admin" },
+  Member: { role: "member", userId: READER },
+  assignee: { role: "member", userId: "user_dev" },
+  Requester: { role: "member", userId: "user_robin" },
+  Viewer: { role: "viewer", userId: "user_vera" },
+};
+type Slot = ReturnType<typeof slot>;
+const button = (name: string): Slot => ({ buttons: [name], lines: [] });
+const line = (words: string): Slot => ({ buttons: [], lines: [words] });
+const forAll = (state: Slot) => Object.fromEntries(Object.keys(READERS).map((who) => [who, state]));
+/** Whoever can fix a blocked pickup (the Requester, an Admin) gets the button; everyone else reads the line. */
+const fixers = (fix: string, others: string) => ({
+  ...forAll(line(others)),
+  Admin: button(fix),
+  Requester: button(fix),
+});
+
+/** #718 (spec #715): the slot, per reader and stage. Measuring is read on 31 October and on 2 November. */
+const STAGES: { stage: string; request: RequestDetail; now?: string; slots: Record<string, Slot> }[] = [
+  {
+    stage: "Open and ready",
+    request: open,
+    slots: { ...forAll(button("Pick up")), Viewer: line("Waiting for someone to pick it up") },
+  },
+  {
+    stage: "Open, blocked on a PRD",
+    request: needsPrd,
+    slots: fixers("Add PRD or brief", "Needs a PRD or brief from Robin"),
+  },
+  {
+    stage: "Open, blocked on the goal",
+    request: needsGoal,
+    slots: fixers("Finish the goal", "Needs a goal from Robin"),
+  },
+  {
+    stage: "Open, blocked on the goal and a PRD",
+    request: needsBoth,
+    slots: fixers("Add PRD or brief", "Needs a PRD or brief from Robin"),
+  },
+  {
+    stage: "In progress",
+    request: at("in_progress"),
+    slots: { ...forAll(line("Dev to mark it Done")), assignee: button("Mark Done") },
+  },
+  {
+    stage: "Done",
+    request: at("done"),
+    slots: { ...forAll(line("Dev to record the release")), assignee: button("Record release") },
+  },
+  {
+    stage: "Done with No measurable impact",
+    request: noResult,
+    slots: { ...forAll(line("Robin to close it")), Requester: button("Close without a result") },
+  },
+  {
+    stage: "Measuring, before closing opens",
+    request: at("measuring"),
+    now: "2026-10-31T23:00:00Z",
+    slots: { ...forAll(line("Robin to close it")), Requester: line("Close opens on 1 Nov") },
+  },
+  {
+    stage: "Measuring, once closing opens",
+    request: at("measuring"),
+    now: "2026-11-02T09:00:00Z",
+    slots: { ...forAll(line("Robin to close it")), Requester: button("Close Request") },
+  },
+  { stage: "Closed", request: closed, slots: forAll({ buttons: [], lines: [] }) },
+];
+
+describe("the bar's slot: only what you can do, and whose step it is (#718)", () => {
+  for (const { stage, request, now, slots } of STAGES)
+    for (const [who, reader] of Object.entries(READERS))
+      it(`${stage}, for the ${who}: ${[...slots[who].buttons, ...slots[who].lines].join("") || "nothing"}`, () => {
+        if (now) vi.useFakeTimers({ toFake: ["Date"], now: new Date(now) });
+        try {
+          for (const peek of [false, true]) {
+            const markup = render(request, { ...reader, peek });
+            expect(slot(markup)).toEqual(slots[who]);
+            // Never greyed: no button in the bar is disabled for the reader's role or the Request's stage.
+            expect(bar(markup)).not.toMatch(/<button[^>]*(?:\sdisabled=""|aria-disabled="true")/);
+          }
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+  it("holds Back to Requests and the side panel toggle", () => {
     const shown = bar(render(open));
     expect(shown).toContain('aria-label="Back to Requests"');
-    expect(buttons(shown)).toContain("Pick up");
     expect(shown).toMatch(
       /aria-label="Hide details"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*aria-label="Hide details"/,
     );
   });
 
-  it("gives the assignee Mark Done, and anyone else the line saying who it waits on", () => {
-    expect(buttons(bar(render(at("in_progress"), { userId: "user_dev" })))).toContain("Mark Done");
-    const other = bar(render(at("in_progress")));
-    expect(buttons(other)).not.toContain("Mark Done");
-    expect(text(other)).toContain("Waiting on Dev Designer to mark it Done");
-  });
-
-  it("waits on someone when nobody is assigned, or the assignee has left", () => {
-    expect(text(bar(render(at("in_progress", { assignedTo: null, assigneeName: null }))))).toContain(
+  it("waits for someone when nobody is assigned, or the assignee or the Requester has left", () => {
+    expect(slot(render(at("in_progress", { assignedTo: null, assigneeName: null }))).lines).toEqual([
       "Waiting for someone to mark it Done",
-    );
-    const left = { ...panel, assigneeLeft: true };
-    expect(text(bar(render(at("done"), {}, left)))).toContain("Waiting for someone to record the release");
-  });
-
-  it("offers Record release to the assignee once Done, and Close Request to the Requester once Measuring", () => {
-    expect(buttons(bar(render(at("done"), { userId: "user_dev" })))).toContain("Record release");
-    expect(text(bar(render(at("done"))))).toContain("Waiting on Dev Designer to record the release");
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-01T09:00:00Z") });
-    try {
-      expect(buttons(bar(render(at("measuring"), { userId: "user_robin" })))).toContain("Close Request");
-    } finally {
-      vi.useRealTimers();
-    }
-    expect(text(bar(render(at("measuring"))))).toContain("Waiting on Robin Requester to record the result");
+    ]);
+    expect(slot(render(at("done"), {}, { ...panel, assigneeLeft: true })).lines).toEqual([
+      "Waiting for someone to record the release",
+    ]);
     const former = { ...panel, requester: { name: "Former member", label: null, former: true } };
-    expect(text(bar(render(at("measuring"), {}, former)))).toContain("Waiting for someone to record the result");
+    expect(slot(render(at("measuring"), {}, former)).lines).toEqual(["Waiting for someone to close it"]);
+    expect(slot(render(needsPrd, {}, former)).lines).toEqual(["Needs a PRD or brief"]);
   });
 
-  it("tells the Requester when Close Request opens, with no action, before the result is due (#699)", () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-31T23:00:00Z") });
-    try {
-      const shown = bar(render(at("measuring"), { userId: "user_robin" }));
-      expect(text(shown)).toContain("Close opens on 1 Nov");
-      expect(buttons(shown)).not.toContain("Close Request");
-      expect(shown).not.toContain("data-detail-jump");
-    } finally {
-      vi.useRealTimers();
+  it("shows the other person's avatar beside their first name, hidden from screen readers", () => {
+    expect(bar(render(at("in_progress")))).toMatch(
+      /<span(?=[^>]*role="img")(?=[^>]*aria-label="Dev Designer")(?=[^>]*aria-hidden="true")/,
+    );
+  });
+
+  it("names Add PRD or brief in full, whatever its label shows on a phone", () => {
+    expect(buttons(bar(render(needsPrd, READERS.Requester)))).toContain("Add PRD or brief");
+  });
+
+  it("gives a Viewer the comment box and no sentence about their role (#660, #661)", () => {
+    const markup = render(open, { role: "viewer" });
+    expect(text(markup)).not.toMatch(/You can comment|can’t change it/);
+    expect(markup).toContain('aria-label="Comment"');
+  });
+});
+
+/** Each More actions menu the bar draws, by its items' names; the first is the wide bar's, the second the narrow one's. */
+const moreActions = (request: RequestDetail, reader: Reader) => {
+  menus.length = 0;
+  render(request, reader);
+  return menus.filter((menu) => menu.label === "More actions");
+};
+const names = (items: DropdownItem[]) => items.map((item) => item.label);
+
+describe("More actions (#718)", () => {
+  it("lists Copy link, Copy code, Edit Request, then Delete Request last, apart and destructive", () => {
+    for (const reader of [READERS.Admin, READERS.Requester]) {
+      const [wide, narrow] = moreActions(open, reader);
+      expect(names(wide.items)).toEqual(["Copy link", "Copy code", "Edit Request", "Delete Request"]);
+      const [edit, remove] = wide.items.slice(-2);
+      expect(edit.separatorBefore).toBe(true);
+      expect(remove).toMatchObject({ separatorBefore: true, destructive: true });
+      // #696: a phone's bar folds Subscribe into it.
+      expect(names(narrow.items)).toEqual(["Copy link", "Copy code", "Subscribe", "Edit Request", "Delete Request"]);
     }
   });
 
-  it("gives a Viewer their line and the comment box, with no action (#661)", () => {
-    const markup = render(open, { role: "viewer" });
-    expect(text(bar(markup))).toContain("You can comment but not change this Request.");
-    expect(buttons(bar(markup))).not.toContain("Pick up");
-    expect(markup).toContain('aria-label="Comment"');
+  it("holds Edit Request and Delete only for an Open Request's creator or an Admin", () => {
+    for (const reader of [READERS.Member, READERS.assignee, READERS.Viewer])
+      expect(names(moreActions(open, reader)[0].items)).toEqual(["Copy link", "Copy code"]);
+    for (const reader of [READERS.Admin, READERS.Requester])
+      expect(names(moreActions(at("in_progress"), reader)[0].items)).toEqual(["Copy link", "Copy code"]);
+  });
+
+  it("puts Open full page in the preview's menu, as a link, before Edit Request", () => {
+    const [wide, narrow] = moreActions(open, { ...READERS.Requester, peek: true });
+    expect(names(wide.items)).toEqual(["Copy link", "Copy code", "Open full page", "Edit Request", "Delete Request"]);
+    expect(names(narrow.items)).toEqual([
+      "Copy link",
+      "Copy code",
+      "Open full page",
+      "Subscribe",
+      "Edit Request",
+      "Delete Request",
+    ]);
+    const link = wide.items.find((item) => item.label === "Open full page")?.link;
+    expect(renderToStaticMarkup(link!)).toMatch(/<a[^>]*href="\/requests\/request-1"/);
+  });
+
+  it("leaves Copy link, Copy code and Edit off the bar's face", () => {
+    const shown = buttons(bar(render(open, READERS.Requester)));
+    for (const name of ["Copy link", "Copy code LAN-7", "Copy code", "Edit Request", "Delete Request"])
+      expect(shown).not.toContain(name);
   });
 });
 

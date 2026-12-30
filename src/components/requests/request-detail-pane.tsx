@@ -7,7 +7,6 @@ import { AttachmentDownload } from "@/app/(app)/requests/[id]/attachment-downloa
 import { LifecycleButtons, PickupBlockedAlert } from "@/app/(app)/requests/[id]/lifecycle-buttons";
 import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
 import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
-import { closureLabel } from "@/lib/request-outcome";
 import { hasPrd, sameAsParentPrd } from "@/lib/request-prd";
 import { missingPrd } from "@/lib/request-pickup";
 import { PrdLinkControl, PrdRemoveControl } from "@/app/(app)/requests/[id]/prd-link-control";
@@ -69,7 +68,6 @@ export function RequestDetailPane({
   const reader = { userId: currentUserId, role: roleOfFlags({ readOnly, isAdmin }) };
   const changes = canChange(reader, request);
   const requester = pickupRequester(request, changes);
-  const closure = closureLabel(request);
   // #532: the PRD is the Requester's or an Admin's to change, only while Open (the database refuses a closure before
   // pickup); Open measured Requests need one.
   const open = request.status === "open";
@@ -139,16 +137,14 @@ export function RequestDetailPane({
           canLink={!readOnly}
         />
       }
+      // #718: a Closed Request's slot is empty (nextStep), so the "Closed" link is gone.
       lifecycleActions={
-        request.agreementBlocked ? (
-          <a href="#journey">{closure ?? "Closed"}</a>
-        ) : (
+        request.agreementBlocked ? undefined : (
           <LifecycleButtons
             requestId={request.id}
             status={request.status}
             context={{ orgId }}
             pickupBlockedReason={pickupBlockedReason}
-            pickupRequester={requester}
           />
         )
       }
