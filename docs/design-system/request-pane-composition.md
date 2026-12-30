@@ -7,9 +7,10 @@ runtime values and editing rules are in [the theme file](theme-file.md).
 
 **Approved, being built (spec #715, approved 2026-12-23):** the column's meta line, Goal, PRD and prose measure
 (#719), the side panel's This Request, follow-up tree and 420px dock rule (#720), the Activity stream (#721), and the
-list's rows and toolbar (#716, #717) replace what this page describes. This page still describes what is built; each
-ticket rewrites its part as it ships (the bar's slot and More actions shipped with #718). Build from the spec, not
-from the sections below, where they differ.
+list's toolbar (#717) replace what this page describes; the list's rows (#716) and the bar's slot and More actions
+(#718) are built and described below.
+This page still describes what is built; each ticket rewrites its part as it ships. Build from the spec, not from
+the sections below, where they differ.
 
 ## Sources and responsibilities
 
@@ -82,17 +83,42 @@ Headings: the title is the page's h1 and the preview's h2; sections and the pane
 ## The Requests list (#636, the Triage layout)
 
 ```text
-List (312–360px)        Preview (the rest)                     Side panel (320px, from a 1080px window)
-Requester · LAN-n · age  stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
-title                    reading column
-status · priority · follow-ups fold · due · Project · pills · blocked … assignee
+List (312–360px)                   Preview (the rest)                     Side panel (320px, from a 1080px window)
+title, up to two lines · · · age   stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
+status · priority · LAN-n · [Requester] · Project · ●● · signals … assignee
 ```
 
+- **Triage rows put the title first** (spec #715, #716). Line 1 is the title, cut by line clamp at two lines with no
+  tooltip (the whole title stays in the DOM and the row's name, and the preview shows it whole), and the age at the
+  right edge. Line 2 holds the status glyph, the priority glyph and the code, then a middle that shortens (the
+  Requester when its Display switch is on, the Project, label dots, Follow-up of, the follow-ups fold, blocked,
+  concerns and due), then the assignee's avatar, the row's one avatar. The Requester, the Project and the labels
+  shorten first, in that order (`flex-shrink` weights); the signals never do. Once those three have nothing left, a
+  signal is drawn whole or not on the line (#696's rule): one that doesn't fit wraps to a hidden second line, so the
+  later ones (due last) go first. The follow-ups fold, a control, is drawn first so it never goes (#696). Their words
+  stay in the row's name and the preview.
+- **No chips on a row.** The Project and the Requester are plain text in `--text-secondary` that keep their popover
+  ("View Project Requests"). Labels are dots, named in Arc's `Tooltip` and the row's name. Blocked, concerns and due
+  are an icon in `--state-warning-icon` and words in `--request-warning-ink`. Follow-up of and the follow-ups fold
+  are quiet text buttons (Arc's ghost inks). Nobody assigned is a dashed circle at the avatar's size.
+- **One-line rows** (the preview folded) take the same choices in their own order: the code, status, the title,
+  priority, then the right-hand cluster (the Requester, the Project, label dots, the signals, the assignee and the
+  date). By the list's width they drop the label dots (600px), the Requester and the Project (520px), the assignee
+  (380px) and the date (300px); the signals drop last, never by width.
+- **Display.** One "Requester" switch, off by default, shows `requesterName ?? creatorName` on both layouts; "Submitted
+  by" is gone. On Triage rows Status, Project, Labels, Requester, Submitted (the age) and Assignee each show or hide
+  their part. Column visibility stays in memory (`ListViewState.columnVisibility`).
+- **Fills.** The previewed row draws `--accent-subtle` and keeps it when hovered, pressed, checked (its checkbox shows
+  the check) or while its menu is open. A checked row draws `--selection-background`, and its checkbox always shows;
+  while any Triage row is checked, every row shows its checkbox. Hover and an open menu draw `--interaction-hover`.
+- **Priority** draws in one ink: Low, Medium and High in `--text-secondary` wherever the glyph draws; Urgent keeps
+  `--state-danger-icon`, None `--text-muted` at `--lane-opacity-medium`.
 - **Which panes show** is `list-panes.ts`: the preview shows beside the list while the list's area (its page width,
   measured) is wider than 680px, and the panel docks only where that area less the panel's 320px still is, so the
   panel never takes the preview's width; at 680px and below the list stands alone with Triage rows and a
-  click or Enter opens the page; at 440px rows drop the Project and the pills' words. The 1280px fine-pointer gate is
-  gone from the list; the Inbox keeps it (`usePeekAvailable`).
+  click or Enter opens the page; at 440px rows drop the Project and the secondary words of Follow-up of and the fold
+  ("↰ LAN-3", "2 ▾"), and the signals keep theirs. The 1280px fine-pointer gate is gone from the list; the Inbox keeps
+  it (`usePeekAvailable`).
 - **Focus drives the preview** (`usePreviewTarget`): the focused row's Request; on arrival the first Request, or the
   one `lane:request-return-focus` restores. A click focuses and previews; Enter opens the page; J, K, ↓ and ↑ move and
   the preview follows. A view change that leaves its Request out moves it to the new first Request. The previewed
@@ -109,7 +135,8 @@ status · priority · follow-ups fold · due · Project · pills · blocked … 
 ```css
 /* Correct: the Triage row outranks request-rows.module.css with its own module's `.row[data-triage-row]`. */
 .row[data-triage-row] [data-request-title] {
-  white-space: nowrap;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 ```
 

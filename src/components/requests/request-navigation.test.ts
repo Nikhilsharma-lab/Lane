@@ -26,7 +26,7 @@ function workspace(pathname = "/") {
     status: "open",
     project: "none",
     shownCounts: { "project:none": 75 },
-    columnVisibility: { submittedBy: true },
+    columnVisibility: { requester: true },
     localFilters: [
       { id: "title", value: "checkout" },
       { id: "requestType", value: "bug" },

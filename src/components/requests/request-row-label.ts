@@ -4,7 +4,7 @@ import { concernMarker } from "@/lib/request-reviewer-rules";
 
 /**
  * Plan item 2.4: the accessible name of a Request row, the list's one tab stop,
- * so every value the row shows is read without a stop per pill. For example
+ * so every value the row shows is read without a stop per part. For example
  * "LAN-12, Signup drops at the phone step. In progress, High priority, Website,
  * Bug, Assignee Sam Lee". Dates are left out: they need the viewer's time zone,
  * which the first render does not know. A Measuring row's due tag is read after
@@ -15,8 +15,8 @@ export function requestRowLabel(
   identity?: { code: string; priority: RequestPriority } | null,
   labelNames?: string[],
   now: Date = new Date(),
-  /** #564: the "Follow-up of LAN-n" pill's code, and the "N follow-ups" pill's count, when the row shows them. */
-  pills: { followUpOf?: string; followUps?: number } = {},
+  /** #564: the "Follow-up of LAN-n" button's code, and the "N follow-ups" button's count, when the row shows them. */
+  followUp: { followUpOf?: string; followUps?: number } = {},
 ) {
   const code = identity?.code || "";
   // #286 (C7): a Request goes by its typed title; "Problem to solve" is the Request page's.
@@ -35,8 +35,8 @@ export function requestRowLabel(
     request.assignedTo ? `Assignee ${request.assigneeName?.trim() || "Unknown member"}` : "No assignee",
     // #77: "2 concerns" on an Open row with a reviewer's concern open, as the row's marker shows.
     ...[concernMarker(request)].filter((marker): marker is string => marker !== null),
-    ...(pills.followUpOf ? [`Follow-up of ${pills.followUpOf}`] : []),
-    ...(pills.followUps ? [followUpCount(pills.followUps)] : []),
+    ...(followUp.followUpOf ? [`Follow-up of ${followUp.followUpOf}`] : []),
+    ...(followUp.followUps ? [followUpCount(followUp.followUps)] : []),
   ];
   // #286: a Request the composer is still sending has no number yet.
   return `${request.sending ? "Sending, " : code ? `${code}, ` : ""}${title}. ${facts.join(", ")}`;
@@ -47,7 +47,7 @@ export function matchCountText(count: number) {
   return `${count} ${count === 1 ? "Request matches" : "Requests match"}`;
 }
 
-/** #564: "1 follow-up" or "{n} follow-ups", the Original Request's pill. */
+/** #564: "1 follow-up" or "{n} follow-ups", the Original Request's fold button. */
 export function followUpCount(count: number) {
   return `${count} ${count === 1 ? "follow-up" : "follow-ups"}`;
 }
