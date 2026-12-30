@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement, ReactNode } from "react";
+import { useRef, type ReactElement, type ReactNode } from "react";
 import { Bell, BellOff, Ellipsis, Hash, Link2, Maximize2, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/arc/button/button";
 import { DropdownMenu, type DropdownItem } from "@/components/arc/dropdown-menu/dropdown-menu";
@@ -53,9 +53,18 @@ export function useMoreActions({
 }) {
   const { request, code } = useDetailRequest();
   const copy = useCopy();
-  const press = (name: EditName) => () =>
-    pressEdit(document.querySelector(`[data-detail][data-request-id="${CSS.escape(request.id)}"]`), name);
-  return (folded: DropdownItem[] = []): DropdownItem[] => [
+  // Edit Request and Delete open once the menu has closed and handed focus back to More actions: a dialog opened from
+  // the item itself lost focus to that hand-back as the menu left, which blurred a field mid-typing.
+  const queued = useRef<EditName | null>(null);
+  const press = (name: EditName) => () => {
+    queued.current = name;
+  };
+  const afterClose = () => {
+    const name = queued.current;
+    queued.current = null;
+    if (name) pressEdit(document.querySelector(`[data-detail][data-request-id="${CSS.escape(request.id)}"]`), name);
+  };
+  const items = (folded: DropdownItem[] = []): DropdownItem[] => [
     { label: "Copy link", icon: menuIcon(Link2), onSelect: () => void copy(requestLink(request.id), "Link copied.") },
     ...(code ? [{ label: "Copy code", icon: menuIcon(Hash), onSelect: () => void copy(code, `${code} copied.`) }] : []),
     ...(fullPage ? [{ label: "Open full page", icon: menuIcon(Maximize2), link: fullPage }] : []),
@@ -73,13 +82,15 @@ export function useMoreActions({
         ]
       : []),
   ];
+  return { items, afterClose };
 }
 
-export function MoreActions({ items }: { items: DropdownItem[] }) {
+export function MoreActions({ items, afterClose }: { items: DropdownItem[]; afterClose: () => void }) {
   return (
     <DropdownMenu
       label="More actions"
       items={items}
+      onCloseAutoFocus={afterClose}
       trigger={
         <Button variant="ghost" size="sm" morph="plain" className={styles.iconButton} aria-label="More actions">
           <Ellipsis strokeWidth={1.75} aria-hidden="true" />

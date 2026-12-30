@@ -81,7 +81,7 @@ export function DetailStrip({
   const listContext = useRequestListContext();
   const titleOut = useTitleOutOfView();
   const subscription = useSubscription();
-  const items = useMoreActions({ editable: Boolean(editAction) });
+  const { items, afterClose } = useMoreActions({ editable: Boolean(editAction) });
   const sequence = useSequenceItems(request.id);
   // The Request's own Project keeps the list's status view; no Project, or one this person cannot see, leaves only the workspace.
   const parent =
@@ -113,10 +113,10 @@ export function DetailStrip({
           <>
             <span className={styles.desktopTools}>
               <SubscribeButton subscription={subscription} />
-              <MoreActions items={items()} />
+              <MoreActions items={items()} afterClose={afterClose} />
             </span>
             <span className={styles.phoneOnly}>
-              <MoreActions items={items([subscribeItem(subscription), ...sequence])} />
+              <MoreActions items={items([subscribeItem(subscription), ...sequence])} afterClose={afterClose} />
             </span>
           </>
         }

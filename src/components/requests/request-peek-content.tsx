@@ -44,7 +44,7 @@ export function PeekStrip({
 }) {
   const { request, code, formsOpen } = useDetailRequest();
   const subscription = useSubscription();
-  const items = useMoreActions({
+  const { items, afterClose } = useMoreActions({
     editable: Boolean(editAction),
     fullPage: <Link href={requestDetailHref(request.id, "all")} onClick={onOpenFullPage} data-request-peek-open="" />,
   });
@@ -58,11 +58,11 @@ export function PeekStrip({
             <span className={styles.foldingTools}>
               <span className={detailStyles.desktopTools}>
                 <SubscribeButton subscription={subscription} />
-                <MoreActions items={items()} />
+                <MoreActions items={items()} afterClose={afterClose} />
               </span>
             </span>
             <span className={styles.foldedTools}>
-              <MoreActions items={items([subscribeItem(subscription)])} />
+              <MoreActions items={items([subscribeItem(subscription)])} afterClose={afterClose} />
             </span>
           </>
         }
