@@ -4,7 +4,7 @@ import Link from "@/components/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { OverviewRequest } from "@/lib/request-overview";
 import { requestDetailHref } from "@/lib/request-workspace";
-import { RequestProperty } from "../request-properties";
+import { RequestProperty, requesterOf } from "../request-properties";
 import { useIntentPrefetch } from "../use-intent-prefetch";
 import styles from "../request-rows.module.css";
 
@@ -48,6 +48,24 @@ export function RequestTitleLink({
   );
 }
 
+/** The row's title link. `copy`: the row key of a second copy of the Request (#564), so its id stays unique. A one-line
+ * row's title ends in "…" and shows whole on hover; a Triage row's runs to two lines with no tooltip (spec #715): the
+ * preview shows it whole and the row's name reads it whole. */
+export function requestTitle(row: OverviewRequest, { copy, tooltip }: { copy?: string; tooltip: boolean }) {
+  return (
+    <RequestTitleLink
+      id={copy ? `request-${copy}` : `request-${row.id}`}
+      href={requestDetailHref(row.id, "all")}
+      title={tooltip ? row.title : undefined}
+      className={styles.title}
+      tabIndex={-1}
+      data-request-title=""
+    >
+      {row.title}
+    </RequestTitleLink>
+  );
+}
+
 export type RequestColumn = {
   key: string;
   label: string;
@@ -57,24 +75,13 @@ export type RequestColumn = {
 };
 export const columns: RequestColumn[] = [
   // Canonical /requests/[id] (plan item 1.7): the list context to return to lives in the layout's list view state.
-  // Plan item 2.4: the row is the list's one tab stop, so its title and pills leave the Tab order.
-  // Enter opens through the title (data-request-title); the pills' values are in the row's name.
+  // Plan item 2.4: the row is the list's one tab stop, so its title and properties leave the Tab order.
+  // Enter opens through the title (data-request-title); the properties' values are in the row's name.
   {
     key: "title",
     label: "Request",
     value: (row) => row.title,
-    render: (row, copy) => (
-      <RequestTitleLink
-        id={copy ? `request-${copy}` : `request-${row.id}`}
-        href={requestDetailHref(row.id, "all")}
-        title={row.title}
-        className={styles.title}
-        tabIndex={-1}
-        data-request-title=""
-      >
-        {row.title}
-      </RequestTitleLink>
-    ),
+    render: (row, copy) => requestTitle(row, { copy, tooltip: true }),
   },
   {
     key: "status",
@@ -106,10 +113,12 @@ export const columns: RequestColumn[] = [
     value: (row) => row.requestType ?? "",
     render: (row) => <RequestProperty request={row} property="requestType" tabIndex={-1} />,
   },
+  // Spec #715: one "Requester" switch, off by default, in place of "Submitted by". It names who the Request is for, as
+  // the side panel's card does, on both row layouts.
   {
-    key: "submittedBy",
-    label: "Submitted by",
-    value: (row) => row.creatorName ?? "",
-    render: (row) => <RequestProperty request={row} property="submittedBy" tabIndex={-1} />,
+    key: "requester",
+    label: "Requester",
+    value: (row) => requesterOf(row),
+    render: (row) => <RequestProperty request={row} property="requester" tabIndex={-1} />,
   },
 ];

@@ -110,9 +110,10 @@ test("the Requests list in the Triage layout (#636)", async ({ page, browser }, 
       await expect(panel).toBeVisible();
       await expect(panel).toContainText("Beside Owner");
       await besideList(page, preview);
-      // Inbox triage's row: the Requester, the code and the age, the title, then the quiet meta line.
+      // The Triage row, title first (spec #715): the title and the age, then the quiet meta line with the code. The
+      // Requester shows only when Display's Requester switch is on.
       await expect(row(0).locator("[data-request-code]")).toHaveText(/^LAN-\d+$/);
-      await expect(row(0)).toContainText("Beside Owner");
+      await expect(row(0)).not.toContainText("Beside Owner");
       await expect(row(0).locator("time")).toHaveText("1h ago");
       await expect(row(0).locator('[data-row-property="project"]')).toBeVisible();
       await expect(row(0).locator('[data-row-property="pickedUpBy"]')).toBeVisible();
