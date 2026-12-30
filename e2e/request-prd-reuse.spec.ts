@@ -3,6 +3,7 @@ import { expect, type Page, test } from "./helpers/test";
 
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace } from "./helpers/role-workspace";
+import { chooseMoreAction } from "./helpers/more-actions";
 
 // #535 (#515): a Follow-up's Requester copies its parent's PRD with one click, "Use the PRD from ‹parent title›", on
 // its Request page and in Edit Request; the page then reads "Same as ‹parent title›’s PRD", linking to the parent, and
@@ -112,7 +113,7 @@ test("#535: a Follow-up uses its parent's PRD, and the Request page says Same as
     await test.step("in Edit Request, the parent's PRD is chosen and copied when the edit saves", async () => {
       const { followUpId } = await seed(workspace.orgId, admin.id, member.id, { link: LINK });
       await page.goto(`/requests/${followUpId}`);
-      await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Edit Request", exact: true }).click();
+      await chooseMoreAction(page, "Edit Request");
       const editor = page.getByRole("dialog", { name: "Edit Request" });
       const field = editor.getByRole("group", { name: "PRD or brief", exact: true });
       await field.getByRole("button", { name: `Use the PRD from ${PARENT}`, exact: true }).click();

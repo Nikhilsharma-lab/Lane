@@ -1,5 +1,7 @@
 import { expect, test } from "./helpers/test";
 import { createReviewTeam, createRequestThroughIntake, addReviewerThroughUI } from "./helpers/reviewers";
+import { chooseMoreAction } from "./helpers/more-actions";
+import { moreActionNames } from "./helpers/more-actions";
 
 test("a reviewer added while creating raises a concern; pickup confirms, then goes ahead; the list is read-only after; an unwanted Request is deleted before pickup", async ({
   browser,
@@ -71,16 +73,13 @@ test("a reviewer added while creating raises a concern; pickup confirms, then go
         const reviewers = page.getByRole("region", { name: "Reviewers", exact: true });
         await expect(reviewers).toContainText("Recovery API is unavailable");
         await expect(reviewers.getByRole("button")).toHaveCount(0);
-        await expect(page.getByRole("button", { name: "Delete Request" })).toHaveCount(0);
+        expect(await moreActionNames(page)).not.toContain("Delete Request");
 
         // An unwanted Request is deleted before pickup, for good.
         const unwanted = await createRequestThroughIntake(team, `${width} ${colorScheme}: not needed`);
         await page.goto(`/requests/${unwanted.id}`);
-        // #696: on a phone Delete Request is in the bar's More actions.
-        if (width <= 640) {
-          await page.getByRole("button", { name: "More actions", exact: true }).click();
-          await page.getByRole("menuitem", { name: "Delete Request", exact: true }).click();
-        } else await page.getByRole("button", { name: "Delete Request" }).click();
+        // #718: Delete Request is in the bar's More actions at every width.
+        await chooseMoreAction(page, "Delete Request");
         // The confirming button is the dialog's own; its place in the page differs on a phone.
         await page
           .getByRole("dialog", { name: "Delete this Request?", exact: true })

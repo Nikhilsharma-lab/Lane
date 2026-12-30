@@ -5,11 +5,11 @@ two widths (spec #631, #635): today's `RequestDetailPane` / `RequestDetailView` 
 Inbox triage's open item. Never build a second visual mock. For colour provenance, read [Lane tokens](lane-tokens.md);
 runtime values and editing rules are in [the theme file](theme-file.md).
 
-**Approved, being built (spec #715, approved 2026-12-23):** the bar's slot and More actions (#718), the column's
-meta line, Goal, PRD and prose measure (#719), the side panel's This Request, follow-up tree and 420px dock rule
-(#720), the Activity stream (#721), and the list's rows and toolbar (#716, #717) replace what this page describes.
-This page still describes what is built; each ticket rewrites its part as it ships. Build from the spec, not from
-the sections below, where they differ.
+**Approved, being built (spec #715, approved 2026-12-23):** the column's meta line, Goal, PRD and prose measure
+(#719), the side panel's This Request, follow-up tree and 420px dock rule (#720), the Activity stream (#721), and the
+list's rows and toolbar (#716, #717) replace what this page describes. This page still describes what is built; each
+ticket rewrites its part as it ships (the bar's slot and More actions shipped with #718). Build from the spec, not
+from the sections below, where they differ.
 
 ## Sources and responsibilities
 
@@ -29,21 +29,33 @@ shortcut dialog.
 
 ```text
 Bar (sticky)    Back · stepper "29 of 32" · trail ending in LAN-n (and the title once it scrolls away)
-                Copy link · Copy code · Edit · Delete · next step · panel toggle ]   (phones: More actions)
+                Subscribe · More actions · slot · panel toggle ]   (phones: Subscribe and the stepper in More actions)
 Reading column  title · state line (Status, Priority, "Conversation (n)") · "Can’t pick up yet" Alert
                 Problem · Goal · PRD · Journey · Activity · Iterations · Files
                 design link · Conversation and its form
 Side panel      Requester's card · properties · Follow-up of / Follow-ups · Other Requests
 ```
 
-- **Bar.** `DetailStrip` on the page (`PageStrip` with `leading`, `aside`, `tools`, `action`, `overflow`); the
-  preview's `PeekStrip` has Open full page in place of Back, and leads with the list's stepper (`PreviewStepper`,
-  #636) or, in the Inbox, Close.
-- **Next step** (`detail-next-step.tsx`): Pick up while Open (today's lifecycle slot, greyed when blocked), Mark
-  Done for the assignee, Record release for the assignee, Close Request for the Requester. Record release and Close
-  open the Journey's own form. Anyone else reads "Waiting on ‹name› to ‹step›", or "Waiting for someone to ‹step›"
-  when nobody is named or they have left. A Viewer reads "Viewers can read and comment on this Request
-  but can’t change it." The Status control in the panel and the Journey still offer what they did.
+- **Bar** (#718). `DetailStrip` on the page (`PageStrip` with `leading`, `aside`, `tools`, `action`, `overflow`); the
+  preview's `PeekStrip` leads with the list's stepper (`PreviewStepper`, #636) or, in the Inbox, Close. `tools` holds
+  Subscribe and one More actions menu (`detail-more-actions.tsx`), `action` the slot, `overflow` the panel toggle.
+- **More actions** (an Arc `DropdownMenu`): Copy link, Copy code, Open full page (the preview's, a real link inside
+  the item), then Edit Request, then Delete Request, last and apart in the destructive style. Edit and Delete appear
+  for an Open Request's creator or an Admin; their dialogs' triggers are never shown (`HiddenEdit`), the items press
+  them, and focus goes back to More actions. On a phone it also holds Subscribe and Previous and Next Request; in a
+  preview 560px wide or less, Subscribe (#696).
+- **The slot** (`nextStep()` in `detail-next-step.tsx`, one `Slot`): the reader's own step as one filled button (Pick
+  up for anyone who may pick it up, Mark Done and Record release for the assignee, Close Request or Close without a
+  result for the Requester); for a pickup that waits on a PRD, "Add PRD or brief" (secondary, warning ink,
+  `CircleAlert`) to the Requester or an Admin, which scrolls only the column to the PRD section's own control and
+  focuses it, and "Needs a PRD or brief from ‹first name›" in the same ink to everyone else; for one that waits on the
+  goal (spec #715, decision 3), "Finish the goal", which opens Edit Request on its measurement plan, and "Needs a goal
+  from ‹first name›" (the PRD comes first when both are missing); "Close opens on ‹date›" in the quiet ink with a
+  calendar icon until the Requester can close; someone else's step as their avatar and "‹first name› to ‹step›", or
+  "Waiting for someone to ‹step›" when nobody is named or they have left (a Viewer on an Open Request reads "Waiting
+  for someone to pick it up"); nothing once Closed. It never greys a button and says nothing about the reader's role.
+  Record release and Close open the Journey's own form. Anyone who may mark it Done today keeps that in Status and
+  the Journey (decision 4).
 - **Stepper.** The list's own sequence when the Request was opened from it; otherwise the list's default order
   (`loadDefaultRequestOrder`, streamed in a Suspense slot by `DetailDefaultOrder`), so a deep link and a reload step
   too. `pageSequence` decides.
@@ -104,16 +116,18 @@ status · priority · follow-ups fold · due · Project · pills · blocked … 
 - While the panel isn't docked (narrower, or folded), the state line shows Status and Priority, editable as in the
   panel. Docked, it keeps only "Conversation (n)".
 - The bar shows the title once the heading leaves the column's scroller (an intersection observer). At 640px and
-  below it hides, and the copy and stepper tools fold into More actions, with Subscribe, Edit Request and Delete
-  (#696: a phone's bar has no room for them beside the code, the action and the panel toggle).
-- The waiting line is never cut (#696). In the bar a long one takes a second line. Below a 1080px window, and in a
-  preview 560px wide or less, it leaves the bar and reads in full under the title (`DetailWaitingLine`).
+  below it hides, and Subscribe and the stepper fold into More actions (#696: a phone's bar has no room for them
+  beside the code, the slot and the panel toggle).
+- The slot's lines are never cut (#696). In the bar a long one takes a second line. Below a 1080px window, and in a
+  preview 560px wide or less, "Needs a PRD or brief", "Needs a goal", "Close opens on" and someone else's step leave
+  the bar and read in full under the title (`DetailWaitingLine`; under the meta line once #719 ships). The filled
+  button, "Add PRD or brief" and "Finish the goal" stay in the bar.
 - Names give way last (#696). The bar's trail gives up the workspace's name first, then the Project's, and the
   Request's code stays whole; on a phone the code ends in "…" only when the buttons leave it no room. Tools fold
-  before a name is cut: in a preview 560px wide or less Copy link, Copy code and Subscribe go into More actions, and
-  in a main area 800px wide or less the page's Edit Request and Delete show as icons. In a preview 440px wide or
-  less the stepper's count ("3 of 36") goes too; its name still says it. A crumb left with no room for two letters
-  is hidden whole, from sight and from Tab, never drawn as a sliver (`useSqueezedCrumbs`).
+  before a name is cut: in a preview 560px wide or less Subscribe goes into More actions, and on a phone "Add PRD or
+  brief" shows "Add PRD" (its name stays whole, #718). In a preview 440px wide or less the stepper's count ("3 of
+  36") goes too; its name still says it. A crumb left with no room for two letters is hidden whole, from sight and
+  from Tab, never drawn as a sliver (`useSqueezedCrumbs`).
 
 ```css
 /* Correct: the panel docks by the window's width, and the line gives way only while it does. */

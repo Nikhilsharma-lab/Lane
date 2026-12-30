@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "./helpers/test";
 import { behaviourReady, discardPrompt, withWorkspace } from "./focus-escape-bottom-panel-fixtures";
+import { chooseMoreAction } from "./helpers/more-actions";
 
 // #263 (Build 2.4, spec #256 "Focus, Escape and confirmations" and "Phone bottom panel"): focus moves into what
 // opens and back to what opened it, Escape closes only the top layer and asks before dropping typed text, the
@@ -60,10 +61,7 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
         const prompt = discardPrompt(page);
 
         // B31: the permanent-action confirmation opens on Cancel, never on the ×.
-        await page
-          .locator('[data-slot="page-strip"]')
-          .getByRole("button", { name: "Delete Request", exact: true })
-          .click();
+        await chooseMoreAction(page, "Delete Request");
         const confirm = page.getByRole("dialog", { name: "Delete this Request?", exact: true });
         await expect(confirm.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
         await page.keyboard.press("Escape");

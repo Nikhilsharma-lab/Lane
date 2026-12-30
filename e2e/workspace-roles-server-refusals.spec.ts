@@ -22,6 +22,7 @@ import {
   teamWithRequests,
   TITLES,
 } from "./workspace-roles-fixtures";
+import { chooseMoreAction } from "./helpers/more-actions";
 
 /**
  * #402 (#383 stories 57–60, 68–72): what an Admin, a Member and a Viewer read, change and invite, as
@@ -58,7 +59,7 @@ test("writes a role may not make are refused by the server itself, and change no
       priority: await onRequest(adas, "Ada's request", '"urgent"', () => pickPriority(page, "Urgent")),
       pickUp: await onRequest(adas, "Ada's request", adas, () => button(page, "Pick up").click()),
       delete: await onRequest(team.requests.member, "Mina's request", team.requests.member, async () => {
-        await button(page, "Delete Request").click();
+        await chooseMoreAction(page, "Delete Request");
         await page
           .getByRole("dialog", { name: "Delete this Request?" })
           .getByRole("button", { name: "Delete Request", exact: true })

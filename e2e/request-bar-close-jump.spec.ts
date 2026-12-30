@@ -5,12 +5,11 @@
  * stay on screen. On a phone the column grows with the page and the page's scroll area (bar included) is what scrolls;
  * the frame around it still doesn't move.
  */
-import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
-import { withE2EDatabase } from "./helpers/database";
+import { dropRequests, measuring } from "./request-bar-fixtures";
 import { journey, journeyPopup } from "./helpers/journey";
-import { createRoleWorkspace, hydrated, seedRoleRequest } from "./helpers/role-workspace";
+import { createRoleWorkspace, hydrated } from "./helpers/role-workspace";
 
 // Release history is immutable, so a released Request outlives its workspace's delete; the spec drops its own first,
 // with the rows that hang off them (the guard's switch turns their cascades off too).
@@ -18,52 +17,6 @@ test.skip(
   process.env.LANE_E2E_LOCAL_DATABASE !== "1",
   "deletes released Requests past their guard: a local lane_test_* database only",
 );
-
-const DAY_MS = 86_400_000;
-const utcDay = (offset: number) => new Date(Date.now() + offset * DAY_MS).toISOString().slice(0, 10);
-
-/** Released 30 days ago by the Requester, with its result due `dueIn` days from today. */
-async function measuring(orgId: string, requesterId: string, title: string, dueIn: number) {
-  const id = await seedRoleRequest(orgId, { id: requesterId }, title);
-  const fact = {
-    exposureDate: utcDay(-30),
-    audience: "All shoppers",
-    evidence: "Rollout log",
-    dueDate: utcDay(dueIn),
-    startDate: utcDay(-30),
-    windowKind: "relative",
-  };
-  const event = {
-    operationId: randomUUID(),
-    fingerprint: "0".repeat(64),
-    actorId: requesterId,
-    at: new Date(Date.now() - 30 * DAY_MS).toISOString(),
-    input: { kind: "release" },
-    previousRelease: null,
-    release: fact,
-    previousOwnerId: requesterId,
-    ownerId: requesterId,
-    revision: 1,
-  };
-  const releaseState = { version: 1, ownerId: requesterId, release: fact, history: [event] };
-  await withE2EDatabase(
-    (sql) => sql`
-      update requests set status = 'done', assigned_to = ${requesterId}, picked_up_at = ${new Date(Date.now() - 40 * DAY_MS)},
-        done_at = ${new Date(Date.now() - 31 * DAY_MS)}, release_state = ${sql.json(releaseState)}
-      where id = ${id}`,
-  );
-  return { id, dueDate: fact.dueDate };
-}
-
-const dropRequests = (orgId: string) =>
-  withE2EDatabase((sql) =>
-    sql.begin(async (tx) => {
-      await tx`set local session_replication_role = replica`;
-      for (const table of ["request_expected_impact_revisions", "request_agreements", "request_subscriptions"])
-        await tx`delete from ${tx(table)} where org_id = ${orgId}`;
-      await tx`delete from requests where org_id = ${orgId}`;
-    }),
-  );
 
 const strip = (page: Page) => page.getByRole("main").locator('[data-slot="page-strip"]');
 

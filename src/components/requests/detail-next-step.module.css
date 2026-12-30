@@ -69,8 +69,8 @@
     min-height: var(--size-inner-xlarge);
   }
 }
-/* #718: on a phone "Add PRD or brief" shows "Add PRD", so the Request's code stays whole beside it. Its name stays
-   whole. */
+/* #718: on a phone "Add PRD or brief" shows "Add PRD", and "Close without a result" "Close", so the Request's code
+   stays whole beside them. Their names stay whole. */
 @media (max-width: 640px) {
   .rest {
     display: none;

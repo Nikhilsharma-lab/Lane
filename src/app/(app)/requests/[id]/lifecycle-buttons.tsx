@@ -130,8 +130,8 @@ export function LifecycleButtons({
 }
 
 /**
- * #591: why Pick up is greyed, as an Alert under the title (the strip is one 44px row on every page, so the reason
- * gets the body's full width).
+ * #591: why pickup waits, as an Alert under the title (the strip is one 44px row on every page, so the reason gets the
+ * body's full width). #719 replaces it with the meta line.
  */
 export function PickupBlockedAlert({
   status,

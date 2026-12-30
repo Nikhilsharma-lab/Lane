@@ -64,7 +64,7 @@
   display: none;
 }
 /* #696: the bar's code is its only name, so it gives way last. In a preview this narrow (the list's, at 1024 and 768)
-   Copy link, Copy code and Subscribe fold into More actions, where the waiting line leaves the bar too. */
+   Subscribe folds into its own More actions (#718: the copies are always there), and the slot's lines leave the bar. */
 @container request-peek (max-width: 560px) {
   .foldingTools {
     display: none;
