@@ -129,7 +129,10 @@ test("a pickup that waits on the goal says why under the title, and the bar offe
       await streamedIn(page);
       const bar = page.locator('[data-slot="page-strip"]').first();
       await expect(bar.getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
-      await expect(bar.locator("button:disabled")).toHaveCount(0);
+      // No greyed lifecycle button (the stepper may grey Previous and Next at the ends of its list).
+      await expect(
+        bar.locator("button:disabled").filter({ hasText: /Pick up|Mark Done|Record release|Close|Finish the goal/ }),
+      ).toHaveCount(0);
       const fix = bar.getByRole("button", { name: "Finish the goal", exact: true });
       await expect(fix).toBeVisible();
       const alert = page.locator("[data-pickup-blocked]");
