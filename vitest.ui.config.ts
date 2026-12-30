@@ -65,6 +65,7 @@ export default defineConfig({
       "src/components/requests/request-grid-keys.test.ts",
       "src/components/requests/list-panes.test.ts",
       "src/components/requests/request-row-label.test.ts",
+      "src/components/requests/request-row-first-render.test.ts",
       "src/components/requests/due-tag.test.ts",
       "src/components/requests/detail-journey.test.ts",
       "src/components/shell/sidebar-motion.test.ts",

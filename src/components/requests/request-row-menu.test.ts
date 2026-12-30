@@ -4,7 +4,7 @@ import { withGoToOriginal } from "./request-row-menu";
 
 /**
  * #562 (Nikhil, 2026-12-10): a top-level follow-up whose Original Request shows elsewhere in the list has "Go to
- * LAN-n" in its row menu, the keyboard's way to the "Follow-up of LAN-n" pill's jump. It sits with the follow-up
+ * LAN-n" in its row menu, the keyboard's way to the "Follow-up of LAN-n" button's jump. It sits with the follow-up
  * item: after Create follow-up Request, or in a section of its own just before Copy.
  */
 
@@ -37,7 +37,7 @@ describe("the row menu's Go to LAN-n (#562)", () => {
     ]);
   });
 
-  it("does the pill's jump", () => {
+  it("does the Follow-up of button's jump", () => {
     const jumps: string[] = [];
     const items = withGoToOriginal(
       [item("copy")],
@@ -47,7 +47,7 @@ describe("the row menu's Go to LAN-n (#562)", () => {
     expect(jumps).toEqual(["LAN-8"]);
   });
 
-  it("leaves the menu as it is on a row without the pill", () => {
+  it("leaves the menu as it is on a row without the Follow-up of button", () => {
     const items = [item("status"), item("copy", true)];
     expect(withGoToOriginal(items, null)).toBe(items);
   });

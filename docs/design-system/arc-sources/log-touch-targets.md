@@ -49,3 +49,19 @@ Nikhil (2026-12-23): fix the morning time. Lane writes a time as "07:26" (`src/l
   Every Lane menu that passes `checked` is a single choice: Status and Priority, in the row menu and the row's glyph
   menus (`request-row-actions.tsx`). No Lane menu is multi-choice (`project-context-menu.tsx` passes no `checked`), so
   no item keeps the checkbox role. The visible check is unchanged.
+
+### Request rows put the title first, with no chips (spec #715, #716, 2026-12-30)
+
+- No Arc file changes. `request-row.tsx`, `request-properties.tsx`, `request-rows.module.css` and
+  `request-triage-row.module.css` stop drawing Arc's `Badge` on a row: the Project, the Requester and the status are
+  plain text in `--text-secondary` inside the property's popover trigger (Arc's `Popover` as before); labels are
+  `LabelDot`s with Arc's `Tooltip` naming them; blocked, concerns and due are a Lucide icon in `--state-warning-icon`
+  and words in `--request-warning-ink`.
+- Follow-up of and the follow-ups fold are the row's own native buttons (`.quietButton`) with Arc's ghost button's
+  inks and fills (`--text-secondary`, `--foreground` and `--interaction-pressed` on hover and press), not Arc's
+  `Button`: its smallest size is 24px tall with 10px padding, taller than the row's 20px line, and the row's other
+  controls (the glyphs, the properties) are native buttons for the same reason.
+- Nobody assigned is a dashed circle at the avatar's size in `--text-muted` (`request-picker-avatar.module.css`), the
+  way Arc's `comment-thread` marks a deleted comment, in place of the bordered person icon.
+- `row-presentation.module.css`: the priority glyph's Low, Medium and High draw `--text-secondary` wherever it draws
+  (rows, the side panel, the priority picker, the row and filter menus); Urgent keeps `--state-danger-icon`.

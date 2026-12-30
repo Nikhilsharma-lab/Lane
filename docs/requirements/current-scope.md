@@ -70,9 +70,8 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   in #720). Its fold is remembered per browser and shared with the list. Esc goes back to the list after closing any
   open form. Every action and saved fact stays reachable, and no route is added; spec #715 (below) replaces this
   paragraph's bar, column and panel as its tickets ship.
-- **Requests list in the Triage layout (#597, spec #631, approved 2026-12-14; built in #636):** each row shows the
-  Requester's avatar, a top line with their name, LAN-n and the age, the title, and a quiet line with status,
-  priority, Project, the follow-up pills, the blocked badge and the assignee. Beside the list, the preview shows the
+- **Requests list in the Triage layout (#597, spec #631, approved 2026-12-14; built in #636):** each row puts the
+  title first, as spec #715's rows (below) say, built in #716. Beside the list, the preview shows the
   focused Request in the Request page's component, with the same side panel beside it: the first Request on arrival
   (or the one the person came back from), and the next one as J/K or ↓/↑ move. A click previews and Enter opens the
   page. The preview's bar carries the stepper (each Request counted once, in the current filters and order, over
@@ -82,10 +81,10 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   longer closes the preview. With the list's area at 680px or narrower, the list stands alone and opening goes to the
   page; at 440px rows hide secondary labels and the Project. Saved views, filters, Display, nesting, selection, bulk
   actions and the other list keys work as today, and the list summary takes the preview's place while open. The Inbox
-  shows the same Request view beside its own list. Spec #715 (below) replaces these rows as its tickets ship.
+  shows the same Request view beside its own list.
 - **The Requests list and Request view polished (map #673, spec #715, approved 2026-12-23; to be built in #716 to
   #721):**
-  - **Rows:** each row puts the title first, on up to two lines, then cut (read whole by screen readers, shown whole
+  - **Rows (built in #716):** each row puts the title first, on up to two lines, then cut (read whole by screen readers, shown whole
     in the preview), with the age beside it. A quiet second line holds the status and priority glyphs, the code, the
     Project, label dots, Follow-up of and the follow-ups fold as quiet text, blocked, concerns and due as words in the
     warning ink, and the assignee's avatar (a dashed circle when nobody is assigned). With the preview folded,

@@ -34,9 +34,6 @@
 .row[data-menu-open] {
   background: var(--interaction-hover);
 }
-.row[data-previewed] {
-  background: var(--interaction-hover);
-}
 .row[data-selected] {
   background: var(--selection-background);
 }
@@ -51,6 +48,12 @@
 }
 .row[data-selected]:active {
   background: var(--selection-pressed);
+}
+/* Spec #715 (#693): the previewed row draws the selected fill, told from a hovered one, and keeps it when hovered,
+   pressed, checked (its checkbox shows the check) or while its menu is open. */
+.row[data-previewed],
+.row[data-previewed]:is(:hover, :active, [data-selected], [data-menu-open]) {
+  background: var(--accent-subtle);
 }
 /* The select cell holds the checkbox's own box; the row draws the focus ring. */
 .selectCell {
@@ -100,23 +103,9 @@
   --request-property-border: var(--selection-property-border);
   color: var(--selection-foreground);
 }
-:global(:root[data-ui-state-contract="semantic"]) .row[data-selected] :is(.propertyBadge, [data-label-tag]) {
-  --badge-foreground: var(--selection-foreground);
-  --badge-background: var(--selection-background);
-  --badge-hover-background: var(--selection-background);
-  --badge-border: var(--selection-property-border);
-  --badge-hover-border: var(--selection-property-border);
-}
 :global(:root[data-ui-state-contract="semantic"]) .row[data-selected] .propertyTrigger[data-state="open"] {
   --request-property-border: var(--selection-foreground);
   background: var(--selection-background);
-}
-:global(:root[data-ui-state-contract="semantic"])
-  .row[data-selected]
-  .propertyTrigger[data-state="open"]
-  :is(.propertyBadge, [data-label-tag]) {
-  --badge-border: var(--selection-foreground);
-  --badge-hover-border: var(--selection-foreground);
 }
 .properties {
   display: flex;
@@ -142,11 +131,84 @@
 .propertyTrigger[data-state="open"] {
   background: var(--interaction-focus);
 }
+/* Spec #715: a property is plain text in the row's quiet ink (the Project after its dot), never a chip. It ends in
+   "…" when the row has no more room for it. */
+.propertyTrigger:has(.propertyText) {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+}
+.propertyText {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.propertyText > :first-child:not(.propertyValue) {
+  flex: none;
+}
 .propertyValue {
+  min-width: 0;
   max-width: calc(var(--spacing) * 36);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Labels are their dots; the names are in the trigger's tooltip and name. The dots give way last of the three. */
+.labelDots {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+}
+.labelDots > * {
+  flex: none;
+}
+/* Spec #715: the signals are words. Blocked, concerns and due: an icon and a word in the warning ink, with no border
+   or fill. They never shorten. */
+.signal {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--request-warning-ink);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.signal > svg {
+  flex: none;
+  color: var(--state-warning-icon);
+}
+/* Follow-up of and the follow-ups fold: quiet text buttons, after Arc's ghost button (its inks and fills), sized to
+   the line. */
+.quietButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-6);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .quietButton:hover {
+    color: var(--foreground);
+    background: var(--interaction-pressed);
+  }
+}
+.quietButton:active {
+  color: var(--foreground);
+  background: var(--interaction-pressed);
 }
 .propertyDetail {
   display: grid;
@@ -303,24 +365,24 @@
   flex-wrap: nowrap;
   justify-content: flex-end;
   gap: calc(var(--spacing) * 1.5);
+  /* Signals that outgrow the cluster once the Requester, Project and labels have given way are cut at its start,
+     never drawn over the title. Only across: the assignee's tap target reaches above and below (#700). */
+  overflow-x: clip;
 }
-.row[data-compact-row] .properties > span {
+/* Spec #715: the right-hand cluster in the Triage line's order. The Requester, the Project and the label dots give way
+   first, in that order (the shrink weights), each ending in "…"; the signals never shorten. */
+.row[data-compact-row] .properties > .property {
   display: flex;
   flex: 0 1 auto;
   min-width: 0;
 }
-.row[data-compact-row] .properties > [data-row-property="requestType"] {
-  order: -2;
+.row[data-compact-row] .properties > [data-row-property="requester"] {
+  flex-shrink: 10000;
 }
 .row[data-compact-row] .properties > [data-row-property="project"] {
-  order: -1;
+  flex-shrink: 100;
 }
 .row[data-compact-row] .properties > [data-row-property="pickedUpBy"] {
-  flex: none;
-}
-/* #133: the due tag leads the properties and never shrinks: its words are the signal. */
-.row[data-compact-row] .properties > [data-row-property="due"] {
-  order: -3;
   flex: none;
 }
 /* Reserve one date column so month/day lengths cannot move the avatar column. */
@@ -333,18 +395,6 @@
   font-variant-numeric: tabular-nums;
 }
 .row[data-compact-row] .propertyTrigger {
-  max-width: 100%;
-}
-.row[data-compact-row] .propertyBadge {
-  max-width: 100%;
-  --badge-background: var(--request-property-background);
-  --badge-hover-background: var(--request-property-background);
-  --badge-border: var(--request-property-border);
-  --badge-hover-border: var(--request-property-border);
-  border-width: var(--border-width);
-}
-.row[data-compact-row] .propertyBadge > span {
-  min-width: 0;
   max-width: 100%;
 }
 .identityControl {
@@ -376,44 +426,11 @@
   color: var(--request-property-foreground);
   font-size: var(--text-xs);
 }
-/* Warning words on a row's chips (Needs a PRD or brief, concerns, due) pass contrast on their wash in light and dark. */
-.properties {
-  --state-warning-text: var(--request-warning-ink);
-}
-/* A22: a chip that runs out of room ends in an ellipsis inside its own box, so the labels "+N", the Project and the
-   avatar never overlap. Arc's badge sizes its content to max-content; in a row it may shrink instead. */
-.row[data-compact-row]
-  .properties
-  :is(
-    .propertyTrigger,
-    .propertyTrigger > *,
-    .propertyBadge > span,
-    .propertyBadge > span > span,
-    [data-label-tag],
-    [data-label-tag] > span,
-    [data-label-tag] > span > span
-  ) {
+/* A22: a property that runs out of room ends in "…" inside its own box, so the Project, the label dots and the avatar
+   never overlap. */
+.row[data-compact-row] .properties :is(.propertyTrigger, .propertyTrigger > *) {
   min-width: 0;
   max-width: 100%;
-}
-.row[data-compact-row] .properties :is(.propertyBadge, [data-label-tag]) > span > span {
-  width: auto;
-}
-/* Follow-up to Build 5 of #256 (decision 4b): beside the preview or the summary "Needs a PRD or brief" (#534) gives
-   way the same way, ending in "…" inside its own column, so it never reaches into the avatar or the date. Its words
-   stay whole on hover (the column's title) and in the row's name. */
-.row[data-compact-row] .properties :is(.blockedBadge, .blockedBadge > span, .blockedBadge > span > span) {
-  min-width: 0;
-  max-width: 100%;
-}
-.row[data-compact-row] .properties .blockedBadge > span > span {
-  width: auto;
-}
-.blockedWords {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* #240 decision 6: a priority this person can't change is the glyph alone, with no button behind it. */
 .identityControl[data-readonly] {
@@ -483,10 +500,9 @@
     max-width: 40%;
   }
 }
-/* #273 (A216): beside the preview or the summary the list narrows, and its rows drop properties by the list's own
-   width, in order: Labels, then Submitted by and the Project, then the Assignee, then the date. The code, status,
-   priority and title (ending in "…", in full on hover) always stay. Beside the preview at 1280 and 1440 the list is
-   about 450 and 470px wide, so both keep the Assignee and the date. Phones keep their own set (below). */
+/* #273 (A216): a narrower list's rows drop properties by the list's own width, in order: the label dots, then the
+   Requester and the Project, then the Assignee, then the date. The signals drop last: never, by width (spec #715). The
+   code, status, priority and title (ending in "…", in full on hover) always stay. Phones keep their own set (below). */
 @media (min-width: 641px) {
   @container (max-width: 600px) {
     .row[data-compact-row] .properties > [data-row-property="requestType"] {
@@ -494,7 +510,7 @@
     }
   }
   @container (max-width: 520px) {
-    .row[data-compact-row] .properties > :is([data-row-property="submittedBy"], [data-row-property="project"]) {
+    .row[data-compact-row] .properties > :is([data-row-property="requester"], [data-row-property="project"]) {
       display: none;
     }
   }
@@ -510,10 +526,8 @@
   }
 }
 @media (max-width: 640px) {
-  /* Phones keep the assignee, the due tag (#133) and "Needs a PRD or brief" (#534); every other property is hidden. */
-  .row[data-compact-row]
-    .properties
-    > span:not([data-row-property="pickedUpBy"], [data-row-property="due"], [data-row-property="needs-prd"]) {
+  /* Phones keep the assignee and the signals; the Requester, the Project, the labels and the date are hidden. */
+  .row[data-compact-row] .properties > .property:not([data-row-property="pickedUpBy"]) {
     display: none;
   }
   .row[data-compact-row] .properties {
@@ -554,12 +568,6 @@
 .nestedMark {
   flex: none;
   color: var(--text-secondary);
-}
-/* "N follow-ups", then the chevron that says whether they are shown. */
-.followUpsPill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
 }
 
 /* #700 (L6), #631's pattern: on touch the row's checkbox, status and priority glyphs and assignee keep the size they
