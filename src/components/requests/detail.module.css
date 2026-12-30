@@ -585,12 +585,13 @@
   }
 }
 /* #696: a phone's bar holds Back, the code, More actions, the slot and the panel toggle. Subscribe and the stepper are
-   in More actions (bar-more-actions.tsx), and "Add PRD or brief" reads "Add PRD", so the code stays whole. */
+   in More actions (bar-more-actions.tsx), and #718: "Add PRD or brief" reads "Add PRD" and "Close without a result"
+   reads "Close" (their names stay whole), so the code stays whole. */
 @media (max-width: 640px) {
   .barTitle,
   .desktopTools,
   .barSubscribe,
-  .slotFixMore {
+  .slotLabelMore {
     display: none;
   }
 }

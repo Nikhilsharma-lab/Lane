@@ -204,8 +204,21 @@ export function DetailNextStep({ slot: lifecycle, people }: { slot?: ReactNode; 
   if (slot.kind === "action") {
     const jump = JUMPS[slot.step];
     held = jump ? (
-      <Button size="sm" data-detail-jump={jump} onClick={() => jumpTo(jump)}>
-        {ACTION_LABELS[jump]}
+      <Button
+        size="sm"
+        data-detail-jump={jump}
+        // The visible label may shorten on a phone (below); the name stays whole.
+        aria-label={jump === "closeWithoutResult" ? ACTION_LABELS[jump] : undefined}
+        onClick={() => jumpTo(jump)}
+      >
+        {jump === "closeWithoutResult" ? (
+          // Nikhil, 2026-12-30: at 390 the whole label leaves the Request's code no room, so it reads "Close".
+          <span>
+            Close<span className={styles.slotLabelMore}> without a result</span>
+          </span>
+        ) : (
+          ACTION_LABELS[jump]
+        )}
       </Button>
     ) : (
       lifecycle
@@ -222,7 +235,7 @@ export function DetailNextStep({ slot: lifecycle, people }: { slot?: ReactNode; 
         <CircleAlert strokeWidth={1.75} aria-hidden="true" />
         {/* At 390 "or brief" gives way before the Request's code does; the name stays whole. */}
         <span>
-          Add PRD<span className={styles.slotFixMore}> or brief</span>
+          Add PRD<span className={styles.slotLabelMore}> or brief</span>
         </span>
       </Button>
     );

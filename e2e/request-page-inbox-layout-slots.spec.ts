@@ -112,7 +112,8 @@ test("at 390 every slot state keeps the code whole, and its lines read in full u
       { who: member.page, name: "member-their-step", id: working, line: "Ada to mark it Done" },
       { who: admin.page, name: "admin-record-release", id: done, button: "Record release" },
       { who: viewer.page, name: "viewer-their-step", id: done, line: "Ada to record the release" },
-      { who: admin.page, name: "admin-close-without", id: noMeasure, button: "Close without a result" },
+      // Nikhil, 2026-12-30: at 640px and below it reads "Close", its name whole, as "Add PRD or brief" reads "Add PRD".
+      { who: admin.page, name: "admin-close-without", id: noMeasure, button: "Close without a result", shows: "Close" },
       { who: member.page, name: "member-close-their", id: noMeasure, line: "Ada to close it" },
       // The day, with its year when it falls in another one.
       {
