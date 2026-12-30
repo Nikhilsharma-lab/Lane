@@ -67,7 +67,7 @@ export type SetListView = Dispatch<SetStateAction<ListViewState>>;
 const initialView: ListViewState = {
   // Keep the first scan about the Request and its current assignee. The other
   // fields remain available in the Display control when a team needs them.
-  columnVisibility: { requestType: true, submittedBy: false },
+  columnVisibility: { requestType: true, requester: false },
   localFilters: [],
   ...LIST_DISPLAY_DEFAULTS,
   status: "all",

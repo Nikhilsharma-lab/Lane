@@ -4,7 +4,6 @@ import { useRef, type RefObject } from "react";
 import { SearchField } from "@/components/arc/search-field/search-field";
 import { FilterMenu, FilterToolbar, type FilterChip } from "@/components/arc/filter-toolbar/filter-toolbar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
-import { ChipGroup } from "@/components/arc/chip-group/chip-group";
 import { Select } from "@/components/arc/select/select";
 import { Button } from "@/components/arc/button/button";
 import { Columns2, Funnel, ListFilter, PanelRight, SlidersHorizontal } from "lucide-react";
@@ -26,6 +25,7 @@ import {
 import type { RequestStatusFilter } from "@/lib/request-workspace";
 import type { RequestColumn } from "./columns";
 import { StatusViewIcon } from "./status-view-icon";
+import { DisplayProperties } from "./display-properties";
 import rowStyles from "../request-rows.module.css";
 import styles from "./data-table-toolbar.module.css";
 import { StatusPills } from "./status-pills";
@@ -242,25 +242,11 @@ export function DataTableToolbar({
                     { value: "status", label: "Status" },
                   ]}
                 />
-                <div>
-                  <p className={rowStyles.displayLabel}>Properties</p>
-                  <ChipGroup
-                    label="Visible properties"
-                    options={columns
-                      .filter((item) => item.key !== "title")
-                      .map((item) => ({ value: item.key, label: item.label }))}
-                    value={columns
-                      .filter((item) => item.key !== "title" && columnVisibility[item.key] !== false)
-                      .map((item) => item.key)}
-                    onValueChange={(next) =>
-                      onVisibilityChange(
-                        Object.fromEntries(
-                          columns.map((item) => [item.key, item.key === "title" || next.includes(item.key)]),
-                        ),
-                      )
-                    }
-                  />
-                </div>
+                <DisplayProperties
+                  columns={columns}
+                  columnVisibility={columnVisibility}
+                  onVisibilityChange={onVisibilityChange}
+                />
               </div>
             </PopoverContent>
           </Popover>

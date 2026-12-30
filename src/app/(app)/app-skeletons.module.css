@@ -40,22 +40,12 @@
   width: calc(var(--space-1) * 16);
   margin-inline: auto calc(var(--group-add-width) + var(--space-2));
 }
-/* #636: Inbox triage's row. Each line keeps the loaded row's type and holds a space, so it is as tall; its bar sits
-   over it. The face is the avatar's circle. */
-.face {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
-}
+/* #636, spec #715: the Triage row, title first. Each line keeps the loaded row's type and holds a space, so it is as
+   tall; its bar sits over it. */
 .line {
   position: relative;
   display: block;
   width: 70%;
-}
-.lineShort {
-  width: 40%;
 }
 .line > :last-child {
   position: absolute;

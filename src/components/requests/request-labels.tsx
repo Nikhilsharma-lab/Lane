@@ -35,18 +35,17 @@ export function LabelBadge({
     </Badge>
   );
 }
+/** Every label as a chip with its dot and name. A Request row draws only the dots (request-properties.tsx). */
 export function RequestLabels({
   request,
-  compact = false,
 }: {
   request: { labelKeys?: string[] | null; requestType?: RequestType | null };
-  compact?: boolean;
 }) {
   const labels = useRequestLabels(request);
   return (
-    <span className={compact ? styles.compactLabels : styles.labels}>
+    <span className={styles.labels}>
       {labels.length ? (
-        (compact ? labels.slice(0, 1) : labels).map((label) => (
+        labels.map((label) => (
           <LabelBadge key={label.id} icon={<LabelDot colour={label.colour} />}>
             {label.name}
           </LabelBadge>
@@ -54,7 +53,6 @@ export function RequestLabels({
       ) : (
         <LabelBadge>No labels</LabelBadge>
       )}
-      {compact && labels.length > 1 && <LabelBadge className={styles.count}>+{labels.length - 1}</LabelBadge>}
     </span>
   );
 }

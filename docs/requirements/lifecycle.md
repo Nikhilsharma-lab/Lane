@@ -120,12 +120,12 @@ follow-up Request" keeps its rule: active Admins and Members, once a Request is 
 It is now also in a Request row's right-click menu, and on Measuring it is a visible button instead of sitting under
 "More". Created from the list, the person stays on the list. Created from the Request page, Lane opens the new
 Request. On the Requests list and saved views, a Follow-up Request shows in its own group with a "Follow-up of LAN-n"
-pill. It shows again, without the pill, nested under its Original Request, and each level of a chain steps further
-in. A Request is never shown twice in one group. An Original Request's follow-ups start shown and fold behind its "N
-follow-ups" pill. Filters apply to nested rows. A group counts its own Requests, a follow-up nested in its own group
+quiet text button (a pill until spec #715). It shows again, without it, nested under its Original Request, and each
+level of a chain steps further in. A Request is never shown twice in one group. An Original Request's follow-ups start
+shown and fold behind its "N follow-ups" text button. Filters apply to nested rows. A group counts its own Requests, a follow-up nested in its own group
 included, and never a copy nested from another group; the 25 rows a group shows first are top-level rows, so
 nested copies never use them up. When the Original Request is hidden from the reader (filters) or
-isn't loaded yet, the follow-up shows flat with no pill. Both copies are one Request for selection, bulk actions and
+isn't loaded yet, the follow-up shows flat with no Follow-up of button. Both copies are one Request for selection, bulk actions and
 the preview. Search, the Inbox, My work and the Outcome report keep their shape. The list read gains only
 `follow_up_of`. There is no new table, route or AI call.
 

@@ -1,5 +1,6 @@
 import { Bookmark, Plus } from "lucide-react";
 import { Skeleton } from "@/components/arc/skeleton/skeleton";
+import { Checkbox } from "@/components/arc/checkbox/checkbox";
 import buttonStyles from "@/components/arc/button/button.module.css";
 import { NewRequestLink } from "@/components/requests/new-request-link";
 import rowStyles from "@/components/requests/request-rows.module.css";
@@ -105,26 +106,19 @@ export function RequestsWorkspaceLoading() {
                             className={`${rowStyles.row} ${triageStyles.row}`}
                             data-triage-row=""
                           >
+                            <div className={`${rowStyles.selectCell} ${triageStyles.selectCell}`}>
+                              <Checkbox tabIndex={-1} disabled aria-label="" />
+                            </div>
                             <div className={triageStyles.content}>
-                              <span className={triageStyles.face}>
-                                <span className={styles.face} />
-                              </span>
-                              <span className={triageStyles.main}>
-                                <span className={triageStyles.top}>
-                                  <span className={`${triageStyles.name} ${styles.line} ${styles.lineShort}`}>
-                                    {" "}
-                                    <Skeleton lines={1} />
-                                  </span>
-                                  <span className={triageStyles.code}>{" "}</span>
-                                </span>
+                              <span className={triageStyles.titleLine}>
                                 <span className={`${rowStyles.title} ${triageStyles.title} ${styles.line}`}>
                                   {" "}
                                   <Skeleton lines={1} />
                                 </span>
-                                <span className={triageStyles.meta}>
-                                  <span className={styles.rowMeta}>
-                                    <Skeleton lines={1} />
-                                  </span>
+                              </span>
+                              <span className={triageStyles.meta}>
+                                <span className={styles.rowMeta}>
+                                  <Skeleton lines={1} />
                                 </span>
                               </span>
                             </div>

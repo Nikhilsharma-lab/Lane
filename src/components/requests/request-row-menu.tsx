@@ -2,8 +2,8 @@ import { CornerLeftUp } from "lucide-react";
 import type { ContextMenuItem } from "@/components/arc/context-menu/context-menu";
 
 /**
- * #562 (Nikhil, 2026-12-10): "Go to LAN-n", the keyboard's way to the "Follow-up of LAN-n" pill's jump, on exactly
- * the rows that show the pill (`goTo` null elsewhere). It sits with the follow-up item: after Create follow-up
+ * #562 (Nikhil, 2026-12-10): "Go to LAN-n", the keyboard's way to the "Follow-up of LAN-n" button's jump, on exactly
+ * the rows that show the button (`goTo` null elsewhere). It sits with the follow-up item: after Create follow-up
  * Request, or, where the row offers none (a Viewer's menu, one the follow-up rule leaves it off), in its own section
  * before Copy.
  */
