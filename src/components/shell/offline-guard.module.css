@@ -11,6 +11,14 @@
   justify-content: center;
   pointer-events: none;
 }
+/* #702 (L9, Nikhil's call on #702): while the beta note shows, the line sits just below it rather than over its words
+   (on a phone that puts it over the middle of the page bar, which was accepted). Without the note, the anchor's
+   fallback keeps it at the top; a browser without anchor positioning keeps it there too. */
+@supports (top: anchor(--lane-beta-bar bottom, 0px)) {
+  .line {
+    top: calc(anchor(--lane-beta-bar bottom, 0px) + var(--space-2));
+  }
+}
 .line > * {
   border-radius: var(--radius-control);
   background: var(--surface);

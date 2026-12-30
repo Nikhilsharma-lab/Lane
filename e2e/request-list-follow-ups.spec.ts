@@ -103,6 +103,31 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await info.attach("nested", { body: await page.screenshot(), contentType: "image/png" });
     });
 
+    await test.step("a nested row's three lines share one left edge, and the group counts end at one edge (#702)", async () => {
+      // L8: the ↳ mark sits before all three lines, so the name, the title and the meta line start at one x.
+      for (const key of [`r:${o.id}/${f.id}`, `r:${o.id}/${f.id}/${g.id}`, `r:${f.id}/${g.id}`]) {
+        const starts = await row(page, key).evaluate((element) => {
+          const meta = element.querySelector<HTMLElement>("[data-row-meta]")!;
+          // The first line, wherever the mark is drawn: its first child is the Requester's name.
+          const top = [...meta.parentElement!.children].find((line) => line.tagName !== "svg")!;
+          const name = [...top.children].find((child) => child.tagName !== "svg")!;
+          const title = element.querySelector<HTMLElement>("[data-request-title]")!;
+          return [name, title, meta].map((line) => Math.round(line.getBoundingClientRect().left));
+        });
+        expect(new Set(starts).size, `${key}: name, title and meta line start at ${starts.join(", ")}`).toBe(1);
+      }
+      // L11: Open's count sits before its +, and every other group's count ends at the same x.
+      const ends = await page
+        .locator('[data-grid-row^="g:"]')
+        .evaluateAll((headers) =>
+          headers.map((header) =>
+            Math.round(header.querySelector("button > span:last-child")!.getBoundingClientRect().right),
+          ),
+        );
+      expect(ends.length).toBeGreaterThan(1);
+      expect(new Set(ends).size, `the group counts end at ${ends.join(", ")}`).toBe(1);
+    });
+
     await test.step("the preview's stepper counts each Request once, and Show more raises the total (#636)", async () => {
       const preview = page.locator("[data-request-peek]");
       const stepper = preview.getByRole("group", { name: /^Request \d+ of \d+ in the list$/ });
