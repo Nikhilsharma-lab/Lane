@@ -6,7 +6,7 @@ import { FilterMenu, FilterToolbar, type FilterChip } from "@/components/arc/fil
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
 import { Select } from "@/components/arc/select/select";
 import { Button } from "@/components/arc/button/button";
-import { Columns2, Funnel, ListFilter, PanelRight, SlidersHorizontal } from "lucide-react";
+import { ChartNoAxesColumn, Columns2, ListFilter, SlidersHorizontal, Type } from "lucide-react";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { KeyCap } from "@/components/keyboard/key-caps";
 import { useSharedWorkspaceProjects } from "@/components/projects/workspace-projects-provider";
@@ -17,7 +17,7 @@ import { LabelDot } from "../request-labels";
 import { REQUEST_STATUS_FILTERS, REQUEST_STATUS_FILTER_LABELS } from "@/lib/request-workspace";
 import { REQUEST_TITLE_FILTER_MAX } from "@/lib/saved-view-rules";
 import {
-  matchesStatusView,
+  type FinishedCounts,
   type OverviewRequest,
   type RequestGrouping,
   type RequestOrdering,
@@ -28,16 +28,19 @@ import { StatusViewIcon } from "./status-view-icon";
 import { DisplayProperties } from "./display-properties";
 import rowStyles from "../request-rows.module.css";
 import styles from "./data-table-toolbar.module.css";
-import { StatusPills } from "./status-pills";
+import { StatusMenu } from "./status-menu";
+import { statusViewCounts } from "../list-view-model";
 import { matchCountText } from "../request-row-label";
 import { useDueNow } from "../due-tag";
 
-// A214: a funnel, as a magnifier means workspace search. list-focus.ts finds the button by this name.
+// A214: not a magnifier, which means workspace search; spec #715 (#717): a letter, so it reads apart from Add filter's
+// lines. list-focus.ts finds the button by this name.
 const TITLE_FILTER_LABEL = "Filter by title";
 
 export function DataTableToolbar({
   controls = true,
   data,
+  finishedCounts,
   filter,
   title,
   project,
@@ -69,6 +72,8 @@ export function DataTableToolbar({
   onSummaryChange?: (open: boolean) => void;
   summaryTrigger?: RefObject<HTMLButtonElement | null>;
   data: OverviewRequest[];
+  /** A212, #717: the server's count of every finished Request, the workspace's and each Project's. */
+  finishedCounts?: FinishedCounts;
   filter: RequestStatusFilter;
   title: string;
   project: string;
@@ -98,11 +103,12 @@ export function DataTableToolbar({
   let noProject = "No Project";
   while (projects.some((item) => item.name === noProject))
     noProject = noProject === "No Project" ? "Requests without a Project" : `${noProject} (unassigned)`;
-  // #133: the five journey statuses and Due soon or overdue, counted the way the list filters them.
+  // #133: the five journey statuses and Due soon or overdue, counted the way the list filters them, within the shown
+  // Project (spec #715, #717): the status menu's counts, and Add filter's Status beside the summary.
   // The rows' due clock: it turns over at UTC midnight, the only moment time alone changes a due count.
   const now = useDueNow();
-  const statusHint = (view: RequestStatusFilter) =>
-    summaryOpen !== undefined ? data.filter((row) => matchesStatusView(row, view, now)).length : undefined;
+  const counts = statusViewCounts(project, data, finishedCounts, now);
+  const statusHint = (view: RequestStatusFilter) => (summaryOpen !== undefined ? counts[view] : undefined);
   const fields = [
     {
       id: "status",
@@ -147,7 +153,7 @@ export function DataTableToolbar({
       value: field?.options.find((option) => option.value === values[id])?.label ?? values[id],
     };
   };
-  // The Add filter menu marks each field's current value, the status pill's included.
+  // The Add filter menu marks each field's current value, the status menu's included.
   const active = fields.filter((field) => values[field.id]).map((field) => chipOf(field.id));
   // #240 decision 10 (A215): chips, and the match bar, only for filters the person added (added-filters.ts).
   const displayedChips = addedFilters({ title, project, projectAdded, requestType }).map(chipOf);
@@ -167,13 +173,13 @@ export function DataTableToolbar({
     <div className={styles.toolbarStack}>
       <div data-slot="requests-toolbar" className={styles.toolbar}>
         <div className={styles.status}>
-          <StatusPills filter={filter} onStatusChange={onStatusChange} />
+          <StatusMenu filter={filter} counts={counts} onStatusChange={onStatusChange} />
         </div>
         <div className={styles.actions}>
           <Popover>
             <PopoverTrigger asChild>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 className={styles.iconButton}
                 data-active={title ? "" : undefined}
@@ -181,7 +187,7 @@ export function DataTableToolbar({
                 aria-label={TITLE_FILTER_LABEL}
                 title={TITLE_FILTER_LABEL}
               >
-                <Funnel aria-hidden="true" />
+                <Type aria-hidden="true" />
               </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -196,7 +202,7 @@ export function DataTableToolbar({
               <SearchField
                 ref={titleInput}
                 label={TITLE_FILTER_LABEL}
-                icon={<Funnel data-icon-size="lg" aria-hidden="true" />}
+                icon={<Type data-icon-size="lg" aria-hidden="true" />}
                 placeholder="Filter by title…"
                 value={title}
                 maxLength={REQUEST_TITLE_FILTER_MAX}
@@ -206,6 +212,7 @@ export function DataTableToolbar({
           </Popover>
           <FilterMenu
             presentation="popover"
+            triggerVariant="ghost"
             fields={fields}
             active={active}
             onSelect={addFilter}
@@ -213,7 +220,7 @@ export function DataTableToolbar({
           />
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="secondary" size="sm" className={styles.iconButton} aria-label="Display" title="Display">
+              <Button variant="ghost" size="sm" className={styles.iconButton} aria-label="Display" title="Display">
                 <SlidersHorizontal aria-hidden="true" />
               </Button>
             </PopoverTrigger>
@@ -250,6 +257,10 @@ export function DataTableToolbar({
               </div>
             </PopoverContent>
           </Popover>
+          {/* Spec #715 (#717): a divider between the list's own tools and the panes'. */}
+          {(previewFolded !== undefined || summaryOpen !== undefined) && (
+            <span className={styles.toolbarDivider} aria-hidden="true" />
+          )}
           {/* #636: the preview's own button, beside Space. Offered only while the list is wide enough for it. */}
           {previewFolded !== undefined && (
             <Tooltip
@@ -263,7 +274,7 @@ export function DataTableToolbar({
               }
             >
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 className={styles.iconButton}
                 data-active={!previewFolded || undefined}
@@ -279,15 +290,16 @@ export function DataTableToolbar({
           {summaryOpen !== undefined && (
             <Button
               ref={summaryTrigger}
-              variant="secondary"
+              variant="ghost"
               size="sm"
               className={styles.iconButton}
               data-active={summaryOpen || undefined}
               aria-label={summaryOpen ? "Close list summary" : "Open list summary"}
+              title={summaryOpen ? "Close list summary" : "Open list summary"}
               aria-expanded={summaryOpen}
               onClick={() => onSummaryChange?.(!summaryOpen)}
             >
-              <PanelRight aria-hidden="true" />
+              <ChartNoAxesColumn aria-hidden="true" />
             </Button>
           )}
         </div>

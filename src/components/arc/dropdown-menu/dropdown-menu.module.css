@@ -28,6 +28,9 @@
 .item { position: relative; display: flex; min-height: var(--menu-row-height, calc(var(--space-1) * 9)); align-items: center; gap: var(--menu-item-gap, calc(var(--space-1) * 2.5)); padding: var(--menu-item-padding, 0 calc(var(--space-1) * 2.75)); border-radius: var(--menu-item-radius, var(--radius-control)); color: var(--foreground); font-size: var(--text-sm); cursor: pointer; outline: none; transition: color var(--duration-fast) var(--ease-standard), opacity var(--duration-standard) var(--ease-enter) calc(min(var(--i, 0), 4) * calc(var(--duration-standard) * 0.175)), transform var(--duration-standard) var(--ease-enter) calc(min(var(--i, 0), 4) * calc(var(--duration-standard) * 0.175)); }
 .icon { display: inline-flex; width: var(--icon-size-md); color: var(--text-secondary); }
 .trailingIcon { display: inline-flex; align-items: center; flex: none; width: var(--icon-size-md); margin-inline-start: auto; }
+/* Lane adaptation (spec #715, #717): an item's hint sits at the row's end, before its trailing icon, as Arc FilterMenu's does. */
+.hint { flex: none; margin-inline-start: auto; color: var(--text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.hint + .trailingIcon { margin-inline-start: 0; }
 .separator { height: calc(var(--space-1) * 0.25); margin: var(--space-1) calc(var(--space-1) * -1); background: var(--border-subtle); }
 .destructive { color: var(--danger); }
 .destructive .icon { color: var(--danger); }

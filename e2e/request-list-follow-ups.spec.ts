@@ -116,16 +116,36 @@ test("follow-ups show under their Original Request, one Request in every copy (#
         expect(starts[2], `${key}: the ↳ mark stands before the lines`).toBeLessThan(starts[0]);
         expect(new Set(starts.slice(0, 2)).size, `${key}: title and meta line start at ${starts.join(", ")}`).toBe(1);
       }
-      // L11: Open's count sits before its +, and every other group's count ends at the same x.
-      const ends = await page
-        .locator('[data-grid-row^="g:"]')
-        .evaluateAll((headers) =>
-          headers.map((header) =>
-            Math.round(header.querySelector("button > span:last-child")!.getBoundingClientRect().right),
-          ),
+      // Spec #715 (#717), in place of #702's L11 edge: no header draws a bar; each one's count is a bare number right
+      // beside its name, heard in words in the row's name; and every header keeps the +'s cell, so with and without
+      // the + the headers are the same box and their counts stand alike.
+      const headers = await page.locator("[data-request-grid]").evaluate((grid) =>
+        Array.from(grid.querySelectorAll<HTMLElement>('[data-grid-row^="g:"]'), (header) => {
+          const [name, count] = Array.from(header.querySelectorAll("button > span"));
+          const cells = header.querySelectorAll('[role="gridcell"]');
+          const box = (node: Element) => node.getBoundingClientRect();
+          return {
+            label: header.getAttribute("aria-label"),
+            count: count.textContent,
+            fill: getComputedStyle(header.querySelector("button")!).backgroundColor,
+            gap: Math.round(box(count).left - box(name).right),
+            middle: Math.round(box(count).top + box(count).height / 2 - box(header).top),
+            cellLeft: Math.round(box(cells[cells.length - 1]).left),
+            hasAdd: Boolean(header.querySelector('a[aria-label="New Request"]')),
+          };
+        }),
+      );
+      expect(headers.length).toBeGreaterThan(1);
+      expect(headers.some((header) => header.hasAdd)).toBe(true);
+      expect(headers.some((header) => !header.hasAdd)).toBe(true);
+      for (const header of headers) {
+        expect(header.label).toBe(
+          `${header.label!.split(",")[0]}, ${header.count} Request${header.count === "1" ? "" : "s"}`,
         );
-      expect(ends.length).toBeGreaterThan(1);
-      expect(new Set(ends).size, `the group counts end at ${ends.join(", ")}`).toBe(1);
+        expect(header.fill).toBe("rgba(0, 0, 0, 0)");
+      }
+      for (const key of ["gap", "middle", "cellLeft"] as const)
+        expect(new Set(headers.map((header) => header[key])).size, `${key}: ${headers.map((h) => h[key])}`).toBe(1);
     });
 
     await test.step("the preview's stepper counts each Request once, and Show more raises the total (#636)", async () => {

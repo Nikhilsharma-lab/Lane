@@ -156,7 +156,7 @@ describe("Requests first-use landing", () => {
     expect(html).not.toContain("Active filters");
   });
 
-  // #240 decisions 8 and 10 (A224, A215): a status pill with nothing in it says so in its own words, with no chip,
+  // #240 decisions 8 and 10 (A224, A215): a status view with nothing in it says so in its own words, with no chip,
   // no match bar and no Clear filters; Open's line offers New Request to whoever can file.
   it("does not mistake a status with no matches for a new workspace", async () => {
     state.role = "member";

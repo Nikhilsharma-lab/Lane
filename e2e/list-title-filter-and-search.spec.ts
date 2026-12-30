@@ -6,7 +6,8 @@ import { productionBuildStep } from "./helpers/production-build";
 
 /**
  * Build 4 of #256 (#270): the Requests list's title filter and workspace search, driven as a person would.
- * A214: the list's title filter is "Filter by title" with a funnel, kept in the address beside status and Project,
+ * A214: the list's title filter is "Filter by title" with a letter (spec #715, #717; never a magnifier), kept in the
+ * address beside status and Project,
  * and in saved views; a view saved before it still opens. A27: the list toolbar's icon buttons are 44px on touch.
  * Workspace search: A23 (the recent menu over the "Search in" cards), A24 (long recent searches), A229, A230,
  * result names with status and Project, the phone placeholder, and a highlighted Request loading ahead.
@@ -67,9 +68,10 @@ test("the list's title filter is a filter, kept in the address and in saved view
     await page.goto("/");
     await expect(rows(page)).toHaveCount(3);
 
-    // A magnifier means workspace search only: the title filter shows a funnel, and its popover never says "Search".
+    // A magnifier means workspace search only: the title filter shows a letter (#717: apart from Add filter's lines),
+    // and its popover never says "Search".
     const toolbar = page.locator('[data-slot="requests-toolbar"]');
-    await expect(titleButton(page).locator("svg.lucide-funnel")).toHaveCount(1);
+    await expect(titleButton(page).locator("svg.lucide-type")).toHaveCount(1);
     await expect(toolbar.locator("svg.lucide-search")).toHaveCount(0);
     await titleButton(page).click();
     const popover = page.getByRole("dialog", { name: "Filter by title", exact: true });

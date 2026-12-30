@@ -178,8 +178,17 @@ export async function openList(page: Page) {
   await page.waitForLoadState("networkidle");
 }
 
-export const statusChip = (page: Page, label: string) =>
-  page.getByRole("group", { name: "Status views" }).getByRole("button", { name: label, exact: true });
+/** Spec #715 (#717): the status menu's one button, named by its view and its count in words. */
+export const statusButton = (page: Page) =>
+  page.getByRole("group", { name: "Request status", exact: true }).filter({ visible: true }).getByRole("button");
+/** Opens the status menu and gives its item for a view (its name and count), to press: the press is what is timed. */
+export async function statusItem(page: Page, label: string) {
+  await statusButton(page).click();
+  return page.getByRole("menuitemradio", { name: new RegExp(`^${label} \\d+$`) });
+}
+/** The status menu's button names the view once it is chosen. */
+export const statusShown = (page: Page, label: string) =>
+  expect(statusButton(page)).toHaveAccessibleName(new RegExp(`^${label} \\d+ Requests?$`));
 
 // Plan item 2.12 (2026-10-21): on desktop a pointer click on a row opens the Request preview beside the list,
 // which renders the same detail view (`[data-detail-peek]`). The Request page itself opens from the list with

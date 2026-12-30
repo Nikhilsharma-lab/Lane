@@ -93,7 +93,10 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     warning ink, and the assignee's avatar (a dashed circle when nobody is assigned). With the preview folded,
     one-line rows take the same choices. One "Requester" Display switch, off by default, acts on both layouts and
     replaces "Submitted by". Priority draws in one colour, Urgent in red.
-  - **Toolbar:** the status filter is one menu listing every view with its count.
+  - **Toolbar (built in #717):** the status filter is one menu at every width, its view's name never cut, listing
+    every view with its count within the shown Project. The toolbar's other buttons are borderless icons, each with
+    its own glyph. Group headers are the name and a bare count beside it, and the list's empty lines draw a muted
+    icon.
   - **Bar:** the preview's and the page's bar holds the stepper, the code, Subscribe, More actions (Copy link, Copy
     code, Open full page, Edit Request, then Delete Request last) and one slot. The slot holds your step's button,
     "Add PRD or brief" for whoever can add one while pickup waits on it, "Needs a PRD or brief from ‹name›" for

@@ -115,6 +115,8 @@ const noResult = {
   revision: 1,
 } as const;
 const journeyNow = new Date("2026-10-28T12:00:00Z");
+/** #717: a Project in the journey workspace, holding the newest Done Request and the one due in 2 days. */
+const journeyProject = randomUUID();
 const journeyRequests = {
   open: randomUUID(),
   newestDone: randomUUID(),
@@ -202,6 +204,9 @@ beforeAll(async () => {
   // Released and closed Requests can never be deleted (0029, 0030), so they live in their own
   // workspace, which the test database reset removes.
   await db.insert(organizations).values({ id: JOURNEY_ORG, name: "Loaders journey", slug: "loaders-journey" });
+  await db
+    .insert(projects)
+    .values({ id: journeyProject, orgId: JOURNEY_ORG, name: "Loader journey project", createdBy: MEMBER });
   const journeyRow = (id: string, title: string, at: number, facts: Partial<typeof requests.$inferInsert>) => ({
     id,
     orgId: JOURNEY_ORG,
@@ -214,12 +219,13 @@ beforeAll(async () => {
   });
   await db.insert(requests).values([
     journeyRow(journeyRequests.open, "Loader journey Open", 1, { status: "open" }),
-    journeyRow(journeyRequests.newestDone, "Loader journey newest Done", 9, {}),
+    journeyRow(journeyRequests.newestDone, "Loader journey newest Done", 9, { projectId: journeyProject }),
     journeyRow(journeyRequests.measuringLater, "Loader Measuring, due in 10 days", 8, {
       releaseState: released("2026-11-07"),
     }),
     journeyRow(journeyRequests.dueSoon, "Loader Measuring, due in 2 days", 7, {
       releaseState: released("2026-10-30"),
+      projectId: journeyProject,
     }),
     journeyRow(journeyRequests.overdue, "Loader Measuring, overdue", 6, { releaseState: released("2026-10-20") }),
     journeyRow(journeyRequests.closedInProgress, "Loader closed without a result", 5, {
@@ -374,9 +380,19 @@ describe("loadRequestList", () => {
   });
 
   it("counts every finished Request the reader can see by status, in the same one statement (A212)", async () => {
-    const { result, statements } = await queryCounter.measure(() => loadRequestList(journeyMember));
+    const { result, statements } = await queryCounter.measure(() => loadRequestList(journeyMember, journeyNow));
     expect(statements).toBeLessThanOrEqual(1);
-    expect(result.finishedCounts).toEqual({ done: 2, measuring: 3, closed: 1 });
+    // #717: and Due soon or overdue among them, in the workspace and in each Project ("none" for no Project).
+    expect(result.finishedCounts).toEqual({
+      done: 2,
+      measuring: 3,
+      closed: 1,
+      due: 2,
+      byProject: {
+        [journeyProject]: { done: 1, measuring: 1, closed: 0, due: 1 },
+        none: { done: 1, measuring: 2, closed: 1, due: 1 },
+      },
+    });
     // More than the latest page: the headers count the Done Requests still on the server.
     expect((await loadRequestList(member)).finishedCounts.done).toBeGreaterThanOrEqual(
       doneRequests.length + viewerDone.length,
@@ -385,7 +401,7 @@ describe("loadRequestList", () => {
     expect((await loadRequestList(viewer)).finishedCounts).toEqual((await loadRequestList(member)).finishedCounts);
     expect(
       (await loadRequestList({ userId: "user_nobody", orgId: "org_loaders_empty", role: "member" })).finishedCounts,
-    ).toEqual({ done: 0, measuring: 0, closed: 0 });
+    ).toEqual({ done: 0, measuring: 0, closed: 0, due: 0, byProject: {} });
   });
 
   it("pages older Done Requests from the oldest one shown, in one statement and inside the workspace", async () => {

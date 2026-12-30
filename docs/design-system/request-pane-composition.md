@@ -7,8 +7,8 @@ runtime values and editing rules are in [the theme file](theme-file.md).
 
 **Approved, being built (spec #715, approved 2026-12-23):** the bar's slot and More actions (#718), the column's
 meta line, Goal, PRD and prose measure (#719), the side panel's This Request, follow-up tree and 420px dock rule
-(#720), the Activity stream (#721), and the list's toolbar (#717) replace what this page describes; the list's rows
-(#716) are built and described below.
+(#720) and the Activity stream (#721) replace what this page describes; the list's rows (#716) and its toolbar,
+status menu, group headers and empty lines (#717) are built and described below.
 This page still describes what is built; each ticket rewrites its part as it ships. Build from the spec, not from
 the sections below, where they differ.
 
@@ -72,9 +72,31 @@ Headings: the title is the page's h1 and the preview's h2; sections and the pane
 
 ```text
 List (312–360px)                   Preview (the rest)                     Side panel (320px, from a 1080px window)
-title, up to two lines · · · age   stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
+◔ In progress 3 ⌄ … Aa ≡ ⚙ | ◫ ▥    stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
+⌄ In progress 3              [+]
+title, up to two lines · · · age
 status · priority · LAN-n · [Requester] · Project · ●● · signals … assignee
 ```
+
+- **The status menu** (spec #715, #717; `tasks/status-menu.tsx`) is one Arc `DropdownMenu` at every width, its
+  trigger Arc's ghost `Button`: the view's glyph, its whole name (never cut: "Due soon or overdue" included), its
+  count (bare, `--text-muted`, heard as "N Requests") and a chevron. The menu lists All, the five journey statuses
+  and Due soon or overdue, each with its glyph and its count (the item's `hint`) as radios, the current one checked
+  (A29). The counts (`statusViewCounts`) are within the shown Project: the loaded rows, or the list read's finished
+  counts by Project (`finishedCounts.byProject`, Due soon or overdue among them) where those know more, as the group
+  headers count. The title and label filters don't narrow them. Add filter's Status beside the summary shows the
+  same counts.
+- **The toolbar** holds the status menu, then borderless (ghost) icon buttons, each with a glyph of its own and a
+  tooltip: the title filter (`Type`; A214, never a magnifier), Add filter (`ListFilter`, `triggerVariant="ghost"`),
+  Display (`SlidersHorizontal`), a 1px `--border` divider, then the preview (`Columns2`, with its Space key) and the
+  list summary (`ChartNoAxesColumn`).
+- **Group headers** have no bar: the chevron, the name, then the count as a bare `--text-muted` number right beside
+  it; the row's name says it in words ("Open, 9 Requests"). Every header keeps the New Request +'s cell, empty
+  without it, so each header is the same box down the list (this replaced #702's L11 right-edge counts).
+- **List-wide empty lines** (`ListEmptyState`) draw their icon, a status view's glyph or Arc's folder, in
+  `--text-muted`, never Done's or Closed's success green. Their words are A224's and #701's.
+- The first-run welcome isn't redesigned; it sits under the same toolbar row, which holds its height with no
+  controls until the first Request.
 
 - **Triage rows put the title first** (spec #715, #716). Line 1 is the title, cut by line clamp at two lines with no
   tooltip (the whole title stays in the DOM and the row's name, and the preview shows it whole), and the age at the

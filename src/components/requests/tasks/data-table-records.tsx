@@ -215,29 +215,36 @@ export function DataTableRecords({
                           >
                             {collapsed ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
                             <span>{group.label}</span>
-                            <span className={styles.groupCount}>{count}</span>
+                            {/* Spec #715 (#717): a bare number beside the name; the row's name says it in words. */}
+                            <span className={styles.groupCount} aria-hidden="true">
+                              {group.count}
+                            </span>
                           </button>
                         </h2>
                       </div>
-                      {/* #285 (C24): while the Open header holds the grid's one tab stop, Tab goes on from it to its New Request. */}
-                      {presentation && canCreate && group.key === "status:open" && (
+                      {/* #285 (C24): while the Open header holds the grid's one tab stop, Tab goes on from it to its New
+                          Request. Spec #715 (#717): every header keeps the cell, empty without the button, so the
+                          headers stand alike down the list. */}
+                      {presentation && (
                         <div role="gridcell" className={styles.groupAddCell}>
-                          <Tooltip
-                            morph="plain"
-                            content={
-                              <>
-                                New Request<KeyCap className={styles.tipKey}>C</KeyCap>
-                              </>
-                            }
-                          >
-                            <NewRequestLink
-                              tabIndex={grid.tabbable === headerKey ? 0 : -1}
-                              className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.iconCircle}`}
-                              aria-label="New Request"
+                          {canCreate && group.key === "status:open" && (
+                            <Tooltip
+                              morph="plain"
+                              content={
+                                <>
+                                  New Request<KeyCap className={styles.tipKey}>C</KeyCap>
+                                </>
+                              }
                             >
-                              <Plus aria-hidden="true" />
-                            </NewRequestLink>
-                          </Tooltip>
+                              <NewRequestLink
+                                tabIndex={grid.tabbable === headerKey ? 0 : -1}
+                                className={`${buttonStyles.button} ${buttonStyles.ghost} ${buttonStyles.iconCircle}`}
+                                aria-label="New Request"
+                              >
+                                <Plus aria-hidden="true" />
+                              </NewRequestLink>
+                            </Tooltip>
+                          )}
                         </div>
                       )}
                     </div>

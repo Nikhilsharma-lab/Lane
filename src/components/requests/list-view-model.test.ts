@@ -113,12 +113,58 @@ describe("full counts and Show more (A212)", () => {
       )[1],
     ).toEqual(["status:done", 60, false, null]);
   });
-  it("counts what is loaded when a Project, title or label filter narrows the list", () => {
+  it("counts what is loaded when a title or label filter narrows the list", () => {
     const narrowed = listViewModel({ ...view, title: "d0" }, loaded, {
       finishedCounts: counts,
       olderMore: { all: true, done: true },
     });
     expect(summary(narrowed)).toEqual([["status:done", 10, true, "done"]]);
+  });
+  it("counts a Project's finished Requests on the server, as the status menu does (#717)", () => {
+    const inProject = [
+      ...many("o", 2, "open", 3).map((r) => ({ ...r, projectId: "p1" })),
+      ...many("d", 5, "done", 2).map((r) => ({ ...r, projectId: "p1" })),
+      ...many("x", 4, "done", 2),
+    ];
+    const server = {
+      finishedCounts: {
+        ...counts,
+        byProject: { p1: { done: 8, measuring: 0, closed: 3, due: 0 }, none: { done: 52, measuring: 0, closed: 1 } },
+      },
+      olderMore: { all: true, done: true, closed: true },
+    };
+    expect(summary(listViewModel({ ...view, project: "p1" }, inProject, server))).toEqual([
+      ["status:open", 2, false, null],
+      ["status:done", 8, true, "done"],
+      ["status:closed", 3, true, "closed"],
+    ]);
+    // Every one of the Project's Done Requests loaded: nothing more to read for it.
+    expect(
+      summary(
+        listViewModel({ ...view, project: "p1" }, inProject, {
+          ...server,
+          finishedCounts: { ...server.finishedCounts, byProject: { p1: { done: 5, measuring: 0, closed: 0 } } },
+        }),
+      ),
+    ).toEqual([
+      ["status:open", 2, false, null],
+      ["status:done", 5, false, null],
+    ]);
+    // A Project added from Add filter counts the same way; Requests without a Project count as theirs.
+    expect(summary(listViewModel({ ...view, project: "none", projectAdded: true }, inProject, server))).toEqual([
+      ["status:done", 52, true, "done"],
+      ["status:closed", 1, true, "closed"],
+    ]);
+  });
+  it("counts Due soon or overdue on the server once it says how many (#717)", () => {
+    expect(
+      summary(
+        listViewModel({ ...view, status: "due" }, [], {
+          finishedCounts: { done: 0, measuring: 9, closed: 0, due: 6 },
+          olderMore: { due: true },
+        }),
+      ),
+    ).toEqual([["status:measuring", 6, true, "due"]]);
   });
   it("pages a finished status view through its own read, and Due soon or overdue through its own", () => {
     const measuring = many("m", 3, "done").map((r) => ({

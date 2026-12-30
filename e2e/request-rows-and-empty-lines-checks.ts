@@ -40,6 +40,34 @@ export async function textContrast(target: Locator) {
 
 export const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Spec #715 (#717): the status menu's one button, named by its view and its count in words. The one on screen: just
+ * after a load, the streamed copy can still be in the page, hidden. */
+export const statusButton = (page: Page) =>
+  page.getByRole("group", { name: "Request status", exact: true }).filter({ visible: true }).getByRole("button");
+
+/** Chooses a status view from the status menu (each item is its name and count), then waits for the button to say it. */
+export async function chooseView(page: Page, name: string) {
+  await statusButton(page).click();
+  await page.getByRole("menuitemradio", { name: new RegExp(`^${escape(name)} \\d+$`) }).click();
+  await expect(statusButton(page)).toHaveAccessibleName(new RegExp(`^${escape(name)} \\d+ Requests?$`));
+}
+
+/** The ink an empty line's icon draws, beside the muted ink and the success green, read in one evaluate. */
+export async function emptyIconInk(state: Locator) {
+  return state.evaluate((section) => {
+    const probe = document.createElement("span");
+    section.append(probe);
+    const ink = (token: string) => {
+      probe.style.color = `var(${token})`;
+      return getComputedStyle(probe).color;
+    };
+    const inks = { muted: ink("--text-muted"), success: ink("--state-success-icon") };
+    probe.remove();
+    const icon = section.querySelector("svg");
+    return { icon: icon ? getComputedStyle(icon).color : null, ...inks };
+  });
+}
+
 /** Display's Requester switch, off by default (spec #715): on, so every part that gives way has text to give. */
 export async function showRequester(page: Page) {
   await page.getByRole("button", { name: "Display", exact: true }).filter({ visible: true }).click();

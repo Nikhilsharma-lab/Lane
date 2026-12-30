@@ -257,8 +257,9 @@
     min-height: var(--size-inner-xlarge);
   }
 }
-/* #702 (L11): while Open's header holds its +, every other header keeps the +'s width free, so each group's count
-   ends at the same edge down the list. The loading placeholder's header keeps it too (app-skeletons.module.css). */
+/* Spec #715 (#717), replacing #702's L11 edge: every header keeps the +'s cell, empty without it, so each header is
+   the same box down the list and its count sits beside its name. The loading placeholder's header keeps it too
+   (app-skeletons.module.css). */
 :is(.list, .records) {
   --group-add-width: var(--table-head-height);
 }
@@ -267,12 +268,10 @@
     --group-add-width: var(--size-inner-xlarge);
   }
 }
-.list:has(.groupAddCell) .groupRow:not(:has(.groupAddCell)) .groupCell {
-  margin-inline-end: var(--group-add-width);
-}
 .groupRow + div:not([hidden]) {
   padding-block-start: var(--request-group-gap);
 }
+/* Spec #715 (#717): no bar; the chevron, the name and its count, filled only under the pointer. */
 .groupButton {
   display: flex;
   align-items: center;
@@ -282,7 +281,7 @@
   padding: var(--space-2);
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--surface-muted);
+  background: transparent;
   color: var(--foreground);
   text-align: left;
   cursor: pointer;
@@ -301,8 +300,7 @@
 }
 .groupCount {
   flex-shrink: 0;
-  margin-inline-start: auto;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-normal);
   font-variant-numeric: tabular-nums;
@@ -554,10 +552,6 @@
   display: flex;
   align-items: center;
   border-radius: var(--request-row-radius);
-  background: var(--surface-muted);
-}
-.groupHeader .groupButton {
-  background: transparent;
 }
 
 /* #564: a follow-up nested under its Original Request steps in one level per step of its chain (--row-depth, set on

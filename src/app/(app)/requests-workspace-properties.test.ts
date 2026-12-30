@@ -63,10 +63,12 @@ describe("Request property reads preserve the workspace boundary", () => {
     expect(list.params).toEqual(expect.arrayContaining([201, 51]));
     for (const where of list.sql.match(/where \([^)]*\)/g) ?? [])
       expect(where).not.toContain('"requests"."project_id"');
-    expect(list.sql.match(/(?<!filter \()where \(/g)).toHaveLength(2);
-    // A212: the finished half also counts each finished status, inside the workspace, with no Project filter.
+    // The two halves and the finished counts.
+    expect(list.sql.match(/(?<!filter \()where \(/g)).toHaveLength(3);
+    // A212: the finished half also counts each finished status, inside the workspace, with no Project filter; #717:
+    // and Due soon or overdue, grouped by Project, so a Project page counts with no read of its own.
     expect(list.sql).toMatch(
-      /\(select jsonb_build_object\('done', count\(\*\) filter \(where .*'measuring', count\(\*\) filter \(where .*'closed', count\(\*\) filter \(where .*\) from "requests" where "requests"\."org_id" = \$\d+\) from "requests"/,
+      /\(select coalesce\(jsonb_object_agg\(.*jsonb_build_object\('done', count\(\*\) filter \(where .*'measuring', count\(\*\) filter \(where .*'closed', count\(\*\) filter \(where .*'due', count\(\*\) filter \(where .*\) as tally from "requests" where \("requests"\."org_id" = \$\d+ and .*\) group by "requests"\."project_id"\) as finished_tallies\) from "requests"/,
     );
     // Both halves join Projects and the Requester's membership within the workspace and filter by it; the counts filter
     // by it too.
@@ -88,7 +90,9 @@ describe("Request property reads preserve the workspace boundary", () => {
     await RequestsWorkspace();
     const [list] = recorded.queries;
     expect(list.sql).not.toMatch(/"requests"\."created_by" = \$\d+/);
-    expect(list.sql).toMatch(/from "requests" where "requests"\."org_id" = \$\d+\) from "requests"/);
+    expect(list.sql).toMatch(
+      /as tally from "requests" where \("requests"\."org_id" = \$\d+ and .*\) group by "requests"\."project_id"\) as finished_tallies\) from "requests"/,
+    );
     expect(orgParams(list)).toHaveLength(7);
   });
 

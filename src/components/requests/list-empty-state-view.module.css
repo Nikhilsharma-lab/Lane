@@ -1,0 +1,6 @@
+/* Spec #715 (#717): an empty line reads as quiet, not as a win. Arc's icon box (the state's first child) draws the
+   muted ink, and so does a status glyph inside it, over its own colour (Done's and Closed's success green). */
+.emptyLine > :first-child,
+.emptyLine > :first-child svg[data-status] {
+  color: var(--text-muted);
+}

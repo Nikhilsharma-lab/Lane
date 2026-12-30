@@ -65,3 +65,24 @@ Nikhil (2026-12-23): fix the morning time. Lane writes a time as "07:26" (`src/l
   way Arc's `comment-thread` marks a deleted comment, in place of the bordered person icon.
 - `row-presentation.module.css`: the priority glyph's Low, Medium and High draw `--text-secondary` wherever it draws
   (rows, the side panel, the priority picker, the row and filter menus); Urgent keeps `--state-danger-icon`.
+
+### The list's toolbar, status menu, group headers and empty lines (spec #715, #717, 2026-12-30)
+
+- **The status menu.** The status pills (`ChipGroup`, its measuring copy and the "N more" `DropdownMenu`) become one
+  Arc `DropdownMenu` at every width (`tasks/status-menu.tsx`). Its trigger is Arc's ghost `Button` (`sm`, `plain`
+  morph) passed as the documented `trigger`: the view's glyph, its whole name, the count (bare, `--text-muted`, heard
+  in words through a visually hidden "N Requests") and Lucide's `ChevronDown`. The items keep the glyph as `icon`,
+  `checked` (Radix's `menuitemradio`, A29) and the check as `trailingIcon`; every other item passes an empty
+  `trailingIcon`, so the counts line up.
+- **`dropdown-menu.tsx` and `.module.css` (adaptation):** an item gains an optional `hint` (a string or number),
+  drawn as muted tabular text at the row's end before the trailing icon and read with the label, as Arc FilterMenu's
+  option `hint` is. Items without one are unchanged.
+- **`filter-toolbar.tsx` (adaptation):** `FilterMenu` gains `triggerVariant` (`"secondary"`, the default, or
+  `"ghost"`) for the popover presentation's trigger, so Add filter draws no border beside the toolbar's other
+  borderless icon buttons. The morph presentation is unchanged.
+- The toolbar's icon buttons are Arc's ghost `Button` (`sm`) at `--toolbar-icon-size`, each with a Lucide glyph of
+  its own: `Type` for the title filter (A214: never a magnifier), `ListFilter` for Add filter, `SlidersHorizontal` for
+  Display, then a 1px `--border` divider, `Columns2` for the preview and `ChartNoAxesColumn` for the list summary.
+- Group headers and empty lines change no Arc file: the header's bar goes (the button is transparent at rest, with the
+  hover fill as before) and its count is a bare `--text-muted` number beside the name; the list's empty line passes a
+  `className` to Arc's `EmptyState` whose icon box, and a status glyph in it, draw `--text-muted`.

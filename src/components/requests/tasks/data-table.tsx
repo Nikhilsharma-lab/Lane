@@ -245,7 +245,7 @@ export function DataTable({
     (id: string, value: string) => setView((previous) => withListFilter(previous, id, value)),
     [setView],
   );
-  // A215: Clear all and Clear filters clear what was added, never the status pill or the page's Project.
+  // A215: Clear all and Clear filters clear what was added, never the status view or the page's Project.
   const clearFilters = useCallback(() => setView(withoutAddedFilters), [setView]);
   const setStatus = useCallback(
     (next: RequestStatusFilter) => setView((previous) => withListContext(previous, { status: next })),
@@ -332,6 +332,7 @@ export function DataTable({
               <DataTableToolbar
                 controls={!workspaceEmpty}
                 data={data}
+                finishedCounts={finishedCounts}
                 filter={filter}
                 title={title}
                 project={projectFilter}

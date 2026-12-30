@@ -13,7 +13,7 @@ export type AddedFilter = "title" | "project" | "requestType";
 /**
  * The one rule for the filters the person added from the toolbar, in their chips' order: the title filter, a Project
  * added from Add filter (or the summary) on the whole list, and the label filter. Only these make a chip, the match
- * bar and the generic empty line, and only these does Clear all clear. A status pill shows itself in the pill row and
+ * bar and the generic empty line, and only these does Clear all clear. The status view shows itself in the status menu and
  * a Project page's Project is the page's title, so neither counts.
  */
 export function addedFilters(view: FilterView): AddedFilter[] {

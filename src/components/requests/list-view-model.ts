@@ -1,16 +1,23 @@
 import {
   groupRequestRows,
   matchesListFilters,
+  matchesStatusView,
   requestGroupKey,
   sortRequestRows,
   visibleOriginal,
   type FinishedCounts,
+  type FinishedTally,
   type ListFilters,
   type OverviewRequest,
   type RequestRowGroup,
 } from "@/lib/request-overview";
-import { finishedViewOf, SHOWN_STEP, type FinishedView } from "@/lib/request-workspace";
-import { hasAddedFilters } from "./added-filters";
+import {
+  finishedViewOf,
+  SHOWN_STEP,
+  type FinishedView,
+  type RequestProjectFilter,
+  type RequestStatusFilter,
+} from "@/lib/request-workspace";
 import { chainOf, isRequestKey, type GridKey } from "./request-grid-keys";
 import type { ListViewState } from "./list-view-state";
 import { captureSequence, sequencePosition, type SequencePosition } from "./request-sequence";
@@ -31,7 +38,7 @@ export function listFiltersOf(
 }
 
 /** The finished statuses whose full counts the list read returns (requests.ts), by their status group's key. */
-const FINISHED_GROUPS: Partial<Record<string, keyof FinishedCounts>> = {
+const FINISHED_GROUPS: Partial<Record<string, "done" | "measuring" | "closed">> = {
   "status:done": "done",
   "status:measuring": "measuring",
   "status:closed": "closed",
@@ -39,6 +46,53 @@ const FINISHED_GROUPS: Partial<Record<string, keyof FinishedCounts>> = {
 
 /** What the server says about the finished Requests it has not sent: each finished status's full count, and which older-finished reads have more. */
 export type ListServerFacts = { finishedCounts?: FinishedCounts; olderMore?: Partial<Record<FinishedView, boolean>> };
+
+/**
+ * Spec #715 (#717): the server's finished counts within a Project filter: the workspace's on the whole list, else that
+ * Project's (none of a status when the read found none). Undefined when the read sent no counts for Projects.
+ */
+export function finishedTallyIn(
+  counts: FinishedCounts | undefined,
+  project: RequestProjectFilter,
+): FinishedTally | undefined {
+  if (!counts || project === "all") return counts;
+  return counts.byProject && (counts.byProject[project] ?? { done: 0, measuring: 0, closed: 0, due: 0 });
+}
+
+/** A finished status's count the server knows: its own, or (#717) Due soon or overdue's, a part of Measuring. */
+const knownCount = (tally: FinishedTally | undefined, view: RequestStatusFilter) =>
+  view === "done" || view === "measuring" || view === "closed"
+    ? tally?.[view]
+    : view === "due"
+      ? tally?.due
+      : undefined;
+
+/**
+ * Spec #715 (#717): each status view's count for the status menu, within the Project the list shows: the loaded rows
+ * (the overlay already applied), or the server's count where it knows more, as the list's own group headers count.
+ * All is the five journey statuses together. The title and label filters don't narrow it.
+ */
+export function statusViewCounts(
+  project: RequestProjectFilter,
+  rows: OverviewRequest[],
+  finishedCounts: FinishedCounts | undefined,
+  now: Date,
+): Record<RequestStatusFilter, number> {
+  const tally = finishedTallyIn(finishedCounts, project);
+  const inProject = rows.filter((row) =>
+    matchesListFilters(row, { status: "all", project, title: "", requestType: "" }, now),
+  );
+  const count = (view: RequestStatusFilter) =>
+    Math.max(knownCount(tally, view) ?? 0, inProject.filter((row) => matchesStatusView(row, view, now)).length);
+  const journey = (["open", "in_progress", "done", "measuring", "closed"] as const).map(
+    (view) => [view, count(view)] as const,
+  );
+  return {
+    all: journey.reduce((sum, [, value]) => sum + value, 0),
+    ...(Object.fromEntries(journey) as Record<(typeof journey)[number][0], number>),
+    due: count("due"),
+  };
+}
 
 /**
  * #564: one row the list draws. A Request shows once per group: top-level (depth 0, key "r:{id}"), or nested under
@@ -133,15 +187,19 @@ export function listViewModel(view: ListViewState, rows: OverviewRequest[], serv
     walk(top, `r:${top.id}`, 0, new Set([top.id]));
     return out;
   };
-  // Only the status view narrows the server's counts; a Project page or an added filter leaves the loaded rows to count.
-  const countsApply = filters.project === "all" && !hasAddedFilters(filters);
+  // The server counts within a Project (#717) and by status view; a title or label filter leaves the loaded rows to count.
+  const tally =
+    filters.title.trim() || filters.requestType ? undefined : finishedTallyIn(server.finishedCounts, filters.project);
   const groups = grouped
     .map((group): ListGroup => {
       const finished = view.grouping === "status" ? FINISHED_GROUPS[group.key] : undefined;
-      const known =
-        finished && countsApply && server.finishedCounts && (filters.status === "all" || filters.status === finished)
-          ? server.finishedCounts[finished]
-          : undefined;
+      const known = !finished
+        ? undefined
+        : filters.status === "all" || filters.status === finished
+          ? tally?.[finished]
+          : filters.status === "due" && finished === "measuring"
+            ? tally?.due
+            : undefined;
       const own = group.members.length;
       const count = Math.max(known ?? 0, own);
       // The older-finished read this group continues: its own status, or the status view it is part of. Finished

@@ -20,43 +20,51 @@
   min-width: 0;
   flex: 1 1 auto;
 }
-.statusRow {
-  position: relative;
+/* Spec #715 (#717): the status view is one ghost menu button at every width, its name never cut: Arc's ghost Button
+   at the toolbar icons' height. */
+.statusMenu {
   display: flex;
   min-width: 0;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-2);
 }
-/* One line before the first measure too: wrapped chips would fold after hydration and move the list (#293). */
-.statusRow .statusChips {
-  flex-wrap: nowrap;
-}
-.statusRow:not([data-measured]) {
-  overflow: hidden;
-}
-.statusMeasure {
-  position: absolute;
-  top: 0;
-  inset-inline-start: 0;
-  display: flex;
-  width: max-content;
-  align-items: center;
-  gap: var(--space-2);
-  visibility: hidden;
-  pointer-events: none;
-}
-/* The "N more" menu trigger reads as one more pill in the row. */
-.statusMore {
-  display: inline-flex;
+.statusButton {
   flex: none;
-  --radius-control: var(--radius-pill);
+  min-height: var(--toolbar-icon-size);
+  padding-inline: var(--space-2);
+  color: var(--foreground);
+  font-weight: var(--weight-medium);
+}
+.statusName {
+  white-space: nowrap;
+}
+.statusCount {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
+  font-variant-numeric: tabular-nums;
+}
+.statusChevron {
+  color: var(--text-muted);
+}
+.srOnly {
+  position: absolute;
+  width: var(--border-width);
+  height: var(--border-width);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .actions {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--space-1);
+}
+.toolbarDivider {
+  flex: none;
+  width: var(--border-width);
+  height: var(--space-4);
+  margin-inline: var(--space-1);
+  background: var(--border);
 }
 /* Studio's header icon buttons: 30px, rounded-md. */
 .iconButton {
@@ -145,11 +153,6 @@
   bottom: calc(var(--spacing) * 1.25);
   left: calc(50% - var(--icon-size-sm) / 2);
   background: currentColor;
-}
-
-/* Status filters are a button group: Supabase's inner small control height. */
-:global(:root[data-visual-system="lane"]) .status {
-  --control-height-sm: var(--size-inner-small);
 }
 
 .listAndSummary {

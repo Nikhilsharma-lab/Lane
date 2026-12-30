@@ -19,7 +19,7 @@ import { dueSoonOrOverdueCondition, journeyStatusCondition, requesterColumn } fr
 import type { FinishedView } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
 import { mentionNames, subscribedColumn } from "@/lib/request-subscriptions";
-import type { FinishedCounts } from "@/lib/request-overview";
+import type { FinishedCounts, FinishedTally } from "@/lib/request-overview";
 import { missingPrd, type PickupBlock } from "@/lib/request-pickup";
 import type { RequestAttachment, RequestComment, RequestDetail } from "@/components/requests/detail-view";
 
@@ -96,20 +96,33 @@ export type RequestDetailData = {
   attachments: RequestAttachment[];
 };
 
+/** #717: each Project's finished counts, by its id, "none" for Requests without a Project. */
+type FinishedByProject = Record<string, Required<FinishedTally>>;
+const NO_PROJECT = "none";
+
 /**
- * A212: each finished status's count of the Requests `auth` can see, under the same `seeable` rule as the rows. An
- * uncorrelated subquery, so Postgres reads it once for the statement; the inner `requests` is the one the journey
- * conditions name.
+ * A212: each finished status's count of the Requests `auth` can see, under the same `seeable` rule as the rows, and
+ * (spec #715, #717) Due soon or overdue's on `now`'s UTC date, by Project, so a Project page's status menu and headers
+ * count exactly with no read of their own. An uncorrelated subquery, so Postgres reads it once for the statement; the
+ * inner `requests` is the one the journey conditions name.
  */
-function finishedCountsOf(auth: MemberAuth) {
-  const count = (status: "done" | "measuring" | "closed") =>
-    sql`count(*) filter (where ${journeyStatusCondition(status)})`;
-  return sql<FinishedCounts>`(select jsonb_build_object('done', ${count("done")}, 'measuring', ${count("measuring")}, 'closed', ${count("closed")}) from ${requests} where ${seeable(auth)})`;
+function finishedCountsOf(auth: MemberAuth, now: Date) {
+  const count = (condition: SQL) => sql`count(*) filter (where ${condition})`;
+  const tally = sql`jsonb_build_object('done', ${count(journeyStatusCondition("done"))}, 'measuring', ${count(journeyStatusCondition("measuring"))}, 'closed', ${count(journeyStatusCondition("closed"))}, 'due', ${count(dueSoonOrOverdueCondition(now))})`;
+  return sql<FinishedByProject>`(select coalesce(jsonb_object_agg(finished_tallies.project, finished_tallies.tally), '{}'::jsonb) from (select coalesce(${requests.projectId}::text, ${NO_PROJECT}) as project, ${tally} as tally from ${requests} where ${and(seeable(auth), finished)} group by ${requests.projectId}) as finished_tallies)`;
 }
 
-/** The list select, scoped to the workspace. With `counts`, each row also
- * carries the finished counts (finishedCountsOf); without, null. */
-function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = false) {
+/** The workspace's finished counts: every Project's together. */
+function finishedCountsFrom(byProject: FinishedByProject): FinishedCounts {
+  const total = { done: 0, measuring: 0, closed: 0, due: 0 };
+  for (const tally of Object.values(byProject))
+    for (const key of ["done", "measuring", "closed", "due"] as const) total[key] += tally[key];
+  return { ...total, byProject };
+}
+
+/** The list select, scoped to the workspace. With `countsOn`, each row also
+ * carries the finished counts on that date (finishedCountsOf); without, null. */
+function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, countsOn?: Date) {
   const assignee = alias(profiles, "request_list_assignee");
   // #636: the row names the Requester as the side panel's card does (request-side-panel.ts): requesterOf's person,
   // so a handed-over Request names whoever has it now, and "Former member" once they've left the workspace.
@@ -146,7 +159,7 @@ function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = fa
       noMeasurableImpactReason: requests.noMeasurableImpactReason,
       prdUrl: requests.prdUrl,
       prdAttachmentId: requests.prdAttachmentId,
-      finishedCounts: counts ? finishedCountsOf(auth) : sql<FinishedCounts | null>`null::jsonb`,
+      finishedCounts: countsOn ? finishedCountsOf(auth, countsOn) : sql<FinishedByProject | null>`null::jsonb`,
     })
     .from(requests)
     .leftJoin(profiles, eq(requests.createdBy, profiles.id))
@@ -167,17 +180,13 @@ function listRows(auth: MemberAuth, statusWhere: SQL, limit: number, counts = fa
  * Each half reads one row past its cap, so the caller learns whether the cap
  * note or a finished group's Show more applies. The finished half's rows also
  * carry each finished status's full count (A212); with no finished row to carry
- * them, the reader can see no finished Request, so each count is 0.
+ * them, the reader can see no finished Request, so each count is 0. Due soon or overdue is counted on `now`'s UTC date.
  */
-export async function loadRequestList(auth: MemberAuth): Promise<RequestList> {
+export async function loadRequestList(auth: MemberAuth, now: Date = new Date()): Promise<RequestList> {
   const records = await listRows(auth, active, MAX_REQUESTS_QUERY + 1).unionAll(
-    listRows(auth, finished, DONE_PAGE_SIZE + 1, true),
+    listRows(auth, finished, DONE_PAGE_SIZE + 1, now),
   );
-  const finishedCounts = records.find((record) => record.finishedCounts)?.finishedCounts ?? {
-    done: 0,
-    measuring: 0,
-    closed: 0,
-  };
+  const finishedCounts = finishedCountsFrom(records.find((record) => record.finishedCounts)?.finishedCounts ?? {});
   const rows = await toListRows(auth, records);
   const working = rows.filter(isActive);
   const done = rows.filter((row) => !isActive(row));

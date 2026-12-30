@@ -11,7 +11,7 @@ import {
   type PerfWindow,
   report,
   RUNS,
-  statusChip,
+  statusItem,
   STORAGE_STATE,
   throttle,
   THROTTLED_RUNS,
@@ -55,10 +55,9 @@ test("warm page load and interactions at 4x CPU stay within LCP, CLS, INP and lo
 
       let worst = 0;
       for (const label of ["Open", "All"]) {
-        const chip = statusChip(page, label);
-        if (!(await chip.isVisible())) continue;
+        const item = await statusItem(page, label);
         const since = await now(page);
-        await chip.click();
+        await item.click();
         worst = Math.max(worst, await interactionDuration(page, since));
         // Long animation frames inside the 300 ms after the input.
         longFrames.push(
@@ -103,7 +102,7 @@ async function coldLoadCls(browser: Browser, url: string, viewport: { width: num
       await page.addInitScript(installObservers);
       await page.goto(url);
       await expect(page.locator(ready).first()).toBeVisible();
-      // The lazy Ask for review panel, the toolbar pills and the fonts settle.
+      // The lazy Ask for review panel, the toolbar and the fonts settle.
       await page.waitForTimeout(1500);
       cls.push(await page.evaluate(() => (window as unknown as PerfWindow).__lanePerf.cls));
     } finally {

@@ -136,14 +136,14 @@
     "source": "https://uiarc.dev/r/dropdown-menu.json",
     "file": "src/components/arc/dropdown-menu/dropdown-menu.module.css",
     "upstreamSha256": "4328a7c341379cedadce7dec990ed6eec57e7d26899f49ffa72202995c5baae4",
-    "localSha256": "b01eba3a3b50686f61ea6e4ed59bfef9c77d3c8912c1e8e85a7b0b709fd94510"
+    "localSha256": "439be10ac37995f7ae69d0b86d07308aec5ef72f5befa1800496067fbd9ca011"
   },
   {
     "id": "dropdown-menu",
     "source": "https://uiarc.dev/r/dropdown-menu.json",
     "file": "src/components/arc/dropdown-menu/dropdown-menu.tsx",
     "upstreamSha256": "555391c3bd2a0a3ba9818240a34a53ce51be40d2b9f290a23569bf6cf2328704",
-    "localSha256": "9684d33b88c4b34bdf321896541b3cd73e23334149d3a8f4d38cde0fd6763623"
+    "localSha256": "80e9e35720b802efae0f2c477c36b2628e11cc720990407f40d3e67d0b8c494e"
   },
   {
     "id": "empty-state",
@@ -171,7 +171,7 @@
     "source": "https://uiarc.dev/r/filter-toolbar.json",
     "file": "src/components/arc/filter-toolbar/filter-toolbar.tsx",
     "upstreamSha256": "a612091b83e217f2762d14e40515dff8e80f240103906a7ecfaabf0ba1bee2d7",
-    "localSha256": "aca447e1a73f089e5b75f0f122585bfe20a40dac05c3816d819eae5f2ef02db2"
+    "localSha256": "ff67c1b3e8f617b4c9f7baa42a11a5ab84519c571df5735ec95e28446946ec62"
   },
   {
     "id": "input",

@@ -24,6 +24,8 @@ export interface FilterMenuProps {
   triggerIcon?: ReactNode;
   /** Lane toolbar adaptation: match adjacent Arc popovers instead of morphing the trigger. */
   presentation?: "morph" | "popover";
+  /** Lane adaptation (spec #715, #717): the popover trigger's Button variant, ghost beside a toolbar's borderless icon buttons. */
+  triggerVariant?: "secondary" | "ghost";
   /** The trigger edge the panel lines up with. It flips or shifts when the viewport, or a clipping ancestor, has no room. */
   align?: "start" | "end";
 }
@@ -226,7 +228,7 @@ export function FilterMenu(props: FilterMenuProps) {
 }
 
 /** Shares Arc's menu rows and selection semantics with the standard popover shell. */
-function FilterPopover({ fields, onSelect, active = [], label = "Add filter", triggerIcon, align = "end" }: FilterMenuProps) {
+function FilterPopover({ fields, onSelect, active = [], label = "Add filter", triggerIcon, triggerVariant = "secondary", align = "end" }: FilterMenuProps) {
   const [open, setOpen] = useState(false);
   const [fieldId, setFieldId] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -252,7 +254,7 @@ function FilterPopover({ fields, onSelect, active = [], label = "Add filter", tr
     return { key: entry.value, label: text, icon: entry.icon, checked, meta: <>{entry.hint != null && <span className={styles.hint}>{entry.hint}</span>}<span className={styles.check} data-on={checked || undefined}><Check aria-hidden="true" /></span></> };
   }) : fields.map(entry => ({ key: entry.id, label: entry.label, icon: entry.icon, drill: true, meta: <>{current(entry) && <span className={styles.metaValue}>{current(entry)}</span>}<ChevronRight aria-hidden="true" /></> }));
   return <Popover open={open} onOpenChange={next => { if (next) setFieldId(null); setOpen(next); }}>
-    <PopoverTrigger asChild><Button variant="secondary" size="sm" className={triggerIcon ? styles.popoverTrigger : undefined} aria-label={triggerIcon ? label : undefined} title={triggerIcon ? label : undefined} data-filter-trigger=""
+    <PopoverTrigger asChild><Button variant={triggerVariant} size="sm" className={triggerIcon ? styles.popoverTrigger : undefined} aria-label={triggerIcon ? label : undefined} title={triggerIcon ? label : undefined} data-filter-trigger=""
       onClick={() => { focusNext.current = "first"; }}
       onKeyDown={event => { if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); focusNext.current = event.key === "ArrowUp" ? "last" : "first"; setFieldId(null); setOpen(true); } }}>
       {triggerIcon ?? <><Plus aria-hidden="true" />{label}</>}

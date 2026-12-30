@@ -6,23 +6,19 @@
   width: calc(var(--space-1) * 40);
   max-width: 100%;
 }
-/* #275 (A225): the toolbar's status pills and icon buttons, as outlines at their loaded size. */
-.pill {
-  flex: none;
-  height: var(--control-height-sm);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-pill);
-}
-.pillShort {
-  width: calc(var(--space-1) * 18);
-}
-.pillLong {
+/* #275 (A225), spec #715 (#717): the toolbar's status menu and icon buttons at their loaded size, borderless as they
+   are, in the Arc Skeleton's still fill (the pulse is the title's alone). */
+.statusButton {
+  display: block;
   width: calc(var(--space-1) * 28);
+  height: var(--toolbar-icon-size);
+  border-radius: var(--radius-control);
+  background: var(--skeleton-fill);
 }
 .tool {
   display: block;
   height: var(--toolbar-icon-size);
-  border: var(--border-width) solid var(--border);
+  background: var(--skeleton-fill);
 }
 /* The group header matches the loaded table header, independently of record row height. */
 .groupHeader {
@@ -34,11 +30,11 @@
   max-width: 50%;
   padding-inline: var(--space-2);
 }
-/* #702 (L11): the count ends where the loaded header's does, before the room Open's + takes. */
+/* Spec #715 (#717): the count sits beside the name, and the + keeps its cell at the end, as in the loaded header. */
 .groupCount {
   display: block;
-  width: calc(var(--space-1) * 16);
-  margin-inline: auto calc(var(--group-add-width) + var(--space-2));
+  width: calc(var(--space-1) * 5);
+  margin-inline-end: auto;
 }
 /* #636, spec #715: the Triage row, title first. Each line keeps the loaded row's type and holds a space, so it is as
    tall; its bar sits over it. */

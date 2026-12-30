@@ -12,7 +12,8 @@ import {
   type PerfWindow,
   report,
   RUNS,
-  statusChip,
+  statusItem,
+  statusShown,
   STORAGE_STATE,
   throttle,
   TOLERANCE,
@@ -48,10 +49,8 @@ test("status view switch responds in the next frame with zero network", async ({
   // One unmeasured pass over the views lets those finish first (a row that leaves the screen before its prefetch
   // starts would only start it later); a switch itself must then make no request at all.
   for (const label of ["Open", "In progress", "Done", "All"]) {
-    const chip = statusChip(page, label);
-    if (!(await chip.isVisible())) continue;
-    await chip.click();
-    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    await (await statusItem(page, label)).click();
+    await statusShown(page, label);
     await rscQuiet(page);
   }
   const rsc: string[] = [];
@@ -62,15 +61,15 @@ test("status view switch responds in the next frame with zero network", async ({
   const durations: number[] = [];
   for (let run = 0; run < RUNS; run++) {
     for (const label of ["Open", "In progress", "Done", "All"]) {
-      const chip = statusChip(page, label);
-      if (!(await chip.isVisible())) continue; // folded into "N more" at narrow widths
+      // Spec #715 (#717): the status menu at every width; the press on its item is timed.
+      const item = await statusItem(page, label);
       const since = await now(page);
-      await chip.click();
-      await expect(chip).toHaveAttribute("aria-pressed", "true");
+      await item.click();
+      await statusShown(page, label);
       durations.push(await interactionDuration(page, since));
     }
   }
-  report("status chip, input to next paint", durations, "ms", BUDGET.visualResponse.target);
+  report("status menu item, input to next paint", durations, "ms", BUDGET.visualResponse.target);
   expect(rsc, "A status view switch must not request RSC or page data").toEqual([]);
   // Event Timing durations are rounded to 8 ms.
   expect(p75(durations)).toBeLessThanOrEqual(BUDGET.visualResponse.limit * TOLERANCE);
