@@ -139,3 +139,14 @@ describe("the meta line under the title (#719)", () => {
     expect(element(markup, 'data-detail-meta="comments"')).toMatch(/^<a[^>]*href="#conversation"/);
   });
 });
+
+describe("a pickup that waits (#719, #591)", () => {
+  it("draws no Can’t pick up yet Alert: the bar and the PRD or Goal section say it", () => {
+    for (const request of [needsPrd, needsGoal])
+      for (const reader of [{}, { userId: "user_robin" }, { role: "admin" as const }, { peek: true }]) {
+        const markup = render(request, reader);
+        expect(markup).not.toContain('role="alert"');
+        expect(text(markup)).not.toContain("Can’t pick up yet");
+      }
+  });
+});

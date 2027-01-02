@@ -1,7 +1,6 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { Alert } from "@/components/arc/alert/alert";
 import { Button } from "@/components/arc/button/button";
 import { useDelayedBusy } from "@/hooks/use-delayed-busy";
 import { useRecoverableAction } from "@/hooks/use-recoverable-action";
@@ -10,7 +9,7 @@ import { useListAnnouncer } from "@/components/requests/list-announcer";
 import { usePendingMutations } from "@/components/requests/pending-mutations-provider";
 import { useRequestMoves } from "@/components/requests/request-moves";
 import styles from "./lifecycle-buttons.module.css";
-import { availableMove, pickupBlockedMessage, type LifecycleMove, type RequestStatus } from "@/lib/request-lifecycle";
+import { availableMove, type LifecycleMove, type RequestStatus } from "@/lib/request-lifecycle";
 import type { PickupBlock } from "@/lib/request-pickup";
 
 const NETWORK_ERRORS: Record<LifecycleMove, string> = {
@@ -31,7 +30,7 @@ const NETWORK_ERRORS: Record<LifecycleMove, string> = {
  * (the double-submit guard) and looks busy only past the placeholder delay;
  * a refusal rolls the overlay back, and Pick up with it. A Pick up that
  * can't be made yet isn't offered (#718): the bar's slot says what it waits
- * on, and the body says why (PickupBlockedAlert, #591, until #719).
+ * on, and the PRD or Goal section says what is missing (#719).
  */
 export function LifecycleButtons({
   requestId,
@@ -126,29 +125,5 @@ export function LifecycleButtons({
         {move.label}
       </Button>
     </div>
-  );
-}
-
-/**
- * #591: why pickup waits, as an Alert under the title (the strip is one 44px row on every page, so the reason gets the
- * body's full width). #719 replaces it with the meta line.
- */
-export function PickupBlockedAlert({
-  status,
-  pickupBlockedReason,
-  pickupRequester = null,
-}: {
-  status: RequestStatus;
-  pickupBlockedReason: PickupBlock | null;
-  pickupRequester?: string | null;
-}) {
-  const detail = useOptionalDetailRequest();
-  const move = availableMove({ status: detail?.request.status ?? status, pickupBlockedReason });
-  const reason = move?.blockedReason;
-  if (!reason) return null;
-  return (
-    <Alert tone="info" title="Can’t pick up yet" data-pickup-blocked="">
-      {pickupBlockedMessage(reason, pickupRequester)}
-    </Alert>
   );
 }

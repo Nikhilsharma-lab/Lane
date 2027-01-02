@@ -43,8 +43,7 @@
   padding-top: var(--space-4);
   border-top: var(--border-width) solid var(--border-subtle);
 }
-.main > header + section,
-.main > header + [data-pickup-blocked] + section {
+.main > header + section {
   padding-top: 0;
   border-top: 0;
 }

@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { canChange } from "@/lib/request-access-rules";
 import { canComment, roleOfFlags } from "@/lib/role-rules";
-import { pickupRequester } from "@/lib/request-lifecycle";
 import { CommentForm } from "@/app/(app)/requests/[id]/comment-form";
 import { AttachmentDownload } from "@/app/(app)/requests/[id]/attachment-download";
-import { LifecycleButtons, PickupBlockedAlert } from "@/app/(app)/requests/[id]/lifecycle-buttons";
+import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons";
 import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
 import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
 import { hasPrd, sameAsParentPrd } from "@/lib/request-prd";
@@ -64,10 +63,8 @@ export function RequestDetailPane({
 }) {
   const { request } = props;
   const pickupBlockedReason = request.pickupBlockedReason ?? null;
-  // Whoever can edit the plan is told what to fix; anyone else is told who can (as in the list).
   const reader = { userId: currentUserId, role: roleOfFlags({ readOnly, isAdmin }) };
   const changes = canChange(reader, request);
-  const requester = pickupRequester(request, changes);
   // #532: the PRD is the Requester's or an Admin's to change, only while Open (the database refuses a closure before
   // pickup); Open measured Requests need one.
   const open = request.status === "open";
@@ -145,15 +142,6 @@ export function RequestDetailPane({
             status={request.status}
             context={{ orgId }}
             pickupBlockedReason={pickupBlockedReason}
-          />
-        )
-      }
-      pickupBlocked={
-        request.agreementBlocked ? null : (
-          <PickupBlockedAlert
-            status={request.status}
-            pickupBlockedReason={pickupBlockedReason}
-            pickupRequester={requester}
           />
         )
       }

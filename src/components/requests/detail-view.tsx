@@ -128,7 +128,6 @@ export function RequestDetailView({
   orgId,
   returnHref = "/",
   lifecycleActions,
-  pickupBlocked,
   commentForm,
   attachmentAction,
   currentValues,
@@ -150,8 +149,6 @@ export function RequestDetailView({
   returnHref?: string;
   /** Pick up and Mark Done (LifecycleButtons), for the bar's slot when the step is the reader's. */
   lifecycleActions?: ReactNode;
-  /** #591: why pickup waits, under the title (until #719). */
-  pickupBlocked?: ReactNode;
   commentForm: ReactNode;
   attachmentAction: (attachment: RequestAttachment) => ReactNode;
   currentValues?: ReactNode;
@@ -212,7 +209,6 @@ export function RequestDetailView({
                   <DetailMetaLine comments={comments} followUpOf={panelData?.followUpOf ?? null} />
                   <DetailWaitingLine people={panelData} />
                 </header>
-                {!viewer.readOnly && pickupBlocked}
                 <section id="problem" aria-labelledby="problem-heading" className={detailStyles.section}>
                   <SectionHeading level={2} id="problem-heading" className={detailStyles.sectionHeading}>
                     Problem to solve
