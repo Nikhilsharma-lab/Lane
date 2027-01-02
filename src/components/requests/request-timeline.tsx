@@ -323,23 +323,6 @@ function JourneyTimeline({ request, orgId, readOnly = false, reader }: Props) {
             </ol>
           </details>
         )}
-        {!!outcome.followUps.length && (
-          <div className={styles.facts}>
-            <SectionHeading level={3} className={styles.stepHeading}>
-              Follow-ups
-            </SectionHeading>
-            <ul className={styles.list}>
-              {outcome.followUps.map((f) => (
-                <li key={f.id}>
-                  <Link href={`/requests/${f.id}`}>
-                    {formatRequestCode(f.requestNumber)} {f.title}
-                  </Link>
-                  <p className={styles.muted}>{f.reason}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </section>
       <RequestActivity request={request} views={views} />
     </>

@@ -110,7 +110,13 @@ describe("the meta line under the title (#719)", () => {
   it("names the Original Request of a follow-up, as a link, on the page and in the preview", () => {
     const followUp = {
       ...panel,
-      followUpOf: { id: "request-0", requestNumber: 2, title: "Payments fail", status: "closed" as const },
+      followUpOf: {
+        id: "request-0",
+        requestNumber: 2,
+        title: "Payments fail",
+        status: "closed" as const,
+        createdAt: "2026-10-02T09:00:00.000Z",
+      },
     };
     for (const peek of [false, true]) {
       const markup = render(open, { peek }, followUp, [comment("c1")]);

@@ -1,0 +1,164 @@
+/* Spec #715 (#689, "Two subjects"): the side panel's content, docked and in its popup. "This Request" with its values
+ * and follow-up tree, a rule, then the Requester's card and their other Requests. Its frame (the dock's width and
+ * scroll) is detail.module.css's .panel. Tokens only. */
+.sidePanel {
+  display: grid;
+  gap: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.sidePanel[data-in-sheet] {
+  padding-bottom: var(--space-4);
+}
+.subject {
+  display: grid;
+  gap: var(--space-3);
+}
+.heading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* This Request's values: the rows are detail.module.css's .propertyRow (the meta line's values share its glyphs). */
+.properties {
+  display: grid;
+  margin: 0;
+}
+.empty {
+  color: var(--text-secondary);
+}
+.labels {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+.nobody {
+  --request-avatar-size: calc(var(--space-1) * 5);
+}
+/* A value you can change looks like the value at rest: a ghost trigger whose text sits where the read-only text would,
+ * its padding hanging out to the left, filled on hover, on keyboard focus and while its menu is open. */
+.valueButton {
+  max-width: calc(100% + var(--space-2) * 2);
+  justify-content: flex-start;
+  margin-block: calc((var(--property-line) - var(--control-height-sm)) / 2);
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  color: var(--foreground);
+  font-weight: var(--weight-normal);
+}
+.valueButton[data-state="open"] {
+  background-color: var(--interaction-hover);
+}
+.valueButton [data-priority="none"] {
+  color: var(--text-secondary);
+}
+@media (pointer: coarse) {
+  .valueButton {
+    min-height: var(--size-inner-xlarge);
+    margin-block: calc((var(--property-line) - var(--size-inner-xlarge)) / 2);
+  }
+}
+
+/* The tree's rows and their other Requests: Arc's Other conversations, the title on one line over a quiet line. Each
+ * level of the tree steps in by --space-5; no connector lines. */
+.rows {
+  display: grid;
+  gap: calc(var(--space-1) / 4);
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 0;
+  list-style: none;
+}
+.request,
+.current {
+  display: grid;
+  min-width: 0;
+  gap: calc(var(--space-1) / 2);
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--foreground);
+  text-decoration: none;
+}
+.request {
+  --focus-outline-offset: calc(var(--space-1) * -0.5);
+}
+@media (hover: hover) and (pointer: fine) {
+  .request:hover {
+    background: var(--interaction-hover);
+  }
+}
+.request[data-tree-row="1"],
+.current[data-tree-row="1"] {
+  padding-inline-start: calc(var(--space-2) + var(--space-5));
+}
+.request[data-tree-row="2"] {
+  padding-inline-start: calc(var(--space-2) + var(--space-5) * 2);
+}
+.current {
+  font-weight: var(--weight-medium);
+}
+.requestTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.requestMeta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.code {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Who asked, after the rule. */
+.person {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.card {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+}
+.cardText {
+  display: grid;
+  min-width: 0;
+  gap: calc(var(--space-1) / 2);
+}
+.name {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+.cardLine {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.others {
+  display: grid;
+  gap: var(--space-2);
+}
+.first {
+  margin: 0;
+  color: var(--text-secondary);
+}

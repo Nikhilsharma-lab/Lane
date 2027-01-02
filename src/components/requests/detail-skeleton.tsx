@@ -2,6 +2,7 @@ import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { Placeholder } from "@/components/loading/placeholder";
 import { PageStrip } from "@/components/shell/page-strip";
 import { DetailBackLink } from "./detail-back-link";
+import { SidePanelSkeleton } from "./side-panel-skeleton";
 import detailStyles from "./detail.module.css";
 
 // Its own module, apart from detail-view.tsx: loading.tsx then carries only the
@@ -51,27 +52,7 @@ export function RequestDetailSkeleton() {
           </div>
         </div>
         <div aria-hidden="true" className={detailStyles.panel} data-detail-panel="">
-          <div className={detailStyles.sidePanel}>
-            <div className={detailStyles.requesterCard}>
-              <Skeleton lines={2} avatar />
-            </div>
-            <div className={detailStyles.properties}>
-              <div className={detailStyles.propertyGroup}>
-                <div className={detailStyles.skeletonRow}>
-                  <Skeleton lines={1} />
-                  <Skeleton lines={1} />
-                </div>
-              </div>
-              <div className={detailStyles.propertyGroup}>
-                {Array.from({ length: 5 }, (_, index) => (
-                  <div key={index} className={detailStyles.skeletonRow}>
-                    <Skeleton lines={1} />
-                    <Skeleton lines={1} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <SidePanelSkeleton />
         </div>
       </div>
     </section>

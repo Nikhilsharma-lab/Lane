@@ -92,8 +92,24 @@ export const closed = at("measuring", {
 export const panel: RequestSidePanelData = {
   requester: { name: "Robin Requester", label: "PM", former: false },
   followUpOf: null,
-  followUps: [{ id: "request-2", requestNumber: 8, title: "Retry the payment", status: "open" }],
-  others: [{ id: "request-3", requestNumber: 3, title: "Saved cards vanish", status: "in_progress" }],
+  followUps: [
+    {
+      id: "request-2",
+      requestNumber: 8,
+      title: "Retry the payment",
+      status: "open",
+      createdAt: "2026-10-21T09:00:00.000Z",
+    },
+  ],
+  others: [
+    {
+      id: "request-3",
+      requestNumber: 3,
+      title: "Saved cards vanish",
+      status: "in_progress",
+      createdAt: "2026-09-14T09:00:00.000Z",
+    },
+  ],
   assigneeLeft: false,
 };
 

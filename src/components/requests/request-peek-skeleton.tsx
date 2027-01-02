@@ -9,6 +9,7 @@ import { Placeholder } from "@/components/loading/placeholder";
 import { KeyCap } from "@/components/keyboard/key-caps";
 import { PageStrip, PageStripProvider } from "@/components/shell/page-strip";
 import { useSidePanelFolded } from "./side-panel-fold";
+import { SidePanelSkeleton } from "./side-panel-skeleton";
 import detailStyles from "./detail.module.css";
 import styles from "./request-peek.module.css";
 
@@ -93,13 +94,10 @@ export function RequestPeekSkeleton({
               <Skeleton lines={4} />
             </div>
           </div>
-          {/* The docked panel's box (detail-side-panel.tsx): the Requester's card, then the properties. */}
+          {/* The docked panel's box (detail-side-panel.tsx), in its order. */}
           {dockPanel && !panelFolded && (
             <div aria-hidden="true" className={detailStyles.panel}>
-              <div className={styles.skeletonBlocks}>
-                <Skeleton avatar lines={2} />
-                <Skeleton lines={4} />
-              </div>
+              <SidePanelSkeleton />
             </div>
           )}
         </div>

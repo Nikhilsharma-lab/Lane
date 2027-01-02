@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ReleaseState } from "@/lib/request-release";
-import { detailJourney, stateLineText } from "./detail-properties";
+import { journeyFactsOf, journeyStatus } from "@/lib/request-journey";
+import { stateLineText } from "./detail-properties";
 
-// #127 story 13: the page's panel shows no due tag. Its countdown is the meta line's words under the title (#719,
-// request-brief-first-render.test.ts); the peek's panel and the list keep the tag until #720.
-const now = new Date("2026-10-28T12:00:00Z");
+// #127 story 13, spec #715: no due tag beside the stage. The meta line counts down in words (#719,
+// request-brief-first-render.test.ts) and the side panel has no Status (#720, request-side-panel-first-render.test.ts),
+// so the name of the meta line's controls says the stage and the priority only.
 const releaseState: ReleaseState = {
   version: 1,
   ownerId: "ana",
@@ -18,20 +19,13 @@ const releaseState: ReleaseState = {
     windowKind: "relative",
   },
 };
-const measuring = { status: "done" as const, releaseState };
+const measuring = journeyStatus(journeyFactsOf({ status: "done", releaseState }));
 
-describe("The Request detail's status and due tag", () => {
-  it("shows the due tag in the peek", () => {
-    const { journey, due } = detailJourney(measuring, now, { peek: true });
-    expect(journey.label).toBe("Measuring");
-    expect(due).toMatchObject({ kind: "overdue", label: "Overdue 3 days" });
-    expect(stateLineText(journey, null, due)).toBe("Measuring, Overdue 3 days");
-  });
-
-  it("leaves the due tag off the full Request page, where the meta line counts down", () => {
-    const { journey, due } = detailJourney(measuring, now, { peek: false });
-    expect(journey.label).toBe("Measuring");
-    expect(due).toEqual({ kind: "none" });
-    expect(stateLineText(journey, null, due)).toBe("Measuring");
+describe("The name of the meta line's Status and Priority", () => {
+  it("says the stage and the priority, with no due words", () => {
+    expect(measuring.label).toBe("Measuring");
+    expect(stateLineText(measuring, null)).toBe("Measuring");
+    expect(stateLineText(measuring, "high")).toBe("Measuring, High priority");
+    expect(stateLineText(measuring, "none")).toBe("Measuring, No priority");
   });
 });

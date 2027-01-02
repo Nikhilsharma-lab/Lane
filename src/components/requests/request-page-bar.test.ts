@@ -7,7 +7,7 @@ import { AppProviders } from "@/test/app-providers";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import type { RequestComment, RequestDetail } from "./detail-view";
 
-// #635: what the Request page's bar, reading column and side panel offer each reader, in the server's first render.
+// #635: what the Request page's bar and reading column offer each reader, in the server's first render.
 // The islands render for real; only the router and the server actions they import are stand-ins.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
@@ -291,27 +291,4 @@ describe("the Request page's reading column (#635)", () => {
   });
 });
 
-describe("the Request side panel (#635)", () => {
-  it("holds the Requester's card, the properties, the follow-ups and their other Requests", () => {
-    const shown = text(render(open));
-    expect(shown).toMatch(/Robin Requester PM/);
-    expect(shown).toContain("Status");
-    expect(shown).toContain("Follow-ups");
-    expect(shown).toMatch(/LAN-8 Retry the payment/);
-    expect(shown).toMatch(/LAN-3 Saved cards vanish/);
-  });
-
-  it("says Former member for someone who left", () => {
-    const former = { ...panel, requester: { name: "Former member", label: null, former: true } };
-    expect(text(render(open, {}, former))).toContain("Former member");
-  });
-
-  it("names the Request a follow-up follows up", () => {
-    const followUp = {
-      ...panel,
-      followUps: [],
-      followUpOf: { id: "request-0", requestNumber: 2, title: "Payments fail", status: "closed" as const },
-    };
-    expect(text(render(open, {}, followUp))).toMatch(/Follow-up of LAN-2 Payments fail/);
-  });
-});
+// The side panel's first render: request-side-panel-first-render.test.ts (spec #715, #720).
