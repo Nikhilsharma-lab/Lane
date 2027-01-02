@@ -265,6 +265,34 @@ describe("the Goal in one shape (#719)", () => {
   });
 });
 
+describe("No measurable impact (#719)", () => {
+  it("shows a closure without a result in the result's place: its reason code, reason and What we learned", () => {
+    const closedWithoutGoal = at("done", {
+      noMeasurableImpactReason: "A copy change",
+      exceptionClosure: {
+        ...(closed.exceptionClosure as NonNullable<RequestDetail["exceptionClosure"]>),
+        reasonCode: "cannot_measure",
+        reason: "The copy shipped inside a larger release",
+        release: null,
+        learned: "Copy changes need their own flag to be measured.",
+      },
+    });
+    const section = element(render(closedWithoutGoal), 'id="no-measurable-impact"');
+    expect(text(section)).toMatch(
+      /No measurable impact A copy change Result Closed without a result: Can’t be measured The copy shipped inside a larger release What we learned Copy changes need their own flag to be measured\./,
+    );
+    expect(section).toMatch(/<h3[^>]*>What we learned<\/h3>/);
+  });
+
+  it("says only its reason while the Request is still open to a result", () => {
+    const section = element(
+      render(at("done", { noMeasurableImpactReason: "A copy change" })),
+      'id="no-measurable-impact"',
+    );
+    expect(text(section).trim()).toBe("No measurable impact A copy change");
+  });
+});
+
 describe("a pickup that waits (#719, #591)", () => {
   it("draws no Can’t pick up yet Alert: the bar and the PRD or Goal section say it", () => {
     for (const request of [needsPrd, needsGoal])

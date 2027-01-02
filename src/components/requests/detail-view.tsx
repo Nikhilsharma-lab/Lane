@@ -4,7 +4,7 @@ import type { RequestPriority, RequestType } from "@/lib/request-constants";
 import type { ExpectedImpact, IncompleteMeasurement } from "@/lib/request-impact";
 import type { SavedDesignReview } from "@/lib/request-design-link";
 import { RequestDesignLink, isFigmaLink } from "./request-design-link";
-import { ExpectedImpactSummary } from "./expected-impact-summary";
+import { ClosureWithoutResult, ExpectedImpactSummary } from "./expected-impact-summary";
 import { formatAttachmentSize } from "@/lib/request-attachments";
 import { LocalTime } from "./local-time";
 import { DetailRequestProvider, type DetailViewer } from "./detail-context";
@@ -177,6 +177,7 @@ export function RequestDetailView({
   peekStrip?: (slots: PeekBarSlots) => ReactNode;
 }) {
   const problem = request.reframedProblem ?? request.description;
+  const goal = request.expectedImpact ?? request.measurementDraft;
   const context = [
     { label: "Users", value: request.affectedPeople },
     { label: "Desired change", value: request.desiredChange },
@@ -271,10 +272,10 @@ export function RequestDetailView({
                     </dl>
                   )}
                 </section>
-                {(request.expectedImpact ?? request.measurementDraft) && (
+                {goal && (
                   <ExpectedImpactSummary
                     id="expected-impact"
-                    impact={(request.expectedImpact ?? request.measurementDraft)!}
+                    impact={goal}
                     metricNames={request.metricNames}
                     closure={request.outcomeClosure ?? request.exceptionClosure ?? null}
                   />
@@ -291,6 +292,7 @@ export function RequestDetailView({
                     <p className={`${detailStyles.prose} whitespace-pre-wrap break-words`}>
                       {request.noMeasurableImpactReason}
                     </p>
+                    {!goal && request.exceptionClosure && <ClosureWithoutResult closure={request.exceptionClosure} />}
                   </section>
                 )}
                 {prd}

@@ -20,7 +20,7 @@ import {
 } from "@/lib/request-outcome";
 import { passFailText, resultAgainstGoal, resultValueText } from "@/lib/result-phrasing";
 import detailStyles from "./detail.module.css";
-import styles from "./expected-impact-summary.module.css";
+import styles from "./goal-summary.module.css";
 import { SectionHeading } from "./section-heading";
 
 type Guardrail = { metric: string; operator: GuardrailOperator; limit: number | null; unit: string };
@@ -155,6 +155,34 @@ function Prose({ children }: { children: ReactNode }) {
   return <p className={`${styles.prose} ${detailStyles.prose}`}>{children}</p>;
 }
 
+function Learned({ words }: { words: string }) {
+  return (
+    <div className={styles.learned}>
+      <SectionHeading level={3} className={styles.learnedHeading}>
+        What we learned
+      </SectionHeading>
+      <Prose>{words}</Prose>
+    </div>
+  );
+}
+
+/**
+ * A closure without a result where no Goal stands beside it (a No measurable impact Request, #719): the Result's
+ * words and reason, then What we learned, in the No measurable impact section.
+ */
+export function ClosureWithoutResult({ closure }: { closure: OutcomeException }) {
+  const result = resultOf(closure);
+  return (
+    <>
+      <p className={styles.aim}>
+        <span className={styles.label}>Result</span> {result.words}
+      </p>
+      {result.reason && <Prose>{result.reason}</Prose>}
+      {closure.learned && <Learned words={closure.learned} />}
+    </>
+  );
+}
+
 /**
  * A Request's Goal section (#261), in one shape for every goal (#719, spec #715): "Goal" once, then the metric and its
  * goal on one line at the body's size, each guardrail on a quiet line, and one quiet line for the rest of the plan.
@@ -242,14 +270,7 @@ export function ExpectedImpactSummary({
         </ul>
       )}
       {shape.context.length > 0 && <p className={styles.context}>{shape.context.join(" · ")}</p>}
-      {closure?.learned && (
-        <div className={styles.learned}>
-          <SectionHeading level={3} className={styles.learnedHeading}>
-            What we learned
-          </SectionHeading>
-          <Prose>{closure.learned}</Prose>
-        </div>
-      )}
+      {closure?.learned && <Learned words={closure.learned} />}
     </section>
   );
 }
