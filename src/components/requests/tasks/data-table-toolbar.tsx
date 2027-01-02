@@ -34,7 +34,7 @@ const TITLE_FILTER_LABEL = "Filter by title";
 export function DataTableToolbar({
   controls = true,
   data,
-  finishedCounts,
+  statusCounts,
   filter,
   title,
   project,
@@ -67,7 +67,7 @@ export function DataTableToolbar({
   summaryTrigger?: RefObject<HTMLButtonElement | null>;
   data: OverviewRequest[];
   /** A212, #717: the server's finished counts, the workspace's and each Project's, for the status menu. */
-  finishedCounts?: ListCounts;
+  statusCounts?: ListCounts;
   filter: RequestStatusFilter;
   title: string;
   project: string;
@@ -101,8 +101,8 @@ export function DataTableToolbar({
   // Project (#717), the status menu's counts and Add filter's alike.
   // The rows' due clock: it turns over at UTC midnight, the only moment time alone changes a due count.
   const now = useDueNow();
-  const statusCounts = statusViewCounts(data, project, finishedCounts, now);
-  const statusHint = (view: RequestStatusFilter) => (summaryOpen !== undefined ? statusCounts[view] : undefined);
+  const viewCounts = statusViewCounts(data, project, statusCounts, now);
+  const statusHint = (view: RequestStatusFilter) => (summaryOpen !== undefined ? viewCounts[view] : undefined);
   const fields = [
     {
       id: "status",
@@ -167,7 +167,7 @@ export function DataTableToolbar({
     <div className={styles.toolbarStack}>
       <div data-slot="requests-toolbar" className={styles.toolbar}>
         <div className={styles.status}>
-          <StatusMenu filter={filter} counts={statusCounts} onStatusChange={onStatusChange} />
+          <StatusMenu filter={filter} counts={viewCounts} onStatusChange={onStatusChange} />
         </div>
         <div className={styles.actions}>
           <Popover>

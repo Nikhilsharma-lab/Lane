@@ -35,7 +35,7 @@ const fill = (
   next: ListViewState,
   rows: OverviewRequest[],
   server = {
-    finishedCounts: { done: 120, measuring: 0, closed: 0, due: 0, projects: {} },
+    statusCounts: { open: 0, in_progress: 0, done: 120, measuring: 0, closed: 0, due: 0, projects: {} },
     olderMore: { all: true, done: true },
   },
   older: Parameters<typeof readToFill>[2] = idle,
@@ -53,7 +53,7 @@ describe("filling a group up to the count it should show (A212, #275)", () => {
     // The server has no older Done: the group shows what there is.
     expect(
       fill({ ...view, shownCounts: { "status:done": 100 } }, loaded, {
-        finishedCounts: { done: 50, measuring: 0, closed: 0, due: 0, projects: {} },
+        statusCounts: { open: 0, in_progress: 0, done: 50, measuring: 0, closed: 0, due: 0, projects: {} },
         olderMore: { all: true, done: false },
       }),
     ).toBeNull();

@@ -99,10 +99,10 @@ status · priority · LAN-n · [Requester] · Project · ●● · signals … a
   the current view's glyph, its full name (never cut: "Due soon or overdue" reads whole at 390), its count as a bare
   muted number, and a chevron. The menu opens under it and lists every view with its glyph and count, the current one
   checked; the items are `menuitemradio`s (A29), each read with its count in words ("Open (3 Requests)"). Counts are
-  within the shown Project (`status-view-counts.ts`): Open and In progress count the loaded rows; Done, Measuring,
-  Closed and Due soon or overdue take the list read's counts, which come per Project from the same query
-  (`finishedCountsOf`, decision 2 on spec #715), so they are exact past the newest 50 and match the group headers. A
-  title or label filter doesn't narrow them.
+  within the shown Project (`status-view-counts.ts`): every view takes the list read's counts, which come per Project
+  from the same query (`statusCountsOf`, decision 2 on spec #715), so Open and In progress are exact past the list's
+  200-row cap and the finished views past the newest 50, and they match the group headers. A title or label filter
+  doesn't narrow them.
 - **The toolbar's buttons** are Arc ghost icon buttons at `--toolbar-icon-size`, none with a border, each with its own
   glyph and a tooltip: the title filter (`Funnel`, A214), Add filter (`ListFilter`, Arc `FilterMenu` with
   `triggerVariant="ghost"`), Display (`SlidersHorizontal`), a rule, then the preview toggle (`Columns2`, its tooltip

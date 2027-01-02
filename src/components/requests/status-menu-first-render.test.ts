@@ -67,21 +67,23 @@ const rows = [
   row("d2", "done", null),
 ];
 const counts: ListCounts = {
+  open: 3,
+  in_progress: 1,
   done: 120,
   measuring: 7,
   closed: 30,
   due: 2,
   projects: {
-    [PROJECT]: { done: 40, measuring: 3, closed: 5, due: 1 },
-    none: { done: 80, measuring: 4, closed: 25, due: 1 },
+    [PROJECT]: { open: 2, in_progress: 1, done: 40, measuring: 3, closed: 5, due: 1 },
+    none: { open: 1, in_progress: 0, done: 80, measuring: 4, closed: 25, due: 1 },
   },
 };
 
-function render(search = "") {
+function render(search = "", statusCounts = counts) {
   state.search = search;
   const page: ReactElement = createElement(RequestsOverview, {
     requests: rows,
-    finishedCounts: counts,
+    statusCounts,
     hasOlderFinished: true,
     role: "member",
     canCreate: true,
@@ -156,6 +158,35 @@ describe("the status filter is one menu (#717)", () => {
       "Measuring, 3 Requests",
       "Closed, 5 Requests",
     ])
+      expect(html).toContain(`aria-label="${name}"`);
+  });
+});
+
+describe("past the list's cap of Open and In progress rows (#717, decision 2)", () => {
+  // The list loads at most 200 Open and In progress Requests; the server counts every one.
+  const capped: ListCounts = {
+    ...counts,
+    open: 250,
+    in_progress: 12,
+    projects: {
+      [PROJECT]: { ...counts.projects[PROJECT], open: 230, in_progress: 10 },
+      none: { ...counts.projects.none, open: 20, in_progress: 2 },
+    },
+  };
+  it("counts every Open and In progress Request on the whole list and within a Project", () => {
+    expect(items(statusFilter(render("", capped))).slice(0, 3)).toEqual([
+      ["All (419 Requests)", true],
+      ["Open (250 Requests)", false],
+      ["In progress (12 Requests)", false],
+    ]);
+    const html = render(`project=${PROJECT}`, capped);
+    expect(items(statusFilter(html)).slice(0, 3)).toEqual([
+      ["All (288 Requests)", true],
+      ["Open (230 Requests)", false],
+      ["In progress (10 Requests)", false],
+    ]);
+    // The group headers say the same.
+    for (const name of ["Open, 230 Requests", "In progress, 10 Requests"])
       expect(html).toContain(`aria-label="${name}"`);
   });
 });

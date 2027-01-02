@@ -4,7 +4,7 @@ import {
   requestGroupKey,
   sortRequestRows,
   visibleOriginal,
-  type FinishedCounts,
+  type StatusCounts,
   type ListCounts,
   type ListFilters,
   type OverviewRequest,
@@ -32,15 +32,19 @@ export function listFiltersOf(
   };
 }
 
-/** The finished statuses whose full counts the list read returns (requests.ts), by their status group's key. */
-const FINISHED_GROUPS: Partial<Record<string, keyof FinishedCounts>> = {
+/** The statuses whose full counts the list read returns (requests.ts), by their status group's key. */
+const COUNTED_GROUPS: Partial<Record<string, keyof StatusCounts>> = {
+  "status:open": "open",
+  "status:in_progress": "in_progress",
   "status:done": "done",
   "status:measuring": "measuring",
   "status:closed": "closed",
 };
+const isFinished = (status: keyof StatusCounts | undefined) =>
+  status === "done" || status === "measuring" || status === "closed" ? status : undefined;
 
 /** What the server says about the finished Requests it has not sent: each finished status's full count, and which older-finished reads have more. */
-export type ListServerFacts = { finishedCounts?: ListCounts; olderMore?: Partial<Record<FinishedView, boolean>> };
+export type ListServerFacts = { statusCounts?: ListCounts; olderMore?: Partial<Record<FinishedView, boolean>> };
 
 /**
  * #564: one row the list draws. A Request shows once per group: top-level (depth 0, key "r:{id}"), or nested under
@@ -139,15 +143,16 @@ export function listViewModel(view: ListViewState, rows: OverviewRequest[], serv
   // filter leaves the loaded rows to count.
   const counts = hasAddedFilters({ ...filters, project: "all" })
     ? undefined
-    : countsIn(server.finishedCounts, filters.project);
+    : countsIn(server.statusCounts, filters.project);
   const groups = grouped
     .map((group): ListGroup => {
-      const finished = view.grouping === "status" ? FINISHED_GROUPS[group.key] : undefined;
+      const counted = view.grouping === "status" ? COUNTED_GROUPS[group.key] : undefined;
+      const finished = isFinished(counted);
       // #717: in Due soon or overdue, Measuring counts the server's due ones, as the status menu does.
       const known =
-        finished && counts && (filters.status === "all" || filters.status === finished)
-          ? counts[finished]
-          : finished === "measuring" && counts && filters.status === "due"
+        counted && counts && (filters.status === "all" || filters.status === counted)
+          ? counts[counted]
+          : counted === "measuring" && counts && filters.status === "due"
             ? counts.due
             : undefined;
       const own = group.members.length;

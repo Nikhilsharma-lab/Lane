@@ -379,29 +379,32 @@ describe("loadRequestList", () => {
     expect(rows.map((row) => row.projectId)).toEqual(expect.arrayContaining([memberProject, null]));
   });
 
-  it("counts every finished Request the reader can see by status, in the same one statement (A212)", async () => {
+  it("counts every Request the reader can see by status, in the same one statement (A212)", async () => {
     const { result, statements } = await queryCounter.measure(() => loadRequestList(journeyMember, journeyNow));
     expect(statements).toBeLessThanOrEqual(1);
-    // #717 (decision 2 on spec #715): Due soon or overdue too, and each Project's own counts, from the same read.
-    expect(result.finishedCounts).toEqual({
+    // #717 (decision 2 on spec #715): Open, In progress and Due soon or overdue too, and each Project's own counts,
+    // from the same read. The In progress Request closed without a result counts as Closed.
+    expect(result.statusCounts).toEqual({
+      open: 1,
+      in_progress: 0,
       done: 2,
       measuring: 3,
       closed: 1,
       due: 2,
       projects: {
-        [journeyProject]: { done: 0, measuring: 1, closed: 0, due: 1 },
-        none: { done: 2, measuring: 2, closed: 1, due: 1 },
+        [journeyProject]: { open: 0, in_progress: 0, done: 0, measuring: 1, closed: 0, due: 1 },
+        none: { open: 1, in_progress: 0, done: 2, measuring: 2, closed: 1, due: 1 },
       },
     });
     // More than the latest page: the headers count the Done Requests still on the server.
-    expect((await loadRequestList(member)).finishedCounts.done).toBeGreaterThanOrEqual(
+    expect((await loadRequestList(member)).statusCounts.done).toBeGreaterThanOrEqual(
       doneRequests.length + viewerDone.length,
     );
     // A Viewer counts what a member counts, and another workspace counts nothing of this one.
-    expect((await loadRequestList(viewer)).finishedCounts).toEqual((await loadRequestList(member)).finishedCounts);
+    expect((await loadRequestList(viewer)).statusCounts).toEqual((await loadRequestList(member)).statusCounts);
     expect(
-      (await loadRequestList({ userId: "user_nobody", orgId: "org_loaders_empty", role: "member" })).finishedCounts,
-    ).toEqual({ done: 0, measuring: 0, closed: 0, due: 0, projects: {} });
+      (await loadRequestList({ userId: "user_nobody", orgId: "org_loaders_empty", role: "member" })).statusCounts,
+    ).toEqual({ open: 0, in_progress: 0, done: 0, measuring: 0, closed: 0, due: 0, projects: {} });
   });
 
   it("pages older Done Requests from the oldest one shown, in one statement and inside the workspace", async () => {
