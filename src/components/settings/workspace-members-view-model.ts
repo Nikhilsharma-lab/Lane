@@ -12,8 +12,6 @@ export const ROLE_OPTIONS = WORKSPACE_ROLES.map((role) => ({
   description: ROLE_DESCRIPTIONS[role],
 }));
 export const withArticle = (role: WorkspacePermission) => `${role === "admin" ? "an" : "a"} ${ROLE_NAMES[role]}`;
-/** The accepted prototype's rule (#346): a person's first name is their name up to its first space. */
-export const firstName = (name: string) => name.trim().split(" ")[0];
 /** The accepted prototype's matching (#325): a person's shown name or address contains what was typed. */
 export const matches = (person: WorkspaceMember, needle: string) =>
   !needle || `${person.name} ${person.email}`.toLowerCase().includes(needle);

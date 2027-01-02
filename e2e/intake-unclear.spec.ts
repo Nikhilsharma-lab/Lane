@@ -6,6 +6,7 @@ import { provisionAndSignIn } from "./helpers/auth";
 import { seedConversionStarter, seedMetricDefinitions } from "./helpers/metric-definitions";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { aiReviewStandIn } from "../src/lib/ai-review-stand-in";
+import { chooseMoreAction } from "./helpers/more-actions";
 
 // 2026-12-12 (journey-create-to-pickup §4.2): the AI gate refuses text no reasonable reader could understand. Nothing
 // is saved and no review is signed; the composer stays on the form with the text kept, says so, and puts focus on the
@@ -206,7 +207,7 @@ test("Edit Request's re-check refuses unclear text the same way and keeps the sa
     }
 
     await page.goto(`/requests/${id}`);
-    await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Edit Request", exact: true }).click();
+    await chooseMoreAction(page, "Edit Request");
     const editor = page.getByRole("dialog", { name: "Edit Request" });
     await expect(editor.getByRole("textbox", { name: "Request title" })).toBeVisible({ timeout: 20_000 });
     await editor.getByRole("textbox", { name: "Request title", exact: true }).fill(MASHED.title);

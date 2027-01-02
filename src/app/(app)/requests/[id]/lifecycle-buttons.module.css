@@ -1,5 +1,4 @@
-/* #281 (B29): 44px to tap on a touch screen; the strip is 44px, so it doesn't grow. A greyed Pick up keeps its place
- * in the strip at every width; its reason is in the body (#591). */
+/* #281 (B29): 44px to tap on a touch screen; the strip is 44px, so it doesn't grow. */
 @media (pointer: coarse) {
   .move {
     min-height: var(--size-inner-xlarge);

@@ -66,6 +66,19 @@ Nikhil (2026-12-23): fix the morning time. Lane writes a time as "07:26" (`src/l
 - `row-presentation.module.css`: the priority glyph's Low, Medium and High draw `--text-secondary` wherever it draws
   (rows, the side panel, the priority picker, the row and filter menus); Urgent keeps `--state-danger-icon`.
 
+### More actions holds a link: Open full page (#718, 2026-12-30)
+
+Spec #715 (approved 2026-12-23) moves the preview's Open full page into the bar's one More actions menu. The
+orchestrator's call on the spec's decisions: it stays a real link inside the item, so a modified click opens a new tab.
+
+- `src/components/arc/dropdown-menu/dropdown-menu.tsx`: an item may carry `link`, an empty link element; the item then
+  renders as it (Radix `Item` `asChild`) with its icon and label inside. Enter presses the link as a click would.
+- In use, not in Arc source: the bar's More actions (`detail-more-actions.tsx`) is `DropdownMenu` with a ghost icon
+  trigger, Delete Request last with `separatorBefore` and `destructive`; Edit Request and Delete keep their dialogs,
+  whose triggers are never shown and which the items press. The slot's "Add PRD or brief" and "Finish the goal" are
+  Arc's secondary `Button` in the warning ink; someone else's step shows Arc's `Avatar` at 20px, hidden from screen
+  readers beside the first name (`detail-next-step.tsx`).
+
 ### The Requests toolbar, status menu and group headers read quietly (spec #715, #717, 2026-12-30)
 
 Decided with Nikhil on #686 (D6, D7, D10, D11) and on spec #715 (decisions 1 and 2, 2026-12-25).

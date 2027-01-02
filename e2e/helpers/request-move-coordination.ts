@@ -3,6 +3,7 @@ import { beginCoordinatedChange, forbidTriage, type CoordinationRecorder } from 
 import { navigationSurfaces, type NavigationRequest } from "./request-navigation";
 import { toastRegion } from "./mark-done-undo";
 import { streamedIn } from "./streamed";
+import { chooseMoreAction } from "./more-actions";
 
 export type MoveFixtures = { a: NavigationRequest; b: NavigationRequest; c: NavigationRequest; reviewerName: string };
 export type MoveCapture = (name: string, receipt?: unknown) => Promise<void>;
@@ -70,8 +71,7 @@ export async function setCurrentValue(
   recorder: CoordinationRecorder,
   value: string,
 ) {
-  await expect(page.getByRole("button", { name: "Edit Request", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Edit Request", exact: true }).press("Enter");
+  await chooseMoreAction(page, "Edit Request");
   const dialog = page.getByRole("dialog", { name: "Edit Request", exact: true });
   const current = dialog.getByLabel("Current value", { exact: true });
   await expect(current).toBeVisible();

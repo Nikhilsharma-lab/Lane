@@ -15,6 +15,7 @@ import {
   teamWithRequests,
   TITLES,
 } from "./workspace-roles-fixtures";
+import { moreActionNames } from "./helpers/more-actions";
 
 /**
  * #402 (#383 stories 57–60, 68–72): what a Viewer reads, changes and invites, as REQUIREMENTS.md §2 says and their own
@@ -77,7 +78,12 @@ test("a Viewer reads what a Member reads except Members, comments, and finds not
       ] as const) {
         await openRequest(page, team.requests[author], title);
         await expect(page.getByRole("region", { name: "Journey" })).toContainText("Open");
-        await expect(main(page)).toContainText("You can comment but not change this Request.");
+        // #718 (#660, #661): the bar says where the Request stands, never what a Viewer can't do. Vera's waits on a PRD.
+        await expect(page.locator('[data-slot="page-strip"]')).toContainText(
+          author === "viewer" ? "Needs a PRD or brief from Vera" : "Waiting for someone to pick it up",
+        );
+        await expect(main(page)).not.toContainText("You can comment but not change this Request.");
+        expect(await moreActionNames(page)).toEqual(["Copy link", "Copy code"]);
         await expect(commentBox(page)).toBeVisible();
         await expect(priorityPicker(page)).toHaveCount(0);
         for (const name of [

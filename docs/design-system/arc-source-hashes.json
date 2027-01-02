@@ -143,7 +143,7 @@
     "source": "https://uiarc.dev/r/dropdown-menu.json",
     "file": "src/components/arc/dropdown-menu/dropdown-menu.tsx",
     "upstreamSha256": "555391c3bd2a0a3ba9818240a34a53ce51be40d2b9f290a23569bf6cf2328704",
-    "localSha256": "3ce3542e7effc1106061ec6db86304e27079d1efc7788abdc473f54b3f537a54"
+    "localSha256": "b4b478acd680ebb1f050c24c042ae3fdde68b28c93b894a402b8ad51045f5c0b"
   },
   {
     "id": "empty-state",

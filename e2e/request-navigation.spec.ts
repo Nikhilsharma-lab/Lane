@@ -41,9 +41,10 @@ test("Requests navigation preserves list context, native links, history and the 
     for (let index = 1; index <= 26; index++) {
       const title = `Navigation owned ${String(index).padStart(2, "0")}: recover checkout details`;
       const saved = await createRequestThroughIntake(team, title);
-      const copy = page.getByRole("button", { name: /^Copy code LAN-/ });
-      await expect(copy).toBeVisible();
-      const code = (await copy.getAttribute("aria-label"))!.replace("Copy code ", "");
+      // #718: the bar's trail ends in the code (Copy code is in More actions).
+      const current = page.locator('[data-slot="page-strip"] [aria-current="page"]');
+      await expect(current).toHaveText(/^LAN-\d+$/);
+      const code = (await current.innerText()).trim();
       const request = { id: saved.id, title, code };
       requests.push(request);
       await testInfo.attach(`saved-navigation-request-${index}`, {
