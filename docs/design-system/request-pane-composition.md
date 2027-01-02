@@ -5,20 +5,16 @@ two widths (spec #631, #635): today's `RequestDetailPane` / `RequestDetailView` 
 Inbox triage's open item. Never build a second visual mock. For colour provenance, read [Lane tokens](lane-tokens.md);
 runtime values and editing rules are in [the theme file](theme-file.md).
 
-**Approved, being built (spec #715, approved 2026-12-23):** the Activity stream (#721) replaces what this page
-describes; the list's rows (#716), its toolbar, status menu, group headers and empty lines (#717), the bar's slot and
-More actions (#718), the column's brief (#719) and the side panel with its 420px dock rule (#720) are built and
-described below.
-This page still describes what is built; each ticket rewrites its part as it ships. Build from the spec, not from
-the sections below, where they differ.
+**Built (spec #715, approved 2026-12-23):** the list's rows (#716), its toolbar, status menu, group headers and empty
+lines (#717), the bar's slot and More actions (#718), the column's brief (#719), the side panel with its 420px dock
+rule (#720) and the Activity stream with the comment box (#721, [its own page](request-pane-activity.md)).
 
 ## Sources and responsibilities
 
-| Reference                                                                     | Reused structure                                                     | Lane responsibility                                                   |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Arc Pro `inbox-triage` with `screen-shell` (licensed derivation, not mounted) | Open-item toolbar and stepper, subject and meta line, customer panel | Saved Request data, today's actions and permissions, no sample data   |
-| [Arc timeline](https://uiarc.dev/components/timeline)                         | Grouped history, aligned markers and vertical connectors             | Only saved lifecycle events; no invented activity                     |
-| [Arc comment-thread](https://uiarc.dev/components/comment-thread)             | Enclosing thread, unboxed comments, author/time row, inline composer | Existing permissions, optimistic posting, drafts and failure recovery |
+| Reference                                                                     | Reused structure                                                     | Lane responsibility                                                 |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Arc Pro `inbox-triage` with `screen-shell` (licensed derivation, not mounted) | Open-item toolbar and stepper, subject and meta line, customer panel | Saved Request data, today's actions and permissions, no sample data |
+| [Arc comment-thread](https://uiarc.dev/components/comment-thread)             | Enclosing thread, unboxed comments, author/time row                  | Saved events as rows among them (#721); the comment box outside it  |
 
 The Inbox triage derivation and its original hashes are in
 [the beta bar log](arc-sources/log-beta-bar.md#spec-631-the-request-page-in-the-inbox-layout-635-2026-12-15), and the list's
@@ -32,8 +28,8 @@ shortcut dialog.
 Bar (sticky)    Back · stepper "29 of 32" · trail ending in LAN-n (and the title once it scrolls away)
                 Subscribe · More actions · slot · panel toggle ]   (phones: Subscribe and the stepper in More actions)
 Reading column  title · meta line (the stage or Status and Priority, "n comments", Follow-up of)
-                Problem · Goal · No measurable impact · PRD · the rest of the record
-                Journey · Activity · Iterations · Files · design link · Conversation and its form (until #721)
+                Problem · Goal · No measurable impact · PRD · Reviewers (while Open) · the rest of the record
+                Files · design link · Iterations · Activity (the stream, then your step) · the comment box, pinned
 Side panel      This Request: Priority · Assignee · Project · Labels, then the follow-up tree
                 rule · the Requester's card · Their other Requests (or "First Request from ‹first name›")
 ```
@@ -56,8 +52,8 @@ Side panel      This Request: Priority · Assignee · Project · Labels, then th
   calendar icon until the Requester can close; someone else's step as their avatar and "‹first name› to ‹step›", or
   "Waiting for someone to ‹step›" when nobody is named or they have left (a Viewer on an Open Request reads "Waiting
   for someone to pick it up"); nothing once Closed. It never greys a button and says nothing about the reader's role.
-  Record release and Close open the Journey's own form. Anyone who may mark it Done today keeps that in Status and
-  the Journey (decision 4).
+  Record release and the two closes open the step's own form after the Activity stream. Anyone who may mark it Done
+  today keeps that, plain, among the step's actions (decision 4).
 - **Stepper.** The list's own sequence when the Request was opened from it; otherwise the list's default order
   (`loadDefaultRequestOrder`, streamed in a Suspense slot by `DetailDefaultOrder`), so a deep link and a reload step
   too. `pageSequence` decides.
@@ -72,9 +68,10 @@ Side panel      This Request: Priority · Assignee · Project · Labels, then th
 - **Goal** (`ExpectedImpactSummary`, Intake's review too): "Goal" once; "‹metric› · ‹goal›" at the body's size (or
   a check's words); a quiet line per guardrail ("‹metric› stays at or below 50"); one small line for Audience ·
   Platform · window. Once Closed the Result sits beside the goal (or "Closed without a result: ‹reason›"),
-  guardrails say held or breached, and What we learned follows. Corrections stay in the Journey until #721.
+  guardrails say held or breached, and What we learned follows. Evidence, windows and Corrections are stream rows.
 - **PRD:** a link by its domain; the address is its name and its `Tooltip`. The offer reads "Use LAN-3’s PRD".
-- **Reviewers** lose the explainer and "No reviewers yet."; an empty **Iterations** is one line.
+- **Reviewers** (after the PRD, while Open only; #721) lose the explainer and "No reviewers yet."; after pickup each
+  answer is a stream row. An empty **Iterations** is one line.
 - **Measure:** Problem, Original Request, Suggested change, the record's answers, the Goal's written parts, the No
   measurable impact reason, comment bodies and Activity reasons stop at `--lane-prose-width`; the title, lines,
   numbers and the comment box keep 720px (`e2e/request-prose-measure.spec.ts`).
@@ -171,8 +168,8 @@ status · priority · LAN-n · [Requester] · Project · ●● · signals … a
 ```
 
 - While the panel isn't docked (narrower, or folded), the meta line shows Status and Priority, editable (#719).
-  Docked, it says the stage as text; Priority is in the panel, and the bar's slot and the Journey's step actions
-  hold every move Status offers (#720).
+  Docked, it says the stage as text; Priority is in the panel, and the bar's slot and the step's actions after the
+  stream hold every move Status offers (#720, #721).
 - The bar shows the title once the heading leaves the column's scroller (an intersection observer). At 640px and
   below it hides, and Subscribe and the stepper fold into More actions (#696: a phone's bar has no room for them
   beside the code, the slot and the panel toggle).
@@ -200,16 +197,16 @@ status · priority · LAN-n · [Requester] · Project · ●● · signals … a
 
 - The column is about 720px and centred in its scroller; title, meta line and body share its inset.
 - Separate content groups with `--space-4` and the quiet rule between sections; the panel's blocks use the same rule.
-- Keep Arc CommentThread's outer border and composer separator; do not wrap every comment in another card.
-- Timeline markers align to the first text line. Use the component's row padding and connector geometry together.
+- Keep Arc CommentThread's outer border; do not wrap every comment or row in another card. A stream row's icon sits
+  in the avatars' column, on the thread's row padding.
 - Use existing type, icon and stroke tokens. Supporting metadata is smaller than body text.
 
 ## Forms and state
 
-Use `DetailConversation` with the installed `CommentThread`. `readOnly` suppresses upstream reply, reaction, edit
-and resolve controls; Lane's composer keeps the posting permission. Pass no composer for a Viewer. The textarea has
-its Comment label, linked error, plain text and Command/Control+Enter. Post stays disabled while empty or sending.
-Failure restores text. The per-Request draft store keeps drafts across Requests.
+The stream, your step and the comment box: [their own page](request-pane-activity.md). `CommentThread` is `readOnly`
+(no reply, reaction, edit or resolve); Lane's comment box keeps the posting permission, for Viewers too (#661). The
+textarea has its Comment label, linked error, plain text and Command/Control+Enter. Post stays disabled while empty
+or sending. Failure restores text. The per-Request draft store keeps drafts across Requests.
 
 ## Motion
 

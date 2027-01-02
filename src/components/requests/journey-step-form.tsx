@@ -12,7 +12,7 @@ import { ACTION_LABELS, journeyPopupDescription } from "./request-timeline-model
 import type { Views } from "./request-activity";
 
 // The forms, their checks and the date picker load when a Journey popup first opens, or a moment earlier, when the
-// pointer or focus reaches one of the Journey's action buttons or its More button.
+// pointer or focus reaches one of the step's action buttons after the Activity stream or its More button.
 const formsCode = popupCode(() => import("./journey-popup-forms"));
 type FormsCode = NonNullable<ReturnType<typeof formsCode.current>>;
 
@@ -21,7 +21,7 @@ type FormsCode = NonNullable<ReturnType<typeof formsCode.current>>;
  * Journey action opens its form here, titled with the action's name, while the action is still available on its step.
  * Focus moves to the form's first field and goes back to the action's button on Cancel, Escape or the ×; Escape, the ×
  * and a press outside ask "Discard what you typed?" before dropping typed text. After a save, focus goes to the
- * Journey's heading, which the re-read Journey keeps.
+ * Activity heading (#721), which stays while the step's buttons after the stream change.
  */
 export function JourneyStepForm({
   mode,

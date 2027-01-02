@@ -64,9 +64,12 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   the title scrolls away, the bar shows it. One reading column follows: the title, the meta line (built in #719:
   the stage with the Measuring countdown, or Status and Priority where the panel isn't docked; a comment count when
   there are comments; Follow-up of), Problem, the Goal in one shape (the Result beside it once Closed), No measurable
-  impact, the PRD by its domain, the rest of today's record, Journey and Activity, Iterations of this problem, Files,
-  then the Conversation. The "Can’t pick up yet" Alert is gone (#719): the bar says what pickup waits on, and the PRD
-  or Goal section what is missing. The side panel (built in #720) starts with "This Request": Priority, Assignee,
+  impact, the PRD by its domain, the Reviewers while Open, the rest of today's record, Files, the design link,
+  Iterations of this problem, then Activity (built in #721): one oldest-first stream of what happened (who requested
+  it, pickup and Done by the current assignee, each release, handover, void and correction with its facts, the close,
+  each closure correction, and after pickup each reviewer's answer) among the comments, then the reader's own step's
+  actions, plain, and the comment box, pinned to the column's foot (sticky inside Activity on a phone). The "Can’t pick
+  up yet" Alert is gone (#719): the bar says what pickup waits on, and the PRD or Goal section what is missing. The side panel (built in #720) starts with "This Request": Priority, Assignee,
   Project and Labels as glyph and text, empty ones in words ("No priority", "No one yet", "No Project", "None"), with
   Priority a quiet menu while Open for whoever can change the Request and text for a Viewer; no Status, due tag or
   Submitted. Then its follow-up tree, the only place follow-ups are listed: the Original Request, This Request, and
@@ -112,7 +115,7 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
     comments, Follow-up of), Problem, the Goal with the result beside it once Closed, the PRD, Reviewers while
     Open, Files, the design link, Iterations, then one oldest-first Activity stream. The stream holds what happened
     (reviewers' answers included) among the comments, then your step's actions and the comment box. The "Can’t pick
-    up yet" Alert, the Journey outline and the separate Activity timeline go.
+    up yet" Alert, the Journey outline and the separate Activity timeline go. Built in #719 and #721.
   - **Side panel:** "This Request" (Priority, Assignee, Project, Labels; no Status, Submitted or due tag), the
     follow-up tree (the Original Request, this Request, every direct follow-up; the only place follow-ups are listed),
     then the Requester's card and their five most recent other Requests, or "First Request from ‹name›". On the list

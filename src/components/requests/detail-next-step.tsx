@@ -62,7 +62,7 @@ function pickupWaitsOn(request: RequestDetail): "prd" | "goal" | null {
  * Close Request or Close without a result (the Requester's). Whoever's step it isn't reads whose it is; a Viewer reads
  * the same, and "Waiting for someone to pick it up" on an Open Request. A pickup blocked on a PRD or the goal offers
  * the fix to whoever can make it. #699: before the result is due, the Requester reads the day Close opens. Nobody's
- * permissions change: Status and the Journey still offer what they did (decision 4).
+ * permissions change: Status and the step's actions after the Activity stream still offer what they did (decision 4).
  */
 export function nextStep(request: RequestDetail, reader: Reader, people: People): Slot {
   const { status } = journeyStatus(journeyFactsOf(request));

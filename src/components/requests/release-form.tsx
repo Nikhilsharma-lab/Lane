@@ -45,7 +45,7 @@ export type ReleaseFormProps = {
 };
 
 /**
- * #277: the one release form. The Journey's Done step and "Is it live?" open it with the same defaults: the release
+ * #277: the one release form. The Done step's actions (#721) and "Is it live?" open it with the same defaults: the release
  * date starts as today and "Value before release" as the goal's current value. Correct release starts from the saved
  * facts. The release date is the viewer's own day, from the day the work was picked up (the day the Request was filed,
  * for older work) to today; the server allows a day either side for the time zone.
