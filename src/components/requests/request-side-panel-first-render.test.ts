@@ -203,8 +203,13 @@ describe("the Requester's card and their other Requests (#689, #698)", () => {
       ...at("measuring"),
       releaseState: { ...at("measuring").releaseState!, ownerId: "user_mina" },
     } as RequestDetail;
-    const shown = read(handedOver, { ...panel, requester: { name: "Mina Member", label: "Designer", former: false } });
-    expect(shown).toMatch(/Mina Member Designer Filed by Robin Requester, 20 Oct 2026/);
+    const shown = read(handedOver, {
+      ...panel,
+      requester: { name: "Mina Member", label: "Developer", former: false },
+    });
+    // Exactly the handover line: the profile label belongs to the line it replaces (spec #715).
+    expect(shown).toMatch(/Mina Member Filed by Robin Requester, 20 Oct 2026/);
+    expect(shown).not.toContain("Developer");
     expect(shown).not.toContain("Requested");
   });
 

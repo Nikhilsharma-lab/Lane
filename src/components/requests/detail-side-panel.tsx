@@ -115,13 +115,15 @@ function Requester({ data }: { data: RequestSidePanelData }) {
         <div className={styles.cardText}>
           <p className={styles.name}>{requester.name}</p>
           <p className={styles.cardLine}>
-            {requester.label && (
-              <>
-                {requester.label} <span aria-hidden="true">·</span>{" "}
-              </>
-            )}
             {requesterOf(request) === request.createdBy ? (
-              <>Requested {filed}</>
+              <>
+                {requester.label && (
+                  <>
+                    {requester.label} <span aria-hidden="true">·</span>{" "}
+                  </>
+                )}
+                Requested {filed}
+              </>
             ) : (
               <>
                 Filed by {request.creatorName ?? "Unknown member"}, {filed}
