@@ -7,9 +7,10 @@ import { copyParentPrdOnto } from "@/lib/request-prd-reuse";
 type ReuseResult = { success: true } | { error: string; sessionExpired?: true };
 
 /**
- * "Use ‹code›’s PRD" (#535, decided on #515; #719): copies a Follow-up's immediate parent's PRD onto it. The
- * Follow-up's Requester or an Admin may (`changeable`), whoever filed the parent, only while the Follow-up is Open and
- * has no PRD, and the parent has one. Identity comes from the session; the workspace from the page.
+ * "Use ‹code›’s PRD" (#535, decided on #515; #719): copies the PRD of the Original Request a Follow-up follows up
+ * onto it. The Follow-up's Requester or an Admin may (`changeable`), whoever filed the Original Request, only while
+ * the Follow-up is Open and has no PRD, and the Original Request has one. Identity comes from the session; the
+ * workspace from the page.
  */
 export async function copyParentPrd(requestId: string, context: { orgId: string }): Promise<ReuseResult> {
   if (!z.uuid().safeParse(requestId).success) return { error: "Request unavailable." };

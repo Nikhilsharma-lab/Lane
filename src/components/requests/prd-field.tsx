@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/arc/button/button";
 import { FieldError } from "@/components/forms/field-error";
-import { PRD_HINT, PRD_LABEL, type ParentPrd, parentPrdOffer } from "@/lib/request-prd";
+import { PRD_HINT, PRD_LABEL, type ParentPrd, originalPrdOffer } from "@/lib/request-prd";
 import { PrdFileName } from "./prd-file-name";
 import { PrdLink } from "./prd-link";
 import { PrdLinkPopover } from "./prd-link-popover";
@@ -89,7 +89,7 @@ export function PrdField({
         />
         {parent && onUseParent && !link && !file && (
           <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={onUseParent}>
-            {parentPrdOffer(parent.requestNumber)}
+            {originalPrdOffer(parent.requestNumber)}
           </Button>
         )}
       </div>

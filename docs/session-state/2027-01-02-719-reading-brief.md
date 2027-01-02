@@ -24,8 +24,8 @@ it merges into the integration branch, not `main`. Notes, run scripts, suite log
     breached at", and What we learned follows; a no-result closure shows "Closed without a result: ‹reason›" and its
     written reason. Decision 6: evidence, windows and Corrections stay in the Journey until #721.
   - **PRD:** the link shows its domain only; the whole address is its name and its Arc `Tooltip`. The reuse offer
-    reads "Use LAN-3’s PRD" on the page and in Edit Request (`parentPrdColumn` adds the parent's `requestNumber`: a
-    column of the existing read, no migration).
+    reads "Use LAN-3’s PRD" on the page and in Edit Request (`parentPrdColumn` adds the Original Request's
+    `requestNumber`: a column of the existing read, no migration).
   - **Reviewers** lose `OPTIONAL_LINE` and "No reviewers yet."; an empty **Iterations** is one line (heading and
     Link a Request), and both placeholders hold the new heights.
   - **The prose measure:** Problem, Original Request, Suggested change, the record's answers, the Goal's written
@@ -60,7 +60,7 @@ it merges into the integration branch, not `main`. Notes, run scripts, suite log
     why a plan-blocked pickup waits.
   - The Result sits beside the goal in a wrapping row, labelled "Result"; it reads the closing value, as the Journey
     does, and Corrections stay listed in the Journey.
-  - The reuse offer's new words apply in Edit Request too (one `parentPrdOffer`).
+  - The reuse offer's new words apply in Edit Request too (one `originalPrdOffer`).
   - After pickup an empty Reviewers list still reads "No reviewers."; a Viewer on an Open Request with none sees the
     heading alone. Iterations with history but no group keep "Not linked as Same problem now." and the history fold.
 - **Not done:** a physical phone, WebKit, VoiceOver itself, the Inbox preview below 1280 (it opens the page there), the

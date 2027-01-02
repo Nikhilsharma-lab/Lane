@@ -37,7 +37,7 @@ export type ParentPrd = {
 };
 
 /** The reuse offer, by the Original Request's code so it fits on one line (#719, spec #715): "Use LAN-3’s PRD". */
-export const parentPrdOffer = (requestNumber: number) => `Use ${formatRequestCode(requestNumber)}’s PRD`;
+export const originalPrdOffer = (requestNumber: number) => `Use ${formatRequestCode(requestNumber)}’s PRD`;
 export const PRD_ALREADY_SET = "This Request already has a PRD or brief.";
 export const PARENT_HAS_NO_PRD = "The Request this follows up has no PRD or brief to use.";
 

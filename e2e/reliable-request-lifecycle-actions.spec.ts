@@ -103,7 +103,7 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
         surface.viewport.width >= 1440
           ? detail.locator('[data-detail-meta="stage"]')
           : detail.locator("[data-detail-meta-controls]");
-      const expectStatus = (value: "open" | "in_progress" | "done", label: string, timeout?: number) =>
+      const expectStatus = (label: string, timeout?: number) =>
         surface.viewport.width >= 1440
           ? expect(status).toHaveText(new RegExp(`^${label}( |$)`), { timeout })
           : // The meta line's Status and Priority are named for the status: "Properties: Open, No priority".
@@ -132,12 +132,12 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
       failedPickup.release();
       await expect(toasts).toContainText("Try again if this Request is still Open");
       await expect(pickUp).toBeEnabled();
-      await expectStatus("open", "Open");
+      await expectStatus("Open");
       await page.unroute(actionPath);
 
       // A pick up is said in the polite region, with no success toast.
       await pickUp.click();
-      await expectStatus("in_progress", "In progress", 20_000);
+      await expectStatus("In progress", 20_000);
 
       const failedCompletion = await holdAndFailNextAction(page, actionPath);
       await expect(markDone).toBeEnabled();
@@ -151,18 +151,18 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
       failedCompletion.release();
       await expect(toasts).toContainText("Try again if this Request is still In progress");
       await expect(markDone).toBeEnabled();
-      await expectStatus("in_progress", "In progress");
+      await expectStatus("In progress");
       await page.unroute(actionPath);
 
       await markDone.click();
-      await expectStatus("done", "Done", 20_000);
+      await expectStatus("Done", 20_000);
       await expect(toasts).toContainText("Marked Done");
       // #135: a confirmed Mark Done asks "Is it live?". Not yet keeps the
       // Request at Done and brings back its Marked Done toast with Undo.
       await answerIsItLive(page, "not yet");
       await expect(toasts).toContainText("Marked Done");
       await expect(toasts.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
-      await expectStatus("done", "Done");
+      await expectStatus("Done");
     }
   } finally {
     await team.close(testInfo);
