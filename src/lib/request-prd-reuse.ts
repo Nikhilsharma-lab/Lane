@@ -26,7 +26,8 @@ const parent = alias(requests, "prd_parent");
  * and it has a PRD; else null. Only a Follow-up has one: an Iteration's Same problem link isn't a parent.
  */
 export function parentPrdColumn(auth: Access) {
-  return sql<ParentPrd | null>`(select json_build_object('id', ${parent.id}, 'title', ${parent.title},
+  return sql<ParentPrd | null>`(select json_build_object('id', ${parent.id},
+      'requestNumber', ${parent.requestNumber}, 'title', ${parent.title},
       'prdUrl', ${parent.prdUrl}, 'file', (select json_build_object('fileName', f.file_name, 'sizeBytes', f.size_bytes)
         from public.request_attachments f where f.id = ${parent.prdAttachmentId} and f.uploaded_at is not null))
     from public.requests ${parent} where ${parent.id} = ${requests.followUpOf} ${seeableSql(auth, parent)}

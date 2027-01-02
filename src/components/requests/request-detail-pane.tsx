@@ -69,7 +69,8 @@ export function RequestDetailPane({
   // pickup); Open measured Requests need one.
   const open = request.status === "open";
   // #535: a Follow-up whose immediate parent has a PRD (an Iteration has no parent). Its Requester or an Admin may copy
-  // it while Open with none; anyone reads "Same as ‹parent title›’s PRD" when the PRD is the parent's.
+  // it while Open with none ("Use LAN-3’s PRD", #719); anyone reads "Same as ‹parent title›’s PRD" when the PRD is the
+  // parent's.
   const parentPrd = request.parentPrd ?? null;
   const sameAs = sameAsParentPrd({ prdUrl: request.prdUrl ?? null, file: request.prdFile ?? null }, parentPrd);
   const prd = (
@@ -107,7 +108,7 @@ export function RequestDetailPane({
       remove={open && changes ? <PrdRemoveControl requestId={request.id} orgId={orgId} /> : null}
       offer={
         open && changes && !hasPrd(request) && parentPrd ? (
-          <ParentPrdControl requestId={request.id} orgId={orgId} title={parentPrd.title} />
+          <ParentPrdControl requestId={request.id} orgId={orgId} requestNumber={parentPrd.requestNumber} />
         ) : null
       }
       sameAs={sameAs ? parentPrd : null}

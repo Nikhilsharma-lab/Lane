@@ -321,6 +321,7 @@ describe("The Request page", () => {
     const linkParent = await parent();
     expect((await load(await followUp(linkParent)))?.parentPrd).toEqual({
       id: linkParent,
+      requestNumber: expect.any(Number),
       title: "Checkout problem",
       prdUrl: LINK,
       file: null,
@@ -328,6 +329,7 @@ describe("The Request page", () => {
     const fileParent = await parent({ file: { name: "checkout-prd.pdf", size: 2048 } });
     expect((await load(await followUp(fileParent), VIEWER))?.parentPrd).toEqual({
       id: fileParent,
+      requestNumber: expect.any(Number),
       title: "Checkout problem",
       prdUrl: null,
       file: { fileName: "checkout-prd.pdf", sizeBytes: 2048 },

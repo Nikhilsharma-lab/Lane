@@ -105,6 +105,17 @@ describe("the Request page's PRD or brief section", () => {
     expect(text(shown)).not.toContain("Needed before this can be picked up.");
   });
 
+  it("shows the link by its domain only, the whole address in its name and its tooltip (#719)", () => {
+    const shown = prdSection(render({ ...someoneElses, prdUrl: LINK } as RequestDetail)) ?? "";
+    const link = shown.match(/<a[^>]*href="https:[^"]*"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+    // It shows the domain; the address is not drawn beside it. Its name is the whole address.
+    expect(text(link).trim()).toBe("docs.google.com");
+    expect(link).toMatch(new RegExp(`aria-label="${LINK} \\(opens in a new tab\\)"`));
+    expect(text(shown)).not.toContain(LINK);
+    // It is the trigger of Arc's Tooltip, which holds the address and draws in the browser on hover or focus.
+    expect(link).toMatch(/^<a[^>]*data-state="closed"/);
+  });
+
   it("asks the Requester for one on an Open, measured Request without one, with the button", () => {
     const shown = text(prdSection(render(open)));
     expect(shown).toContain("Needed before this can be picked up.");

@@ -8,8 +8,16 @@ import { thrownMessage } from "@/lib/failure-messages";
 import { parentPrdOffer } from "@/lib/request-prd";
 import { copyParentPrd } from "./prd-reuse-actions";
 
-/** A Follow-up's "Use the PRD from ‹parent title›" on its Request page (#535): copies the parent's PRD, then shows it. */
-export function ParentPrdControl({ requestId, orgId, title }: { requestId: string; orgId: string; title: string }) {
+/** A Follow-up's "Use ‹code›’s PRD" on its Request page (#535, #719): copies the parent's PRD, then shows it. */
+export function ParentPrdControl({
+  requestId,
+  orgId,
+  requestNumber,
+}: {
+  requestId: string;
+  orgId: string;
+  requestNumber: number;
+}) {
   const [copying, setCopying] = useState(false);
   const refresh = useServerRefresh();
   const { toast } = useToastStack();
@@ -24,7 +32,7 @@ export function ParentPrdControl({ requestId, orgId, title }: { requestId: strin
   }
   return (
     <Button type="button" variant="secondary" size="sm" loading={copying} onClick={() => void copy()}>
-      {parentPrdOffer(title)}
+      {parentPrdOffer(requestNumber)}
     </Button>
   );
 }

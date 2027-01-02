@@ -5,7 +5,7 @@ import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack";
 import { AppProviders } from "@/test/app-providers";
 import type { RequestDetail } from "./detail-view";
 
-// #535 (#515): a Follow-up's "PRD or brief" section on its Request page: "Use the PRD from ‹parent title›" for its
+// #535 (#515): a Follow-up's "PRD or brief" section on its Request page: "Use ‹code›’s PRD" (#719) for its
 // Requester or an Admin, and "Same as ‹parent title›’s PRD" for everyone when its PRD is the parent's.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
@@ -35,7 +35,7 @@ import { RequestDetailPane } from "./request-detail-pane";
 const READER = "user_reader";
 const LINK = "https://docs.google.com/document/d/checkout-prd";
 const FILE = { fileName: "Checkout PRD.pdf", sizeBytes: 2 * 1024 * 1024 };
-const linkParent = { id: "parent-1", title: "Checkout problem", prdUrl: LINK, file: null };
+const linkParent = { id: "parent-1", requestNumber: 3, title: "Checkout problem", prdUrl: LINK, file: null };
 const fileParent = { ...linkParent, prdUrl: null, file: FILE };
 const followUp = {
   id: "follow-up-1",
@@ -101,10 +101,10 @@ const render = (request: RequestDetail, reader: { isAdmin?: boolean; readOnly?: 
   );
 const prdSection = (markup: string) => markup.match(/<section id="prd"[\s\S]*?<\/section>/)?.[0] ?? "";
 const text = (markup: string) => markup.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-const OFFER = "Use the PRD from Checkout problem";
+const OFFER = "Use LAN-3’s PRD";
 const SAME = "Same as Checkout problem’s PRD";
 
-describe("Use the PRD from ‹parent title›", () => {
+describe("Use ‹code›’s PRD (#719)", () => {
   it("is offered beside the PRD button to the Follow-up's Requester, and to an Admin on anyone's", () => {
     for (const [request, reader] of [
       [followUp, {}],

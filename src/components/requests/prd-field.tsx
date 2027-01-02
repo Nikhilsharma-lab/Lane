@@ -89,7 +89,7 @@ export function PrdField({
         />
         {parent && onUseParent && !link && !file && (
           <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={onUseParent}>
-            {parentPrdOffer(parent.title)}
+            {parentPrdOffer(parent.requestNumber)}
           </Button>
         )}
       </div>

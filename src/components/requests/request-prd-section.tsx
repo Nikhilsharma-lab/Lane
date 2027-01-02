@@ -8,11 +8,11 @@ import styles from "./prd.module.css";
 import { SectionHeading } from "./section-heading";
 
 /**
- * The Request page's "PRD or brief" section (#532, #496), under the goal summary: the PRD link with its domain, or
+ * The Request page's "PRD or brief" section (#532, #496), under the goal summary: the PRD link by its domain, or
  * the PRD file by its name with `download` (#533), or, while an Open measured Request has none, "Needed before this
  * can be picked up." `control` is the PRD button, which the page gives only the Requester or an Admin while the
  * Request is Open, and `remove` goes on the PRD's row to the same people, after a file's download. `offer` beside the
- * button is a Follow-up's "Use the PRD from ‹parent title›" (#535). `sameAs` names the parent whose PRD this one is,
+ * button is a Follow-up's "Use ‹code›’s PRD" (#535, #719). `sameAs` names the parent whose PRD this one is,
  * for "Same as ‹parent title›’s PRD". A Request picked up without a PRD has no section.
  */
 export function RequestPrdSection({
