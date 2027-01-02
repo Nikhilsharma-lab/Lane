@@ -70,8 +70,10 @@ export function rowDue(row: OverviewRequest, now: Date): DueSignal {
 export type RequestSort = "newest" | "oldest" | "title";
 export type RequestOrdering = RequestSort | "title_desc" | "status";
 export type RequestGrouping = "none" | "status" | "project" | "assignee";
-/** How many Done, Measuring and Closed Requests the reader can see in the workspace: the list read's grouped count (requests.ts). */
-export type FinishedCounts = { done: number; measuring: number; closed: number };
+/** How many Done, Measuring and Closed Requests the reader can see, and (#717) how many are Due soon or overdue. */
+export type FinishedCounts = { done: number; measuring: number; closed: number; due: number };
+/** The list read's grouped count (requests.ts): the workspace's, and (#717) each Project's by id, "none" for no Project. */
+export type ListCounts = FinishedCounts & { projects: Record<string, FinishedCounts> };
 /**
  * One group of the list (#564): `rows` are its top-level rows, `members` every Request whose own group it is, top-level
  * or nested here under its Original Request. A copy nested here from another group is in neither.

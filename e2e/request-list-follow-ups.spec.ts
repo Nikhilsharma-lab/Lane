@@ -104,7 +104,7 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await info.attach("nested", { body: await page.screenshot(), contentType: "image/png" });
     });
 
-    await test.step("a nested row's lines share one left edge, and the group counts end at one edge (#702)", async () => {
+    await test.step("a nested row's lines share one left edge (#702), and each group's count sits by its name (#717)", async () => {
       // L8: the ↳ mark sits before both lines (spec #715: the title, then the meta line), so they start at one x.
       for (const key of [`r:${o.id}/${f.id}`, `r:${o.id}/${f.id}/${g.id}`, `r:${f.id}/${g.id}`]) {
         const starts = await row(page, key).evaluate((element) => {
@@ -116,16 +116,29 @@ test("follow-ups show under their Original Request, one Request in every copy (#
         expect(starts[2], `${key}: the ↳ mark stands before the lines`).toBeLessThan(starts[0]);
         expect(new Set(starts.slice(0, 2)).size, `${key}: title and meta line start at ${starts.join(", ")}`).toBe(1);
       }
-      // L11: Open's count sits before its +, and every other group's count ends at the same x.
-      const ends = await page
-        .locator('[data-grid-row^="g:"]')
-        .evaluateAll((headers) =>
-          headers.map((header) =>
-            Math.round(header.querySelector("button > span:last-child")!.getBoundingClientRect().right),
-          ),
-        );
-      expect(ends.length).toBeGreaterThan(1);
-      expect(new Set(ends).size, `the group counts end at ${ends.join(", ")}`).toBe(1);
+      // #717 (replacing #702's L11): each count is a bare number right beside its group's name, and every header keeps
+      // the + cell, Open's with its button and the others empty, so the cells line up down the list.
+      const headers = await page.evaluate(() =>
+        [...document.querySelectorAll('main [data-grid-row^="g:"]')].map((header) => {
+          const [name, count] = [...header.querySelectorAll("button > span")].map((span) =>
+            span.getBoundingClientRect(),
+          );
+          const cell = header.querySelector('[role="gridcell"]:last-child')!.getBoundingClientRect();
+          return {
+            gap: count.left - name.right,
+            text: header.querySelector("button > span:last-child")!.textContent,
+            cell: [Math.round(cell.left), Math.round(cell.right)].join("–"),
+          };
+        }),
+      );
+      expect(headers.length).toBeGreaterThan(1);
+      for (const header of headers) {
+        expect(header.text).toMatch(/^\d+$/);
+        expect(header.gap, "the count follows its name").toBeGreaterThanOrEqual(0);
+        expect(header.gap, "the count follows its name").toBeLessThan(16);
+      }
+      const cells = headers.map((header) => header.cell);
+      expect(new Set(cells).size, `the + cells sit at ${cells.join(", ")}`).toBe(1);
     });
 
     await test.step("the preview's stepper counts each Request once, and Show more raises the total (#636)", async () => {

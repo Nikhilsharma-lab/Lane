@@ -64,9 +64,10 @@ describe("Request property reads preserve the workspace boundary", () => {
     for (const where of list.sql.match(/where \([^)]*\)/g) ?? [])
       expect(where).not.toContain('"requests"."project_id"');
     expect(list.sql.match(/(?<!filter \()where \(/g)).toHaveLength(2);
-    // A212: the finished half also counts each finished status, inside the workspace, with no Project filter.
+    // A212: the finished half also counts each finished status, inside the workspace, with no Project filter; #717:
+    // Due soon or overdue too, and each Project's counts, grouped in the same subquery.
     expect(list.sql).toMatch(
-      /\(select jsonb_build_object\('done', count\(\*\) filter \(where .*'measuring', count\(\*\) filter \(where .*'closed', count\(\*\) filter \(where .*\) from "requests" where "requests"\."org_id" = \$\d+\) from "requests"/,
+      /\(select jsonb_build_object\('done', .*'measuring', .*'closed', .*'due', .*'projects', .* from \(select coalesce\("requests"\."project_id"::text, 'none'\) as project, count\(\*\) filter \(where .* as done, .* as measuring, .* as closed, .* as due from "requests" where "requests"\."org_id" = \$\d+ group by 1\) as counted\) from "requests"/,
     );
     // Both halves join Projects and the Requester's membership within the workspace and filter by it; the counts filter
     // by it too.
@@ -88,7 +89,9 @@ describe("Request property reads preserve the workspace boundary", () => {
     await RequestsWorkspace();
     const [list] = recorded.queries;
     expect(list.sql).not.toMatch(/"requests"\."created_by" = \$\d+/);
-    expect(list.sql).toMatch(/from "requests" where "requests"\."org_id" = \$\d+\) from "requests"/);
+    expect(list.sql).toMatch(
+      /from "requests" where "requests"\."org_id" = \$\d+ group by 1\) as counted\) from "requests"/,
+    );
     expect(orgParams(list)).toHaveLength(7);
   });
 

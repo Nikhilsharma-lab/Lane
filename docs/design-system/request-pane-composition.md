@@ -6,9 +6,9 @@ Inbox triage's open item. Never build a second visual mock. For colour provenanc
 runtime values and editing rules are in [the theme file](theme-file.md).
 
 **Approved, being built (spec #715, approved 2026-12-23):** the side panel's This Request, follow-up tree and 420px
-dock rule (#720), the Activity stream (#721), and the list's toolbar (#717) replace what this page describes; the
-list's rows (#716), the bar's slot and More actions (#718) and the column's brief (#719) are built and described
-below.
+dock rule (#720) and the Activity stream (#721) replace what this page describes; the list's rows (#716), its
+toolbar, status menu, group headers and empty lines (#717), the bar's slot and More actions (#718) and the column's
+brief (#719) are built and described below.
 This page still describes what is built; each ticket rewrites its part as it ships. Build from the spec, not from
 the sections below, where they differ.
 
@@ -65,30 +65,19 @@ Side panel      Requester's card · properties · Follow-up of / Follow-ups · O
 
 ## The reading column's brief (#719)
 
-- **The meta line** (`DetailMetaLine`, `detail-properties.tsx`) replaces the state line: `--text-secondary` at
-  `--text-sm`, its parts set apart by a dot hidden from screen readers. The stage ("Open", "Closed without a
-  result"; Measuring reads "Measuring until 1 Nov · due in 3 days", "due today" or "overdue 2 days", the overdue
-  words in `--request-warning-ink`), "‹n› comments" (a link to the Conversation until #721, only when there are
-  comments, with #700's touch target), and "Follow-up of LAN-n ‹title›" as a link at every width. Below the dock
-  (or folded) the stage is today's Status control with Priority beside it, the countdown words after Status;
-  docked it is text and the panel holds them. The bar's lines read under it on phones. No "Can’t pick up yet"
-  Alert: the bar's slot says what pickup waits on, the PRD section and the Goal what is missing.
-- **The Goal** (`ExpectedImpactSummary`, the Intake review's too) has one shape: "Goal" once; the metric and its goal
-  on one line at the body's size ("Invoices paid by due date · 70% (from 58%)"), or a check's own words; the
-  current value's line when it is missing or new; each guardrail on a quiet line ("Support tickets stays at or
-  below 50"); one quiet small line for Audience · Platform · window (older goals: · Data: ‹source› · Check in ‹n›
-  days). A check's How to check and It passes when are prose. Once Closed, the Result sits beside the goal
-  (`resultAgainstGoal`; "Closed without a result: ‹reason›" with the written reason under it), guardrails add "·
-  held at" or "· breached at", and What we learned follows. It reads the saved closure; Corrections stay in the
-  Journey until #721.
-- **PRD or brief:** a link shows its domain only; the whole address is its name and its Arc `Tooltip`. The reuse
-  offer reads "Use LAN-3’s PRD" (also in Edit Request).
-- **Reviewers** (in the Journey's Open step until #721) lose the explainer and "No reviewers yet."; after pickup an
-  empty list still reads "No reviewers.". An empty **Iterations** is one line: its heading and Link a Request.
-- **The prose measure:** Problem, Original Request, Suggested change, the record's written answers, the Goal's
-  written parts, the No measurable impact reason, comment bodies and the written reason in an Activity row stop at
-  `--lane-prose-width`, aligned left. The title, the meta line, the Goal's numbers, rows and the comment box keep
-  the column's 720px. `e2e/request-prose-measure.spec.ts` checks it at 1440.
+- **Meta line** (`DetailMetaLine`): `--text-secondary` at `--text-sm`, parts set apart by a hidden dot: the stage
+  (Measuring: "Measuring until 1 Nov · due in 3 days", "due today", "overdue 2 days" in `--request-warning-ink`),
+  "‹n› comments" (only with comments; #700's touch target), "Follow-up of LAN-n ‹title›" at every width. Below the
+  dock or folded the stage is Status with Priority beside it; docked, text. No "Can’t pick up yet" Alert.
+- **Goal** (`ExpectedImpactSummary`, Intake's review too): "Goal" once; "‹metric› · ‹goal›" at the body's size (or
+  a check's words); a quiet line per guardrail ("‹metric› stays at or below 50"); one small line for Audience ·
+  Platform · window. Once Closed the Result sits beside the goal (or "Closed without a result: ‹reason›"),
+  guardrails say held or breached, and What we learned follows. Corrections stay in the Journey until #721.
+- **PRD:** a link by its domain; the address is its name and its `Tooltip`. The offer reads "Use LAN-3’s PRD".
+- **Reviewers** lose the explainer and "No reviewers yet."; an empty **Iterations** is one line.
+- **Measure:** Problem, Original Request, Suggested change, the record's answers, the Goal's written parts, the No
+  measurable impact reason, comment bodies and Activity reasons stop at `--lane-prose-width`; the title, lines,
+  numbers and the comment box keep 720px (`e2e/request-prose-measure.spec.ts`).
 
 Headings: the title is the page's h1 and the preview's h2; sections and the panel's blocks are one level below
 (`SectionHeading`, `PreviewHeadings`). Every section heading in the reading column takes `.sectionHeading`
@@ -111,9 +100,31 @@ Headings: the title is the page's h1 and the preview's h2; sections and the pane
 
 ```text
 List (312–360px)                   Preview (the rest)                     Side panel (320px, from a 1080px window)
-title, up to two lines · · · age   stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
+◷ All 60 ⌄ · · · ⧩ ≡ ⚟ | ◫ ▯        stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
+⌄ Open 3 · · · · · · · · · · · · +
+title, up to two lines · · · age
 status · priority · LAN-n · [Requester] · Project · ●● · signals … assignee
 ```
+
+- **The status filter** (spec #715, #717) is one Arc `DropdownMenu` button at every width (`tasks/status-menu.tsx`):
+  the current view's glyph, its full name (never cut: "Due soon or overdue" reads whole at 390), its count as a bare
+  muted number, and a chevron. The menu opens under it and lists every view with its glyph and count, the current one
+  checked; the items are `menuitemradio`s (A29), each read with its count in words ("Open (3 Requests)"). Counts are
+  within the shown Project (`status-view-counts.ts`): Open and In progress count the loaded rows; Done, Measuring,
+  Closed and Due soon or overdue take the list read's counts, which come per Project from the same query
+  (`finishedCountsOf`, decision 2 on spec #715), so they are exact past the newest 50 and match the group headers. A
+  title or label filter doesn't narrow them.
+- **The toolbar's buttons** are Arc ghost icon buttons at `--toolbar-icon-size`, none with a border, each with its own
+  glyph and a tooltip: the title filter (`Funnel`, A214), Add filter (`ListFilter`, Arc `FilterMenu` with
+  `triggerVariant="ghost"`), Display (`SlidersHorizontal`), a rule, then the preview toggle (`Columns2`, its tooltip
+  with Space) and the summary (`PanelRight`). Touch keeps the 32px look and the 44px tap (A27).
+- **Group headers** are the chevron, the name and a bare count in `--text-muted` right beside it, with no bar or fill
+  (hover draws `--interaction-hover`). The row's name reads the count in words ("Open, 3 Requests"). Every header keeps
+  the + cell, empty but on Open's, so the cells line up down the list (decision 1 on spec #715; this replaced #702's
+  counts at one edge).
+- **The list's empty lines** (`ListEmptyState`) draw their icon in `--text-muted`, a status view's glyph included, so
+  "Nothing is Closed yet" never draws the success green; their words are unchanged (A224). The first-run welcome sits
+  on the same quiet toolbar row, unchanged.
 
 - **Triage rows put the title first** (spec #715, #716). Line 1 is the title, cut by line clamp at two lines with no
   tooltip (the whole title stays in the DOM and the row's name, and the preview shows it whole), and the age at the
@@ -219,5 +230,6 @@ Walk the page as Admin, Member and Viewer at 1440, 1024, 768 and 390, light and 
 docks or opens in the popup, ] folds it and the fold survives a reload. Verify Escape and focus return, the
 comment count's jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered;
 `e2e/request-page-inbox-layout.spec.ts` walks it. On the list, `e2e/request-preview-beside-list.spec.ts` walks the panes,
-folds and keys across the 1080px and 680px rules, and `list-panes.test.ts` holds the rule. Never run database-reset
+folds and keys across the 1080px and 680px rules, and `list-panes.test.ts` holds the rule;
+`status-menu-first-render.test.ts` covers the status menu and the headers' counts. Never run database-reset
 tests for a visual review.

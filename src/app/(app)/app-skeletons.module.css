@@ -6,23 +6,27 @@
   width: calc(var(--space-1) * 40);
   max-width: 100%;
 }
-/* #275 (A225): the toolbar's status pills and icon buttons, as outlines at their loaded size. */
-.pill {
+/* #275 (A225), #717: the toolbar's status menu and its borderless icon buttons at their loaded size, each a quiet bar
+   where the loaded one draws its name or glyph. */
+.statusButton {
+  display: block;
   flex: none;
+  width: calc(var(--space-1) * 20);
   height: var(--control-height-sm);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-pill);
-}
-.pillShort {
-  width: calc(var(--space-1) * 18);
-}
-.pillLong {
-  width: calc(var(--space-1) * 28);
+  border-radius: var(--radius-control);
+  background: var(--skeleton-fill);
 }
 .tool {
-  display: block;
+  display: grid;
   height: var(--toolbar-icon-size);
-  border: var(--border-width) solid var(--border);
+  place-items: center;
+}
+.tool::after {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+  border-radius: var(--radius-control);
+  background: var(--skeleton-fill);
+  content: "";
 }
 /* The group header matches the loaded table header, independently of record row height. */
 .groupHeader {
@@ -34,11 +38,10 @@
   max-width: 50%;
   padding-inline: var(--space-2);
 }
-/* #702 (L11): the count ends where the loaded header's does, before the room Open's + takes. */
+/* #717: the count sits beside the name, as the loaded header's does. */
 .groupCount {
   display: block;
-  width: calc(var(--space-1) * 16);
-  margin-inline: auto calc(var(--group-add-width) + var(--space-2));
+  width: calc(var(--space-1) * 6);
 }
 /* #636, spec #715: the Triage row, title first. Each line keeps the loaded row's type and holds a space, so it is as
    tall; its bar sits over it. */

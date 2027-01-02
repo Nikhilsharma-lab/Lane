@@ -13,22 +13,14 @@ import styles from "./app-skeletons.module.css";
 import { Placeholder } from "@/components/loading/placeholder";
 
 const ROWS = Array.from({ length: 12 }, (_, index) => index);
-// The status pills' widths, in the order the list shows them: All, Open, In progress, Done, Measuring, Closed.
-const PILLS = [
-  styles.pillShort,
-  styles.pillShort,
-  styles.pillLong,
-  styles.pillShort,
-  styles.pillLong,
-  styles.pillShort,
-];
-// The toolbar's icon buttons: title filter, Add filter, Display, the preview (#636) and the list summary.
-const TOOLS = [0, 1, 2, 3, 4];
+// The toolbar's icon buttons: title filter, Add filter and Display, a rule (#717), then the preview (#636) and the list
+// summary.
+const TOOLS = [0, 1, 2, "divider", 3, 4] as const;
 
 // The Request detail route has its own loading.tsx; this skeleton only ever stands in for the list.
 // Plan item 2.0 and #275 (A225): the real page's shape, in its own layout classes: the strip with its title, Save view
-// and New Request, the toolbar with its status pills and icon buttons, a group header and Inbox triage's rows (#636), so
-// the first row, the pills and Save view land where the loaded ones do. The one live region is the strip's title;
+// and New Request, the toolbar with its status menu and icon buttons, a group header and Inbox triage's rows (#636), so
+// the first row, the status menu and Save view land where the loaded ones do. The one live region is the strip's title;
 // everything below it is decorative. It imports no list code (requests-overview.tsx explains why).
 export function RequestsWorkspaceLoading() {
   return (
@@ -67,16 +59,18 @@ export function RequestsWorkspaceLoading() {
               <div className={tableStyles.toolbarStack}>
                 <div className={tableStyles.toolbar}>
                   <div className={tableStyles.status}>
-                    <div data-skeleton-part="pills" className={tableStyles.statusRow}>
-                      {PILLS.map((width, index) => (
-                        <span key={index} className={`${styles.pill} ${width}`} />
-                      ))}
+                    <div data-skeleton-part="status" className={tableStyles.statusRow}>
+                      <span className={styles.statusButton} />
                     </div>
                   </div>
                   <div className={tableStyles.actions}>
-                    {TOOLS.map((tool) => (
-                      <span key={tool} className={`${tableStyles.iconButton} ${styles.tool}`} />
-                    ))}
+                    {TOOLS.map((tool) =>
+                      tool === "divider" ? (
+                        <span key={tool} className={tableStyles.divider} />
+                      ) : (
+                        <span key={tool} className={`${tableStyles.iconButton} ${styles.tool}`} />
+                      ),
+                    )}
                   </div>
                 </div>
               </div>

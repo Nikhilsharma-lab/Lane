@@ -18,8 +18,8 @@ export type ListEmptyLine =
       clearFilters: boolean;
     };
 
-/** Each status pill's own line: a heading and, where the line has one, its second sentence. */
-const PILL_LINES: Record<Exclude<RequestStatusFilter, "all">, [string, string]> = {
+/** Each status view's own line: a heading and, where the line has one, its second sentence. */
+const VIEW_LINES: Record<Exclude<RequestStatusFilter, "all">, [string, string]> = {
   open: ["Nothing is Open", "New Requests start here."],
   in_progress: ["Nothing is In progress", "Requests move here when someone picks them up."],
   done: ["Nothing is Done", "Requests move here when the work is finished."],
@@ -29,7 +29,7 @@ const PILL_LINES: Record<Exclude<RequestStatusFilter, "all">, [string, string]> 
 };
 
 /**
- * In this order: the empty workspace's welcome; a status pill's own line when only a pill narrows the list (on a
+ * In this order: the empty workspace's welcome; a status view's own line when only the status menu narrows the list (on a
  * Project page too), with New Request on Open's for anyone who can file; otherwise the generic line, whose Clear
  * filters clears only what was added; otherwise the empty line, with New Request on a Project page for anyone who can
  * file.
@@ -48,7 +48,7 @@ export function listEmptyLine(
       clearFilters: true,
     };
   if (view.status !== "all") {
-    const [title, description] = PILL_LINES[view.status];
+    const [title, description] = VIEW_LINES[view.status];
     return { kind: "status", title, description, newRequest: view.status === "open" && !readOnly, clearFilters: false };
   }
   // #701: an empty Project page offers New Request (filed into that Project) to anyone who can file; a Viewer gets

@@ -28,6 +28,9 @@
 .item { position: relative; display: flex; min-height: var(--menu-row-height, calc(var(--space-1) * 9)); align-items: center; gap: var(--menu-item-gap, calc(var(--space-1) * 2.5)); padding: var(--menu-item-padding, 0 calc(var(--space-1) * 2.75)); border-radius: var(--menu-item-radius, var(--radius-control)); color: var(--foreground); font-size: var(--text-sm); cursor: pointer; outline: none; transition: color var(--duration-fast) var(--ease-standard), opacity var(--duration-standard) var(--ease-enter) calc(min(var(--i, 0), 4) * calc(var(--duration-standard) * 0.175)), transform var(--duration-standard) var(--ease-enter) calc(min(var(--i, 0), 4) * calc(var(--duration-standard) * 0.175)); }
 .icon { display: inline-flex; width: var(--icon-size-md); color: var(--text-secondary); }
 .trailingIcon { display: inline-flex; align-items: center; flex: none; width: var(--icon-size-md); margin-inline-start: auto; }
+/* Lane adaptation (#717): an item's meta sits at the row's end, before its trailing icon. */
+.meta { display: inline-flex; flex: none; align-items: center; margin-inline-start: auto; padding-inline-start: var(--space-3); }
+.meta + .trailingIcon { margin-inline-start: 0; }
 .separator { height: calc(var(--space-1) * 0.25); margin: var(--space-1) calc(var(--space-1) * -1); background: var(--border-subtle); }
 .destructive { color: var(--danger); }
 .destructive .icon { color: var(--danger); }

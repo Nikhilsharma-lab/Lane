@@ -18,7 +18,7 @@ import {
 import { useRequestListFilters } from "@/components/requests/list-filters";
 import { usePendingMutations } from "@/components/requests/pending-mutations-provider";
 import { useSharedWorkspaceProjects } from "@/components/projects/workspace-projects-provider";
-import { rowJourney, type FinishedCounts, type OverviewRequest } from "@/lib/request-overview";
+import { rowJourney, type ListCounts, type OverviewRequest } from "@/lib/request-overview";
 import { FINISHED_VIEWS, finishedViewOf, type FinishedView, type RequestStatusFilter } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
 import styles from "./requests-overview.module.css";
@@ -79,7 +79,7 @@ function useOlderRequests(
   status: RequestStatusFilter,
   context: { orgId: string } | undefined,
   hasOlderFinished: boolean,
-  finishedCounts: FinishedCounts | undefined,
+  finishedCounts: ListCounts | undefined,
 ) {
   const [older, setOlder] = useState<OlderPages>({ pages: {}, more: {}, pending: null, error: null });
   // Server rows win over older pages, so a revalidated row is never shown twice.
@@ -209,7 +209,7 @@ export function RequestsOverview({
   /** Finished Requests (Done, Measuring, Closed) older than the loaded ones exist on the server. */
   hasOlderFinished?: boolean;
   /** A212: every finished Request the reader can see, by status, for the group headers. */
-  finishedCounts?: FinishedCounts;
+  finishedCounts?: ListCounts;
   /** Plan item 2.12: who is reading, for the Request preview (read with the page; no extra query). */
   viewer?: PeekViewer;
 }) {

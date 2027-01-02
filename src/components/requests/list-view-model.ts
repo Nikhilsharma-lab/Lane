@@ -5,12 +5,14 @@ import {
   sortRequestRows,
   visibleOriginal,
   type FinishedCounts,
+  type ListCounts,
   type ListFilters,
   type OverviewRequest,
   type RequestRowGroup,
 } from "@/lib/request-overview";
 import { finishedViewOf, SHOWN_STEP, type FinishedView } from "@/lib/request-workspace";
 import { hasAddedFilters } from "./added-filters";
+import { countsIn } from "./status-view-counts";
 import { chainOf, isRequestKey, type GridKey } from "./request-grid-keys";
 import type { ListViewState } from "./list-view-state";
 import { captureSequence, sequencePosition, type SequencePosition } from "./request-sequence";
@@ -38,7 +40,7 @@ const FINISHED_GROUPS: Partial<Record<string, keyof FinishedCounts>> = {
 };
 
 /** What the server says about the finished Requests it has not sent: each finished status's full count, and which older-finished reads have more. */
-export type ListServerFacts = { finishedCounts?: FinishedCounts; olderMore?: Partial<Record<FinishedView, boolean>> };
+export type ListServerFacts = { finishedCounts?: ListCounts; olderMore?: Partial<Record<FinishedView, boolean>> };
 
 /**
  * #564: one row the list draws. A Request shows once per group: top-level (depth 0, key "r:{id}"), or nested under
@@ -133,15 +135,21 @@ export function listViewModel(view: ListViewState, rows: OverviewRequest[], serv
     walk(top, `r:${top.id}`, 0, new Set([top.id]));
     return out;
   };
-  // Only the status view narrows the server's counts; a Project page or an added filter leaves the loaded rows to count.
-  const countsApply = filters.project === "all" && !hasAddedFilters(filters);
+  // The status view and the Project (#717: the server counts each one) narrow the server's counts; a title or label
+  // filter leaves the loaded rows to count.
+  const counts = hasAddedFilters({ ...filters, project: "all" })
+    ? undefined
+    : countsIn(server.finishedCounts, filters.project);
   const groups = grouped
     .map((group): ListGroup => {
       const finished = view.grouping === "status" ? FINISHED_GROUPS[group.key] : undefined;
+      // #717: in Due soon or overdue, Measuring counts the server's due ones, as the status menu does.
       const known =
-        finished && countsApply && server.finishedCounts && (filters.status === "all" || filters.status === finished)
-          ? server.finishedCounts[finished]
-          : undefined;
+        finished && counts && (filters.status === "all" || filters.status === finished)
+          ? counts[finished]
+          : finished === "measuring" && counts && filters.status === "due"
+            ? counts.due
+            : undefined;
       const own = group.members.length;
       const count = Math.max(known ?? 0, own);
       // The older-finished read this group continues: its own status, or the status view it is part of. Finished

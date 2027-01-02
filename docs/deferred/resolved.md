@@ -188,3 +188,7 @@ Part of `DEFERRED.md`, which lists every trigger. Its authority note applies her
   Source: branch diff `src/db/index.ts` (`- max: 3` / `+ max: 4`) vs current main `src/db/index.ts:25`
   (`max: 3`). If pool sizing ever needs revisiting, do it against real observed load as a fresh decision —
   not by resurrecting this branch. — branch-backlog drain, 2026-07-01.
+- ~~**Faint status pills overlap Request rows at 390px.**~~ (pre-launch, from #167's c902 screenshots: an apparent
+  measurement copy of the status pills beneath the visible All/More controls.) RESOLVED by spec #715's #717
+  (2026-12-30): the status filter is one Arc menu button at every width, and the pills, their measuring copy and the
+  "N more" fold are gone (`tasks/status-menu.tsx`). Walked at 390, 768, 1024 and 1440 in light and dark.

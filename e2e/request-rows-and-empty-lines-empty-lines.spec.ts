@@ -8,17 +8,40 @@ import { streamedIn } from "./helpers/streamed";
 import { row, SCHEMES, scheme, seed, shot } from "./request-rows-and-empty-lines-fixtures";
 
 /**
- * Build 5.3 of #256 (#274): Request rows, status pills, empty lines and toolbar menus, driven as a person would.
+ * Build 5.3 of #256 (#274): Request rows, the status menu (spec #715, #717), empty lines and toolbar menus, driven as a
+ * person would.
  * A22 chips never overlap at 768 and 1024; A25 selected rows and the active Project keep their colours; A28 menu
  * icons; A213 priority at every status, changeable only while Open; A228 greyed statuses say why; chip text is at
  * least 11px and the Needs a PRD badge passes contrast in light and dark; phone titles take two lines; a slow tap shows
- * it is working. A224 each pill's own empty line; A215 chips and the match bar only for added filters, and Clear all
- * keeps the page's Project; A226 and A227 the Display and Add filter popovers.
+ * it is working. A224 each status view's own empty line, its icon never the success green (#717); A215 chips and the
+ * match bar only for added filters, and Clear all keeps the page's Project; A226 and A227 the Display and Add filter
+ * popovers; A29 the status menu's views are radios with their glyphs.
  */
 
 const activeFilters = (page: Page) => page.locator('[aria-label="Active filters"]');
+/** #717: the status filter, one menu button at every width. */
+const statusButton = (page: Page) =>
+  page.getByRole("main").getByRole("group", { name: "Request status", exact: true }).getByRole("button");
+const view = (page: Page, name: string) =>
+  page.getByRole("menuitemradio", { name: new RegExp(`^${name} \\(\\d+ Requests?\\)$`) });
+async function chooseView(page: Page, name: string) {
+  await statusButton(page).click();
+  await view(page, name).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(statusButton(page)).toHaveAccessibleName(new RegExp(`^${name} \\(\\d+ Requests?\\)$`));
+}
+/** An empty line's icon draws --text-muted, the colour a probe in the same place resolves it to. */
+const iconInk = (section: ReturnType<Page["locator"]>) =>
+  section.evaluate((element) => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--text-muted)";
+    element.append(probe);
+    const muted = getComputedStyle(probe).color;
+    probe.remove();
+    return { icon: getComputedStyle(element.querySelector("svg")!).color, muted };
+  });
 
-test("each status pill has its own empty line; chips only for added filters (#274, A224, A215)", async ({
+test("each status view has its own empty line; chips only for added filters (#274, #717, A224, A215)", async ({
   page,
   browser,
 }, info) => {
@@ -30,13 +53,11 @@ test("each status pill has its own empty line; chips only for added filters (#27
     const orgId = await provisionAndSignIn(page, owner, { name: "Empty Lines Owner", workspaceName: "Empty lines" });
     const seeded = await seed(orgId, owner.id);
     await page.setViewportSize({ width: 1440, height: 900 });
-    // #636: the pills and the empty lines across the list's full width, as before the preview showed from arrival.
+    // #636: the status menu and the empty lines across the list's full width, as before the preview showed from arrival.
     await page.addInitScript(() => window.localStorage.setItem("lane:request-preview", "folded"));
-    const pills = page.getByRole("group", { name: "Status views", exact: true });
-    const pill = (name: string) => pills.getByRole("button", { name, exact: true });
     const line = (title: string) => page.getByRole("heading", { level: 2, name: title, exact: true });
 
-    // On an empty Project page, each pill's line: no chip, no match bar, no Clear filters; Open's has New Request.
+    // On an empty Project page, each view's line: no chip, no match bar, no Clear filters; Open's has New Request.
     await page.goto(`/?project=${seeded.emptyProject}`);
     await expect(line("No Requests in this Project yet")).toBeVisible();
 
@@ -89,10 +110,13 @@ test("each status pill has its own empty line; chips only for added filters (#27
     for (const colorScheme of SCHEMES) {
       await scheme(page, colorScheme);
       for (const [name, title, description] of lines) {
-        await pill(name).click();
+        await chooseView(page, name);
         const heading = line(title);
         await expect(heading).toBeVisible();
         const state = page.locator("section").filter({ has: heading });
+        // #717: the icon is muted, never a status's ink (Done and Closed would be the success green).
+        const ink = await iconInk(state);
+        expect(ink.icon, `${name}'s empty line icon`).toBe(ink.muted);
         if (description) await expect(state.getByText(description, { exact: true })).toBeVisible();
         await expect(state.getByRole("link", { name: "New Request", exact: true })).toHaveCount(
           name === "Open" ? 1 : 0,
@@ -106,18 +130,18 @@ test("each status pill has its own empty line; chips only for added filters (#27
     }
     await scheme(page, "light");
 
-    // A status chosen from Add filter presses its pill and still makes no chip.
+    // A status chosen from Add filter becomes the status menu's view and still makes no chip.
     await page.locator('[data-slot="requests-toolbar"] [data-filter-trigger]').click();
     const addFilter = page.getByRole("dialog", { name: "Add filter" });
     await expect(addFilter.getByRole("menuitem", { name: /^Project/ })).toHaveCount(0);
     await addFilter.getByRole("menuitem", { name: /^Status/ }).click();
     await addFilter.getByRole("menuitemradio", { name: /^Closed/ }).click();
     await expect(line("Nothing is Closed yet")).toBeVisible();
-    await expect(pill("Closed")).toHaveAttribute("aria-pressed", "true");
+    await expect(statusButton(page)).toHaveAccessibleName(/^Closed \(\d+ Requests?\)$/);
     await expect(activeFilters(page)).toHaveCount(0);
 
-    // An added filter brings the generic line, its chip and the match bar; Clear filters keeps the pill and the Project.
-    await pill("Done").click();
+    // An added filter brings the generic line, its chip and the match bar; Clear filters keeps the view and the Project.
+    await chooseView(page, "Done");
     await page.getByRole("button", { name: "Filter by title", exact: true }).click();
     await page.getByRole("searchbox", { name: "Filter by title", exact: true }).fill("zzz");
     await page.keyboard.press("Escape");
@@ -138,10 +162,15 @@ test("each status pill has its own empty line; chips only for added filters (#27
     );
     await expect(activeFilters(page)).toHaveCount(0);
 
-    // On a Project page with Requests, a pill adds no chip; Clear all clears the added filter and keeps the Project.
+    // On a Project page with Requests, a view adds no chip; Clear all clears the added filter and keeps the Project.
+    // #717: the menu counts within the Project, as the group headers do.
     await page.goto(`/?project=${seeded.project}`);
     await expect(row(page, seeded.open)).toBeVisible();
-    await pill("Open").click();
+    const openHeader = await page.locator('[data-grid-row="g:status:open"]').getAttribute("aria-label");
+    await statusButton(page).click();
+    await expect(view(page, "Open")).toHaveAccessibleName(`Open (${openHeader!.replace(/^Open, /, "")})`);
+    await page.keyboard.press("Escape");
+    await chooseView(page, "Open");
     await expect(row(page, seeded.open)).toBeVisible();
     await expect(activeFilters(page)).toHaveCount(0);
     await page.getByRole("button", { name: "Filter by title", exact: true }).click();
@@ -158,7 +187,7 @@ test("each status pill has its own empty line; chips only for added filters (#27
     );
     await expect(page.getByRole("heading", { level: 1, name: "Checkout and billing redesign" })).toBeVisible();
 
-    // The whole list: a pill with nothing in it says so in its own words too.
+    // The whole list: a view with nothing in it says so in its own words too.
     await page.goto("/?status=measuring");
     await expect(line("Nothing is Measuring")).toBeVisible();
     await expect(activeFilters(page)).toHaveCount(0);
@@ -182,24 +211,33 @@ test("each status pill has its own empty line; chips only for added filters (#27
     await expect(page).toHaveURL((url) => !url.searchParams.has("project"));
     await expect(row(page, seeded.done)).toBeVisible();
 
-    // A29: the "N more" menu insets its items with their glyphs. Its items are the status choices, so a screen reader
-    // hears which one is current, not only a check mark it can't see.
-    await page.setViewportSize({ width: 480, height: 844 });
-    await page.goto("/");
-    const more = page.locator("[data-status-more] button").first();
-    await expect(more).toBeVisible();
-    await more.click();
-    const items = page.getByRole("menuitemradio");
-    expect(await items.count()).toBeGreaterThan(0);
-    for (const item of await items.all()) {
-      await expect(item.locator("svg").first()).toBeVisible();
-      await expect(item).toHaveAttribute("aria-checked", "false");
+    // #717: one status button at every width, "Due soon or overdue" whole in it. A29: the menu lists every view with
+    // its glyph and its count, and its items are the status choices, so a screen reader hears which one is current.
+    for (const width of [390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/?status=due");
+      await expect(statusButton(page)).toHaveCount(1);
+      await expect(statusButton(page)).toHaveAccessibleName(/^Due soon or overdue \(\d+ Requests?\)$/);
+      const cut = await statusButton(page).evaluate((button) => {
+        const name = [...button.querySelectorAll("span")].find((span) => span.textContent === "Due soon or overdue")!;
+        return name.scrollWidth > name.clientWidth || button.scrollWidth > button.clientWidth;
+      });
+      expect(cut, `the view's name is cut at ${width}`).toBe(false);
+      await statusButton(page).click();
+      const items = page.getByRole("menuitemradio");
+      await expect(items).toHaveCount(7);
+      for (const item of await items.all()) {
+        await expect(item.locator("svg").first()).toBeVisible();
+        await expect(item).toHaveAccessibleName(/^[A-Z][a-z ]+ \(\d+ Requests?\)$/);
+      }
+      await expect(page.getByRole("menuitemradio", { checked: true })).toHaveCount(1);
+      await expect(view(page, "Due soon or overdue")).toHaveAttribute("aria-checked", "true");
+      await shot(page, info, `status-menu-${width}`);
+      await page.keyboard.press("Escape");
     }
-    await shot(page, info, "status-more");
-    await page.keyboard.press("Escape");
 
-    // Touch: a slow tap on a row shows it is pressed and, after 0.15s, a working line. At 320 no status pill fits (#634's
-    // compact sizes fit All and "6 more" at 390), so the current view opens the menu (A29).
+    // Touch: a slow tap on a row shows it is pressed and, after 0.15s, a working line. At 320 the status button is the
+    // same one, and it opens the menu with the current view checked (A29).
     const phone = await browser.newContext({
       storageState: await page.context().storageState(),
       viewport: { width: 320, height: 844 },
@@ -216,9 +254,9 @@ test("each status pill has its own empty line; chips only for added filters (#27
       await tapPage.goto("/");
       const tapped = row(tapPage, seeded.inProgress);
       await expect(tapped).toBeVisible();
-      // A29: where no pill fits, the current view opens the menu and is checked there.
-      await tapPage.locator("[data-status-more] button").filter({ visible: true }).first().tap();
-      const all = tapPage.getByRole("menuitemradio", { name: "All", exact: true });
+      // A29: the current view is checked in the menu.
+      await statusButton(tapPage).tap();
+      const all = view(tapPage, "All");
       await expect(all.locator("svg.lucide-check")).toBeVisible();
       await expect(all).toHaveAttribute("aria-checked", "true");
       await expect(tapPage.getByRole("menuitemradio", { checked: true })).toHaveCount(1);

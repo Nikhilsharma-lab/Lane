@@ -1,0 +1,6 @@
+/* Spec #715 (#717): a list-wide empty line's icon is quiet. A status view's glyph never draws its status ink here, so
+   "Nothing is Closed yet" doesn't read as a win in the success green. */
+.empty svg,
+.empty svg[data-status] {
+  color: var(--text-muted);
+}

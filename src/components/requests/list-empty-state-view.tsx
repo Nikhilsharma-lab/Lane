@@ -7,8 +7,10 @@ import type { RequestStatusFilter } from "@/lib/request-workspace";
 import { NewRequestLink } from "./new-request-link";
 import { StatusViewIcon } from "./tasks/status-view-icon";
 import type { ListEmptyLine } from "./list-empty-state";
+import styles from "./list-empty-state.module.css";
 
-/** The list's empty line (list-empty-state.ts) in Arc's empty state: a status pill's line carries its status glyph. */
+/** The list's empty line (list-empty-state.ts) in Arc's empty state: a status view's line carries its glyph, muted
+ * like every empty line's icon (#717). */
 export function ListEmptyState({
   line,
   status,
@@ -29,6 +31,7 @@ export function ListEmptyState({
   ) : undefined;
   return (
     <EmptyState
+      className={styles.empty}
       title={line.title}
       description={line.description}
       action={action}

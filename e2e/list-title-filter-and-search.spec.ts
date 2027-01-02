@@ -71,6 +71,26 @@ test("the list's title filter is a filter, kept in the address and in saved view
     const toolbar = page.locator('[data-slot="requests-toolbar"]');
     await expect(titleButton(page).locator("svg.lucide-funnel")).toHaveCount(1);
     await expect(toolbar.locator("svg.lucide-search")).toHaveCount(0);
+    // #717: no toolbar button draws a border, and each has its own glyph and a tooltip (the preview's is Arc's, with
+    // its Space key; the others name themselves on hover).
+    const buttons = await page.evaluate(() =>
+      [...document.querySelectorAll('main [data-slot="requests-toolbar"] button')].map((button) => ({
+        name: button.getAttribute("aria-label") ?? button.textContent,
+        border: getComputedStyle(button).borderTopColor,
+        glyph: button.querySelector("svg")?.getAttribute("class"),
+        tip: button.hasAttribute("title") || button.hasAttribute("data-preview-toggle"),
+        status: button.hasAttribute("data-status-menu"),
+      })),
+    );
+    expect(buttons.map((button) => button.name)).toEqual(
+      expect.arrayContaining(["Filter by title", "Add filter", "Display", "Open list summary"]),
+    );
+    for (const button of buttons) {
+      expect(button.border, `${button.name}'s border`).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+      if (!button.status) expect(button.tip, `${button.name}'s tooltip`).toBe(true);
+    }
+    const glyphs = buttons.map((button) => button.glyph);
+    expect(new Set(glyphs).size, glyphs.join(", ")).toBe(buttons.length);
     await titleButton(page).click();
     const popover = page.getByRole("dialog", { name: "Filter by title", exact: true });
     await expect(popover).toBeVisible();
@@ -145,11 +165,23 @@ test("the list's title filter is a filter, kept in the address and in saved view
           ["Add filter", toolbar.locator("[data-filter-trigger]")],
           ["Display", toolbar.getByRole("button", { name: "Display", exact: true })],
         ] as const) {
-          const box = await button.boundingBox();
-          expect({ width: box?.width, height: box?.height }, `${name} at ${width}px`).toEqual({
-            width: 44,
-            height: 44,
+          // #631 review (#634's touch sizes): the button shows at the theme's 32px touch size and an invisible
+          // extension (::before or Arc's ::after) takes its tap area to 44px.
+          const sizes = await button.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            const reach = Math.max(
+              ...(["::before", "::after"] as const).map((part) => {
+                const style = getComputedStyle(element, part);
+                return style.content === "none" ? 0 : -Math.min(0, parseFloat(style.top) || 0);
+              }),
+            );
+            return {
+              shown: Math.round(box.width),
+              tap: Math.round(box.width + 2 * reach),
+              height: Math.round(box.height),
+            };
           });
+          expect(sizes, `${name} at ${width}px`).toEqual({ shown: 32, tap: 44, height: 32 });
         }
       } finally {
         await touch.close();
