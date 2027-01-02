@@ -51,11 +51,12 @@ step's own button and press it (`jumpTo`, #699); the meta line's "‹n› commen
 
 `CommentForm` in `CommentDock`, after the section, for anyone in the workspace, Viewers too (#661):
 
-- **641px and wider:** the wrapper (`.activity`) adds no box, so the box is sticky to the whole column: pinned to the
-  column's foot while the brief scrolls, covering the column's bottom padding.
-- **640px and below** (the window, a media query): the wrapper is a box, so the box is sticky inside Activity, out of
-  the way while the brief is read and at the screen's foot once Activity is in view. The column draws no scroll box
-  there (the page scrolls), or the box would stick to a box that never scrolls.
+- **640px and wider:** the wrapper (`.activity`) adds no box, so the box is sticky to the whole column: pinned to the
+  column's foot while the brief scrolls, covering the column's bottom padding. At exactly 640 (Lane's phone width, where
+  the page scrolls) it is pinned to the screen's foot the same way.
+- **Below 640px** (the window, a media query): the wrapper is a box, so the box is sticky inside Activity, out of the
+  way while the brief is read and at the screen's foot once Activity is in view. At 640px and below the column draws
+  no scroll box (the page scrolls), or the box would stick to a box that never scrolls.
 - **Focused on a phone** it rides above the keyboard: `useKeyboardInset` sets `--keyboard-inset`, the box's `bottom`.
 
 The page's and the preview's skeletons hold the heading, two rows, a comment and the pinned box (B27,

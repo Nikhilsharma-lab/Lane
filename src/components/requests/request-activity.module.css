@@ -1,6 +1,6 @@
 /* Spec #715 (#721): the column's one story. The Activity section (the stream, then the reader's step) and the comment
- * box after it. From 641px the wrapper adds no box, so the box's sticky foot is the whole column's: pinned to the
- * column's foot while the brief scrolls. At 640px and below the wrapper is a box, so the box sticks only inside
+ * box after it. At 640px and wider the wrapper adds no box, so the box's sticky foot is the whole column's: pinned to
+ * the column's foot while the brief scrolls. Below 640px the wrapper is a box, so the box sticks only inside
  * Activity: at the screen's foot once Activity is in view, out of the way above it. Tokens only. */
 .activity {
   display: contents;
@@ -24,13 +24,16 @@
   border-top: var(--border-width) solid var(--border-subtle);
   background: var(--surface);
 }
-@media (max-width: 640px) {
+@media (max-width: 639.98px) {
   .activity {
     display: grid;
     gap: var(--space-4);
     min-width: 0;
   }
-  /* The page scrolls here (the shell's content), with no padding at its foot. */
+}
+/* At Lane's phone width (640px and below, as the shell's) the page scrolls (the shell's content), with no padding at
+ * its foot. */
+@media (max-width: 640px) {
   .dock {
     bottom: var(--keyboard-inset, 0px);
   }

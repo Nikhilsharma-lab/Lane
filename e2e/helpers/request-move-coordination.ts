@@ -103,7 +103,9 @@ export async function prepareMoveCoordination(
   await page.goto(`/requests/${fixture.c.id}`);
   // Retained-fixture callers may resume only after an exact saved-response/inventory receipt.
   if (!resumeAfterConfirmedEdit) await setCurrentValue(page, orgId, fixture.c, recorder, "");
-  await expect(page.getByText("Required before pickup", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Current value: required before pickup", { exact: true }),
+  ).toBeVisible();
   await capture("current-value-empty-without-ai");
   await page.goto(`/requests/${fixture.b.id}`);
   const panel = page.getByRole("region", { name: "Reviewers", exact: true });

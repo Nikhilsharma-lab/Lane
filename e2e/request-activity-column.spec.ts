@@ -4,9 +4,9 @@ import { withE2EDatabase } from "./helpers/database";
 import { activity, streamRows } from "./helpers/journey";
 import { createRoleWorkspace, hydrated, seedComment, seedRoleRequest } from "./helpers/role-workspace";
 
-// Spec #715 (#721), stories 75 to 77: the comment box is pinned to the reading column's foot at 641px and wider, so it
-// stays in reach while the brief scrolls. At 640px and below it is sticky inside Activity: out of the way while the
-// brief is read, at the screen's foot once Activity is in view. Focused on a phone it rides above the keyboard.
+// Spec #715 (#721), stories 75 to 77: the comment box is pinned to the reading column's foot at 640px and wider, so it
+// stays in reach while the brief scrolls. Below 640px it is sticky inside Activity: out of the way while the brief is
+// read, at the screen's foot once Activity is in view. Focused on a phone it rides above the keyboard.
 
 const PROBLEM = Array.from(
   { length: 12 },
@@ -71,7 +71,7 @@ async function open(page: Page, id: string) {
   return main.locator("[data-comment-dock]");
 }
 
-test("#721: the comment box is pinned to the column's foot at 1440, and sticky inside Activity at 390, above the keyboard", async ({
+test("#721: the comment box is pinned to the column's foot at 1440 and 640, and sticky inside Activity at 639 and 390, above the keyboard", async ({
   browser,
 }) => {
   test.setTimeout(240_000);
@@ -100,6 +100,17 @@ test("#721: the comment box is pinned to the column's foot at 1440, and sticky i
     shown = await geometry(dock);
     expect(Math.abs(shown.bottom - shown.foot)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: test.info().outputPath("pinned-1440.png") });
+
+    // 640 is the first width that pins it; 639 holds it inside Activity, out of the way while the brief is read.
+    await page.setViewportSize({ width: 640, height: 900 });
+    dock = await open(page, id);
+    shown = await geometry(dock);
+    expect(shown.headingTop).toBeGreaterThan(shown.foot);
+    expect(Math.abs(shown.bottom - shown.foot), `640: ${JSON.stringify(shown)}`).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 639, height: 900 });
+    dock = await open(page, id);
+    shown = await geometry(dock);
+    expect(shown.top, `639: ${JSON.stringify(shown)}`).toBeGreaterThanOrEqual(shown.foot);
 
     // 390: out of the way while the brief is read, at the screen's foot once Activity is in view.
     const phone = await browser.newContext({
