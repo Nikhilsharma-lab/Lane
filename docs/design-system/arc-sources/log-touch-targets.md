@@ -65,3 +65,23 @@ Nikhil (2026-12-23): fix the morning time. Lane writes a time as "07:26" (`src/l
   way Arc's `comment-thread` marks a deleted comment, in place of the bordered person icon.
 - `row-presentation.module.css`: the priority glyph's Low, Medium and High draw `--text-secondary` wherever it draws
   (rows, the side panel, the priority picker, the row and filter menus); Urgent keeps `--state-danger-icon`.
+
+### The Requests toolbar, status menu and group headers read quietly (spec #715, #717, 2026-12-30)
+
+Decided with Nikhil on #686 (D6, D7, D10, D11) and on spec #715 (decisions 1 and 2, 2026-12-25).
+
+- `src/components/arc/dropdown-menu/dropdown-menu.tsx` and `dropdown-menu.module.css`: an item gains an optional
+  `meta`, drawn at the row's end before its trailing icon and read with the label (`trailingIcon` stays
+  `aria-hidden`). The status menu puts each view's count there: a bare number for the eye, "12 Requests" for a screen
+  reader. Items without `meta` are unchanged. The menu also takes `align` (`"end"`, Arc's, by default, or `"start"`),
+  so the status menu, at the toolbar's start, opens under its button rather than over the sidebar.
+- `src/components/arc/filter-toolbar/filter-toolbar.tsx`: `FilterMenu`'s popover trigger takes `triggerVariant`
+  (`"secondary"`, the default, or `"ghost"`), so Add filter sits borderless beside the toolbar's other ghost icon
+  buttons. The touch extension and sizes are unchanged.
+- Adaptations in use, with no Arc change: the status filter (`tasks/status-menu.tsx`) is one Arc `DropdownMenu` with
+  a custom trigger, an Arc ghost `Button` (`morph="plain"`) holding the view's glyph, its full name, its count and a
+  chevron, at every width; every item passes `checked`, so the views read as radios (A29), and Arc's check is kept on
+  every row, shown on the current one, so the counts line up. Arc `ChipGroup` and the "N more" fold leave the status
+  filter (Display still uses `ChipGroup`). The title filter, Display, the preview toggle and the summary are Arc ghost
+  `Button`s, with a rule before the preview toggle. The list's empty lines wrap Arc's `EmptyState` in
+  `list-empty-state.module.css`, which draws its icon in `--text-muted`, never a status's ink.

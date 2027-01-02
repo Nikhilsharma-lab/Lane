@@ -7,8 +7,8 @@ runtime values and editing rules are in [the theme file](theme-file.md).
 
 **Approved, being built (spec #715, approved 2026-12-23):** the bar's slot and More actions (#718), the column's
 meta line, Goal, PRD and prose measure (#719), the side panel's This Request, follow-up tree and 420px dock rule
-(#720), the Activity stream (#721), and the list's toolbar (#717) replace what this page describes; the list's rows
-(#716) are built and described below.
+(#720) and the Activity stream (#721) replace what this page describes; the list's rows (#716) and its toolbar,
+status menu, group headers and empty lines (#717) are built and described below.
 This page still describes what is built; each ticket rewrites its part as it ships. Build from the spec, not from
 the sections below, where they differ.
 
@@ -72,9 +72,31 @@ Headings: the title is the page's h1 and the preview's h2; sections and the pane
 
 ```text
 List (312–360px)                   Preview (the rest)                     Side panel (320px, from a 1080px window)
-title, up to two lines · · · age   stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
+◷ All 60 ⌄ · · · ⧩ ≡ ⚟ | ◫ ▯        stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
+⌄ Open 3 · · · · · · · · · · · · +
+title, up to two lines · · · age
 status · priority · LAN-n · [Requester] · Project · ●● · signals … assignee
 ```
+
+- **The status filter** (spec #715, #717) is one Arc `DropdownMenu` button at every width (`tasks/status-menu.tsx`):
+  the current view's glyph, its full name (never cut: "Due soon or overdue" reads whole at 390), its count as a bare
+  muted number, and a chevron. The menu opens under it and lists every view with its glyph and count, the current one
+  checked; the items are `menuitemradio`s (A29), each read with its count in words ("Open (3 Requests)"). Counts are
+  within the shown Project (`status-view-counts.ts`): Open and In progress count the loaded rows; Done, Measuring,
+  Closed and Due soon or overdue take the list read's counts, which come per Project from the same query
+  (`finishedCountsOf`, decision 2 on spec #715), so they are exact past the newest 50 and match the group headers. A
+  title or label filter doesn't narrow them.
+- **The toolbar's buttons** are Arc ghost icon buttons at `--toolbar-icon-size`, none with a border, each with its own
+  glyph and a tooltip: the title filter (`Funnel`, A214), Add filter (`ListFilter`, Arc `FilterMenu` with
+  `triggerVariant="ghost"`), Display (`SlidersHorizontal`), a rule, then the preview toggle (`Columns2`, its tooltip
+  with Space) and the summary (`PanelRight`). Touch keeps the 32px look and the 44px tap (A27).
+- **Group headers** are the chevron, the name and a bare count in `--text-muted` right beside it, with no bar or fill
+  (hover draws `--interaction-hover`). The row's name reads the count in words ("Open, 3 Requests"). Every header keeps
+  the + cell, empty but on Open's, so the cells line up down the list (decision 1 on spec #715; this replaced #702's
+  counts at one edge).
+- **The list's empty lines** (`ListEmptyState`) draw their icon in `--text-muted`, a status view's glyph included, so
+  "Nothing is Closed yet" never draws the success green; their words are unchanged (A224). The first-run welcome sits
+  on the same quiet toolbar row, unchanged.
 
 - **Triage rows put the title first** (spec #715, #716). Line 1 is the title, cut by line clamp at two lines with no
   tooltip (the whole title stays in the DOM and the row's name, and the preview shows it whole), and the age at the
@@ -178,5 +200,6 @@ Walk the page as Admin, Member and Viewer at 1440, 1024, 768 and 390, light and 
 docks or opens in the popup, ] folds it and the fold survives a reload. Verify Escape and focus return, the
 Conversation jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered;
 `e2e/request-page-inbox-layout.spec.ts` walks it. On the list, `e2e/request-preview-beside-list.spec.ts` walks the panes,
-folds and keys across the 1080px and 680px rules, and `list-panes.test.ts` holds the rule. Never run database-reset
+folds and keys across the 1080px and 680px rules, and `list-panes.test.ts` holds the rule;
+`status-menu-first-render.test.ts` covers the status menu and the headers' counts. Never run database-reset
 tests for a visual review.

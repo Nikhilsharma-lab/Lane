@@ -13,7 +13,7 @@ import {
   type PerfWindow,
   report,
   RUNS,
-  statusChip,
+  chooseStatusView,
   STORAGE_STATE,
   TOLERANCE,
 } from "./perf-fixtures";
@@ -80,7 +80,7 @@ test("Mark Done shows on the row in the next frame and never reverts", async ({ 
   test.skip(!MUTATE, "Set LANE_PERF_MUTATE=1 to measure Mark Done; it changes a Request and then undoes it.");
   const actions = inFlightActions(page);
   await openList(page);
-  await statusChip(page, "All").click();
+  await chooseStatusView(page, "All");
   await showWholeList(page);
 
   const timings: number[] = [];
@@ -177,7 +177,7 @@ test("Mark Done on Request detail shows Done in the next frame with Undo, and ne
   for (let run = 0; run < RUNS; run++) {
     await actionsSettled(page, actions);
     await openList(page);
-    await statusChip(page, "All").click();
+    await chooseStatusView(page, "All");
     const row = page.locator("[role=row][data-request-id]:has(button[data-status='in_progress'])").first();
     if (!(await row.count())) break;
     await openRequestPage(page, row);

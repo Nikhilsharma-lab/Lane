@@ -37,7 +37,7 @@ describe("the list's empty line (#240 decision 8)", () => {
       expect(listEmptyLine(view({ status }), person)).toMatchObject({ newRequest: false });
   });
 
-  it("keeps the pill's line on a Project page", () => {
+  it("keeps the status view's line on a Project page", () => {
     expect(listEmptyLine(view({ status: "done", project: "project-1" }), person)).toMatchObject({
       kind: "status",
       title: "Nothing is Done",
@@ -99,7 +99,7 @@ describe("the list's empty line (#240 decision 8)", () => {
 });
 
 describe("added filters (A215)", () => {
-  it("counts only the title and label filters, never a status pill or the page's Project", () => {
+  it("counts only the title and label filters, never the status view or the page's Project", () => {
     expect(hasAddedFilters(view({ status: "done", project: "project-1" }))).toBe(false);
     expect(hasAddedFilters(view({ title: "  " }))).toBe(false);
     expect(hasAddedFilters(view({ title: "checkout" }))).toBe(true);

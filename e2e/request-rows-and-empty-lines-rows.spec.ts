@@ -22,7 +22,7 @@ import {
 } from "./request-rows-and-empty-lines-checks";
 
 /**
- * Build 5.3 of #256 (#274): Request rows, status pills, empty lines and toolbar menus, driven as a person would.
+ * Build 5.3 of #256 (#274): Request rows, the status menu, empty lines and toolbar menus, driven as a person would.
  * Spec #715 (#716): rows put the title first and draw no bordered chip; one-line rows at 768, 1024 and 1440 with the
  * preview folded overlap nothing (A22); Triage rows keep their signals whole while the Requester, the Project or the
  * labels can give way, clamp a 170-character title at two lines, draw a dashed circle for nobody, and tell the

@@ -33,7 +33,8 @@ at 768/1024px; Inbox delivery, Slack, Billing and Metrics were opened without
 settings writes. The saved-read FYI was absent as expected, so mobile read-state
 retry remains unverified. Faint status pills overlap the first Request rows at
 390px in both themes. Their source is unchanged from f638, but the baseline was
-not separately browser-reproduced. The visual follow-up is retained in DEFERRED.md.
+not separately browser-reproduced. The visual follow-up is retained in DEFERRED.md. (#717, 2026-12-30, replaced the
+pills and their measuring copy with one status menu button; the deferral is resolved.)
 
 ## Oct 28 source integration and inherited Inbox failure
 
