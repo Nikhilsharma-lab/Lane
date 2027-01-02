@@ -367,7 +367,11 @@
   font-size: var(--text-sm);
 }
 
-/* Conversation. */
+/* Conversation. #719: a comment's words stop at the prose measure; the comment box keeps the column's width. The
+ * thread's only paragraphs are its comments' bodies and its empty and deleted lines (Arc comment-thread). */
+.thread p {
+  max-width: var(--lane-prose-width);
+}
 
 /* The property panel: rows at least 32px, labels in the secondary text colour at 13px. Values wrap
  * (a long Project or submitter name stays readable); padding centres one line in the row, so a

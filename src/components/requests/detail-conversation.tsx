@@ -66,6 +66,7 @@ export function DetailConversation({ comments, children }: { comments: Conversat
         Conversation
       </SectionHeading>
       <CommentThread
+        className={styles.thread}
         comments={threadComments}
         currentUser={viewer}
         readOnly

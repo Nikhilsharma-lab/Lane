@@ -69,7 +69,8 @@ export function RequestActivity({ request, views: { release, outcome } }: { requ
       icon: <History data-icon-size="sm" />,
       detail: (
         <div className={styles.facts}>
-          {"reason" in event.input && <p>{event.input.reason}</p>}
+          {/* #719: a written reason is prose and stops at the measure; the row's own line keeps the column's width. */}
+          {"reason" in event.input && <p className={detailStyles.prose}>{event.input.reason}</p>}
           {event.release && (
             <p>
               Audience: {event.release.audience}. <EvidenceLine evidence={event.release.evidence} />
