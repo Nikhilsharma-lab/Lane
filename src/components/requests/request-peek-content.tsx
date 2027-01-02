@@ -142,7 +142,7 @@ export function RequestPeekContent({
     if (serverRow.priority !== undefined) merged.priority = serverRow.priority;
     if (serverRow.assignedTo !== undefined) merged.assignedTo = serverRow.assignedTo;
     if (serverRow.reviewState !== undefined) merged.reviewState = serverRow.reviewState;
-    // #133: the journey facts too, so the peek's status and due tag read the same as the row's.
+    // #133: the journey facts too, so the peek's stage and countdown read the same as the row's.
     if (serverRow.releaseState !== undefined) merged.releaseState = serverRow.releaseState;
     if (serverRow.outcomeClosure !== undefined)
       merged.outcomeClosure = serverRow.outcomeClosure as RequestDetail["outcomeClosure"];

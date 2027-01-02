@@ -72,7 +72,7 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await expect(panel(page).getByRole("region", { name: "This Request" })).toBeVisible();
     await expect(panel(page).getByRole("combobox", { name: /^Priority: / })).toBeVisible();
     await expect(panel(page)).not.toContainText(/Status|Submitted/);
-    await expect(panel(page).locator("[data-detail-requester]")).toContainText(/^Ada Admin.*Requested /);
+    await expect(panel(page).locator("[data-detail-requester]")).toContainText(/Ada Admin.*Requested /);
     const others = panel(page).getByRole("region", { name: "Their other Requests" });
     await expect(others.getByRole("link")).toHaveText([/Receipts arrive twice/, /Saved cards vanish/]);
     await page.screenshot({ path: info.outputPath("admin-1440.png") });

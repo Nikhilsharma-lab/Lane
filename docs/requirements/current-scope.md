@@ -66,13 +66,16 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   there are comments; Follow-up of), Problem, the Goal in one shape (the Result beside it once Closed), No measurable
   impact, the PRD by its domain, the rest of today's record, Journey and Activity, Iterations of this problem, Files,
   then the Conversation. The "Can’t pick up yet" Alert is gone (#719): the bar says what pickup waits on, and the PRD
-  or Goal section what is missing. The side panel holds the Requester's card (avatar, name,
-  profile label; no email; "Former member" once they've
-  left), the properties (editable as today, read-only for Viewers), the follow-ups or "Follow-up of", and the
-  Requester's five most recent other Requests the reader may see. It docks at a window of 1080px or more and opens in
-  Lane's popup below that; on the list it docks only where the preview's reading column keeps at least 420px, and
-  otherwise opens in the popup while the preview stays (spec #715, replacing Nikhil's 2026-12-16 rule; to be built
-  in #720). Its fold is remembered per browser and shared with the list. Esc goes back to the list after closing any
+  or Goal section what is missing. The side panel (built in #720) starts with "This Request": Priority, Assignee,
+  Project and Labels as glyph and text, empty ones in words ("No priority", "No one yet", "No Project", "None"), with
+  Priority a quiet menu while Open for whoever can change the Request and text for a Viewer; no Status, due tag or
+  Submitted. Then its follow-up tree, the only place follow-ups are listed: the Original Request, This Request, and
+  every direct follow-up. After a rule, the Requester's card (avatar, name, "‹profile label› · Requested ‹day›" or
+  "Filed by ‹name›, ‹day›" after a handover; no email; "Former member" once they've left), then their five most recent
+  other Requests the reader may see, or "First Request from ‹first name›". It docks at a window of 1080px or more and
+  opens in Lane's popup below that; on the list it docks only where the preview's reading column keeps at least
+  420px (a list area of 1161px: 1440 docks, 1366 and 1280 don't), and otherwise opens in the popup while the preview
+  stays (spec #715, replacing Nikhil's 2026-12-16 rule). Its fold is remembered per browser and shared with the list. Esc goes back to the list after closing any
   open form. Every action and saved fact stays reachable, and no route is added; spec #715 (below) replaces this
   paragraph's bar, column and panel as its tickets ship.
 - **Requests list in the Triage layout (#597, spec #631, approved 2026-12-14; built in #636):** each row puts the

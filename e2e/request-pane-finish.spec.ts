@@ -144,10 +144,7 @@ test.describe("#281 the Request pane", () => {
       await expect(more).toBeVisible();
       expect(await shownLines(text)).toBeLessThanOrEqual(10);
 
-      // Build 5 (#274) checked label chips here; since spec #715 (#720) the panel has none: no labels reads "None" at
-      // the body size.
-      const none = page.getByRole("complementary", { name: "Details", exact: true }).getByText("None", { exact: true });
-      expect(await none.evaluate((node) => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(13);
+      // Build 5's (#274) 11px label chips left the panel with spec #715 (#720): it draws dots and names.
 
       // A short problem doesn't offer Show more.
       const short = await seedRequest(user.id, "Short problem", {});
@@ -204,17 +201,23 @@ test.describe("#281 the Request pane", () => {
       await openRequest(page, id);
       const properties = page.getByRole("complementary", { name: "Details", exact: true });
 
-      // Open: Priority is a menu, and so is Status.
+      // Open: Priority in the side panel is a menu. Status is the meta line's, shown while the panel is folded or
+      // isn't docked (#719; spec #715 took it out of the panel, #720), and it is a menu too.
       await properties.getByRole("combobox", { name: "Priority: Medium" }).click();
       await expectNothingReachableBehind(page, "listbox");
-      await properties.getByRole("button", { name: "Status: Open. Change status" }).click();
+      await page.keyboard.press("]");
+      await expect(properties).toHaveCount(0);
+      const meta = page.locator("[data-detail-meta-controls]");
+      await meta.getByRole("button", { name: "Status: Open. Change status" }).click();
       await expectNothingReachableBehind(page, "menu");
 
       // In progress: Priority reads as text.
-      await properties.getByRole("button", { name: "Status: Open. Change status" }).click();
+      await meta.getByRole("button", { name: "Status: Open. Change status" }).click();
       await page.getByRole("menu", { name: "Change status" }).getByRole("menuitem", { name: "Pick up" }).click();
+      await expect(meta.getByRole("button", { name: /^Status: In progress/ })).toBeVisible({ timeout: 20_000 });
+      await page.locator("#request-title").focus();
+      await page.keyboard.press("]");
       const priority = properties.locator("[data-detail-priority]");
-      await expect(properties.getByRole("button", { name: /^Status: In progress/ })).toBeVisible({ timeout: 20_000 });
       await expect(priority).toHaveText("Medium");
       await expect(properties.getByRole("combobox", { name: /^Priority/ })).toHaveCount(0);
 

@@ -97,7 +97,9 @@
 .request[data-tree-row="2"] {
   padding-inline-start: calc(var(--space-2) + var(--space-5) * 2);
 }
+/* "‹code› This Request" reads as one line. */
 .current {
+  display: block;
   font-weight: var(--weight-medium);
 }
 .requestTitle {

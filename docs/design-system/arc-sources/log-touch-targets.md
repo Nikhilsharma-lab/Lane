@@ -108,3 +108,14 @@ Decided with Nikhil on #686 (D6, D7, D10, D11) and on spec #715 (decisions 1 and
 - The PRD link is the trigger of Arc's `Tooltip` (`morph="plain"`), which holds the whole address.
 - Comment bodies stop at `--lane-prose-width` through `CommentThread`'s documented `className` (`.thread p` in
   `detail.module.css`), so Arc's `comment-thread.module.css` is untouched.
+
+### The side panel: This Request, its follow-up tree and the Requester (#720, 2027-01-02)
+
+- No Arc file changes. The panel's Priority is Arc's `Select` with a custom trigger, an Arc ghost `Button`
+  (`morph="plain"`, `RequestPriorityPicker quiet`) that holds the glyph and the value's text and fills on hover,
+  keyboard focus and while its listbox is open (`detail-side-panel.module.css`); it is never a chip. The meta line and
+  Intake keep the secondary trigger.
+- The Labels value is each label's dot and name; the panel no longer draws Arc `Badge`s for labels (the 11px Labels
+  chip #677 kept is moot), and the Measuring due tag (Arc `Badge`) is gone with the Status row.
+- The follow-up tree and Their other Requests are Lane rows after Arc Pro Inbox triage's Other conversations (title,
+  then code · status · day); the card is Arc's `Avatar` (`lg`) with the name and one quiet line.

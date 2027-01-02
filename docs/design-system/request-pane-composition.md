@@ -5,10 +5,10 @@ two widths (spec #631, #635): today's `RequestDetailPane` / `RequestDetailView` 
 Inbox triage's open item. Never build a second visual mock. For colour provenance, read [Lane tokens](lane-tokens.md);
 runtime values and editing rules are in [the theme file](theme-file.md).
 
-**Approved, being built (spec #715, approved 2026-12-23):** the side panel's This Request, follow-up tree and 420px
-dock rule (#720) and the Activity stream (#721) replace what this page describes; the list's rows (#716), its
-toolbar, status menu, group headers and empty lines (#717), the bar's slot and More actions (#718) and the column's
-brief (#719) are built and described below.
+**Approved, being built (spec #715, approved 2026-12-23):** the Activity stream (#721) replaces what this page
+describes; the list's rows (#716), its toolbar, status menu, group headers and empty lines (#717), the bar's slot and
+More actions (#718), the column's brief (#719) and the side panel with its 420px dock rule (#720) are built and
+described below.
 This page still describes what is built; each ticket rewrites its part as it ships. Build from the spec, not from
 the sections below, where they differ.
 
@@ -34,7 +34,8 @@ Bar (sticky)    Back · stepper "29 of 32" · trail ending in LAN-n (and the tit
 Reading column  title · meta line (the stage or Status and Priority, "n comments", Follow-up of)
                 Problem · Goal · No measurable impact · PRD · the rest of the record
                 Journey · Activity · Iterations · Files · design link · Conversation and its form (until #721)
-Side panel      Requester's card · properties · Follow-up of / Follow-ups · Other Requests
+Side panel      This Request: Priority · Assignee · Project · Labels, then the follow-up tree
+                rule · the Requester's card · Their other Requests (or "First Request from ‹first name›")
 ```
 
 - **Bar** (#718). `DetailStrip` on the page (`PageStrip` with `leading`, `aside`, `tools`, `action`, `overflow`); the
@@ -60,8 +61,7 @@ Side panel      Requester's card · properties · Follow-up of / Follow-ups · O
 - **Stepper.** The list's own sequence when the Request was opened from it; otherwise the list's default order
   (`loadDefaultRequestOrder`, streamed in a Suspense slot by `DetailDefaultOrder`), so a deep link and a reload step
   too. `pageSequence` decides.
-- **Side panel** (`detail-side-panel.tsx`), read by `loadRequestSidePanel` under `seeable`: the page reads it in its
-  render, the preview in `GET /api/requests/[id]`'s payload. The card has no email.
+- **Side panel** (`detail-side-panel.tsx`, #720): [its contents, folding and widths](request-pane-side-panel.md).
 
 ## The reading column's brief (#719)
 
@@ -85,22 +85,14 @@ Headings: the title is the page's h1 and the preview's h2; sections and the pane
 
 ## Folding and widths
 
-- From a window of 1080px the panel docks beside the column (320px, its own scroll, one rule at its edge), on the page
-  and beside the Requests list's preview (`dockPanel`), where the list's area keeps more than 680px beside it: on a
-  window that can't fit the list, the preview and the docked panel, the panel opens in the popup and the preview stays
-  (Nikhil, 2026-12-16). ] and the toggle fold it. The fold is kept in `localStorage`
-  under `lane:request-side-panel` (`side-panel-fold.ts`, read through `useSyncExternalStore`, "open" on the server),
-  shared by the page and the list. Nothing else goes in `localStorage` without a decision (the list's preview fold,
-  below, is the spec's own).
-- Below 1080px, and always in the Inbox's preview, the toggle opens the same panel in
-  `@/components/popup/adaptive-dialog` (centred from 640px, a bottom sheet below), loaded lazily on the toggle's first
-  press or focus. The Properties drawer is retired.
+Where the panel docks, how ] and the toggle fold it and the popup below the dock:
+[the side panel's page](request-pane-side-panel.md#folding-and-widths).
 
 ## The Requests list (#636, the Triage layout)
 
 ```text
-List (312–360px)                   Preview (the rest)                     Side panel (320px, from a 1080px window)
-◷ All 60 ⌄ · · · ⧩ ≡ ⚟ | ◫ ▯        stepper "3 of 36" · LAN-n · tools …    Requester's card · properties · …
+List (312–360px)                   Preview (the rest)                     Side panel (320px, from a 1161px list area)
+◷ All 60 ⌄ · · · ⧩ ≡ ⚟ | ◫ ▯        stepper "3 of 36" · LAN-n · tools …    This Request · tree · Requester …
 ⌄ Open 3 · · · · · · · · · · · · +
 title, up to two lines · · · age
 status · priority · LAN-n · [Requester] · Project · ●● · signals … assignee
@@ -152,8 +144,8 @@ status · priority · LAN-n · [Requester] · Project · ●● · signals … a
 - **Priority** draws in one ink: Low, Medium and High in `--text-secondary` wherever the glyph draws; Urgent keeps
   `--state-danger-icon`, None `--text-muted` at `--lane-opacity-medium`.
 - **Which panes show** is `list-panes.ts`: the preview shows beside the list while the list's area (its page width,
-  measured) is wider than 680px, and the panel docks only where that area less the panel's 320px still is, so the
-  panel never takes the preview's width; at 680px and below the list stands alone with Triage rows and a
+  measured) is wider than 680px, and the panel docks only where that area is at least 1161px, so the preview's
+  column keeps 420px and the panel never takes the preview's width (#720); at 680px and below the list stands alone with Triage rows and a
   click or Enter opens the page; at 440px rows drop the Project and the secondary words of Follow-up of and the fold
   ("↰ LAN-3", "2 ▾"), and the signals keep theirs. The 1280px fine-pointer gate is gone from the list; the Inbox keeps
   it (`usePeekAvailable`).
@@ -178,8 +170,9 @@ status · priority · LAN-n · [Requester] · Project · ●● · signals … a
 }
 ```
 
-- While the panel isn't docked (narrower, or folded), the meta line shows Status and Priority, editable as in the
-  panel. Docked, it says the stage as text (#719).
+- While the panel isn't docked (narrower, or folded), the meta line shows Status and Priority, editable (#719).
+  Docked, it says the stage as text; Priority is in the panel, and the bar's slot and the Journey's step actions
+  hold every move Status offers (#720).
 - The bar shows the title once the heading leaves the column's scroller (an intersection observer). At 640px and
   below it hides, and Subscribe and the stepper fold into More actions (#696: a phone's bar has no room for them
   beside the code, the slot and the panel toggle).
@@ -228,8 +221,9 @@ Replacing the Request (J and K, another row), folding the panel and the title ap
 
 Walk the page as Admin, Member and Viewer at 1440, 1024, 768 and 390, light and dark: the bar fits, the panel
 docks or opens in the popup, ] folds it and the fold survives a reload. Verify Escape and focus return, the
-comment count's jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered;
-`e2e/request-page-inbox-layout.spec.ts` walks it. On the list, `e2e/request-preview-beside-list.spec.ts` walks the panes,
-folds and keys across the 1080px and 680px rules, and `list-panes.test.ts` holds the rule;
+comment count's jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered,
+`request-side-panel-first-render.test.ts` the panel; `e2e/request-page-inbox-layout.spec.ts` walks it. On the list,
+`e2e/request-preview-beside-list.spec.ts` walks the panes, folds and keys across the 680px rule,
+`e2e/request-preview-dock.spec.ts` the panel's dock across 1161px, and `list-panes.test.ts` holds the rule;
 `status-menu-first-render.test.ts` covers the status menu and the headers' counts. Never run database-reset
 tests for a visual review.
