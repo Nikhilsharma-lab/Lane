@@ -110,10 +110,11 @@ export type RequestAttachment = {
 
 /**
  * Plan item 2.5, rebuilt for #635 in the Inbox layout (after Arc Pro Inbox triage's open item): one bar, one reading
- * column and the side panel. The column holds, in order: the title and its state line (with the jump to the
- * Conversation), the "Can’t pick up yet" Alert, Problem, Goal, the rest of the record, the PRD, the Journey and
- * Activity, Iterations, Files, the design link and the Conversation. The page and the preview are this one component at
- * two widths: the preview passes its own bar (`peekStrip`) and opens the side panel in the popup.
+ * column and the side panel. The column holds, in order (#719, spec #715): the title and its meta line (the stage, the
+ * comment count, Follow-up of; the bar's lines under it on phones), Problem, the Goal (with the Result once Closed), No
+ * measurable impact, the PRD, the rest of the record, then the Journey and Activity, Iterations, Files, the design link
+ * and the Conversation until #721. The page and the preview are this one component at two widths: the preview passes
+ * its own bar (`peekStrip`) and opens the side panel in the popup.
  * Design reviews happen in Figma; Lane only exposes the saved design reference.
  *
  * A server component: the attachment action stays a render prop, and the
@@ -278,7 +279,9 @@ export function RequestDetailView({
                     <SectionHeading level={2} id="no-measurable-impact-heading" className={detailStyles.sectionHeading}>
                       No measurable impact
                     </SectionHeading>
-                    <p className="whitespace-pre-wrap break-words">{request.noMeasurableImpactReason}</p>
+                    <p className={`${detailStyles.prose} whitespace-pre-wrap break-words`}>
+                      {request.noMeasurableImpactReason}
+                    </p>
                   </section>
                 )}
                 {prd}

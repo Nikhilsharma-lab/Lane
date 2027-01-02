@@ -39,7 +39,8 @@ export function stateLineText(journey: Journey, priority: RequestPriority | null
 
 /**
  * The Request's one journey status and due tag (#133), read through the journey module. The due tag shows in
- * the peek only: on the full Request page the timeline's Measuring step is the one place that counts down (#127).
+ * the peek's panel only (#127): the meta line counts down on the page and in the preview (#719), as the timeline's
+ * Measuring step does on both until #721.
  */
 export function detailJourney(
   request: Parameters<typeof journeyFactsOf>[0],

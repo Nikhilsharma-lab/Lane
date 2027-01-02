@@ -90,7 +90,8 @@ function requestEntries(request: PaletteRequest | null, undo: PaletteUndo | null
       : [];
   if (!request) return undoEntry;
   // The row menu and the detail strip offer the same move (plan item 2.4). A pickup that isn't ready is
-  // left out here: the Request page's Alert (#591) and the row menu say why, and the palette has no room for the reason.
+  // left out here: the Request page's bar and its PRD or Goal section (#718, #719) and the row menu say why, and the
+  // palette has no room for the reason.
   const next = availableMove(request, { readOnly });
   const move = next && !next.blockedReason ? next : null;
   const entries: PaletteEntry[] = [];

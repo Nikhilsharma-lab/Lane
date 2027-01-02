@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ReleaseState } from "@/lib/request-release";
 import { detailJourney, stateLineText } from "./detail-properties";
 
-// #127 story 13: the countdown lives in one place on the Request page (the timeline's Measuring step),
-// so the page's status shows no due tag; the peek and the list, which have no timeline, keep it.
+// #127 story 13: the page's panel shows no due tag. Its countdown is the meta line's words under the title (#719,
+// request-brief-first-render.test.ts); the peek's panel and the list keep the tag until #720.
 const now = new Date("2026-10-28T12:00:00Z");
 const releaseState: ReleaseState = {
   version: 1,
@@ -28,7 +28,7 @@ describe("The Request detail's status and due tag", () => {
     expect(stateLineText(journey, null, due)).toBe("Measuring, Overdue 3 days");
   });
 
-  it("leaves the due tag off the full Request page, where the timeline counts down", () => {
+  it("leaves the due tag off the full Request page, where the meta line counts down", () => {
     const { journey, due } = detailJourney(measuring, now, { peek: false });
     expect(journey.label).toBe("Measuring");
     expect(due).toEqual({ kind: "none" });
