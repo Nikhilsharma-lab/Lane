@@ -47,8 +47,28 @@ branch, not `main`. Notes, run scripts, suite logs and walk screenshots: `~/Docu
   set) measures the pinned box at 1440, the sticky one at 390 and the keyboard. The journey-current, closing, no
   measurable impact, popups, pane finish, bar close jump, section headings, frame loading (B27), comment posting,
   one-voice (B5), outcome, release, reviewers, inbox layout, touch targets and role specs follow the new column.
-- **Gates run:** GATES
-- **Walked:** WALK
+- **Gates run** (the base had no new commits to merge): typecheck, lint, `biome ci`, `design:check` (the Arc source
+  check included), `build` and `bundle:check` pass. The UI config passes (149 files, 1,881 tests). The unit suite: 5,320
+  pass and 2 failed, `request-section-headings.test.ts` still naming the Journey; fixed after the run, and the file
+  passes alone (3 of 3). The year-turned failure in `request-timeline-model-steps.test.ts` is gone with the Journey's
+  lines. `loaders-detail.test.ts` passes (16). The CI e2e set on the production build: 24 pass, 4 skipped (the Bug
+  reports "switched on" halves), 1 fails, a different `touch-targets.spec.ts` step each run (the list's tapped row
+  keeping no hover; the Keyboard shortcuts popup's Close at 1024), which passes alone and fails 1 run in 3 on the same
+  step, on the list page, outside this diff (not run on the base). `request-activity-column.spec.ts` passes three times
+  on the production build. The changed specs pass on the production build (journey-current, closing, no measurable
+  impact, popups on desktop and phone, pane finish, frame loading's B27 step, comment posting, one-voice, inbox layout,
+  membership, the Viewer's and the role specs, reviewers, focus escape, load ahead, mark-done undo, impact results,
+  outcome, release), except two steps that send an invitation email and need Resend's real key
+  (`workspace-roles-admin-and-member`'s invite, `workspace-roles-server-refusals`' Admin writes) and two steps outside
+  this diff: `impact-screen.spec.ts`'s Outcome report chart and `request-move-coordination.spec.ts`'s "Required before
+  pickup" (#719 reworded it "Current value: required before pickup"); neither was run on the base.
+- **Walked** on Copperline (`pnpm seed:demo local`) as Priya (Admin), Hannah (Member) and Omar (Viewer), light and
+  dark, at 390, 768, 1024 and 1440, reduced motion on, over LAN-23 (Open; this seed gives it 2 comments, not 14),
+  LAN-3 (Closed with a result), LAN-12 (Open), LAN-11 (In progress), LAN-8 (Done) and LAN-5 (Measuring): 158
+  screenshots in `walk/`, no sideways scroll. LAN-23 at 900px high shows the box at the column's foot at 1440 and after
+  Activity at 390; by keyboard, Tab from the Activity heading reaches the comment box; the list's preview at 1440 draws
+  the same column. The bar's jumps by keyboard (form opens, Escape hands focus back) are covered by the popup and bar
+  close jump specs: none of the walk's people had a jump on these Requests.
 - **Calls made while building (for Nikhil):**
   - The history rows are verbs, to read as "‹name› requested this" does: "recorded the release", "corrected the
     release", "voided an incorrect release", "handed it over to ‹name›" ("from ‹name›" when someone else did it). The
