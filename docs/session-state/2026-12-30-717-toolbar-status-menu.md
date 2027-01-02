@@ -63,6 +63,13 @@ suite logs and screenshots: `~/Documents/Work/lane-build-notes/715/717/`.
     24 passed, 4 skipped (skipped by the specs' own switches), and the changed `request-list-follow-ups` passed its
     three extra runs. An earlier run failed 15 tests on `CONNECT_TIMEOUT localhost:5432` while the Mac lost its
     network and then hung; it was killed and re-run.
+  - After merging `origin/feat/715-requests-polish` (#718's six commits; the `dropdown-menu.tsx` conflict was
+    resolved by keeping #718's `link` and this ticket's `meta` and `align`, with a new hash), every gate above was run
+    again. Typecheck, lint, biome, `design:check`, the build, `bundle:check`, the seven specs (16 passed) and the CI
+    set (24 passed, 4 skipped, follow-ups three more times) all pass. Full `pnpm test` (2 January): 5,324 passed and
+    1 failed. The failure is `request-timeline-model-steps.test.ts`'s "zone-free day", which expects "1 Oct" for a
+    2026 date. Now that the year has turned, the timeline adds "2026", so the test fails on any branch from
+    1 January 2027. It isn't in this ticket's files and was left as it is.
   - `e2e/first-run.spec.ts`: fails at "Invite teammates" ("The invitation couldn’t be sent"), because the made-up
     `.env.local` has no Resend key. This failure is in the send itself, not in the list.
   - The walk (a throwaway spec, deleted): Ada Admin, Mina Member and Vera Viewer, light and dark, at 390, 768, 1024
