@@ -67,15 +67,17 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     const toggle = bar(page).getByRole("button", { name: "Hide details" });
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
-    // The side panel: the card, the properties and the Requester's other Requests, newest first.
-    await expect(panel(page)).toContainText("Ada Admin");
+    // The side panel (#720): This Request's values first, with no Status or Submitted, then the Requester's card and
+    // their other Requests, newest first.
+    await expect(panel(page).getByRole("region", { name: "This Request" })).toBeVisible();
     await expect(panel(page).getByRole("combobox", { name: /^Priority: / })).toBeVisible();
-    const others = panel(page).getByRole("region", { name: "Other Requests" });
+    await expect(panel(page)).not.toContainText(/Status|Submitted/);
+    await expect(panel(page).locator("[data-detail-requester]")).toContainText(/^Ada Admin.*Requested /);
+    const others = panel(page).getByRole("region", { name: "Their other Requests" });
     await expect(others.getByRole("link")).toHaveText([/Receipts arrive twice/, /Saved cards vanish/]);
     await page.screenshot({ path: info.outputPath("admin-1440.png") });
 
-    // #719: docked, the meta line says the stage as text, the panel holds Status and Priority, and they aren't
-    // repeated. "2 comments" moves focus and scroll to the Conversation.
+    // #719, #720: docked, the meta line says the stage as text, the panel holds Priority, and neither is repeated. "2 comments" moves focus and scroll to the Conversation.
     await expect(metaLine(page)).toBeVisible();
     await expect(metaControls(page)).toBeHidden();
     await expect(metaLine(page).locator('[data-detail-meta="stage"]')).toHaveText("Open");

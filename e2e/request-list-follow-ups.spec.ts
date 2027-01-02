@@ -266,6 +266,29 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await expect(preview).toHaveAttribute("data-request-id", g.id);
       await expect.poll(() => focusedRow(page)).toBe(`r:${f.id}/${g.id}`);
     });
+
+    await test.step("a follow-up's page lists its line of work only in the side panel's tree (#720)", async () => {
+      await page.goto(`/requests/${f.id}`);
+      const main = page.getByRole("main");
+      const panel = main.getByRole("complementary", { name: "Details", exact: true });
+      const tree = panel.getByRole("group", { name: "Follow-ups" });
+      // The Original Request, This Request (current, not a link), then its own follow-up.
+      await expect(tree.getByRole("listitem")).toHaveText([
+        new RegExp(`^${TITLE}${o.code}·Done·`),
+        `${f.code} This Request`,
+        new RegExp(`^${TITLE}${g.code}·Done·`),
+      ]);
+      await expect(tree.getByRole("link")).toHaveCount(2);
+      await expect(tree.locator('[aria-current="page"]')).toHaveText(`${f.code} This Request`);
+      await expect(panel.getByRole("region", { name: "Their other Requests" })).not.toContainText(
+        new RegExp(`${o.code}\\b|${g.code}\\b`),
+      );
+      // The column names the Original Request in its meta line, and lists no follow-ups once the Journey has loaded.
+      const journey = main.getByRole("region", { name: "Journey", exact: true });
+      await expect(journey.getByText(/^Requested by /)).toBeVisible({ timeout: 30_000 });
+      await expect(journey).not.toContainText("Follow-ups");
+      await page.screenshot({ path: info.outputPath("follow-up-tree-1440.png") });
+    });
   } finally {
     if (owner) {
       await cleanupTestWorkspace(owner.id);

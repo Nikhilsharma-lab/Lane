@@ -63,8 +63,8 @@ test("Is it live? records the release; the timeline, due tag, correction and han
         const measuring = journeyStep(page, "Measuring", "current step");
         await expect(measuring).toContainText(`Released to `);
         await expect(measuring.getByRole("status")).toHaveText(/^Result due .+ · Due in 7 days$/);
-        // The countdown is in one place on the Request page: the Measuring step, not a due tag by the status.
-        await expect(page.locator("[data-detail-status] [data-due]")).toHaveCount(0);
+        // The countdown is not in the side panel, which has no Status since spec #715 (#720).
+        await expect(page.locator("[data-detail-panel]")).not.toContainText("Due in");
         // Seven days out is not due soon: the row reads Measuring, carries no due tag and is not under Due soon or overdue.
         await page.goto("/?status=measuring");
         const row = page.locator(`[role=row][data-request-id="${request.id}"]`);

@@ -228,7 +228,7 @@ test("Pick up and Mark Done show the next state at once and roll back on a refus
     await answerIsItLive(page, "not yet");
     await expect(markDone).toHaveCount(0);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator("[data-detail-panel] [data-detail-status]")).toHaveAttribute("data-status", "done");
+    await expect(page.locator('[data-detail-meta="stage"]')).toHaveAttribute("data-status", "done");
   } finally {
     if (user)
       try {

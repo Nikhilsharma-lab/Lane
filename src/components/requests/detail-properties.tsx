@@ -271,7 +271,7 @@ export function DetailMetaLine({
   );
   return (
     <div className={styles.metaLine} data-detail-meta-line="">
-      <span className={styles.metaStage} data-detail-meta="stage">
+      <span className={styles.metaStage} data-detail-meta="stage" data-status={journey.status}>
         {journey.label} {countdownWords}
       </span>
       <div

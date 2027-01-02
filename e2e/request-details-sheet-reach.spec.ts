@@ -48,7 +48,7 @@ test("the Details sheet on a phone scrolls its last item fully into sight, above
     const orgId = team.orgId;
     const id = await seedRoleRequest(orgId, admin, `Checkout asks for the card again ${LONG}`, { prd: true });
     await withE2EDatabase(async (sql) => {
-      // A long Requester card, many labels, several follow-ups and a full "Other Requests".
+      // A long Requester card, many labels, several follow-ups and a full "Their other Requests".
       await sql`update profiles set full_name = ${"Adaeze Oluwaseun-Montgomery Fitzwilliam of Harbourside"} where id = ${admin.id}`;
       const labels = Array.from({ length: 12 }, (_, index) => ({
         id: randomUUID(),
@@ -91,8 +91,8 @@ test("the Details sheet on a phone scrolls its last item fully into sight, above
         const sheet = page.getByRole("dialog", { name: "Details" });
         await expect(sheet).toBeVisible();
         const box = await settledBox(sheet);
-        const last = sheet.getByRole("region", { name: "Other Requests" }).getByRole("link").last();
-        await expect(sheet.getByRole("region", { name: "Other Requests" }).getByRole("link")).toHaveCount(5);
+        const last = sheet.getByRole("region", { name: "Their other Requests" }).getByRole("link").last();
+        await expect(sheet.getByRole("region", { name: "Their other Requests" }).getByRole("link")).toHaveCount(5);
         await expect(last).toContainText("Other 2");
 
         // Scroll the sheet's content to its end, as a person's swipe would.

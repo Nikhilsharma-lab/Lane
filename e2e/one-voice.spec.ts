@@ -167,7 +167,7 @@ async function requestPageIn(browser: Browser, timeZoneId: string, user: TestUse
 }
 
 test.describe("dates (B5, B7, C15)", () => {
-  test("in a non-UTC zone, Submitted and the Journey's moments agree, and the planned measuring days are the same in two zones", async ({
+  test("in a non-UTC zone, the Requester's card and the Journey's moments agree, and the planned measuring days are the same in two zones", async ({
     browser,
     page,
   }) => {
@@ -190,7 +190,7 @@ test.describe("dates (B5, B7, C15)", () => {
       });
 
       const india = await requestPageIn(browser, "Asia/Kolkata", user, orgId, requestId);
-      await expect(india.page.getByText(`Dana Dates, 21 Oct ${year}`, { exact: true })).toBeVisible();
+      await expect(india.page.locator("[data-detail-requester]")).toContainText(`Requested 21 Oct ${year}`);
       await expect(
         journey(india.page).getByText(`Requested by Dana Dates on 21 Oct ${year}.`, { exact: true }),
       ).toBeVisible();
@@ -209,7 +209,7 @@ test.describe("dates (B5, B7, C15)", () => {
       await india.page.screenshot({ path: test.info().outputPath("B5-request-india-1440-light.png"), fullPage: true });
 
       const losAngeles = await requestPageIn(browser, "America/Los_Angeles", user, orgId, requestId);
-      await expect(losAngeles.page.getByText(`Dana Dates, 20 Oct ${year}`, { exact: true })).toBeVisible();
+      await expect(losAngeles.page.locator("[data-detail-requester]")).toContainText(`Requested 20 Oct ${year}`);
       await expect(
         journey(losAngeles.page).getByText(`Requested by Dana Dates on 20 Oct ${year}.`, { exact: true }),
       ).toBeVisible();

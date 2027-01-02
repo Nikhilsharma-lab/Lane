@@ -181,7 +181,7 @@ test("Mark Done on Request detail shows Done in the next frame with Undo, and ne
     const row = page.locator("[role=row][data-request-id]:has(button[data-status='in_progress'])").first();
     if (!(await row.count())) break;
     await openRequestPage(page, row);
-    const status = page.locator(`${PAGE_DETAIL} [data-detail-panel] [data-detail-status]`);
+    const status = page.locator(`${PAGE_DETAIL} [data-detail-meta="stage"]`);
     await expect(status).toHaveAttribute("data-status", "in_progress", { timeout: 10_000 });
     const watch = page.evaluate(
       (selector) =>
@@ -192,9 +192,7 @@ test("Mark Done on Request detail shows Done in the next frame with Undo, and ne
             scheduled = false,
             undoWithDone = false;
           const read = () =>
-            document
-              .querySelector(`${selector} [data-detail-panel] [data-detail-status]`)
-              ?.getAttribute("data-status") ?? "gone";
+            document.querySelector(`${selector} [data-detail-meta="stage"]`)?.getAttribute("data-status") ?? "gone";
           const tick = () => {
             const value = read();
             if (sequence.at(-1) !== value) sequence.push(value);

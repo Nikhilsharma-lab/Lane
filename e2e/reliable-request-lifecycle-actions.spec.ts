@@ -95,13 +95,13 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
       await expect(lifecycle).toHaveCount(1);
       await expect(detail).toBeVisible();
       // Plan item 2.5: the lifecycle slot sits in the page strip at every width
-      // and reports through toasts; the status reads from the panel row from
-      // 920px of content width, and from the meta line's Status below it (#719).
+      // and reports through toasts; the status reads from the meta line: its stage
+      // where the panel docks (#720 took Status out of the panel), its Status below it (#719).
       const toasts = page.getByRole("region", { name: /^Messages/ });
       await expect(detail.locator('[data-slot="page-strip"]').locator(lifecycle)).toHaveCount(1);
       const status =
         surface.viewport.width >= 1440
-          ? detail.locator("[data-detail-panel] [data-detail-status]")
+          ? detail.locator('[data-detail-meta="stage"]')
           : detail.locator("[data-detail-meta-controls]");
       const expectStatus = (value: "open" | "in_progress" | "done", label: string, timeout?: number) =>
         surface.viewport.width >= 1440
