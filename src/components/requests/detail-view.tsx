@@ -266,6 +266,7 @@ export function RequestDetailView({
                     id="expected-impact"
                     impact={(request.expectedImpact ?? request.measurementDraft)!}
                     metricNames={request.metricNames}
+                    closure={request.outcomeClosure ?? request.exceptionClosure ?? null}
                   />
                 )}
                 {request.noMeasurableImpactReason && (

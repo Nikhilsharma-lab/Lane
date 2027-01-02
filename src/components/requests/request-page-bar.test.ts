@@ -261,14 +261,24 @@ describe("More actions (#718)", () => {
 });
 
 describe("the Request page's reading column (#635)", () => {
-  it("puts the title, the state line with its Conversation jump, then Problem and Goal, with no tabs", () => {
+  it("puts the title, the meta line with its jump to the comments, then Problem and Goal, with no tabs (#719)", () => {
     const comments = [{ id: "c1", body: "Seen on iOS", createdAt: new Date(), authorName: "Ana" }];
-    const markup = render(open, {}, panel, comments);
+    const markup = render(needsPrd, {}, panel, comments);
     expect(markup).not.toContain('role="tab"');
     expect(markup).toMatch(/<h1[^>]*tabindex="-1"[^>]*>Checkout fails on mobile</);
     const jump = markup.match(/<a[^>]*href="#conversation"[^>]*>([\s\S]*?)<\/a>/);
-    expect(text(jump?.[1] ?? "").trim()).toBe("Conversation (1)");
-    const order = ["<h1", 'id="problem"', 'id="journey"', 'id="conversation"'].map((mark) => markup.indexOf(mark));
+    expect(text(jump?.[1] ?? "").trim()).toBe("1 comment");
+    // The spec's order: title, meta line, Problem, Goal, PRD, then today's Journey, Activity and Conversation (#721).
+    const order = [
+      "<h1",
+      "data-detail-meta-line",
+      'id="problem"',
+      'id="expected-impact"',
+      'id="prd"',
+      'id="journey"',
+      'id="conversation"',
+    ].map((mark) => markup.indexOf(mark));
+    expect(order.every((at) => at >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 

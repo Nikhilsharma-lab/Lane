@@ -140,6 +140,125 @@ describe("the meta line under the title (#719)", () => {
   });
 });
 
+const plan = {
+  kind: "measurement",
+  version: 5,
+  primary: {
+    key: "definition",
+    definitionId: "def-paid",
+    name: "Invoices paid by due date",
+    unit: "percent",
+    current: 58,
+    target: 70,
+    noBaseline: false,
+    check: "",
+  },
+  measurement: {
+    audience: "all",
+    platform: "web",
+    windowDays: 30,
+    exactDates: false,
+    startDate: "",
+    endDate: "",
+  },
+  guardrails: [
+    {
+      key: "definition",
+      definitionId: "def-tickets",
+      name: "Support tickets",
+      unit: "count",
+      current: null,
+      operator: "at_most",
+      limit: 50,
+      noBaseline: false,
+    },
+  ],
+};
+const measured = { ...open, expectedImpact: plan } as unknown as RequestDetail;
+const measuredClosure = {
+  version: 1,
+  kind: "measured",
+  actorId: "user_robin",
+  ownerId: "user_robin",
+  closedAt: "2026-11-05T10:00:00Z",
+  operationId: "op-2",
+  fingerprint: "f",
+  expected: plan,
+  release: { exposureDate: "2026-10-01", audience: "All users", evidence: "Log", dueDate: "2026-11-01" },
+  primary: { kind: "numeric", actual: 61, unit: "%" },
+  guardrails: [{ metric: "Support tickets", operator: "at_most", limit: 50, unit: "count", actual: 64 }],
+  evidence: "Stripe export",
+  observedFrom: "2026-10-01",
+  observedTo: "2026-10-31",
+  learned: "Reminders help, but late payers need a second nudge.",
+  revision: 2,
+};
+const closedMeasured = at("measuring", {
+  expectedImpact: plan,
+  agreementBlocked: true,
+  outcomeClosure: measuredClosure,
+} as unknown as Partial<RequestDetail>);
+const goal = (markup: string) => element(markup, 'id="expected-impact"');
+
+describe("the Goal in one shape (#719)", () => {
+  it("says Goal once, then the metric and its goal on one line, a quiet line per guardrail and one for the rest", () => {
+    const shown = goal(render(measured));
+    expect(shown.match(/>Goal</g)).toHaveLength(1);
+    expect(shown).not.toMatch(/<h[34]/);
+    const lines = [...shown.matchAll(/<(p|li)[^>]*>([\s\S]*?)<\/\1>/g)].map(([, , content]) => text(content).trim());
+    expect(lines).toEqual([
+      "Invoices paid by due date · 70% (from 58%)",
+      "Support tickets stays at or below 50",
+      "All users · Web · 30 days after release",
+    ]);
+  });
+
+  it("keeps a metric goal saved before measurement plans in the same shape", () => {
+    const legacy = {
+      ...open,
+      expectedImpact: {
+        kind: "metric",
+        metric: "Signup completion",
+        baseline: 40,
+        target: 70,
+        unit: "%",
+        source: "Signup funnel",
+        reviewAfterDays: 30,
+      },
+    } as unknown as RequestDetail;
+    expect(text(goal(render(legacy)))).toMatch(
+      /Goal Signup completion · 70% \(from 40%\) Data: Signup funnel · Check in 30 days/,
+    );
+  });
+
+  it("says a missing current value is needed before pickup", () => {
+    const needsCurrent = {
+      ...open,
+      expectedImpact: { ...plan, primary: { ...plan.primary, current: null } },
+    } as unknown as RequestDetail;
+    expect(text(goal(render(needsCurrent)))).toContain(
+      "Invoices paid by due date · 70% Current value: required before pickup",
+    );
+  });
+
+  it("puts the Result beside the goal once Closed, with each guardrail held or breached, then What we learned", () => {
+    const shown = goal(render(closedMeasured));
+    expect(text(shown)).toMatch(
+      /Invoices paid by due date · 70% \(from 58%\) Result Reached 61%, 9 points short of the goal Support tickets stays at or below 50 · breached at 64 /,
+    );
+    expect(shown).toMatch(
+      /<h3[^>]*>What we learned<\/h3>\s*<p[^>]*>Reminders help, but late payers need a second nudge.<\/p>/,
+    );
+  });
+
+  it("shows a no-result closure's reason in the result's place", () => {
+    const shown = text(goal(render(at("measuring", { ...closed, expectedImpact: plan } as Partial<RequestDetail>))));
+    expect(shown).toMatch(
+      /Invoices paid by due date · 70% \(from 58%\) Result Closed without a result: Other Shipped elsewhere/,
+    );
+  });
+});
+
 describe("a pickup that waits (#719, #591)", () => {
   it("draws no Can’t pick up yet Alert: the bar and the PRD or Goal section say it", () => {
     for (const request of [needsPrd, needsGoal])

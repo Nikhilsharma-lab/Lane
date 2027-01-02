@@ -1,0 +1,93 @@
+/* The Goal in one shape (#719, spec #715): the aim at the body's size, quiet lines under it. Tokens only. */
+.summary {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+/* The goal and, once Closed, the Result beside it; the Result wraps under it where the column is narrow. */
+.aimRow {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
+}
+
+.aim {
+  min-width: 0;
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-normal);
+}
+
+/* Written words: the goal in its own words, How to check, It passes when, a no-result reason, What we learned. */
+.prose {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A guardrail or the current value: a quiet line at the body's size. */
+.quiet {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* The rest of the plan (spec #715, decision 7): one quiet small line. */
+.context {
+  composes: quiet;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+}
+
+.guardrails {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.check dd {
+  margin: 0;
+}
+
+.learned {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+}
+
+.learnedHeading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-body);
+}

@@ -257,6 +257,14 @@
 .muted {
   margin: 0;
 }
+/* #719 (#692, spec #715): written prose stops at Lane's measure, aligned left, the spare width to its right. Headings,
+ * lines, numbers, rows and the comment box keep the column's width. */
+.prose,
+.description,
+.secondaryText,
+.context dd {
+  max-width: var(--lane-prose-width);
+}
 .description {
   margin: 0;
   color: var(--foreground);

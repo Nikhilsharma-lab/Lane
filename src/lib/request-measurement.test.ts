@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MeasurementPlanSummary } from "@/components/requests/measurement-plan-summary";
+import { ExpectedImpactSummary } from "@/components/requests/expected-impact-summary";
 import { expectedImpactDraftSchema, expectedImpactSchema, requiredExpectedImpactSchema } from "./request-impact";
 import {
   changeMetricUnit,
@@ -105,7 +105,7 @@ describe("measurement values and pickup readiness", () => {
         platformName: "Desktop <app>",
       },
     });
-    const html = renderToStaticMarkup(createElement(MeasurementPlanSummary, { plan: parsed }));
+    const html = renderToStaticMarkup(createElement(ExpectedImpactSummary, { impact: parsed }));
     expect(html).toContain("Enterprise customers");
     expect(html).toContain("Desktop &lt;app&gt;");
     expect(html).not.toContain("All users");
