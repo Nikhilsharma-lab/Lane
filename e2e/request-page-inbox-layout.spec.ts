@@ -78,7 +78,8 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     // repeated. "2 comments" moves focus and scroll to the Conversation.
     await expect(metaLine(page)).toBeVisible();
     await expect(metaControls(page)).toBeHidden();
-    await expect(metaLine(page).getByText("Open", { exact: true })).toBeVisible();
+    await expect(metaLine(page).locator('[data-detail-meta="stage"]')).toHaveText("Open");
+    await expect(metaLine(page).locator('[data-detail-meta="stage"]')).toBeVisible();
     await hydrated(metaLine(page).getByRole("link", { name: "2 comments" }));
     await metaLine(page).getByRole("link", { name: "2 comments" }).click();
     await expect(page.locator("#conversation-heading")).toBeFocused();
@@ -141,7 +142,7 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     // Folded, the meta line carries Status and Priority, and the stage isn't said twice.
     await expect(metaControls(page)).toHaveAccessibleName(/^Properties: Open/);
     await expect(metaControls(page)).toBeVisible();
-    await expect(metaLine(page).getByText("Open", { exact: true })).toBeHidden();
+    await expect(metaLine(page).locator('[data-detail-meta="stage"]')).toBeHidden();
     await page.keyboard.press("]");
     await expect(panel(page)).toBeVisible();
 

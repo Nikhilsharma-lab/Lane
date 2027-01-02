@@ -189,7 +189,8 @@ describe("the Request page before its reads arrive (#295)", () => {
     const iterations = section(render(open), "iterations");
     // #279 (story 69): shaped like the section. Empty, it is one line: its heading and Link a Request.
     expect(iterations).toMatch(/<h\d[^>]*>Iterations of this problem</);
-    expect(iterations).toMatch(/role="status" class="sr-only"[^>]*>Loading Iterations…/);
+    expect(iterations).toMatch(/role="status" aria-label="Loading Iterations" aria-busy="true"/);
+    expect(iterations).not.toContain("Loading Iterations…");
     expect(text(iterations)).not.toContain("No other Request is linked as Same problem yet.");
     expect(iterations).toMatch(/data-holds-button/);
     // A Viewer sees the section only when the Request is linked, which is rare: nothing is held for them.

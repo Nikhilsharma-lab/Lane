@@ -144,11 +144,28 @@ function finishGoal(event: MouseEvent<HTMLButtonElement>) {
   const focusPlan = () => {
     const plan = document.querySelector<HTMLElement>('[role="dialog"] #intake-expected-impact');
     if (!plan) return false;
-    // After the form's own first focus, which it gives once it has drawn.
-    window.setTimeout(() => {
+    const move = () => {
       scrollColumnTo(plan, "start");
       plan.focus({ preventScroll: true });
-    });
+    };
+    window.setTimeout(move);
+    // The dialog and the form give their own first focus (the form once its draft is read), which can land after that
+    // (#719's run caught it). Until the person presses anything, or two seconds pass, a focus the page gives outside
+    // the plan moves on to the plan again.
+    const dialog = plan.closest<HTMLElement>('[role="dialog"]');
+    if (!dialog) return true;
+    const again = (focus: FocusEvent) => {
+      if (!(focus.target instanceof Node && plan.contains(focus.target))) window.setTimeout(move);
+    };
+    const stop = () => {
+      dialog.removeEventListener("focusin", again);
+      dialog.removeEventListener("pointerdown", stop, true);
+      dialog.removeEventListener("keydown", stop, true);
+    };
+    dialog.addEventListener("focusin", again);
+    dialog.addEventListener("pointerdown", stop, true);
+    dialog.addEventListener("keydown", stop, true);
+    window.setTimeout(stop, 2000);
     return true;
   };
   if (focusPlan()) return;

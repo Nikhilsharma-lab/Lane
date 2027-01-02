@@ -9,6 +9,10 @@ import { expect, test } from "./helpers/test";
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace, seedRoleRequest } from "./helpers/role-workspace";
 
+// A title long enough to wrap, so its box shows the width it may take.
+const TITLE =
+  "Saved cards vanish at checkout for returning customers on every platform, so they retype a sixteen digit number " +
+  "and many give up before paying";
 const PROBLEM =
   "Returning customers give up when checkout asks for their card again, even though they saved it on their last " +
   "visit. Support hears about it every week, and the payments team sees the same shoppers start and abandon the " +
@@ -43,7 +47,7 @@ test("written prose stops at the measure on the page; the title and the Goal kee
   const team = await createRoleWorkspace(browser, "Prose Measure", ["admin"]);
   try {
     const { page } = team.people.admin;
-    const id = await seedRoleRequest(team.orgId, team.people.admin, "Saved cards vanish at checkout");
+    const id = await seedRoleRequest(team.orgId, team.people.admin, TITLE);
     await withE2EDatabase((sql) => sql`update requests set description = ${PROBLEM} where id = ${id}`);
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -53,7 +57,7 @@ test("written prose stops at the measure on the page; the title and the Goal kee
     await expect(problem).toBeVisible();
     const measured = await lines(problem);
     expect(measured.column, "the page's column is 720px").toBeGreaterThan(700);
-    expect(measured.width, "the paragraph stops at the measure").toBeLessThan(600);
+    expect(measured.width, "the paragraph stops at the measure (62ch, about 575px)").toBeLessThan(600);
     // Every full line (all but the last) holds about 87 characters, never the column's ~110.
     const full = measured.counts.slice(0, -1);
     expect(full.length).toBeGreaterThan(3);
@@ -68,10 +72,11 @@ test("written prose stops at the measure on the page; the title and the Goal kee
     // The list's preview: its column is under the measure, so the paragraph takes the column's width as before.
     await page.goto("/");
     const preview = main.locator("[data-detail-peek]");
-    await expect(preview.getByRole("heading", { level: 2, name: "Saved cards vanish at checkout" })).toBeVisible();
+    await expect(preview.getByRole("heading", { level: 2, name: TITLE })).toBeVisible();
     const inPreview = await lines(preview.locator("#problem").getByText(PROBLEM.slice(0, 60)));
     expect(inPreview.column, "the preview's column is under the measure").toBeLessThan(575);
-    expect(Math.abs(inPreview.width - inPreview.column), "the paragraph fills the preview's column").toBeLessThan(2);
+    // The text's box is as wide as its widest line: within a few characters of the column, so it wraps at the column.
+    expect(inPreview.column - inPreview.width, "the paragraph wraps at the preview's column").toBeLessThan(40);
   } finally {
     await team.close();
   }

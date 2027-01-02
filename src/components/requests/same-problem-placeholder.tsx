@@ -35,9 +35,8 @@ export function IterationsPlaceholder({
           Iterations of this problem
         </SectionHeading>
       </div>
-      <p role="status" className="sr-only">
-        Loading Iterations…
-      </p>
+      {/* The wait is named for screen readers, as Arc's Skeleton names it; nothing is drawn under the heading. */}
+      <span role="status" aria-label="Loading Iterations" aria-busy="true" />
     </section>
   );
 }

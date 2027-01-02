@@ -45,7 +45,8 @@ test("Same problem: Remove shows at once, Undo re-links it with the same Iterati
   try {
     await provisionAndSignIn(page, user, { name: "Same Problem Tester", workspaceName: "#279 same problem" });
     const [first, second] = await seedGroup(user.id);
-    // Story 69: while the read is held, the section shows its heading and placeholder lines, not a line of text.
+    // Story 69: while the read is held, the section shows its heading, not a line of text (#719: the empty state it
+    // holds the height of is one line, so no placeholder lines).
     const read = await holdNextPartRead(page, "same-problem", second);
     await page.goto(`/requests/${second}`);
     await read.seen;
