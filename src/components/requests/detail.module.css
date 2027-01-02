@@ -72,7 +72,7 @@
   }
 }
 
-/* Title and the line under it: Status and Priority while the panel isn't docked, then the jump to the Conversation. */
+/* Title and the line under it: Status and Priority while the panel isn't docked, then the jump to Activity. */
 .titleBlock {
   display: grid;
   justify-items: start;

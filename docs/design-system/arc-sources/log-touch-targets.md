@@ -119,3 +119,21 @@ Decided with Nikhil on #686 (D6, D7, D10, D11) and on spec #715 (decisions 1 and
   chip #677 kept is moot), and the Measuring due tag (Arc `Badge`) is gone with the Status row.
 - The follow-up tree and Their other Requests are Lane rows after Arc Pro Inbox triage's Other conversations (title,
   then code · status · day); the card is Arc's `Avatar` (`lg`) with the name and one quiet line.
+
+### The reading column's one story: Activity, the reader's step and the comment box (#721, 2027-01-02)
+
+Spec #715 ("`CommentThread` with event rows in the stream"), approved by Nikhil on the map's tickets (#688, #714).
+
+- `src/components/arc/comment-thread/comment-thread.tsx`: two Lane props. `events` lists rows that aren't comments
+  (what happened on a Request) as list items of their own among the comments, each before the top-level comment it
+  names or after the last; with events and no comments the list shows instead of the empty line. `labels.list` names
+  the list (default "Request comments", the name Lane gave it before), so the stream reads "What happened and what
+  was said". Comments keep the thread's rows, `readOnly`, mentions and `renderTimestamp`; the composer is passed as
+  null and the comment box sits outside the thread, pinned to the column's foot.
+- The event rows are Lane markup in `request-activity.module.css`, in the thread's own geometry (the icon in the
+  avatar's column, Arc's row padding). Arc `Timeline` (`timeline.tsx`) no longer draws the Request's Activity, so its
+  "1 update" day groups are gone from the column; the component stays installed (`motion-setup.test.ts` uses it).
+- The step's actions after the stream are Arc `Button`s (`secondary`, never disabled) and the More menu is Arc
+  `DropdownMenu`, as the Journey's were; the held buttons while the journey loads are Arc's button, unseen.
+- `comment-thread.module.css` is untouched: the measure on comment bodies moves to `.thread article p`, so a row's
+  own line keeps the column's width.

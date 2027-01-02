@@ -211,7 +211,11 @@ export function CommentForm({
       if (event.key === "Escape" && !event.nativeEvent.isComposing) {
         event.preventDefault();
         event.currentTarget.blur();
-        document.getElementById("conversation-heading")?.focus({ preventScroll: true });
+        // #721: back to the Activity heading, whose stream the box writes into.
+        event.currentTarget
+          .closest("[data-detail]")
+          ?.querySelector<HTMLElement>("#activity-heading")
+          ?.focus({ preventScroll: true });
       }
     },
   };

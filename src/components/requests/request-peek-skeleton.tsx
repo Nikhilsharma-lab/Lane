@@ -10,6 +10,7 @@ import { KeyCap } from "@/components/keyboard/key-caps";
 import { PageStrip, PageStripProvider } from "@/components/shell/page-strip";
 import { useSidePanelFolded } from "./side-panel-fold";
 import { SidePanelSkeleton } from "./side-panel-skeleton";
+import { ActivitySkeleton } from "./detail-skeleton";
 import detailStyles from "./detail.module.css";
 import styles from "./request-peek.module.css";
 
@@ -93,6 +94,8 @@ export function RequestPeekSkeleton({
               <Skeleton lines={3} />
               <Skeleton lines={4} />
             </div>
+            {/* #721 (B27): the stream and the comment box at the column's foot, as the page's skeleton holds them. */}
+            <ActivitySkeleton />
           </div>
           {/* The docked panel's box (detail-side-panel.tsx), in its order. */}
           {dockPanel && !panelFolded && (

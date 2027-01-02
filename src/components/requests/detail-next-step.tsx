@@ -116,7 +116,8 @@ export function scrollColumnTo(target: HTMLElement, block: "center" | "start") {
 
 const JUMPS = { recordRelease: "release", close: "close", closeWithoutResult: "closeWithoutResult" } as const;
 
-/** Opens the Journey's own form for the action, or brings the Journey into view while its actions load. */
+/** Opens the step's own form for the action, after the Activity stream (#721), or brings Activity into view while its
+ * actions load. */
 function jumpTo(action: (typeof JUMPS)[keyof typeof JUMPS]) {
   const button = actionButton(action);
   if (button?.dataset.journeyAction === action) {
@@ -124,7 +125,7 @@ function jumpTo(action: (typeof JUMPS)[keyof typeof JUMPS]) {
     button.click();
     return;
   }
-  const heading = document.getElementById("journey-heading");
+  const heading = document.getElementById("activity-heading");
   if (!heading) return;
   scrollColumnTo(heading, "start");
   heading.focus({ preventScroll: true });
