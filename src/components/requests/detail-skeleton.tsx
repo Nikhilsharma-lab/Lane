@@ -28,7 +28,9 @@ export function RequestDetailSkeleton() {
               <div className={detailStyles.skeletonLine}>
                 <Skeleton label="Loading selected Request" lines={1} />
               </div>
-              <div aria-hidden="true" className={detailStyles.skeletonStateLine} />
+              <div aria-hidden="true" className={detailStyles.skeletonMetaLine}>
+                <Skeleton lines={1} />
+              </div>
             </div>
             <div aria-hidden="true" className={detailStyles.skeletonBlocks}>
               <Skeleton lines={3} />

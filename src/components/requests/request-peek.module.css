@@ -42,12 +42,6 @@
   width: 70%;
   min-height: calc(var(--text-lg) * var(--leading-body));
 }
-.skeletonStatus {
-  display: grid;
-  align-content: center;
-  width: 45%;
-  min-height: var(--control-height-sm);
-}
 .skeletonBlocks {
   display: grid;
   gap: var(--space-6);

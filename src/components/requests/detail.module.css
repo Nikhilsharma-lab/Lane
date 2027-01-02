@@ -568,9 +568,12 @@
   display: grid;
   gap: var(--space-6);
 }
-.skeletonStateLine {
+/* The meta line (#719): Status and Priority's height where the panel doesn't dock, one line of text where it does. */
+.skeletonMetaLine {
+  display: grid;
   width: calc(var(--space-1) * 48);
-  height: var(--control-height-sm);
+  min-height: var(--control-height-sm);
+  align-content: center;
 }
 .skeletonHeading {
   width: calc(var(--space-1) * 28);
@@ -592,10 +595,10 @@
     min-height: calc(var(--space-1) * 11);
   }
 }
-/* The skeleton's state line holds Status and Priority's place only where the panel doesn't dock. */
 @media (min-width: 1080px) {
-  .skeletonStateLine {
+  .frame:has(> .panel) .skeletonMetaLine {
     width: calc(var(--space-1) * 28);
+    min-height: calc(var(--text-sm) * var(--leading-body));
   }
 }
 .dialogActions {

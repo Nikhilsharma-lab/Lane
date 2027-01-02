@@ -79,12 +79,12 @@ export function RequestPeekSkeleton({
       <Placeholder>
         <div className={detailStyles.frame}>
           <div className={`${detailStyles.body} ${detailStyles.peekBody}`}>
-            {/* #635: the preview's one reading column: its title and state line, then the record. */}
+            {/* #635: the preview's one reading column: its title and meta line (#719), then the record. */}
             <header className={detailStyles.titleBlock}>
               <div className={styles.skeletonTitle}>
                 <Skeleton label="Loading Request preview" lines={1} />
               </div>
-              <div aria-hidden="true" className={styles.skeletonStatus}>
+              <div aria-hidden="true" className={detailStyles.skeletonMetaLine}>
                 <Skeleton lines={1} />
               </div>
             </header>
