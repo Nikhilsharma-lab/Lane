@@ -147,9 +147,16 @@ const NO_NAME_MATCHING: never[] = [];
  * replaced by the server's copy (same id, so no remount) when the revalidated render lists it. A failure removes it and
  * the form restores the text. The rows of what happened sit among them by time, through Arc CommentThread's rows.
  */
-function ActivityStream({ comments, events }: { comments: RequestComment[]; events: ActivityEvent[] }) {
+function ActivityStream({
+  requestId,
+  comments,
+  events,
+}: {
+  requestId: string;
+  comments: RequestComment[];
+  events: ActivityEvent[];
+}) {
   const detail = useOptionalDetailRequest();
-  const requestId = detail?.request.id ?? "";
   const shown = usePendingComments(requestId, comments);
   const renderText = useMemo(() => {
     const names = Object.assign({}, ...comments.map((comment) => comment.mentions ?? {})) as Record<string, string>;
@@ -325,20 +332,12 @@ function ActivitySection({ request, comments, orgId, readOnly = false, markDone,
             Loading activity…
           </p>
         )}
-        <ActivityStream comments={comments} events={events} />
+        <ActivityStream requestId={requestId} comments={comments} events={events} />
         {error && <p role="alert">{error}</p>}
         {(error || views?.rosterUnavailable) && <div className={styles.step}>{tryAgain}</div>}
         <div className={styles.step} data-activity-step="">
           {markDone}
-          {step && (
-            <JourneyStepActions
-              step={step}
-              onOpen={openForm}
-              onReopen={() => {
-                reopen();
-              }}
-            />
-          )}
+          {step && <JourneyStepActions step={step} onOpen={openForm} onReopen={reopen} />}
           {held && (
             <Placeholder>
               <ul className={styles.actions} aria-hidden="true" data-pending="actions">
