@@ -64,14 +64,15 @@ describe("Request property reads preserve the workspace boundary", () => {
     for (const where of list.sql.match(/where \([^)]*\)/g) ?? [])
       expect(where).not.toContain('"requests"."project_id"');
     expect(list.sql.match(/(?<!filter \()where \(/g)).toHaveLength(2);
-    // A212: the finished half also counts each finished status, inside the workspace, with no Project filter; #717:
-    // Due soon or overdue too, and each Project's counts, grouped in the same subquery.
+    // A212: both halves also count each status, inside the workspace, with no Project filter; #717: Open and In
+    // progress past the cap, Due soon or overdue, and each Project's counts, grouped in the same subquery.
     expect(list.sql).toMatch(
-      /\(select jsonb_build_object\('done', .*'measuring', .*'closed', .*'due', .*'projects', .* from \(select coalesce\("requests"\."project_id"::text, 'none'\) as project, count\(\*\) filter \(where .* as done, .* as measuring, .* as closed, .* as due from "requests" where "requests"\."org_id" = \$\d+ group by 1\) as counted\) from "requests"/,
+      /\(select jsonb_build_object\('open', .*'in_progress', .*'done', .*'measuring', .*'closed', .*'due', .*'projects', .* from \(select coalesce\("requests"\."project_id"::text, 'none'\) as project, count\(\*\) filter \(where .* as open, .* as in_progress, .* as done, .* as measuring, .* as closed, .* as due from "requests" where "requests"\."org_id" = \$\d+ group by 1\) as counted\) from "requests"/,
     );
-    // Both halves join Projects and the Requester's membership within the workspace and filter by it; the counts filter
-    // by it too.
-    expect(orgParams(list)).toHaveLength(7);
+    expect(list.sql.match(/group by 1\) as counted\) from "requests"/g)).toHaveLength(2);
+    // Both halves join Projects and the Requester's membership within the workspace and filter by it; each half's
+    // counts filter by it too.
+    expect(orgParams(list)).toHaveLength(8);
     expect(
       list.sql.match(
         /left join "member" "request_list_requester_member" on \("request_list_requester_member"\."organization_id" = \$\d+/g,
@@ -92,7 +93,7 @@ describe("Request property reads preserve the workspace boundary", () => {
     expect(list.sql).toMatch(
       /from "requests" where "requests"\."org_id" = \$\d+ group by 1\) as counted\) from "requests"/,
     );
-    expect(orgParams(list)).toHaveLength(7);
+    expect(orgParams(list)).toHaveLength(8);
   });
 
   it("loads only the Request, its comments, its files and its side panel before the page draws (plan item 1.10; #635)", async () => {
