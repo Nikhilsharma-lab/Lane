@@ -1,7 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Alert } from "@/components/arc/alert/alert";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/arc/button/button";
 import { useDelayedBusy } from "@/hooks/use-delayed-busy";
 import { useRecoverableAction } from "@/hooks/use-recoverable-action";
@@ -10,7 +9,7 @@ import { useListAnnouncer } from "@/components/requests/list-announcer";
 import { usePendingMutations } from "@/components/requests/pending-mutations-provider";
 import { useRequestMoves } from "@/components/requests/request-moves";
 import styles from "./lifecycle-buttons.module.css";
-import { availableMove, pickupBlockedMessage, type LifecycleMove, type RequestStatus } from "@/lib/request-lifecycle";
+import { availableMove, type LifecycleMove, type RequestStatus } from "@/lib/request-lifecycle";
 import type { PickupBlock } from "@/lib/request-pickup";
 
 const NETWORK_ERRORS: Record<LifecycleMove, string> = {
@@ -30,25 +29,25 @@ const NETWORK_ERRORS: Record<LifecycleMove, string> = {
  * holds Mark Done. Until the move is confirmed that button can't be pressed
  * (the double-submit guard) and looks busy only past the placeholder delay;
  * a refusal rolls the overlay back, and Pick up with it. A Pick up that
- * can't be made yet stays greyed in the strip and says why in the body
- * (PickupBlockedAlert, #591), never only on hover.
+ * can't be made yet isn't offered (#718): the bar's slot says what it waits
+ * on, and the PRD or Goal section says what is missing (#719).
  */
 export function LifecycleButtons({
   requestId,
   status,
   context,
   pickupBlockedReason = null,
-  pickupRequester = null,
+  stepAction = false,
 }: {
   requestId: string;
   status: RequestStatus;
   context: { orgId: string };
   /** Why pickup isn't possible yet (the loader's measurementReadiness). */
   pickupBlockedReason?: PickupBlock | null;
-  /** Set for a viewer who cannot edit the requester's current values. */
-  pickupRequester?: string | null;
+  /** #721 (decision 4): Mark Done among the step's actions after the Activity stream, plain, for whoever may move the
+   * work. Pick up stays the bar's. */
+  stepAction?: boolean;
 }) {
-  const reasonId = useId();
   const { pending: running, run } = useRecoverableAction();
   const overlay = usePendingMutations();
   const detail = useOptionalDetailRequest();
@@ -85,8 +84,10 @@ export function LifecycleButtons({
       return;
     }
     const next = slot.current?.querySelector<HTMLButtonElement>("button:not(:disabled)");
-    (next ?? document.getElementById("request-title"))?.focus({ preventScroll: true });
-  }, [shown]);
+    (next ?? document.getElementById(stepAction ? "activity-heading" : "request-title"))?.focus({
+      preventScroll: true,
+    });
+  }, [shown, stepAction]);
 
   async function runMove(kind: LifecycleMove) {
     if (kind === "pick-up" && pickupBlockedReason) return;
@@ -111,24 +112,19 @@ export function LifecycleButtons({
     keepFocus.current = false;
   }
 
-  if (!move) return null;
-  if (move.blockedReason)
-    return (
-      <div ref={slot} data-slot="request-lifecycle-actions" className="flex items-center">
-        <span id={reasonId} className="sr-only">
-          {pickupBlockedMessage(move.blockedReason, pickupRequester)}
-        </span>
-        <Button size="sm" disabled aria-describedby={reasonId} className={styles.move}>
-          Pick up
-        </Button>
-      </div>
-    );
+  // #718: a pickup that waits on something is never a greyed button; the bar's slot says what it waits on instead.
+  if (!move || move.blockedReason || (stepAction && move.move !== "done")) return null;
 
   return (
-    <div ref={slot} data-slot="request-lifecycle-actions" className="flex items-center">
+    <div
+      ref={slot}
+      data-slot={stepAction ? "request-step-lifecycle" : "request-lifecycle-actions"}
+      className="flex items-center"
+    >
       <Button
         key={move.move}
-        size="sm"
+        variant={stepAction ? "secondary" : "primary"}
+        size={stepAction ? "md" : "sm"}
         className={styles.move}
         // The move it follows isn't confirmed yet: pressing would act on a state the server hasn't saved.
         aria-disabled={unconfirmed || undefined}
@@ -140,29 +136,5 @@ export function LifecycleButtons({
         {move.label}
       </Button>
     </div>
-  );
-}
-
-/**
- * #591: why Pick up is greyed, as an Alert under the title (the strip is one 44px row on every page, so the reason
- * gets the body's full width).
- */
-export function PickupBlockedAlert({
-  status,
-  pickupBlockedReason,
-  pickupRequester = null,
-}: {
-  status: RequestStatus;
-  pickupBlockedReason: PickupBlock | null;
-  pickupRequester?: string | null;
-}) {
-  const detail = useOptionalDetailRequest();
-  const move = availableMove({ status: detail?.request.status ?? status, pickupBlockedReason });
-  const reason = move?.blockedReason;
-  if (!reason) return null;
-  return (
-    <Alert tone="info" title="Can’t pick up yet" data-pickup-blocked="">
-      {pickupBlockedMessage(reason, pickupRequester)}
-    </Alert>
   );
 }

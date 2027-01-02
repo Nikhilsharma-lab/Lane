@@ -1,12 +1,20 @@
 import { expect, test, type Locator, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace } from "./helpers/cleanup";
-import { answerIsItLive, journey, journeyPopup, journeyStep, pickEarliestReleaseDay } from "./helpers/journey";
+import {
+  activitySection,
+  answerIsItLive,
+  expectStage,
+  journeyPopup,
+  pickEarliestReleaseDay,
+  streamRow,
+} from "./helpers/journey";
 import { focusInside, hiddenButFocusable } from "./helpers/menu-focus";
 import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 import { seedRequest } from "./request-pane-finish-fixtures";
+import { chooseMoreAction } from "./helpers/more-actions";
 
 /**
  * #281 (Build 6.5): the Request pane and its properties, finished. "Problem to solve" is a visible label above
@@ -143,11 +151,7 @@ test.describe("#281 the Request pane", () => {
       await expect(more).toBeVisible();
       expect(await shownLines(text)).toBeLessThanOrEqual(10);
 
-      // Checked here, built by Build 5 (#274): label chips are at least 11px.
-      const chip = page
-        .getByRole("complementary", { name: "Details", exact: true })
-        .getByText("No labels", { exact: true });
-      expect(await chip.evaluate((node) => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(11);
+      // Build 5's (#274) 11px label chips left the panel with spec #715 (#720): it draws dots and names.
 
       // A short problem doesn't offer Show more.
       const short = await seedRequest(user.id, "Short problem", {});
@@ -155,8 +159,8 @@ test.describe("#281 the Request pane", () => {
       await expect(page.locator("#problem").getByRole("button", { name: /^Show (more|less)$/ })).toHaveCount(0);
       await openRequest(page, id);
 
-      // The comment shows in full: no Show more in the conversation, and nothing in it is cut off.
-      const conversation = page.locator("#conversation");
+      // The comment shows in full: no Show more in the stream, and nothing in it is cut off (#721: comments sit in Activity).
+      const conversation = activitySection(page);
       await expect(conversation.getByText("Last line of the comment.", { exact: false })).toBeVisible();
       await expect(conversation.getByRole("button", { name: /^Show (more|less)$/ })).toHaveCount(0);
       const body = conversation.locator("article p").filter({ hasText: "Support saw it too" });
@@ -175,19 +179,19 @@ test.describe("#281 the Request pane", () => {
         COMMENT_LINK,
       );
 
-      // Release evidence too: recorded from the Done step, its address is a link in the Measuring step.
-      await journey(page).getByRole("button", { name: "Record release", exact: true }).click();
+      // Release evidence too: recorded from the step after the stream, its address is a link in the release row.
+      await activitySection(page).getByRole("button", { name: "Record release", exact: true }).click();
       const form = journeyPopup(page, "Record release");
       await pickEarliestReleaseDay(page, form);
       await form.getByLabel("Release evidence", { exact: true }).fill(`Rollout log ${EVIDENCE_LINK}`);
       await form.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
       await form.getByRole("button", { name: "Mark as released", exact: true }).click();
       await expect(form).toHaveCount(0);
-      const measuring = journeyStep(page, "Measuring", "current step");
-      await expect(measuring).toBeVisible({ timeout: 20_000 });
+      const released = streamRow(page, "Release recorded");
+      await expect(released).toBeVisible({ timeout: 20_000 });
       await expectOpensInNewTab(
         page,
-        measuring.getByRole("link", { name: new RegExp(`^${EVIDENCE_LINK}`) }),
+        released.getByRole("link", { name: new RegExp(`^${EVIDENCE_LINK}`) }),
         EVIDENCE_LINK,
       );
       await page.screenshot({ path: test.info().outputPath("281-pane-1440.png"), fullPage: true });
@@ -204,17 +208,23 @@ test.describe("#281 the Request pane", () => {
       await openRequest(page, id);
       const properties = page.getByRole("complementary", { name: "Details", exact: true });
 
-      // Open: Priority is a menu, and so is Status.
+      // Open: Priority in the side panel is a menu. Status is the meta line's, shown while the panel is folded or
+      // isn't docked (#719; spec #715 took it out of the panel, #720), and it is a menu too.
       await properties.getByRole("combobox", { name: "Priority: Medium" }).click();
       await expectNothingReachableBehind(page, "listbox");
-      await properties.getByRole("button", { name: "Status: Open. Change status" }).click();
+      await page.keyboard.press("]");
+      await expect(properties).toHaveCount(0);
+      const meta = page.locator("[data-detail-meta-controls]");
+      await meta.getByRole("button", { name: "Status: Open. Change status" }).click();
       await expectNothingReachableBehind(page, "menu");
 
       // In progress: Priority reads as text.
-      await properties.getByRole("button", { name: "Status: Open. Change status" }).click();
+      await meta.getByRole("button", { name: "Status: Open. Change status" }).click();
       await page.getByRole("menu", { name: "Change status" }).getByRole("menuitem", { name: "Pick up" }).click();
+      await expect(meta.getByRole("button", { name: /^Status: In progress/ })).toBeVisible({ timeout: 20_000 });
+      await page.locator("#request-title").focus();
+      await page.keyboard.press("]");
       const priority = properties.locator("[data-detail-priority]");
-      await expect(properties.getByRole("button", { name: /^Status: In progress/ })).toBeVisible({ timeout: 20_000 });
       await expect(priority).toHaveText("Medium");
       await expect(properties.getByRole("combobox", { name: /^Priority/ })).toHaveCount(0);
 
@@ -224,7 +234,7 @@ test.describe("#281 the Request pane", () => {
         .getByRole("button", { name: "Mark Done", exact: true })
         .click();
       await answerIsItLive(page, "not yet");
-      await expect(journeyStep(page, "Done", "current step")).toBeVisible({ timeout: 20_000 });
+      await expectStage(page.getByRole("main"), "Done");
       await expect(priority).toHaveText("Medium");
       await page.reload();
       await expect(properties.locator("[data-detail-priority]")).toHaveText("Medium");
@@ -247,7 +257,7 @@ test.describe("#281 the Request pane", () => {
     await withWorkspace(page, "copy", async (user) => {
       const id = await seedRequest(user.id, "Checkout keeps the saved card");
       await openRequest(page, id);
-      await page.locator('[data-slot="page-strip"]').getByRole("button", { name: "Copy link", exact: true }).click();
+      await chooseMoreAction(page, "Copy link");
 
       const message = toastRegion(page).locator("li").filter({ hasText: "Couldn’t copy" });
       await expect(message).toContainText("Select the link and copy it instead.");
@@ -306,7 +316,8 @@ test.describe("#281 the Request pane", () => {
           expect(Math.round(box!.width), `${tap} width`).toBeGreaterThanOrEqual(44);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        // #696: the bar holds every control and the Request's whole code: Edit Request and Delete are in More actions.
+        // #696, #718: the bar holds every control and the Request's whole code: the copies, Edit Request and Delete are in
+        // More actions.
         expect(await strip.evaluate((bar) => bar.scrollWidth - bar.clientWidth), "the bar spills").toBeLessThanOrEqual(
           1,
         );

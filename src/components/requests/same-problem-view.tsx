@@ -9,7 +9,7 @@ import { formatRequestCode } from "@/lib/request-code";
 import { plannedDay } from "@/lib/dates";
 import { LocalTime } from "./local-time";
 import { ITERATIONS_SECTION_ID, type SameProblemHistoryLine } from "@/lib/same-problem-rules";
-import { IterationsPlaceholder, ITERATIONS_HEADING_ID, LINK_HINT, NO_LINKS_YET } from "./same-problem-placeholder";
+import { IterationsPlaceholder, ITERATIONS_HEADING_ID, LINK_HINT } from "./same-problem-placeholder";
 import detailStyles from "./detail.module.css";
 import styles from "./same-problem.module.css";
 import { SectionHeading } from "./section-heading";
@@ -264,10 +264,13 @@ export function SameProblemView({
           </ol>
         </>
       ) : (
-        <p className={styles.muted}>
-          {history.length > 0 ? "Not linked as Same problem now." : NO_LINKS_YET}
-          {canChange && LINK_HINT}
-        </p>
+        // #719 (spec #715): with no group and no history the section is one line, its heading and Link a Request.
+        history.length > 0 && (
+          <p className={styles.muted}>
+            Not linked as Same problem now.
+            {canChange && LINK_HINT}
+          </p>
+        )
       )}
       {actionError && (
         <p role="alert" className={styles.error}>

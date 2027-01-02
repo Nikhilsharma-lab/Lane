@@ -3,12 +3,20 @@ import { expect, test, type Locator, type Page } from "./helpers/test";
 import { cleanupTestWorkspace, e2eDatabase, getTestWorkspaceId } from "./helpers/cleanup";
 import { provisionAndSignIn } from "./helpers/auth";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
-import { chooseJourneyMore, journey, journeyPopup, journeyStep, pickEarliestReleaseDay } from "./helpers/journey";
+import {
+  activitySection,
+  chooseJourneyMore,
+  expectStage,
+  journeyPopup,
+  pickEarliestReleaseDay,
+  streamRow,
+} from "./helpers/journey";
 
 // #279 (Build 6.3, spec #256 "Close forms" and "Shared result wording"): closing says it's permanent before you press.
 // Both close forms end in a red named button with "Closed Requests can’t be reopened." under it and no second confirm;
 // the measured close names the goal in its own words, observes from the release date, reads Passed / Didn’t pass, and
-// the Journey shows Closed, with the result against the goal, straight after saving. A hosted run can't reach a
+// the Request reads Closed, with the result beside the goal (#719) and the close in the stream (#721), straight after
+// saving; the forms open from the step's actions after the stream. A hosted run can't reach a
 // result's date, so the work here was picked up weeks ago (seeded) and released on its pickup day: its result is due.
 
 const PERMANENT = "Closed Requests can’t be reopened.";
@@ -93,7 +101,7 @@ async function openRequest(page: Page, id: string) {
 
 /** Records the release on the pickup day, from the Done step's popup, so the result is already due. */
 async function releaseOnPickupDay(page: Page, valueBefore: boolean) {
-  await journey(page).getByRole("button", { name: "Record release", exact: true }).click();
+  await activitySection(page).getByRole("button", { name: "Record release", exact: true }).click();
   const form = journeyPopup(page, "Record release");
   if (valueBefore) await expect(form.getByLabel("Value before release (%)", { exact: true })).toHaveValue("62");
   await pickEarliestReleaseDay(page, form);
@@ -101,7 +109,7 @@ async function releaseOnPickupDay(page: Page, valueBefore: boolean) {
   await form.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
   await form.getByRole("button", { name: "Mark as released", exact: true }).click();
   await expect(form).toHaveCount(0);
-  await expect(journeyStep(page, "Measuring", "current step")).toBeVisible({ timeout: 20_000 });
+  await expectStage(page.getByRole("main"), "Measuring");
 }
 
 /** A close form's final button: red, named, with the permanence line under it, and the only way to close. */
@@ -147,7 +155,7 @@ test.describe("#279 closing says it's permanent", () => {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       }, pickedUp.toISOString());
 
-      await journey(page).getByRole("button", { name: "Close Request", exact: true }).click();
+      await activitySection(page).getByRole("button", { name: "Close Request", exact: true }).click();
       const form = journeyPopup(page, "Close Request");
       await expect(form.getByText("Goal: Conversion rate, 80% (from 62%)", { exact: true })).toBeVisible();
       await expect(form).not.toContainText("Close with measured result");
@@ -172,23 +180,28 @@ test.describe("#279 closing says it's permanent", () => {
       await learned.fill("Shoppers come back when their card is kept.");
       await page.screenshot({ path: test.info().outputPath("close-request.png") });
 
-      // No second "are you sure": the red button closes, and the Journey shows Closed at once.
+      // No second "are you sure": the red button closes, and the Request reads Closed at once. The result sits beside the
+      // goal (#719), and the stream says who closed it (#721), with no "can't be reopened" under the step.
       await form.getByRole("button", { name: "Close Request", exact: true }).click();
       await expect(form).toHaveCount(0);
       await expect(page.getByRole("alertdialog")).toHaveCount(0);
-      const closed = journeyStep(page, "Closed", "current step");
-      await expect(closed).toBeVisible();
-      await expect(closed).toContainText("Reached 75%, 5 points short of the goal");
-      await expect(closed).toContainText("Conversion rate: 80% (from 62%)");
-      await expect(closed).toContainText("What we learned: Shoppers come back when their card is kept.");
-      await expect(closed).toContainText(PERMANENT);
+      await expectStage(page.getByRole("main"), "Closed");
+      const goal = page.getByRole("main").locator("#expected-impact");
+      await expect(goal).toContainText("Reached 75%, 5 points short of the goal", { timeout: 20_000 });
+      await expect(goal).toContainText("Shoppers come back when their card is kept.");
+      await expect(streamRow(page, "closed it with the result")).toContainText(
+        "Evidence: Checkout dashboard, the 14 days after release",
+        { timeout: 20_000 },
+      );
+      await expect(activitySection(page)).not.toContainText(PERMANENT);
       await page.reload();
-      await expect(journeyStep(page, "Closed", "current step")).toContainText(
+      await expect(page.getByRole("main").locator("#expected-impact")).toContainText(
         "Reached 75%, 5 points short of the goal",
+        { timeout: 30_000 },
       );
 
       // Story 41: with no guardrails agreed, Add correction never offers Guardrails.
-      await journey(page).getByRole("button", { name: "Add correction", exact: true }).click();
+      await activitySection(page).getByRole("button", { name: "Add correction", exact: true }).click();
       const correcting = journeyPopup(page, "Add correction");
       await correcting.getByRole("combobox", { name: "What needs correcting" }).click();
       const options = page.getByRole("option");
@@ -210,7 +223,7 @@ test.describe("#279 closing says it's permanent", () => {
       const check = await seedPickedUp(user.id, "Closing: pass/fail", CHECK);
       await openRequest(page, check.id);
       await releaseOnPickupDay(page, false);
-      await journey(page).getByRole("button", { name: "Close Request", exact: true }).click();
+      await activitySection(page).getByRole("button", { name: "Close Request", exact: true }).click();
       const form = journeyPopup(page, "Close Request");
       await expect(form.getByText("Goal: Complete the flow using only a keyboard", { exact: true })).toBeVisible();
       await expectPermanentClose(form, "Close Request");
@@ -226,8 +239,9 @@ test.describe("#279 closing says it's permanent", () => {
       await page.screenshot({ path: test.info().outputPath("close-request-phone.png") });
       await form.getByRole("button", { name: "Close Request", exact: true }).click();
       await expect(form).toHaveCount(0);
-      const closed = journeyStep(page, "Closed", "current step");
-      await expect(closed).toContainText("Didn’t pass");
+      await expectStage(page.getByRole("main"), "Closed");
+      const closed = page.getByRole("main").locator("#expected-impact");
+      await expect(closed).toContainText("Didn’t pass", { timeout: 20_000 });
       await expect(closed).toContainText("Complete the flow using only a keyboard");
       await expect(closed).not.toContainText("Did not pass");
 
@@ -243,7 +257,8 @@ test.describe("#279 closing says it's permanent", () => {
       await expect(page.getByRole("listbox")).toHaveCount(0);
       await without.getByRole("button", { name: "Close without a result", exact: true }).click();
       await expect(without).toHaveCount(0);
-      await expect(journeyStep(page, "Closed without a result", "current step")).toContainText(PERMANENT);
+      await expectStage(page.getByRole("main"), "Closed");
+      await expect(streamRow(page, "closed it without a result")).toBeVisible({ timeout: 20_000 });
     });
   });
 });

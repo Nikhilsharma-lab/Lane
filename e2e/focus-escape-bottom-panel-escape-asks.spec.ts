@@ -52,7 +52,7 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       // Wait for the saved pickup before reloading: Mark Done shows at once and is pressable once it is saved (#280).
       await expect(lifecycle.getByRole("button", { name: "Mark Done", exact: true })).toBeEnabled({ timeout: 20_000 });
       await openRequest(page, id);
-      const journey = page.getByRole("region", { name: "Journey", exact: true });
+      const journey = page.getByRole("region", { name: "Activity", exact: true });
       const closeWithout = journey.getByRole("button", { name: /^Close without a result/ });
       await closeWithout.click({ timeout: 20_000 });
       const form = page.getByRole("dialog", { name: "Close without a result", exact: true });

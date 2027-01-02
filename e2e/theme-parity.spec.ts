@@ -114,7 +114,7 @@ test("Lane paints the same theme on every page in light and dark", async ({ brow
     });
     await record(captured, page, "request-detail", async () => {
       await page.goto(`/requests/${requestId}`);
-      await expect(page.getByRole("list", { name: "Request comments" })).toBeVisible();
+      await expect(page.getByRole("list", { name: "What happened and what was said" })).toBeVisible();
     });
     await record(captured, page, "intake", async () => {
       await page.goto("/intake");

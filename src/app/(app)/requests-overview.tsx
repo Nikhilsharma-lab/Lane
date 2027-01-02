@@ -18,7 +18,7 @@ import {
 import { useRequestListFilters } from "@/components/requests/list-filters";
 import { usePendingMutations } from "@/components/requests/pending-mutations-provider";
 import { useSharedWorkspaceProjects } from "@/components/projects/workspace-projects-provider";
-import { rowJourney, type FinishedCounts, type OverviewRequest } from "@/lib/request-overview";
+import { rowJourney, type ListCounts, type OverviewRequest } from "@/lib/request-overview";
 import { FINISHED_VIEWS, finishedViewOf, type FinishedView, type RequestStatusFilter } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
 import styles from "./requests-overview.module.css";
@@ -79,7 +79,7 @@ function useOlderRequests(
   status: RequestStatusFilter,
   context: { orgId: string } | undefined,
   hasOlderFinished: boolean,
-  finishedCounts: FinishedCounts | undefined,
+  statusCounts: ListCounts | undefined,
 ) {
   const [older, setOlder] = useState<OlderPages>({ pages: {}, more: {}, pending: null, error: null });
   // Server rows win over older pages, so a revalidated row is never shown twice.
@@ -125,8 +125,7 @@ function useOlderRequests(
   });
   const allLoaded =
     view === "done" || view === "measuring" || view === "closed"
-      ? finishedCounts !== undefined &&
-        rows.filter((row) => rowJourney(row).status === view).length >= finishedCounts[view]
+      ? statusCounts !== undefined && rows.filter((row) => rowJourney(row).status === view).length >= statusCounts[view]
       : false;
   const firstPageNeeded =
     view !== null && view !== "all" && hasMore(view) && !allLoaded && older.pages[view] === undefined;
@@ -184,7 +183,7 @@ export function RequestsOverview({
   context,
   activeCapped = false,
   hasOlderFinished = false,
-  finishedCounts,
+  statusCounts,
   welcome: workspaceWelcome,
   viewer,
   firstRun,
@@ -209,7 +208,7 @@ export function RequestsOverview({
   /** Finished Requests (Done, Measuring, Closed) older than the loaded ones exist on the server. */
   hasOlderFinished?: boolean;
   /** A212: every finished Request the reader can see, by status, for the group headers. */
-  finishedCounts?: FinishedCounts;
+  statusCounts?: ListCounts;
   /** Plan item 2.12: who is reading, for the Request preview (read with the page; no extra query). */
   viewer?: PeekViewer;
 }) {
@@ -220,7 +219,7 @@ export function RequestsOverview({
     project = listContext?.project ?? "all";
   const sharedProjects = useSharedWorkspaceProjects();
   const pendingMutations = usePendingMutations();
-  const older = useOlderRequests(requests, status, context, hasOlderFinished, finishedCounts);
+  const older = useOlderRequests(requests, status, context, hasOlderFinished, statusCounts);
   const rows = older.rows;
   // Plan item 2.8: workspace search matches these rows the moment a person types.
   usePublishLoadedRequests(rows);
@@ -315,7 +314,7 @@ export function RequestsOverview({
               footer={footer}
               welcome={welcome}
               viewer={viewer}
-              finishedCounts={finishedCounts}
+              statusCounts={statusCounts}
               older={older.reads}
             />
           </RequestRowActions>
@@ -327,7 +326,7 @@ export function RequestsOverview({
             context={context}
             footer={footer}
             welcome={welcome}
-            finishedCounts={finishedCounts}
+            statusCounts={statusCounts}
           />
         )}
       </ListAnnouncerProvider>

@@ -2,10 +2,41 @@ import { Skeleton } from "@/components/arc/skeleton/skeleton";
 import { Placeholder } from "@/components/loading/placeholder";
 import { PageStrip } from "@/components/shell/page-strip";
 import { DetailBackLink } from "./detail-back-link";
+import { SidePanelSkeleton } from "./side-panel-skeleton";
 import detailStyles from "./detail.module.css";
+import activityStyles from "./request-activity.module.css";
 
 // Its own module, apart from detail-view.tsx: loading.tsx then carries only the
 // strip, the back link and Arc Skeleton, not Request detail's client islands.
+
+/**
+ * #281 (B27), #721: the comments part, shaped like the Activity section the Request will draw: its heading, the stream
+ * (a row of what happened, a comment, another row), then the comment box, pinned to the column's foot as the loaded one
+ * is. The page's skeleton and the preview's both draw it.
+ */
+export function ActivitySkeleton() {
+  return (
+    <div className={activityStyles.activity}>
+      <div aria-hidden="true" className={activityStyles.section} data-skeleton-part="activity">
+        <div className={detailStyles.skeletonHeading}>
+          <Skeleton lines={1} />
+        </div>
+        <div data-skeleton-part="activity-row">
+          <Skeleton lines={1} />
+        </div>
+        <div data-skeleton-part="comment">
+          <Skeleton lines={2} avatar />
+        </div>
+        <div data-skeleton-part="activity-row">
+          <Skeleton lines={1} />
+        </div>
+      </div>
+      <div aria-hidden="true" className={activityStyles.dock} data-skeleton-part="composer">
+        <div className={detailStyles.skeletonComposer} />
+      </div>
+    </div>
+  );
+}
 /** Plan item 2.5: the loaded page's boxes, so the swap to the page does not move the column or the panel (#635: the
  * reading column and the side panel docked from 1080px). No copy, sequence or action placeholders: the strip is
  * fixed-height and those controls sit at its end. */
@@ -28,48 +59,19 @@ export function RequestDetailSkeleton() {
               <div className={detailStyles.skeletonLine}>
                 <Skeleton label="Loading selected Request" lines={1} />
               </div>
-              <div aria-hidden="true" className={detailStyles.skeletonStateLine} />
+              <div aria-hidden="true" className={detailStyles.skeletonMetaLine}>
+                <Skeleton lines={1} />
+              </div>
             </div>
             <div aria-hidden="true" className={detailStyles.skeletonBlocks}>
               <Skeleton lines={3} />
               <Skeleton lines={4} />
             </div>
-            {/* #281 (B27): the comments part, shaped like the Conversation section: its heading, comments, the composer. */}
-            <div aria-hidden="true" className={detailStyles.section} data-skeleton-part="conversation">
-              <div className={detailStyles.skeletonHeading}>
-                <Skeleton lines={1} />
-              </div>
-              {[0, 1].map((index) => (
-                <div key={index} data-skeleton-part="comment">
-                  <Skeleton lines={2} avatar />
-                </div>
-              ))}
-              <div className={detailStyles.skeletonComposer} data-skeleton-part="composer" />
-            </div>
+            <ActivitySkeleton />
           </div>
         </div>
         <div aria-hidden="true" className={detailStyles.panel} data-detail-panel="">
-          <div className={detailStyles.sidePanel}>
-            <div className={detailStyles.requesterCard}>
-              <Skeleton lines={2} avatar />
-            </div>
-            <div className={detailStyles.properties}>
-              <div className={detailStyles.propertyGroup}>
-                <div className={detailStyles.skeletonRow}>
-                  <Skeleton lines={1} />
-                  <Skeleton lines={1} />
-                </div>
-              </div>
-              <div className={detailStyles.propertyGroup}>
-                {Array.from({ length: 5 }, (_, index) => (
-                  <div key={index} className={detailStyles.skeletonRow}>
-                    <Skeleton lines={1} />
-                    <Skeleton lines={1} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <SidePanelSkeleton />
         </div>
       </div>
     </section>

@@ -1,85 +1,21 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "./helpers/test";
-import { cleanupTestWorkspace, e2eDatabase } from "./helpers/cleanup";
+import { expect, test } from "./helpers/test";
+import { cleanupTestWorkspace } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 import { settled } from "./helpers/settled";
 import { streamedIn } from "./helpers/streamed";
+import { ROW, TITLES, besideList, listWidth, right, seed, shot } from "./request-preview-beside-list-fixtures";
 
 /**
  * #636 (spec #631, decision #597): the Requests list in the Triage layout. Focus drives the preview: on arrival it
  * shows the first Request, J and K move it, a click previews without navigating and Enter opens the page. Space folds
  * the preview to today's one-line rows and the side panel with it; ] folds the panel alone; both survive a reload and
- * the panel's fold is the Request page's. The panel docks from a 1080px window where the list keeps more than 680px
- * beside it, and otherwise opens in the popup while the preview stays; at the 680px list-area rule the list stands
- * alone and opening goes to the page. The summary takes the
+ * the panel's fold is the Request page's. The panel docks from a 1080px window where the preview's reading column keeps
+ * 420px (a list area of 1141px, spec #715's #720), and otherwise opens in the popup while the preview stays; at the
+ * 680px list-area rule the list stands alone and opening goes to the page. The summary takes the
  * preview's place, sits beside the list on desktop and is the phone's bottom panel. Before #636 (#273) the preview
  * opened with Space at 1280px and wider.
  */
-
-const ROW = '[data-request-grid] [role="row"][data-request-id]';
-const TITLES = [
-  "Checkout button sits under the keyboard on narrow phone screens during payment",
-  "Receipt emails show the wrong currency for customers outside Europe",
-  "Pricing page loads slowly on the first visit from a search result",
-  "Invoices need a PDF download for finance teams",
-  "Onboarding checklist forgets the steps a person already finished",
-  "Search results hide archived Projects without saying so",
-];
-
-type Box = { x: number; y: number; width: number; height: number };
-const right = (box: Box) => box.x + box.width;
-
-async function seed(orgId: string, userId: string) {
-  const sql = e2eDatabase();
-  try {
-    const [{ id: project }] =
-      await sql`INSERT INTO projects (org_id, name, created_by) VALUES (${orgId}, 'Checkout and billing', ${userId}) RETURNING id`;
-    const labels: string[] = [];
-    for (const [name, colour] of [
-      ["Accessibility", "blue"],
-      ["Mobile web", "green"],
-    ])
-      labels.push(
-        (
-          await sql`INSERT INTO workspace_labels (org_id, name, colour, created_by) VALUES (${orgId}, ${name}, ${colour}, ${userId}) RETURNING id`
-        )[0].id as string,
-      );
-    const ids: string[] = [];
-    // The first title is the newest, so the list shows them in this order.
-    for (const title of TITLES)
-      ids.push(
-        (
-          await sql`
-      INSERT INTO requests ${sql({ org_id: orgId, title, description: "Seeded for the Triage layout check.", created_by: userId, project_id: project, label_keys: labels, assigned_to: userId })} RETURNING id`
-        )[0].id as string,
-      );
-    for (const [index, id] of ids.entries())
-      await sql`UPDATE requests SET created_at = now() - make_interval(hours => ${index + 1}) WHERE id = ${id}`;
-    return ids;
-  } finally {
-    await sql.end();
-  }
-}
-
-/** No row of the list reaches into `panel`. */
-async function besideList(page: Page, panel: Locator) {
-  const panelBox = (await panel.boundingBox())!;
-  for (const box of await page
-    .locator(ROW)
-    .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().toJSON() as Box)))
-    expect(right(box), "a row reaches under the panel").toBeLessThanOrEqual(panelBox.x + 0.5);
-}
-
-async function shot(page: Page, info: TestInfo, name: string) {
-  await page.screenshot({ path: info.outputPath(`${name}.png`), animations: "disabled" });
-}
-
-/** The list's own width: Lane's main area, whatever the sidebar takes. */
-const listWidth = (page: Page) =>
-  page
-    .locator('[data-slot="requests-workspace"]')
-    .filter({ visible: true })
-    .evaluate((element) => element.getBoundingClientRect().width);
 
 test("the Requests list in the Triage layout (#636)", async ({ page, browser }, info) => {
   test.setTimeout(400_000);
@@ -110,9 +46,10 @@ test("the Requests list in the Triage layout (#636)", async ({ page, browser }, 
       await expect(panel).toBeVisible();
       await expect(panel).toContainText("Beside Owner");
       await besideList(page, preview);
-      // Inbox triage's row: the Requester, the code and the age, the title, then the quiet meta line.
+      // The Triage row, title first (spec #715): the title and the age, then the quiet meta line with the code. The
+      // Requester shows only when Display's Requester switch is on.
       await expect(row(0).locator("[data-request-code]")).toHaveText(/^LAN-\d+$/);
-      await expect(row(0)).toContainText("Beside Owner");
+      await expect(row(0)).not.toContainText("Beside Owner");
       await expect(row(0).locator("time")).toHaveText("1h ago");
       await expect(row(0).locator('[data-row-property="project"]')).toBeVisible();
       await expect(row(0).locator('[data-row-property="pickedUpBy"]')).toBeVisible();
@@ -217,42 +154,7 @@ test("the Requests list in the Triage layout (#636)", async ({ page, browser }, 
       await expect(panel).toBeVisible();
     });
 
-    await test.step("the panel docks only where all three panes fit, and the list stands alone at 680px", async () => {
-      // 1440 and 1280: the list's area keeps more than 680px beside the docked panel.
-      for (const width of [1440, 1280]) {
-        await page.setViewportSize({ width, height: 900 });
-        expect((await listWidth(page)) - 320).toBeGreaterThan(680);
-        await expect(panel).toBeVisible();
-        await besideList(page, preview);
-      }
-      await shot(page, info, "triage-1280");
-      // 1256, 1080 and 1079: the window can't fit all three, so the panel opens in the popup and the preview stays.
-      // From 1080 the panel would dock, but it never takes the preview's width.
-      for (const width of [1256, 1080, 1079]) {
-        await page.setViewportSize({ width, height: 900 });
-        if (width >= 1080) expect((await listWidth(page)) - 320).toBeLessThanOrEqual(680);
-        await expect(panel).toHaveCount(0);
-        await settled(preview);
-        await besideList(page, preview);
-        const show = preview.getByRole("button", { name: "Show details" });
-        await expect(show).toHaveAttribute("aria-haspopup", "dialog");
-        await show.click();
-        const dialog = page.getByRole("dialog", { name: "Details" });
-        await expect(dialog).toContainText("Beside Owner");
-        await page.keyboard.press("Escape");
-        await expect(dialog).toBeHidden();
-        // ] from the row opens the same popup.
-        await row(0).focus();
-        await page.keyboard.press("]");
-        await expect(dialog).toBeVisible();
-        await page.keyboard.press("Escape");
-        await expect(dialog).toBeHidden();
-      }
-      await shot(page, info, "triage-1080");
-      // Back at a wide window the panel docks again, with its fold as it was.
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await expect(panel).toBeVisible();
-      await expect(page.getByRole("dialog", { name: "Details" })).toHaveCount(0);
+    await test.step("the list stands alone at 680px (the panel's dock point: request-preview-dock.spec.ts)", async () => {
       // The 680px rule, without a docked panel: one pixel either side of it.
       await page.setViewportSize({ width: 1024, height: 800 });
       await expect(preview).toBeVisible();
@@ -274,7 +176,8 @@ test("the Requests list in the Triage layout (#636)", async ({ page, browser }, 
       await page.setViewportSize({ width: 1024, height: 800 });
       await settled(preview);
       await expect(page.getByRole("button", { name: "Hide preview" })).toBeVisible();
-      // #696 (P2): the bar's only name, the Request's code, shows whole here; the icon tools fold before it is cut.
+      // #696 (P2), #718: the bar's only name, the Request's code, shows whole here; Subscribe folds into More actions
+      // before it is cut.
       const code = preview.locator('[data-slot="page-strip"]').getByText(/^LAN-\d+$/);
       await expect(code).toBeVisible();
       expect(

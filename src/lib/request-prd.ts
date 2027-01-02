@@ -1,4 +1,5 @@
 import { goalCardOf } from "./goal-cards";
+import { formatRequestCode } from "./request-code";
 import type { PickupBlock } from "./request-pickup";
 import type { ExpectedImpactDraft } from "./request-impact";
 
@@ -24,17 +25,19 @@ export const PRD_REQUIRED: PickupBlock = { code: "prd", reason: "Add a PRD or br
 export type PrdFile = { id: string; fileName: string; sizeBytes: number };
 
 /**
- * A Follow-up's immediate parent, when it has a PRD (#535, decided on #515): its title for "Use the PRD from ‹title›"
- * and "Same as ‹title›’s PRD", and its PRD to compare with. Iterations have no parent here.
+ * A Follow-up's immediate parent, when it has a PRD (#535, decided on #515): its code for "Use ‹code›’s PRD" (#719),
+ * its title for "Same as ‹title›’s PRD", and its PRD to compare with. Iterations have no parent here.
  */
 export type ParentPrd = {
   id: string;
+  requestNumber: number;
   title: string;
   prdUrl: string | null;
   file: Pick<PrdFile, "fileName" | "sizeBytes"> | null;
 };
 
-export const parentPrdOffer = (title: string) => `Use the PRD from ${title}`;
+/** The reuse offer, by the Original Request's code so it fits on one line (#719, spec #715): "Use LAN-3’s PRD". */
+export const originalPrdOffer = (requestNumber: number) => `Use ${formatRequestCode(requestNumber)}’s PRD`;
 export const PRD_ALREADY_SET = "This Request already has a PRD or brief.";
 export const PARENT_HAS_NO_PRD = "The Request this follows up has no PRD or brief to use.";
 

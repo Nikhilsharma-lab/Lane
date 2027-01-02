@@ -100,13 +100,21 @@ export async function undoFromToast(driver: UndoDriver, capture: Capture) {
   await expect
     .poll(() => item!.evaluate((node) => node.isConnected && node.textContent?.includes("Back to In progress")))
     .toBe(true);
-  await expect(page.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
+  await expect(
+    page
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true }),
+  ).toBeVisible();
   await capture("same-toast-undo-success");
 }
 export async function undoFromPalette(driver: UndoDriver) {
   await driver.move("undo", () => runPaletteCommand(driver.page, "Undo Mark Done", undefined, "Meta+k"));
   await expect(toastRegion(driver.page)).toContainText("Back to In progress");
-  await expect(driver.page.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
+  await expect(
+    driver.page
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true }),
+  ).toBeVisible();
   await expectPaletteUndo(driver.page, false);
 }
 
@@ -114,7 +122,11 @@ export async function verifyEarlyUndo(driver: UndoDriver, capture: Capture) {
   const { page, request } = driver;
   const done = await driver.begin(
     "done",
-    () => page.getByRole("button", { name: "Mark Done", exact: true }).press("Enter"),
+    () =>
+      page
+        .locator('[data-slot="request-lifecycle-actions"]:visible')
+        .getByRole("button", { name: "Mark Done", exact: true })
+        .press("Enter"),
     "hold",
   );
   expect((await done.received()).success).toBe(true);
@@ -126,7 +138,11 @@ export async function verifyEarlyUndo(driver: UndoDriver, capture: Capture) {
   await done.finish();
   expect((await undo.received()).success).toBe(true);
   await undo.finish();
-  await expect(page.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
+  await expect(
+    page
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true }),
+  ).toBeVisible();
   await expect(isItLivePrompt(page)).toHaveCount(0);
   await expectPaletteUndo(page, false);
   await capture("early-undo-no-late-prompt");
@@ -212,11 +228,19 @@ export async function verifyEnding(
 export async function verifyDoneFailure(driver: UndoDriver, capture: Capture) {
   await driver.move(
     "done",
-    () => driver.page.getByRole("button", { name: "Mark Done", exact: true }).press("Enter"),
+    () =>
+      driver.page
+        .locator('[data-slot="request-lifecycle-actions"]:visible')
+        .getByRole("button", { name: "Mark Done", exact: true })
+        .press("Enter"),
     true,
   );
   await expect(toastRegion(driver.page)).toContainText("Couldn’t save");
-  await expect(driver.page.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
+  await expect(
+    driver.page
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true }),
+  ).toBeVisible();
   await expect(isItLivePrompt(driver.page)).toHaveCount(0);
   await expectPaletteUndo(driver.page, false);
   await capture("done-transport-failure-no-undo");

@@ -3,7 +3,7 @@
 import { PermanentActionConfirmation } from "@/components/popup/permanent-action-confirmation";
 import { Alert } from "@/components/arc/alert/alert";
 import type { WorkspaceMember } from "@/lib/member-role-rules";
-import { firstName } from "./workspace-members-view-model";
+import { firstName } from "@/lib/name-rules";
 
 /** #381 (#346): "Remove <name>?", in the accepted prototype's words, with a red Remove <first name>. */
 export function RemovePersonConfirmation({

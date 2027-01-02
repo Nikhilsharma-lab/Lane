@@ -1,14 +1,9 @@
 .priority[data-priority="urgent"] {
   color: var(--state-danger-icon);
 }
-.priority[data-priority="high"] {
-  color: var(--state-warning-icon);
-}
-.priority[data-priority="medium"] {
-  color: var(--state-info-icon);
-}
-.priority[data-priority="low"] {
-  color: var(--state-success-icon);
+/* Spec #715 (#693): priority is said once, by the bars, in one ink wherever the glyph draws; only Urgent is red. */
+.priority:is([data-priority="high"], [data-priority="medium"], [data-priority="low"]) {
+  color: var(--text-secondary);
 }
 .priority[data-priority="none"] {
   color: var(--text-muted);

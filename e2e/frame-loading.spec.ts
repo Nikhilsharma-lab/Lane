@@ -310,7 +310,7 @@ test("a Request page loaded in a tab that isn't drawing has one #request-title",
   }
 });
 
-test("B27: while a Request loads, its skeleton holds the comments part, shaped like the Conversation section and on the shared placeholder timing", async ({
+test("B27: while a Request loads, its skeleton holds the comments part, shaped like the Activity stream and the comment box, on the shared placeholder timing", async ({
   browser,
 }) => {
   // Only the tap's own page read is held; the address moves at once because the read ahead brought the page's shape.
@@ -337,15 +337,18 @@ test("B27: while a Request loads, its skeleton holds the comments part, shaped l
       req.headers()["rsc"] === "1" && !req.headers()["next-router-prefetch"] ? hold.handler(route) : route.fallback(),
     );
     await open.tap();
-    const part = page.locator('[data-skeleton="detail"] [data-skeleton-part="conversation"]');
+    const part = page.locator('[data-skeleton="detail"] [data-skeleton-part="activity"]');
     await expect(part).toBeVisible({ timeout: 5_000 });
-    // Its heading, comments with their avatars, and the composer, hidden from screen readers like the rest of the
-    // skeleton, inside the shared placeholder that waits and fades (Build 2).
-    await expect(part.locator('[data-skeleton-part="comment"]')).toHaveCount(2);
-    await expect(part.locator('[data-skeleton-part="composer"]')).toHaveCount(1);
-    expect(
-      await part.evaluate((node) => Boolean(node.closest("[data-placeholder]")) && node.getAttribute("aria-hidden")),
-    ).toBe("true");
+    // Its heading and the stream (rows and a comment with its avatar), then the comment box at the foot (#721), hidden
+    // from screen readers like the rest of the skeleton, inside the shared placeholder that waits and fades (Build 2).
+    await expect(part.locator('[data-skeleton-part="activity-row"]')).toHaveCount(2);
+    await expect(part.locator('[data-skeleton-part="comment"]')).toHaveCount(1);
+    const composer = page.locator('[data-skeleton="detail"] [data-skeleton-part="composer"]');
+    await expect(composer).toHaveCount(1);
+    for (const shown of [part, composer])
+      expect(
+        await shown.evaluate((node) => Boolean(node.closest("[data-placeholder]")) && node.getAttribute("aria-hidden")),
+      ).toBe("true");
     const column = (node: Element) => {
       const rect = node.getBoundingClientRect();
       return { left: Math.round(rect.left), width: Math.round(rect.width) };
@@ -356,7 +359,7 @@ test("B27: while a Request loads, its skeleton holds the comments part, shaped l
     hold.release();
     await expect(page.locator("#request-title")).toHaveText("Comments placeholder", { timeout: 30_000 });
     // The loaded section sits in the same column.
-    expect(await page.locator("#conversation").evaluate(column)).toEqual(box);
+    expect(await page.getByRole("main").locator("#activity").evaluate(column)).toEqual(box);
   } finally {
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await context.close();

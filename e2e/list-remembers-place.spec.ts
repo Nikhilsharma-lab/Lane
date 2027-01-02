@@ -242,7 +242,7 @@ test("rows slide into their new group, rows that leave fade out and groups fold 
     await expect(grid(page).locator("[data-row-leaving]")).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { __laneStayed?: boolean }).__laneStayed)).toBe(true);
 
-    // A225: the placeholder has the page's title, pills, toolbar, Save view and rows, where the page puts them. The
+    // A225: the placeholder has the page's title, status menu, toolbar, Save view and rows, where the page puts them. The
     // page's first response streams the placeholder first; cut after it, the browser shows only the placeholder.
     await page.route(
       (url) => url.pathname === "/",
@@ -275,7 +275,7 @@ test("rows slide into their new group, rows that leave fade out and groups fold 
     const before = {
       strip: await shape('[data-skeleton="list"] [data-slot="page-strip"]'),
       tools: await shape('[data-skeleton="list"] [data-skeleton-part="save-view"]'),
-      pills: await shape('[data-skeleton="list"] [data-skeleton-part="pills"]'),
+      status: await shape('[data-skeleton="list"] [data-skeleton-part="status"]'),
       header: await shape('[data-skeleton="list"] [data-skeleton-part="group-header"]'),
       row: await shape('[data-skeleton="list"] [data-skeleton-part="row"]'),
     };
@@ -284,7 +284,7 @@ test("rows slide into their new group, rows that leave fade out and groups fold 
     const after = {
       strip: await shape('[data-slot="requests-workspace"] [data-slot="page-strip"]'),
       tools: await shape('[data-slot="requests-workspace"] [data-slot="page-strip"] button[aria-label="Save view"]'),
-      pills: await shape('[data-slot="requests-toolbar"] [role="group"][aria-label="Request status"]'),
+      status: await shape('[data-slot="requests-toolbar"] [role="group"][aria-label="Request status"]'),
       header: await shape('[data-request-grid] [data-grid-row^="g:"]'),
       row: await shape('[data-request-grid] [role="row"][data-request-id]'),
     };

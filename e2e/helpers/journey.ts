@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { IS_IT_LIVE_COPY } from "../../src/components/requests/is-it-live";
 
 // #127 journey helpers: the "Is it live?" prompt after Mark Done (#135), the
-// Request page's timeline (#134) and the row's due tag (#133).
+// Request page's Activity stream and the reader's step after it (#134, #721).
 
 /** The "Is it live?" question, asked after a successful single-Request Mark Done. */
 export const isItLivePrompt = (page: Page) => page.getByRole("dialog", { name: IS_IT_LIVE_COPY.title, exact: true });
@@ -14,14 +14,27 @@ export const isItLiveRelease = (page: Page) =>
 /** A Journey action's popup (#277), titled with the action's name. */
 export const journeyPopup = (page: Page, title: string) => page.getByRole("dialog", { name: title, exact: true });
 
-/** The Request page's timeline: Open → In progress → Done → Measuring → Closed. */
-export const journey = (page: Page) => page.getByRole("region", { name: "Journey", exact: true });
+/** #721: the Request's Activity section: the stream, oldest first, then the reader's step's actions and its forms. */
+export const activitySection = (page: Page | Locator) => page.getByRole("region", { name: "Activity", exact: true });
 
-/** One timeline step, by its label and state ("current step", "finished", "not reached yet", "skipped"). */
-export const journeyStep = (page: Page, label: string, state: string) =>
-  journey(page)
-    .getByRole("listitem")
-    .filter({ has: page.getByRole("heading", { name: `${label} (${state})`, exact: true }) });
+/** The stream's rows (what happened and the comments), oldest first. */
+export const streamRows = (page: Page | Locator) =>
+  activitySection(page)
+    .getByRole("list", { name: "What happened and what was said", exact: true })
+    .getByRole("listitem");
+
+/** The stream's row that says `text` ("picked it up", "Release recorded"), the newest first if several do. */
+export const streamRow = (page: Page | Locator, text: string | RegExp) =>
+  streamRows(page).filter({ hasText: text }).last();
+
+/** The reader's step's actions after the stream: only what they can take now, the rarer ones behind More. */
+export const stepActions = (page: Page | Locator) => activitySection(page).locator("[data-activity-step]");
+
+/** The stage's words, as the meta line under the title starts ("Measuring until 1 Nov …", "Closed without a result"). */
+export type StageWords = "Open" | "In progress" | "Done" | "Measuring" | "Closed";
+/** Where the Request is on its journey, as the meta line under the title says it in words. */
+export const expectStage = (scope: Page | Locator, stage: StageWords, timeout = 20_000) =>
+  expect(scope.locator('[data-detail-meta="stage"]').first()).toHaveText(new RegExp(`^${stage}( |$)`), { timeout });
 
 /** Asserts the question and its copy, then answers it. */
 export async function answerIsItLive(page: Page, answer: "not yet" | "yes") {
@@ -54,7 +67,7 @@ export async function recordReleaseInPrompt(page: Page, evidence: string) {
 
 /** #278: a step's less common actions sit behind its "More" button. Opens the menu and chooses one. */
 export async function chooseJourneyMore(page: Page, name: string) {
-  await journey(page).getByRole("button", { name: "More", exact: true }).click();
+  await stepActions(page).getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menu", { name: "More", exact: true }).getByRole("menuitem", { name, exact: true }).click();
 }
 

@@ -135,17 +135,12 @@
     color: var(--foreground);
   }
 }
-/* #295: the loading state holds the empty state's height: its words sit unseen under the placeholder lines. */
+/* #295: the loading state holds the empty state's one line (#719): the heading beside Link a Request's height. */
 .holdsButton {
   min-block-size: var(--control-height-sm);
 }
-.holding {
-  display: grid;
-  min-width: 0;
-}
-.holding > * {
-  grid-area: 1 / 1;
-}
-.unseen {
-  visibility: hidden;
+@media (pointer: coarse) {
+  .holdsButton {
+    min-block-size: var(--size-inner-xlarge);
+  }
 }

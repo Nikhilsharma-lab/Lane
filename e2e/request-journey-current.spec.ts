@@ -3,21 +3,24 @@ import { expect, test, type Page, type Request, type Route } from "./helpers/tes
 
 import { cleanupTestWorkspace, e2eDatabase, getTestWorkspaceId } from "./helpers/cleanup";
 import {
+  activitySection,
   answerIsItLive,
-  journey,
+  expectStage,
   journeyPopup,
-  journeyStep,
   pickEarliestReleaseDay,
   recordReleaseInPrompt,
+  stepActions,
+  streamRow,
 } from "./helpers/journey";
 import { isPartRead } from "./helpers/request-part-read";
 import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 
-// #278 (Build 6.2): the Journey follows the strip with no reload (B1), shows a close at once (C2-4), has one main button
-// per step with Create follow-up Request beside Measuring's and the rest under More (B36, #563), says when a result is
-// overdue (C2-11), and offers Reopen on Done for 15 minutes from the saved Done time (B32).
+// #278 (Build 6.2), #721: the Activity stream and the reader's step after it follow the bar with no reload (B1), show a
+// close at once (C2-4), keep Create follow-up Request beside Measuring's Close Request and the rest under More with Void
+// last (B36, #563), and offer Reopen on Done for 15 minutes from the saved Done time (B32). The meta line says when a
+// result is overdue (C2-11, #719).
 
 const DAY_MS = 86_400_000;
 
@@ -71,12 +74,12 @@ async function requestCode(id: string) {
   }
 }
 
-/** This Request's Journey reads: GET /api/requests/[id]/journey (decision 8.15). */
+/** This Request's journey reads: GET /api/requests/[id]/journey (decision 8.15). */
 async function journeyReads(requestId: string, orgId: string) {
   return (request: Request) => isPartRead(request, "journey", requestId, orgId);
 }
 
-/** Holds every Journey read until released: what the Journey shows meanwhile comes from the live Request alone. */
+/** Holds every journey read until released: what Activity shows meanwhile comes from the live Request alone. */
 async function holdJourneyReads(page: Page, matches: (request: Request) => boolean) {
   const gate = Promise.withResolvers<void>();
   const held: Promise<void>[] = [];
@@ -111,9 +114,10 @@ async function cleanup(userId: string) {
 }
 
 const strip = (page: Page) => page.locator('[data-slot="request-lifecycle-actions"]:visible');
+const main = (page: Page) => page.getByRole("main");
 
-test.describe("the Journey stays current (#278)", () => {
-  test("B1, C2-4: the Journey follows Pick up, Mark Done and Close without a result with no reload", async ({
+test.describe("Activity stays current (#278, #721)", () => {
+  test("B1, C2-4: the stream and the reader's step follow Pick up, Mark Done and Close without a result with no reload", async ({
     page,
   }) => {
     test.setTimeout(240_000);
@@ -123,19 +127,20 @@ test.describe("the Journey stays current (#278)", () => {
       const id = await seedRequest(user.id, "Saved cards survive a failed payment");
       const reads = await journeyReads(id, orgId);
       await page.goto(`/requests/${id}`);
-      await expect(journeyStep(page, "Open", "current step")).toBeVisible({ timeout: 30_000 });
-      await expect(journey(page).getByText("Loading journey…", { exact: true })).toHaveCount(0);
+      await expect(streamRow(page, "Jo Journey requested this")).toBeVisible({ timeout: 30_000 });
+      await expect(activitySection(page).getByText("Loading activity…", { exact: true })).toHaveCount(0);
       // A mark on this document: a reload would start a new one without it.
       await page.evaluate(() => {
         (window as Window & { journeyNoReload?: boolean }).journeyNoReload = true;
       });
 
-      // Pick up: the Journey moves with the strip while its reads are still out, then fills in what they say.
+      // Pick up: the stage moves with the bar while the reads are still out; the step offers nothing until they agree.
       let hold = await holdJourneyReads(page, reads);
       await strip(page).getByRole("button", { name: "Pick up", exact: true }).click();
-      const inProgress = journeyStep(page, "In progress", "current step");
-      await expect(inProgress).toBeVisible();
-      await expect(inProgress).toContainText("is working on this. Mark Done when the work is finished.");
+      await expectStage(main(page), "In progress");
+      await expect(stepActions(page).getByRole("button", { name: "Close without a result", exact: true })).toHaveCount(
+        0,
+      );
       await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({
         timeout: 20_000,
       });
@@ -146,47 +151,48 @@ test.describe("the Journey stays current (#278)", () => {
       // through a Server Action, that held read kept Mark Done from being sent until the hold ended (#656's and #678's
       // CI failures); it is a GET read route now (decision 8.15), and a move still reads it once.
       hold = await holdJourneyReads(page, reads);
-      await expect(inProgress.getByRole("button", { name: "Close without a result", exact: true })).toBeVisible({
+      await expect(stepActions(page).getByRole("button", { name: "Close without a result", exact: true })).toBeVisible({
         timeout: 20_000,
       });
-      await expect(inProgress.getByText(/^Picked up by .+ on /)).toBeVisible();
+      // Decision 5: the pickup row names the current assignee. Decision 4: Mark Done is among the step's actions too.
+      await expect(streamRow(page, "picked it up")).toContainText("Jo Journey picked it up");
+      await expect(stepActions(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
 
-      // Mark Done: the Done step and its next steps at once; Record release once the reads agree.
+      // Mark Done: the stage at once; Record release once the reads agree.
       await strip(page).getByRole("button", { name: "Mark Done", exact: true }).click();
-      // The prompt is modal, and it can open before the Done step is first read: the page behind it is inert, out of
-      // reach of getByRole. Once it closes, its reads still held, the Done step shows what the live Request alone says.
+      // The prompt is modal, and it can open before Done is first read: the page behind it is inert, out of reach of
+      // getByRole. Once it closes, its reads still held, the stage shows what the live Request alone says.
       await answerIsItLive(page, "not yet");
-      const done = journeyStep(page, "Done", "current step");
-      await expect(done).toBeVisible();
-      await expect(done).toContainText(
-        "Record the release once the work reaches all users. Anyone working on this Request can record it.",
-      );
+      await expectStage(main(page), "Done");
       await hold.release();
-      await expect(done.getByRole("button", { name: "Record release", exact: true })).toBeVisible({ timeout: 20_000 });
-      await expect(done.getByText(/^Marked Done on /)).toBeVisible();
+      await expect(stepActions(page).getByRole("button", { name: "Record release", exact: true })).toBeVisible({
+        timeout: 20_000,
+      });
+      await expect(streamRow(page, "marked it Done")).toContainText("Jo Journey marked it Done");
 
       // Close without a result: Closed at once, with a message, before the reads bring who closed it.
-      await done.getByRole("button", { name: "Close without a result", exact: true }).click();
+      await stepActions(page).getByRole("button", { name: "Close without a result", exact: true }).click();
       // #277: the form opens in its Journey popup.
       const closing = journeyPopup(page, "Close without a result");
       await closing.getByRole("combobox", { name: "Why" }).click();
       await page.getByRole("option", { name: "Rolled back" }).click();
       hold = await holdJourneyReads(page, reads);
       await closing.getByRole("button", { name: "Close without a result", exact: true }).click();
-      const closed = journeyStep(page, "Closed without a result", "current step");
-      await expect(closed).toBeVisible({ timeout: 20_000 });
-      await expect(closed).toContainText("Closed Requests can’t be reopened.");
-      await expect(journeyStep(page, "Done", "finished")).toBeVisible();
+      await expectStage(main(page), "Closed");
+      await expect(stepActions(page).getByRole("button")).toHaveCount(0);
       await expect(toastRegion(page)).toContainText("Request closed");
       await hold.release();
-      await expect(closed).toContainText("Closed without a result at Done: Rolled back.", { timeout: 20_000 });
+      await expect(streamRow(page, "closed it without a result")).toContainText(
+        "Jo Journey closed it without a result",
+        { timeout: 20_000 },
+      );
       expect(await page.evaluate(() => (window as Window & { journeyNoReload?: boolean }).journeyNoReload)).toBe(true);
     } finally {
       await cleanup(user.id);
     }
   });
 
-  test("B36, C2-11, #563: an overdue Measuring step has one main button, Create follow-up Request, and a More menu with Void last, says the result was due, and opens the new follow-up", async ({
+  test("B36, C2-11, #563: an overdue Measuring step keeps Create follow-up Request beside Close Request and a More menu with Void last, the meta line says the result was due, and the new follow-up opens", async ({
     page,
   }) => {
     test.setTimeout(240_000);
@@ -203,11 +209,11 @@ test.describe("the Journey stays current (#278)", () => {
       });
       void orgId;
       await page.goto(`/requests/${id}`);
-      const done = journeyStep(page, "Done", "current step");
+      const step = stepActions(page);
       // Reopen's 15 minutes ended long ago.
-      await expect(done.getByRole("button", { name: "Record release", exact: true })).toBeVisible({ timeout: 30_000 });
-      await expect(done.getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
-      await done.getByRole("button", { name: "Record release", exact: true }).click();
+      await expect(step.getByRole("button", { name: "Record release", exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(step.getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
+      await step.getByRole("button", { name: "Record release", exact: true }).click();
       // #277: the form opens in its Journey popup; its date picker starts at the pickup day, the day it was filed.
       const releasing = journeyPopup(page, "Record release");
       await pickEarliestReleaseDay(page, releasing);
@@ -218,13 +224,11 @@ test.describe("the Journey stays current (#278)", () => {
       await releasing.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
       await releasing.getByRole("button", { name: "Mark as released", exact: true }).click();
 
-      const measuring = journeyStep(page, "Measuring", "current step");
-      const countdown = measuring.getByRole("status");
-      await expect(countdown).toHaveText(/^Overdue \d+ days$/, { timeout: 20_000 });
-      await expect(measuring).toContainText(/The result was due on .+\. .+ records it and closes this Request\./);
-      await expect(measuring).toContainText("Released to all users on ");
-      // The warning tone, at text contrast.
-      const [tone, ink] = await countdown.evaluate((element) => {
+      // C2-11: the meta line says how overdue the result is, in the warning ink at text contrast.
+      await expectStage(main(page), "Measuring");
+      const overdue = main(page).locator('[data-detail-meta="stage"] [data-tone="warning"]');
+      await expect(overdue).toHaveText(/^overdue \d+ days$/, { timeout: 20_000 });
+      const [tone, ink] = await overdue.evaluate((element) => {
         const probe = document.createElement("span");
         probe.style.color = "var(--request-warning-ink)";
         element.after(probe);
@@ -233,11 +237,16 @@ test.describe("the Journey stays current (#278)", () => {
         return colours;
       });
       expect(tone).toBe(ink);
+      await expect(streamRow(page, "Release recorded")).toContainText(
+        "Evidence: Feature flag at 100% since the day it was filed",
+      );
 
-      // One main button, then Create follow-up Request as a quiet button (#563), and More.
-      await expect(measuring.getByRole("button")).toHaveText(["Close Request", "Create follow-up Request", "More"]);
-      await expect(measuring.getByRole("button", { name: "Close Request", exact: true })).toBeEnabled();
-      await measuring.getByRole("button", { name: "More", exact: true }).click();
+      // Close Request, then Create follow-up Request (#563), and More; each plain, none greyed (#721).
+      await expect(step.getByRole("button")).toHaveText(["Close Request", "Create follow-up Request", "More"], {
+        timeout: 20_000,
+      });
+      await expect(step.getByRole("button", { name: "Close Request", exact: true })).toBeEnabled();
+      await step.getByRole("button", { name: "More", exact: true }).click();
       const menu = page.getByRole("menu", { name: "More", exact: true });
       await expect(menu.getByRole("menuitem")).toHaveText([
         "Close without a result",
@@ -254,11 +263,11 @@ test.describe("the Journey stays current (#278)", () => {
       ).toEqual(["Close without a result", "Correct release", "—", "Void incorrect release"]);
       await page.keyboard.press("Escape");
       await expect(menu).toHaveCount(0);
-      await expect(measuring.getByRole("button", { name: "More", exact: true })).toBeFocused();
+      await expect(step.getByRole("button", { name: "More", exact: true })).toBeFocused();
       await page.screenshot({ path: test.info().outputPath("B36-measuring-overdue-1440-light.png"), fullPage: true });
 
       // #563: the follow-up popup names the original under its heading; Cancel hands focus back to the button.
-      const followUp = measuring.getByRole("button", { name: "Create follow-up Request", exact: true });
+      const followUp = step.getByRole("button", { name: "Create follow-up Request", exact: true });
       const original = `Follow-up of ${await requestCode(id)} · Checkout keeps the saved card`;
       await followUp.click();
       const following = journeyPopup(page, "Create follow-up Request");
@@ -268,23 +277,30 @@ test.describe("the Journey stays current (#278)", () => {
       await expect(following).toHaveCount(0);
       await expect(followUp).toBeFocused();
 
-      // The list's preview pane shows the same Measuring step.
+      // The list's preview pane offers the same step.
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/");
       await page.locator(`[data-request-grid] [role="row"][data-request-id="${id}"] [data-request-code]`).click();
-      await expect(page.getByRole("region", { name: "Request preview" })).toBeVisible();
-      await expect(journeyStep(page, "Measuring", "current step").getByRole("button")).toHaveText(
+      const preview = page.getByRole("region", { name: "Request preview" });
+      await expect(preview).toBeVisible();
+      await expect(stepActions(preview).getByRole("button")).toHaveText(
         ["Close Request", "Create follow-up Request", "More"],
         { timeout: 30_000 },
       );
 
-      // Created from the Request page, Lane opens the new Request.
+      // Created from the Request page, Lane opens the new Request; its stream's first row carries the reason.
       await page.goto(`/requests/${id}`);
       await followUp.click();
       await following.getByLabel("What changed and why").fill("Returning shoppers on mobile still re-enter the card");
       await following.getByRole("button", { name: "Create follow-up Request", exact: true }).click();
       await page.waitForURL((url) => url.pathname.startsWith("/requests/") && !url.pathname.endsWith(id));
-      await expect(journey(page)).toContainText(`Follow-up of ${await requestCode(id)} Checkout keeps the saved card`);
+      await expect(main(page).locator('[data-detail-meta="follow-up"]')).toHaveText(
+        `Follow-up of ${await requestCode(id)} Checkout keeps the saved card`,
+        { timeout: 30_000 },
+      );
+      await expect(streamRow(page, "requested this")).toContainText(
+        "Returning shoppers on mobile still re-enter the card",
+      );
     } finally {
       await cleanup(user.id);
     }
@@ -304,19 +320,22 @@ test.describe("the Journey stays current (#278)", () => {
         doneAt: new Date(now).toISOString(),
       });
       await page.goto(`/requests/${id}`);
-      const done = journeyStep(page, "Done", "current step");
-      const reopen = done.getByRole("button", { name: "Reopen", exact: true });
+      const step = stepActions(page);
+      const reopen = step.getByRole("button", { name: "Reopen", exact: true });
       await expect(reopen).toBeVisible({ timeout: 30_000 });
-      await expect(done.getByRole("button")).toHaveText(["Record release", "Reopen", "Close without a result"]);
+      await expect(step.getByRole("button")).toHaveText(["Record release", "Reopen", "Close without a result"]);
       await page.screenshot({ path: test.info().outputPath("B32-done-reopen-1440-light.png"), fullPage: true });
 
       // Reopen: back to In progress, said in the toast's words, with no reload.
       await reopen.click();
-      await expect(journeyStep(page, "In progress", "current step")).toBeVisible();
+      await expectStage(main(page), "In progress");
       await expect(toastRegion(page)).toContainText("Back to In progress", { timeout: 20_000 });
       await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
       await page.reload();
-      await expect(journeyStep(page, "In progress", "current step")).toBeVisible({ timeout: 30_000 });
+      await expectStage(main(page), "In progress", 30_000);
+      // Reopen cleared the Done time, so the stream has no Done row (decision 5).
+      await expect(streamRow(page, "picked it up")).toBeVisible();
+      await expect(streamRow(page, "marked it Done")).toHaveCount(0);
 
       // Marked Done again: Reopen is back, and using it takes the toast's Undo with it.
       await strip(page).getByRole("button", { name: "Mark Done", exact: true }).click();
@@ -326,20 +345,20 @@ test.describe("the Journey stays current (#278)", () => {
       await reopen.click();
       await expect(toastRegion(page)).toContainText("Back to In progress", { timeout: 20_000 });
       await expect(toastRegion(page).getByRole("button", { name: "Undo", exact: true })).toHaveCount(0);
-      await expect(journeyStep(page, "In progress", "current step")).toBeVisible();
+      await expectStage(main(page), "In progress");
 
-      // Recording the release ends it: Measuring has no Reopen, and the Done step none either.
+      // Recording the release ends it: Measuring has no Reopen.
       await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({
         timeout: 20_000,
       });
       await strip(page).getByRole("button", { name: "Mark Done", exact: true }).click();
       await answerIsItLive(page, "yes");
       await recordReleaseInPrompt(page, "Feature flag at 100% for every shopper");
-      await expect(journeyStep(page, "Measuring", "current step")).toBeVisible({ timeout: 20_000 });
-      await expect(journey(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
+      await expectStage(main(page), "Measuring");
+      await expect(activitySection(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
       await page.reload();
-      await expect(journeyStep(page, "Measuring", "current step")).toBeVisible({ timeout: 30_000 });
-      await expect(journey(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
+      await expectStage(main(page), "Measuring", 30_000);
+      await expect(activitySection(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
 
       // The window ends on the page's clock, from the saved Done time: the button goes without a reload.
       const late = await seedRequest(user.id, "Saved card survives a reload", {
@@ -349,13 +368,11 @@ test.describe("the Journey stays current (#278)", () => {
       });
       await page.clock.install({ time: Date.now() });
       await page.goto(`/requests/${late}`);
-      const lateReopen = journeyStep(page, "Done", "current step").getByRole("button", { name: "Reopen", exact: true });
+      const lateReopen = stepActions(page).getByRole("button", { name: "Reopen", exact: true });
       await expect(lateReopen).toBeVisible({ timeout: 30_000 });
       await page.clock.fastForward(70_000);
       await expect(lateReopen).toHaveCount(0);
-      await expect(
-        journeyStep(page, "Done", "current step").getByRole("button", { name: "Record release", exact: true }),
-      ).toBeVisible();
+      await expect(stepActions(page).getByRole("button", { name: "Record release", exact: true })).toBeVisible();
     } finally {
       await cleanup(user.id);
     }

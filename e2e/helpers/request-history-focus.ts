@@ -59,7 +59,7 @@ export async function verifyNativeHistoryFocus(
     const enterDetail = async () => {
       await row.locator(`a[href^="/requests/${request.id}"]`).press("Enter");
       await expect(page).toHaveURL((url) => url.pathname === `/requests/${request.id}`);
-      await expect(page.getByRole("region", { name: "Journey", exact: true })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Activity", exact: true })).toBeVisible();
     };
     await enterDetail();
     await page.goBack({ waitUntil: "commit" });

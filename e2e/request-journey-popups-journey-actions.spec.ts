@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "./helpers/test";
-import { chooseJourneyMore, journey, journeyStep } from "./helpers/journey";
+import { activitySection, chooseJourneyMore, streamRow } from "./helpers/journey";
 import {
   blurToPage,
   box,
@@ -46,7 +46,7 @@ test.describe("#277 Journey popups and the one release form", () => {
         doneAt: new Date(Date.now() - 3_600_000).toISOString(),
       });
       await openRequest(page, id);
-      const steps = journey(page);
+      const steps = activitySection(page);
       const record = steps.getByRole("button", { name: "Record release", exact: true });
 
       // B3: opening moves focus into the popup, on its first field, filled with the goal's current value (B15).
@@ -105,7 +105,7 @@ test.describe("#277 Journey popups and the one release form", () => {
       await expect(prompt).toHaveCount(0);
       await expect(record).toBeFocused();
 
-      // Recording the release closes the popup; focus goes to the Journey, now Measuring.
+      // Recording the release closes the popup; focus goes to the Activity heading, the stream now holding the release.
       await record.click();
       await release
         .getByLabel("Release evidence", { exact: true })
@@ -113,8 +113,11 @@ test.describe("#277 Journey popups and the one release form", () => {
       await release.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
       await release.getByRole("button", { name: "Mark as released", exact: true }).click();
       await expect(release).toHaveCount(0, { timeout: 20_000 });
-      await expect(journeyStep(page, "Measuring", "current step")).toContainText("Released to ", { timeout: 20_000 });
-      await expect(steps.getByRole("heading", { name: "Journey", exact: true })).toBeFocused();
+      await expect(streamRow(page, "Release recorded")).toContainText(
+        "Evidence: Rollout log: every shopper has the new checkout",
+        { timeout: 20_000 },
+      );
+      await expect(steps.getByRole("heading", { name: "Activity", exact: true })).toBeFocused();
 
       // Measuring's other actions sit behind More (#278). Correct release starts from the saved facts.
       const more = steps.getByRole("button", { name: "More", exact: true });

@@ -76,7 +76,7 @@ describe("each group's shown rows (A212)", () => {
 });
 
 describe("full counts and Show more (A212)", () => {
-  const counts = { done: 60, measuring: 0, closed: 4 };
+  const counts = { open: 0, in_progress: 0, done: 60, measuring: 0, closed: 4, due: 0, projects: {} };
   const loaded = [...many("o", 30, "open", 3), ...many("d", 50, "done", 2)];
   const group = (model: ReturnType<typeof listViewModel>, key: string) => model.groups.find((item) => item.key === key);
   const summary = (model: ReturnType<typeof listViewModel>) =>
@@ -84,7 +84,7 @@ describe("full counts and Show more (A212)", () => {
 
   it("counts a finished group's Requests on the server, not only the latest ones loaded, and fetches older ones when its loaded rows run out", () => {
     const model = listViewModel(view, loaded, {
-      finishedCounts: counts,
+      statusCounts: counts,
       olderMore: { all: true, done: true, closed: true },
     });
     expect(summary(model)).toEqual([
@@ -97,7 +97,7 @@ describe("full counts and Show more (A212)", () => {
   });
   it("offers no Show more once a group shows everything, here and on the server", () => {
     const model = listViewModel({ ...view, shownCounts: { "status:open": 50, "status:done": 75 } }, loaded, {
-      finishedCounts: { ...counts, done: 50, closed: 0 },
+      statusCounts: { ...counts, done: 50, closed: 0 },
       olderMore: { all: true, done: true },
     });
     expect(summary(model)).toEqual([
@@ -107,18 +107,46 @@ describe("full counts and Show more (A212)", () => {
     expect(
       summary(
         listViewModel({ ...view, shownCounts: { "status:done": 50 } }, loaded, {
-          finishedCounts: counts,
+          statusCounts: counts,
           olderMore: { all: true, done: false },
         }),
       )[1],
     ).toEqual(["status:done", 60, false, null]);
   });
-  it("counts what is loaded when a Project, title or label filter narrows the list", () => {
+  it("counts what is loaded when a title or label filter narrows the list", () => {
     const narrowed = listViewModel({ ...view, title: "d0" }, loaded, {
-      finishedCounts: counts,
+      statusCounts: counts,
       olderMore: { all: true, done: true },
     });
     expect(summary(narrowed)).toEqual([["status:done", 10, true, "done"]]);
+  });
+  // #717 (decision 2 on spec #715): the server counts each Project too, so a Project's finished groups are exact.
+  it("counts a Project's finished groups by that Project's counts on the server, on its page or added from Add filter", () => {
+    const inProject = loaded.map((r, index) => (index % 2 ? { ...r, projectId: "p1" } : r));
+    const server = {
+      statusCounts: {
+        ...counts,
+        projects: {
+          p1: { open: 0, in_progress: 0, done: 40, measuring: 2, closed: 0, due: 1 },
+          none: { open: 0, in_progress: 0, done: 30, measuring: 0, closed: 4, due: 0 },
+        },
+      },
+      olderMore: { all: true, done: true, measuring: false },
+    };
+    const expected = [
+      ["status:open", 15, false, null],
+      ["status:done", 40, true, "done"],
+      ["status:measuring", 2, false, null],
+    ];
+    expect(summary(listViewModel({ ...view, project: "p1" }, inProject, server))).toEqual(expected);
+    expect(summary(listViewModel({ ...view, project: "p1", projectAdded: true }, inProject, server))).toEqual(expected);
+    // A Project with no finished Request on the server counts none, and no Project is a Project of its own.
+    expect(summary(listViewModel({ ...view, project: "p2" }, inProject, server))).toEqual([]);
+    expect(summary(listViewModel({ ...view, project: "none" }, inProject, server))).toEqual([
+      ["status:open", 15, false, null],
+      ["status:done", 30, true, "done"],
+      ["status:closed", 4, false, null],
+    ]);
   });
   it("pages a finished status view through its own read, and Due soon or overdue through its own", () => {
     const measuring = many("m", 3, "done").map((r) => ({
@@ -140,17 +168,18 @@ describe("full counts and Show more (A212)", () => {
     expect(
       summary(
         listViewModel({ ...view, status: "due" }, measuring, {
-          finishedCounts: { done: 0, measuring: 9, closed: 0 },
+          statusCounts: { open: 0, in_progress: 0, done: 0, measuring: 9, closed: 0, due: 5, projects: {} },
           olderMore: { due: true },
         }),
       ),
-    ).toEqual([["status:measuring", 3, true, "due"]]);
+      // #717: its header counts the server's Due soon or overdue, as the status menu does.
+    ).toEqual([["status:measuring", 5, true, "due"]]);
   });
   it("offers Show more under an Assignee group only where it can add rows: finished Requests were all picked up, so Unassigned never gains older ones", () => {
     const unassigned = many("u", 3, "open", 3);
     const assigned = many("a", 3, "done").map((r) => ({ ...r, assignedTo: "user-1", assigneeName: "Ada" }));
     const model = listViewModel({ ...view, grouping: "assignee" }, [...unassigned, ...assigned], {
-      finishedCounts: counts,
+      statusCounts: counts,
       olderMore: { all: true },
     });
     expect(summary(model)).toEqual([
@@ -160,14 +189,14 @@ describe("full counts and Show more (A212)", () => {
   });
   it("lets Project, Assignee and ungrouped lists count what is loaded and fetch older finished Requests for the status view", () => {
     const projects = listViewModel({ ...view, grouping: "project" }, loaded, {
-      finishedCounts: counts,
+      statusCounts: counts,
       olderMore: { all: true },
     });
     expect(summary(projects)).toEqual([["project:none", 80, true, "all"]]);
     expect(
       summary(
         listViewModel({ ...view, grouping: "none", status: "open" }, loaded, {
-          finishedCounts: counts,
+          statusCounts: counts,
           olderMore: { all: true },
         }),
       ),
@@ -177,7 +206,10 @@ describe("full counts and Show more (A212)", () => {
 
 describe("Show more", () => {
   const loaded = [...many("o", 30, "open", 3), ...many("d", 50, "done", 2)];
-  const server = { finishedCounts: { done: 60, measuring: 0, closed: 0 }, olderMore: { all: true, done: true } };
+  const server = {
+    statusCounts: { open: 0, in_progress: 0, done: 60, measuring: 0, closed: 0, due: 0, projects: {} },
+    olderMore: { all: true, done: true },
+  };
   const groupOf = (next: ListViewState, key: string) =>
     listViewModel(next, loaded, server).groups.find((item) => item.key === key)!;
 
@@ -206,7 +238,7 @@ describe("Show more", () => {
   });
   it("grows from what the group shows, so a group with nothing loaded yet reads its first rows", () => {
     const closed = listViewModel(view, loaded, {
-      finishedCounts: { done: 50, measuring: 0, closed: 4 },
+      statusCounts: { open: 0, in_progress: 0, done: 50, measuring: 0, closed: 4, due: 0, projects: {} },
       olderMore: { all: true, closed: true },
     }).groups.find((item) => item.key === "status:closed")!;
     expect(showMore(view, closed)).toEqual({ view: { ...view, shownCounts: { "status:closed": 25 } }, read: "closed" });

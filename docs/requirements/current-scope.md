@@ -54,28 +54,35 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   or published. Workspace search text, ordering, grouping and columns are not saved. Saving, renaming and deleting
   a view show at once, in the list and in "Your views", and go back with a message if the server refuses (#276).
 - **Request page in the Inbox layout (#598, spec #631, approved 2026-12-14; built in #635):** a sticky bar holds
-  Back to Requests, the stepper ("29 of 32", J/K, previous or next disabled at the ends), the one next action
-  (Pick up, then Mark Done, then Record release, then Close Request; no single-key shortcut) and the side panel
-  toggle (]), with Copy link, Copy code, Subscribe or Unsubscribe (#621, every role), More actions, and Edit and
-  Delete for the Requester or an Admin while Open.
+  Back to Requests, the stepper ("29 of 32", J/K, previous or next disabled at the ends), Subscribe or Unsubscribe
+  (#621, every role), one More actions menu, the slot and the side panel toggle (]). Since #718 the bar is spec
+  #715's (the **Bar** bullet below): More actions holds Copy link, Copy code, Open full page (the preview's), then
+  Edit Request and Delete Request for the Requester or an Admin while Open; the slot holds only what the reader can
+  do, or whose step it is, and never a greyed button.
   Opened from a link or after a reload, the stepper steps through the list's default order (the Requests the reader
-  may see, grouped by status, newest first). A blocked Pick up is greyed, with the "Can’t pick up yet" Alert under
-  the title (#591). A person who can't take the step sees whose step it is ("Waiting on ‹name› to ‹step›"), and a
-  Viewer sees a line saying they can read and comment but can't change the Request, with no actions. Once
-  the title scrolls away, the bar shows it. One reading column follows: the title, the state line with a
-  "Conversation (n)" jump, the Alert, Problem, Goal, the rest of today's record, the PRD, Journey and Activity,
-  Iterations of this problem, Files, then the Conversation. The side panel holds the Requester's card (avatar, name,
-  profile label; no email; "Former member" once they've
-  left), the properties (editable as today, read-only for Viewers), the follow-ups or "Follow-up of", and the
-  Requester's five most recent other Requests the reader may see. It docks at a window of 1080px or more and opens in
-  Lane's popup below that; on the list it docks only where the preview's reading column keeps at least 420px, and
-  otherwise opens in the popup while the preview stays (spec #715, replacing Nikhil's 2026-12-16 rule; to be built
-  in #720). Its fold is remembered per browser and shared with the list. Esc goes back to the list after closing any
+  may see, grouped by status, newest first). Once
+  the title scrolls away, the bar shows it. One reading column follows: the title, the meta line (built in #719:
+  the stage with the Measuring countdown, or Status and Priority where the panel isn't docked; a comment count when
+  there are comments; Follow-up of), Problem, the Goal in one shape (the Result beside it once Closed), No measurable
+  impact, the PRD by its domain, the Reviewers while Open, the rest of today's record, Files, the design link,
+  Iterations of this problem, then Activity (built in #721): one oldest-first stream of what happened (who requested
+  it, pickup and Done by the current assignee, each release, handover, void and correction with its facts, the close,
+  each closure correction, and after pickup each reviewer's answer) among the comments, then the reader's own step's
+  actions, plain, and the comment box, pinned to the column's foot (sticky inside Activity on a phone). The "Can’t pick
+  up yet" Alert is gone (#719): the bar says what pickup waits on, and the PRD or Goal section what is missing. The side panel (built in #720) starts with "This Request": Priority, Assignee,
+  Project and Labels as glyph and text, empty ones in words ("No priority", "No one yet", "No Project", "None"), with
+  Priority a quiet menu while Open for whoever can change the Request and text for a Viewer; no Status, due tag or
+  Submitted. Then its follow-up tree, the only place follow-ups are listed: the Original Request, This Request, and
+  every direct follow-up. After a rule, the Requester's card (avatar, name, "‹profile label› · Requested ‹day›" or
+  "Filed by ‹name›, ‹day›" after a handover; no email; "Former member" once they've left), then their five most recent
+  other Requests the reader may see, or "First Request from ‹first name›". It docks at a window of 1080px or more and
+  opens in Lane's popup below that; on the list it docks only where the preview's reading column keeps at least
+  420px (a list area of 1141px: 1440 docks, 1366 and 1280 don't), and otherwise opens in the popup while the preview
+  stays (spec #715, replacing Nikhil's 2026-12-16 rule). Its fold is remembered per browser and shared with the list. Esc goes back to the list after closing any
   open form. Every action and saved fact stays reachable, and no route is added; spec #715 (below) replaces this
   paragraph's bar, column and panel as its tickets ship.
-- **Requests list in the Triage layout (#597, spec #631, approved 2026-12-14; built in #636):** each row shows the
-  Requester's avatar, a top line with their name, LAN-n and the age, the title, and a quiet line with status,
-  priority, Project, the follow-up pills, the blocked badge and the assignee. Beside the list, the preview shows the
+- **Requests list in the Triage layout (#597, spec #631, approved 2026-12-14; built in #636):** each row puts the
+  title first, as spec #715's rows (below) say, built in #716. Beside the list, the preview shows the
   focused Request in the Request page's component, with the same side panel beside it: the first Request on arrival
   (or the one the person came back from), and the next one as J/K or ↓/↑ move. A click previews and Enter opens the
   page. The preview's bar carries the stepper (each Request counted once, in the current filters and order, over
@@ -85,26 +92,30 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   longer closes the preview. With the list's area at 680px or narrower, the list stands alone and opening goes to the
   page; at 440px rows hide secondary labels and the Project. Saved views, filters, Display, nesting, selection, bulk
   actions and the other list keys work as today, and the list summary takes the preview's place while open. The Inbox
-  shows the same Request view beside its own list. Spec #715 (below) replaces these rows as its tickets ship.
+  shows the same Request view beside its own list.
 - **The Requests list and Request view polished (map #673, spec #715, approved 2026-12-23; to be built in #716 to
   #721):**
-  - **Rows:** each row puts the title first, on up to two lines, then cut (read whole by screen readers, shown whole
+  - **Rows (built in #716):** each row puts the title first, on up to two lines, then cut (read whole by screen readers, shown whole
     in the preview), with the age beside it. A quiet second line holds the status and priority glyphs, the code, the
     Project, label dots, Follow-up of and the follow-ups fold as quiet text, blocked, concerns and due as words in the
     warning ink, and the assignee's avatar (a dashed circle when nobody is assigned). With the preview folded,
     one-line rows take the same choices. One "Requester" Display switch, off by default, acts on both layouts and
     replaces "Submitted by". Priority draws in one colour, Urgent in red.
-  - **Toolbar:** the status filter is one menu listing every view with its count.
+  - **Toolbar (built in #717):** the status filter is one menu button at every width, with the view's full name and
+    its count; its menu lists every view with its count within the shown Project, exact past the newest 50 finished
+    Requests. The toolbar's other buttons are borderless icons. Group headers are the name and a bare count, and the
+    list's empty lines draw a quiet icon, never the success green.
   - **Bar:** the preview's and the page's bar holds the stepper, the code, Subscribe, More actions (Copy link, Copy
     code, Open full page, Edit Request, then Delete Request last) and one slot. The slot holds your step's button,
     "Add PRD or brief" for whoever can add one while pickup waits on it, "Needs a PRD or brief from ‹name›" for
-    everyone else, "Close opens on ‹date›", or whose step it is. It holds nothing once Closed, and never a greyed
-    button. A Viewer reads whose step it is like anyone else.
+    everyone else ("Finish the goal" and "Needs a goal from ‹name›" when it waits on the goal, the PRD first),
+    "Close opens on ‹date›", or whose step it is. It holds nothing once Closed, and never a greyed button. A Viewer
+    reads whose step it is like anyone else. Built in #718.
   - **Column:** the title, a meta line (the stage with the Measuring countdown, a comment count when there are
     comments, Follow-up of), Problem, the Goal with the result beside it once Closed, the PRD, Reviewers while
     Open, Files, the design link, Iterations, then one oldest-first Activity stream. The stream holds what happened
     (reviewers' answers included) among the comments, then your step's actions and the comment box. The "Can’t pick
-    up yet" Alert, the Journey outline and the separate Activity timeline go.
+    up yet" Alert, the Journey outline and the separate Activity timeline go. Built in #719 and #721.
   - **Side panel:** "This Request" (Priority, Assignee, Project, Labels; no Status, Submitted or due tag), the
     follow-up tree (the Original Request, this Request, every direct follow-up; the only place follow-ups are listed),
     then the Requester's card and their five most recent other Requests, or "First Request from ‹name›". On the list

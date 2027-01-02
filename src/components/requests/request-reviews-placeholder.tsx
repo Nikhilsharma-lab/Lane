@@ -1,11 +1,10 @@
 "use client";
 import { Button } from "@/components/arc/button/button";
 import styles from "./request-timeline.module.css";
+import detailStyles from "./detail.module.css";
 import { Placeholder } from "@/components/loading/placeholder";
 import { SectionHeading } from "./section-heading";
 import type { RequestReviews } from "./request-reviews";
-
-export const OPTIONAL_LINE = "Optional. People who should look at this before work starts.";
 
 export function RequestReviewsPlaceholder({ expected }: Pick<Parameters<typeof RequestReviews>[0], "expected">) {
   return (
@@ -14,9 +13,10 @@ export function RequestReviewsPlaceholder({ expected }: Pick<Parameters<typeof R
         className={expected?.canAdd ? `${styles.header} ${styles.holdsButton}` : styles.header}
         data-holds-button={expected?.canAdd ? "" : undefined}
       >
-        <SectionHeading level={4}>Reviewers</SectionHeading>
+        <SectionHeading level={2} className={detailStyles.sectionHeading}>
+          Reviewers
+        </SectionHeading>
       </div>
-      {expected?.open && <p className={styles.muted}>{OPTIONAL_LINE}</p>}
       {expected?.reviewers.length ? (
         <>
           <p role="status" className="sr-only">
@@ -55,7 +55,8 @@ export function RequestReviewsPlaceholder({ expected }: Pick<Parameters<typeof R
           </Placeholder>
         </>
       ) : (
-        <p role="status" className={styles.muted}>
+        // #719: while Open, nobody asked shows only the heading and Add reviewer; after pickup, "No reviewers." takes a line.
+        <p role="status" className={expected?.open ? "sr-only" : styles.muted}>
           Loading reviewers…
         </p>
       )}

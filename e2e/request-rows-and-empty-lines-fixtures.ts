@@ -101,6 +101,10 @@ export async function seed(orgId: string, userId: string): Promise<Seeded> {
 // only on a local lane_test_* database, where the spec deletes it past that guard (never on Lane Staging).
 export const LOCAL_DATABASE = process.env.LANE_E2E_LOCAL_DATABASE === "1";
 
+/** 170 characters: longer than two lines of a Triage row at any width. */
+export const LONG_TITLE =
+  "Invoices sent from the billing settings page show last month's totals until the page is reloaded twice, and the PDF that goes out with them keeps showing the old tax rate";
+
 /**
  * #696: two rows whose meta line holds more than fits beside the preview. A Request in the Project with a follow-up
  * (Project, "1 follow-up") and that follow-up, Open with a measured Goal and no PRD (Project, "Follow-up of LAN-n",
@@ -137,7 +141,10 @@ export async function seedCrowdedRows(orgId: string, userId: string, project: st
       await sql`UPDATE requests SET release_state = ${sql.json({ version: 1, ownerId: userId, release: fact, history: [event] })} WHERE id = ${original}`;
     const [{ id: followUp }] = await sql`
       INSERT INTO requests ${sql({ ...base, title: "Saved cards still vanish on tablets", follow_up_of: original, expected_impact: sql.json(MEASURED_GOAL) })} RETURNING id`;
-    return { original: original as string, followUp: followUp as string };
+    // Spec #715: the map's 170-character edge case, Open and with nobody assigned.
+    const [{ id: long }] = await sql`
+      INSERT INTO requests ${sql({ ...base, title: LONG_TITLE })} RETURNING id`;
+    return { original: original as string, followUp: followUp as string, long: long as string };
   } finally {
     await sql.end();
   }

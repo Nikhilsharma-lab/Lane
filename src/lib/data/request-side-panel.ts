@@ -9,8 +9,8 @@ import { requesterColumn } from "@/lib/request-journey-sql";
 import { PROFILE_ROLE_LABELS } from "@/lib/request-reviewer-rules";
 import { isUuid } from "@/lib/uuid";
 
-/** A Request named in the side panel: its code, title and journey status. */
-export type RequestRef = { id: string; requestNumber: number; title: string; status: JourneyStatus };
+/** A Request named in the side panel: its code, title, journey status and the moment it was filed (ISO). */
+export type RequestRef = { id: string; requestNumber: number; title: string; status: JourneyStatus; createdAt: string };
 
 /** Who asked. No email: who may see an email differs by role. */
 export type RequesterCard = {
@@ -38,17 +38,21 @@ const refColumns = {
   id: requests.id,
   requestNumber: requests.requestNumber,
   title: requests.title,
+  createdAt: requests.createdAt,
   status: requests.status,
   releaseState: requests.releaseState,
   outcomeClosure: requests.outcomeClosure,
   exceptionClosure: requests.exceptionClosure,
 };
-type RefRow = { id: string; requestNumber: number; title: string } & Parameters<typeof journeyStatus>[0];
-const toRef = ({ id, requestNumber, title, ...facts }: RefRow): RequestRef => ({
+type RefRow = { id: string; requestNumber: number; title: string; createdAt: Date } & Parameters<
+  typeof journeyStatus
+>[0];
+const toRef = ({ id, requestNumber, title, createdAt, ...facts }: RefRow): RequestRef => ({
   id,
   requestNumber,
   title,
   status: journeyStatus(facts).status,
+  createdAt: createdAt.toISOString(),
 });
 
 /**

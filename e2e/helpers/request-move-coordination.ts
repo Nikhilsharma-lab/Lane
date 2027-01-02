@@ -3,6 +3,7 @@ import { beginCoordinatedChange, forbidTriage, type CoordinationRecorder } from 
 import { navigationSurfaces, type NavigationRequest } from "./request-navigation";
 import { toastRegion } from "./mark-done-undo";
 import { streamedIn } from "./streamed";
+import { chooseMoreAction } from "./more-actions";
 
 export type MoveFixtures = { a: NavigationRequest; b: NavigationRequest; c: NavigationRequest; reviewerName: string };
 export type MoveCapture = (name: string, receipt?: unknown) => Promise<void>;
@@ -55,7 +56,7 @@ export async function selectMoveRows(page: Page, requests: NavigationRequest[]) 
 export async function detail(page: Page, request: NavigationRequest) {
   await row(page, request).locator(`a[href^="/requests/${request.id}"]`).press("Enter");
   await expect(page).toHaveURL((url) => url.pathname === `/requests/${request.id}`);
-  await expect(page.getByRole("region", { name: "Journey", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Activity", exact: true })).toBeVisible();
 }
 export async function pauseStack(page: Page) {
   await toastRegion(page).locator("ol").hover();
@@ -70,8 +71,7 @@ export async function setCurrentValue(
   recorder: CoordinationRecorder,
   value: string,
 ) {
-  await expect(page.getByRole("button", { name: "Edit Request", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Edit Request", exact: true }).press("Enter");
+  await chooseMoreAction(page, "Edit Request");
   const dialog = page.getByRole("dialog", { name: "Edit Request", exact: true });
   const current = dialog.getByLabel("Current value", { exact: true });
   await expect(current).toBeVisible();
@@ -103,7 +103,9 @@ export async function prepareMoveCoordination(
   await page.goto(`/requests/${fixture.c.id}`);
   // Retained-fixture callers may resume only after an exact saved-response/inventory receipt.
   if (!resumeAfterConfirmedEdit) await setCurrentValue(page, orgId, fixture.c, recorder, "");
-  await expect(page.getByText("Required before pickup", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Current value: required before pickup", { exact: true }),
+  ).toBeVisible();
   await capture("current-value-empty-without-ai");
   await page.goto(`/requests/${fixture.b.id}`);
   const panel = page.getByRole("region", { name: "Reviewers", exact: true });
@@ -137,7 +139,7 @@ export async function verifyMoveCancellations(
     // Sidebar scopes at / intentionally replace history. Enter the list from a
     // real detail route so native Back/Forward traverses genuine app entries.
     await page.goto(`/requests/${fixture.a.id}`);
-    await expect(page.getByRole("region", { name: "Journey", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Activity", exact: true })).toBeVisible();
     // The composer's preload marks a hydrated page: before that, Expand sidebar is drawn but doesn't answer yet.
     await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 30_000 });
     await sidebar(page, "All Requests");

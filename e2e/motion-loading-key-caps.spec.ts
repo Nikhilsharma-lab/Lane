@@ -120,7 +120,12 @@ test("motion off, placeholders, busy buttons and key caps", async ({ page }, tes
       await page.goto(`/requests/${request.id}`);
       await expect(page.getByRole("button", { name: "Pick up", exact: true })).toBeVisible();
       await watchFirstFrame(page, '[role="menu"]');
-      await page.getByRole("button", { name: /Change status$/ }).click();
+      // The bar's More actions: docked, the side panel no longer holds a Status menu (#720).
+      await page
+        .getByRole("main")
+        .locator('[data-slot="page-strip"]')
+        .getByRole("button", { name: "More actions" })
+        .click();
       await expect(page.getByRole("menu").first()).toBeVisible();
       still(await firstFrame(page));
       await page.screenshot({ path: testInfo.outputPath("A122-menu-reduced-motion.png") });

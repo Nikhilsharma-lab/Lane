@@ -122,7 +122,15 @@ describe("the reading column's section headings", () => {
     ] as const) {
       const found = headings(render({ ...base, expectedImpact }, preview), tag);
       expect(found.map(({ name }) => name)).toEqual(
-        expect.arrayContaining(["Problem to solve", "Goal", "PRD or brief", "Journey", "Activity", "Files", "Design"]),
+        expect.arrayContaining([
+          "Problem to solve",
+          "Goal",
+          "PRD or brief",
+          "Reviewers",
+          "Activity",
+          "Files",
+          "Design",
+        ]),
       );
       expect(found.find(({ name }) => name === "Files")?.className).not.toBe("");
       expect(new Set(found.map(({ className }) => className)).size, JSON.stringify(found)).toBe(1);

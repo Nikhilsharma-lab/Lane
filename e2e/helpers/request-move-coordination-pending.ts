@@ -29,7 +29,9 @@ async function verifyPendingPreview(
   // #636: the preview follows the focused row.
   await row(page, fixture.b).focus();
   await expect(preview).toHaveAttribute("data-request-id", fixture.b.id);
-  const button = preview.getByRole("button", { name: "Mark Done", exact: true });
+  const button = preview
+    .locator('[data-slot="request-lifecycle-actions"]:visible')
+    .getByRole("button", { name: "Mark Done", exact: true });
   await expect(button).toBeVisible();
   const originalUrl = page.url();
   const done = await beginCoordinatedChange(
@@ -111,7 +113,11 @@ export async function verifyPendingMoveNavigation(
     "done",
     [fixture.b.id],
     recorder,
-    () => page.getByRole("button", { name: "Mark Done", exact: true }).press("Enter"),
+    () =>
+      page
+        .locator('[data-slot="request-lifecycle-actions"]:visible')
+        .getByRole("button", { name: "Mark Done", exact: true })
+        .press("Enter"),
     true,
   );
   await single.received();

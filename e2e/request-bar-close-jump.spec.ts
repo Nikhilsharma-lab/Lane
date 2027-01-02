@@ -1,16 +1,15 @@
 /**
  * #699 (R2): on a Measuring Request, the bar offers the Requester Close Request only once the result is due. Before
- * then it says the day it opens, the Journey's own date. Pressing the bar's Close Request scrolls the reading column
- * to the Journey's button and opens its form: the frame around the column doesn't move, so the bar and the beta note
+ * then it says the day it opens. Pressing the bar's Close Request scrolls the reading column to the step's button after
+ * the Activity stream (#721) and opens its form: the frame around the column doesn't move, so the bar and the beta note
  * stay on screen. On a phone the column grows with the page and the page's scroll area (bar included) is what scrolls;
  * the frame around it still doesn't move.
  */
-import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
-import { withE2EDatabase } from "./helpers/database";
-import { journey, journeyPopup } from "./helpers/journey";
-import { createRoleWorkspace, hydrated, seedRoleRequest } from "./helpers/role-workspace";
+import { dropRequests, measuring } from "./request-bar-fixtures";
+import { activitySection, journeyPopup } from "./helpers/journey";
+import { createRoleWorkspace, hydrated } from "./helpers/role-workspace";
 
 // Release history is immutable, so a released Request outlives its workspace's delete; the spec drops its own first,
 // with the rows that hang off them (the guard's switch turns their cascades off too).
@@ -18,52 +17,6 @@ test.skip(
   process.env.LANE_E2E_LOCAL_DATABASE !== "1",
   "deletes released Requests past their guard: a local lane_test_* database only",
 );
-
-const DAY_MS = 86_400_000;
-const utcDay = (offset: number) => new Date(Date.now() + offset * DAY_MS).toISOString().slice(0, 10);
-
-/** Released 30 days ago by the Requester, with its result due `dueIn` days from today. */
-async function measuring(orgId: string, requesterId: string, title: string, dueIn: number) {
-  const id = await seedRoleRequest(orgId, { id: requesterId }, title);
-  const fact = {
-    exposureDate: utcDay(-30),
-    audience: "All shoppers",
-    evidence: "Rollout log",
-    dueDate: utcDay(dueIn),
-    startDate: utcDay(-30),
-    windowKind: "relative",
-  };
-  const event = {
-    operationId: randomUUID(),
-    fingerprint: "0".repeat(64),
-    actorId: requesterId,
-    at: new Date(Date.now() - 30 * DAY_MS).toISOString(),
-    input: { kind: "release" },
-    previousRelease: null,
-    release: fact,
-    previousOwnerId: requesterId,
-    ownerId: requesterId,
-    revision: 1,
-  };
-  const releaseState = { version: 1, ownerId: requesterId, release: fact, history: [event] };
-  await withE2EDatabase(
-    (sql) => sql`
-      update requests set status = 'done', assigned_to = ${requesterId}, picked_up_at = ${new Date(Date.now() - 40 * DAY_MS)},
-        done_at = ${new Date(Date.now() - 31 * DAY_MS)}, release_state = ${sql.json(releaseState)}
-      where id = ${id}`,
-  );
-  return { id, dueDate: fact.dueDate };
-}
-
-const dropRequests = (orgId: string) =>
-  withE2EDatabase((sql) =>
-    sql.begin(async (tx) => {
-      await tx`set local session_replication_role = replica`;
-      for (const table of ["request_expected_impact_revisions", "request_agreements", "request_subscriptions"])
-        await tx`delete from ${tx(table)} where org_id = ${orgId}`;
-      await tx`delete from requests where org_id = ${orgId}`;
-    }),
-  );
 
 const strip = (page: Page) => page.getByRole("main").locator('[data-slot="page-strip"]');
 
@@ -103,15 +56,17 @@ test("the bar says when Close Request opens, and its jump scrolls only the colum
         .replace(/ \d{4}$/, "");
       await expect(strip(page).getByText(new RegExp(`^Close opens on ${opens}`))).toBeVisible();
       await expect(strip(page).getByRole("button", { name: "Close Request", exact: true })).toHaveCount(0);
-      await expect(journey(page).getByText(new RegExp(`^Opens on ${opens}`))).toBeVisible();
+      // #721: the step after the stream shows no greyed Close Request and no "Opens on" of its own.
+      await expect(activitySection(page).getByRole("button", { name: "Close Request", exact: true })).toHaveCount(0);
+      await expect(activitySection(page)).not.toContainText("Opens on");
     });
 
     for (const width of [1440, 768, 390]) {
       await test.step(`once it is due, at ${width}: the jump moves the column alone`, async () => {
         await page.setViewportSize({ width, height: 700 });
         await page.goto(`/requests/${due.id}`);
-        // The Journey's reads have arrived, so the jump finds its own Close Request.
-        await expect(journey(page).locator('[data-journey-action="close"]')).toHaveCount(1);
+        // The journey's reads have arrived, so the jump finds the step's own Close Request after the stream (#721).
+        await expect(activitySection(page).locator('[data-journey-action="close"]')).toHaveCount(1);
         const jump = strip(page).getByRole("button", { name: "Close Request", exact: true });
         await hydrated(jump);
         const before = await scrolls(page);

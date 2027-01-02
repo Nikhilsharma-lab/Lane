@@ -9,6 +9,8 @@ import { Placeholder } from "@/components/loading/placeholder";
 import { KeyCap } from "@/components/keyboard/key-caps";
 import { PageStrip, PageStripProvider } from "@/components/shell/page-strip";
 import { useSidePanelFolded } from "./side-panel-fold";
+import { SidePanelSkeleton } from "./side-panel-skeleton";
+import { ActivitySkeleton } from "./detail-skeleton";
 import detailStyles from "./detail.module.css";
 import styles from "./request-peek.module.css";
 
@@ -79,12 +81,12 @@ export function RequestPeekSkeleton({
       <Placeholder>
         <div className={detailStyles.frame}>
           <div className={`${detailStyles.body} ${detailStyles.peekBody}`}>
-            {/* #635: the preview's one reading column: its title and state line, then the record. */}
+            {/* #635: the preview's one reading column: its title and meta line (#719), then the record. */}
             <header className={detailStyles.titleBlock}>
               <div className={styles.skeletonTitle}>
                 <Skeleton label="Loading Request preview" lines={1} />
               </div>
-              <div aria-hidden="true" className={styles.skeletonStatus}>
+              <div aria-hidden="true" className={detailStyles.skeletonMetaLine}>
                 <Skeleton lines={1} />
               </div>
             </header>
@@ -92,14 +94,13 @@ export function RequestPeekSkeleton({
               <Skeleton lines={3} />
               <Skeleton lines={4} />
             </div>
+            {/* #721 (B27): the stream and the comment box at the column's foot, as the page's skeleton holds them. */}
+            <ActivitySkeleton />
           </div>
-          {/* The docked panel's box (detail-side-panel.tsx): the Requester's card, then the properties. */}
+          {/* The docked panel's box (detail-side-panel.tsx), in its order. */}
           {dockPanel && !panelFolded && (
             <div aria-hidden="true" className={detailStyles.panel}>
-              <div className={styles.skeletonBlocks}>
-                <Skeleton avatar lines={2} />
-                <Skeleton lines={4} />
-              </div>
+              <SidePanelSkeleton />
             </div>
           )}
         </div>

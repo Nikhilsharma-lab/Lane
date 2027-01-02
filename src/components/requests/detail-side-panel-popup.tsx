@@ -3,7 +3,6 @@
 import { Dialog, DialogContent } from "@/components/popup/adaptive-dialog";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import { DetailSidePanel, SIDE_PANEL_LABEL } from "./detail-side-panel";
-import styles from "./detail.module.css";
 
 /**
  * #635: the side panel below the 1080px dock width, in Lane's adaptive popup (#263): centred from 640px, a bottom
@@ -25,7 +24,6 @@ export function DetailSidePanelPopup({
       {/* Opened from the bar's toggle, not a Radix trigger, so focus is handed back to it explicitly. */}
       <DialogContent
         title={SIDE_PANEL_LABEL}
-        sheetClassName={styles.sheet}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocus();

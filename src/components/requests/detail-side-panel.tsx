@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "@/components/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { PanelRight } from "lucide-react";
 import { Avatar } from "@/components/arc/avatar/avatar";
 import { Button } from "@/components/arc/button/button";
@@ -12,13 +12,18 @@ import type { RequestRef, RequestSidePanelData } from "@/lib/data/request-side-p
 import { isShown, isTypingTarget, overlayOpen } from "@/lib/keyboard-guards";
 import { formatRequestCode } from "@/lib/request-code";
 import { JOURNEY_STATUSES } from "@/lib/request-journey";
+import { firstName } from "@/lib/name-rules";
+import { requesterOf } from "@/lib/request-release-facts";
+import { useDetailRequest } from "./detail-context";
 import { DetailProperties } from "./detail-properties";
+import { LocalTime } from "./local-time";
 import { detailCommand } from "./request-detail-keys";
 import { SectionHeading } from "./section-heading";
 import { StatusGlyph } from "./status-glyph";
 import { PANEL_DOCKS, usePanelDocks } from "./side-panel-dock";
 import { useSidePanelFolded } from "./side-panel-fold";
-import styles from "./detail.module.css";
+import detailStyles from "./detail.module.css";
+import styles from "./detail-side-panel.module.css";
 
 /** The panel's name, Arc ScreenShell's default: its aside, its toggle and its popup say it. */
 export const SIDE_PANEL_LABEL = "Details";
@@ -28,60 +33,144 @@ const popup = popupCode(() => import("./detail-side-panel-popup"));
 
 const statusLabel = (ref: RequestRef) => JOURNEY_STATUSES.find((step) => step.status === ref.status)!.label;
 
-function RequestLink({ request }: { request: RequestRef }) {
+/** A part of a row's quiet line, after the dot that sets it apart. */
+function Part({ children }: { children: ReactNode }) {
   return (
-    <Link href={`/requests/${request.id}`} className={styles.panelRequest}>
-      <span className={styles.panelRequestTitle}>
-        <span className={styles.panelCode}>{formatRequestCode(request.requestNumber)}</span> {request.title}
-      </span>
-      <span className={styles.panelRequestMeta}>
-        <StatusGlyph status={request.status} />
-        {statusLabel(request)}
+    <>
+      <span aria-hidden="true">·</span>
+      {children}
+    </>
+  );
+}
+
+/** A Request in the panel, after Arc's Other conversations: its title on one line, cut short, then its code, status
+ * and the day it was filed. `depth` places it in the follow-up tree. */
+function RequestRow({ request, depth }: { request: RequestRef; depth?: number }) {
+  return (
+    <Link href={`/requests/${request.id}`} className={styles.request} data-tree-row={depth}>
+      <span className={styles.requestTitle}>{request.title}</span>
+      <span className={styles.requestMeta}>
+        <span className={styles.code}>{formatRequestCode(request.requestNumber)}</span>
+        <Part>
+          <span className={styles.status}>
+            <StatusGlyph status={request.status} />
+            {statusLabel(request)}
+          </span>
+        </Part>
+        <Part>
+          <LocalTime iso={request.createdAt} day />
+        </Part>
       </span>
     </Link>
   );
 }
 
-function RequestList({ heading, requests }: { heading: string; requests: RequestRef[] }) {
-  if (!requests.length) return null;
+/**
+ * #714 decision 6: the Request's place in its line of work, the one place its follow-ups are listed: the Original
+ * Request, then This Request (current, not a link), then every direct follow-up beneath it, oldest first and uncapped.
+ * Siblings and further generations are one Request away. No connector lines and no visible heading.
+ */
+function FollowUpTree({ data }: { data: RequestSidePanelData }) {
+  const { request } = useDetailRequest();
+  if (!data.followUpOf && !data.followUps.length) return null;
+  const depth = data.followUpOf ? 1 : 0;
   return (
-    <section className={styles.panelBlock} aria-label={heading}>
-      <SectionHeading level={2} className={styles.panelHeading}>
-        {heading}
-      </SectionHeading>
-      <ul className={styles.panelRequests}>
-        {requests.map((request) => (
-          <li key={request.id}>
-            <RequestLink request={request} />
+    <div role="group" aria-label="Follow-ups">
+      <ul className={styles.rows}>
+        {data.followUpOf && (
+          <li>
+            <RequestRow request={data.followUpOf} depth={0} />
+          </li>
+        )}
+        <li>
+          <p className={styles.current} data-tree-row={depth} aria-current="page">
+            <span className={styles.code}>{formatRequestCode(request.requestNumber)}</span> This Request
+          </p>
+        </li>
+        {data.followUps.map((followUp) => (
+          <li key={followUp.id}>
+            <RequestRow request={followUp} depth={depth + 1} />
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 
 /**
- * #635: the side panel, after Inbox triage's customer panel: the Requester's card, the Request's properties (editable
- * as before, read-only for a Viewer), its follow-ups or the Request it follows up, and the Requester's other Requests.
- * No email on the card: who may see one differs by role.
+ * Who asked, after the rule: their avatar and name, then "‹profile label› · Requested ‹day›", or "Filed by ‹name›,
+ * ‹day›" once it was handed over to someone else. No email: who may see one differs by role. Then their five most
+ * recent other Requests the reader may see, without this one's follow-ups or Original Request (#698), or a line saying
+ * it's their first.
+ */
+function Requester({ data }: { data: RequestSidePanelData }) {
+  const { request } = useDetailRequest();
+  const othersId = useId();
+  const { requester, others } = data;
+  const filed = <LocalTime iso={new Date(request.createdAt).toISOString()} day />;
+  return (
+    <div className={styles.person}>
+      <div className={styles.card} data-detail-requester="">
+        <Avatar name={requester.name} size="lg" aria-hidden="true" />
+        <div className={styles.cardText}>
+          <p className={styles.name}>{requester.name}</p>
+          <p className={styles.cardLine}>
+            {requesterOf(request) === request.createdBy ? (
+              <>
+                {requester.label && (
+                  <>
+                    {requester.label} <span aria-hidden="true">·</span>{" "}
+                  </>
+                )}
+                Requested {filed}
+              </>
+            ) : (
+              <>
+                Filed by {request.creatorName ?? "Unknown member"}, {filed}
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+      {others.length ? (
+        <section className={styles.others} aria-labelledby={othersId}>
+          <SectionHeading level={2} id={othersId} className={styles.heading}>
+            Their other Requests
+          </SectionHeading>
+          <ul className={styles.rows}>
+            {others.map((other) => (
+              <li key={other.id}>
+                <RequestRow request={other} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <p className={styles.first}>
+          First Request from {requester.former ? "this person" : firstName(requester.name)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Spec #715 (#689, "Two subjects"): the side panel, docked and in its popup. "This Request" first, with its four values
+ * (editable as before, read-only for a Viewer) and its follow-up tree; then, after a rule, the Requester's card and
+ * their other Requests.
  */
 export function DetailSidePanel({ data, inSheet = false }: { data: RequestSidePanelData | null; inSheet?: boolean }) {
-  const requester = data?.requester;
+  const headingId = useId();
   return (
-    <div className={styles.sidePanel} data-detail-side-panel="">
-      {requester && (
-        <div className={styles.requesterCard} data-detail-requester="">
-          <Avatar name={requester.name} size="lg" aria-hidden="true" />
-          <div className={styles.requesterText}>
-            <p className={styles.requesterName}>{requester.name}</p>
-            {requester.label && <p className={styles.requesterLabel}>{requester.label}</p>}
-          </div>
-        </div>
-      )}
-      <DetailProperties inSheet={inSheet} />
-      {data?.followUpOf && <RequestList heading="Follow-up of" requests={[data.followUpOf]} />}
-      {data && <RequestList heading="Follow-ups" requests={data.followUps} />}
-      {data && <RequestList heading="Other Requests" requests={data.others} />}
+    <div className={styles.sidePanel} data-detail-side-panel="" data-in-sheet={inSheet ? "" : undefined}>
+      <section className={styles.subject} aria-labelledby={headingId}>
+        <SectionHeading level={2} id={headingId} className={styles.heading}>
+          This Request
+        </SectionHeading>
+        <DetailProperties />
+        {data && <FollowUpTree data={data} />}
+      </section>
+      {data && <Requester data={data} />}
     </div>
   );
 }
@@ -94,7 +183,7 @@ export function DetailSidePanelDock({ data }: { data: RequestSidePanelData | nul
     <aside
       id="properties"
       aria-label={SIDE_PANEL_LABEL}
-      className={styles.panel}
+      className={detailStyles.panel}
       data-detail-panel=""
       data-detail-dock=""
     >
@@ -159,7 +248,7 @@ export function SidePanelToggle({
         content={
           <>
             {label}
-            {!popupOnly && <KeyCap className={styles.kbd}>]</KeyCap>}
+            {!popupOnly && <KeyCap className={detailStyles.kbd}>]</KeyCap>}
           </>
         }
       >
@@ -169,7 +258,7 @@ export function SidePanelToggle({
           variant="ghost"
           size="sm"
           morph="plain"
-          className={styles.iconButton}
+          className={detailStyles.iconButton}
           aria-label={label}
           aria-pressed={docks ? !folded : undefined}
           aria-haspopup={docks ? undefined : "dialog"}

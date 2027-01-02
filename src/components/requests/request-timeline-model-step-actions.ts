@@ -1,7 +1,7 @@
 import { formatRequestCode } from "@/lib/request-code";
 import { reopenEndsAt } from "@/lib/reopen-window";
 import type { JourneyAction, JourneyStatus } from "@/lib/request-journey";
-import type { StepAction, TimelineAction, TimelineInput, TimelineStep } from "./request-timeline-model";
+import type { CurrentStep, StepAction, StepInput, TimelineAction } from "./request-timeline-model";
 
 export const ACTION_LABELS: Record<JourneyAction, string> = {
   release: "Record release",
@@ -30,36 +30,32 @@ export function journeyPopupDescription(
 }
 
 /**
- * Per step, the actions in the order shown. `quiet` ones only appear when available. A step fills at most its one
- * `primary` action (#241: one main button); Add correction never is, and Close without a result only on the Done step of
- * a Request with no measurable impact (#309), which has no release to record. `more` ones sit behind the step's "More"
- * button, Void incorrect release last and set apart (#235 item 16). Create follow-up Request is a quiet button on
- * Measuring, between Close Request and More, as on Closed (#563).
+ * Per step, the actions in the order shown (spec #715, #721: today's split, decision 8). Only what the reader can take
+ * now is drawn, each plain: the bar's slot holds the one filled copy, and a refusal is never shown. `more` ones sit
+ * behind the step's "More" button, Void incorrect release last and set apart (#235 item 16, B36). Create follow-up
+ * Request is a visible button on Measuring, after Close Request, as on Closed (#563). Reopen is a visible button on Done
+ * while it can be used (B32).
  */
-type Slot = { action: StepAction; quiet?: true; primary?: true; more?: true; separated?: true };
+type Slot = { action: StepAction; more?: true; separated?: true };
 const STEP_ACTIONS: Partial<Record<JourneyStatus, Slot[]>> = {
-  in_progress: [{ action: "closeWithoutResult" }, { action: "handover", quiet: true }],
-  done: [
-    { action: "release", primary: true },
-    { action: "reopen", quiet: true },
-    { action: "closeWithoutResult" },
-    { action: "handover", quiet: true },
-  ],
+  in_progress: [{ action: "closeWithoutResult" }, { action: "handover" }],
+  done: [{ action: "release" }, { action: "reopen" }, { action: "closeWithoutResult" }, { action: "handover" }],
   measuring: [
-    { action: "close", primary: true },
-    { action: "followUp", quiet: true },
+    { action: "close" },
+    { action: "followUp" },
     { action: "closeWithoutResult", more: true },
     { action: "correctRelease", more: true },
-    { action: "handover", quiet: true, more: true },
+    { action: "handover", more: true },
     { action: "voidRelease", more: true, separated: true },
   ],
-  closed: [{ action: "correctClosure" }, { action: "followUp", quiet: true }, { action: "handover", quiet: true }],
+  closed: [{ action: "correctClosure" }, { action: "followUp" }, { action: "handover" }],
 };
+/** #309: with no measurable impact, closing without a result comes first on Done; there's no release to record. */
 const NO_MEASURABLE_IMPACT_DONE: Slot[] = [
-  { action: "closeWithoutResult", primary: true },
+  { action: "closeWithoutResult" },
   { action: "release" },
-  { action: "reopen", quiet: true },
-  { action: "handover", quiet: true },
+  { action: "reopen" },
+  { action: "handover" },
 ];
 const slotsFor = (status: JourneyStatus, noMeasurableImpact: boolean) =>
   status === "done" && noMeasurableImpact ? NO_MEASURABLE_IMPACT_DONE : (STEP_ACTIONS[status] ?? []);
@@ -69,11 +65,7 @@ const slotsFor = (status: JourneyStatus, noMeasurableImpact: boolean) =>
  * minutes after the saved Done time. Recording the release moves the Request on to Measuring, which ends it. A Request
  * with no measurable impact refuses its release to everyone that rule lets in, and only to them (#309).
  */
-function canReopen({
-  actions: { release },
-  doneAt,
-  clock,
-}: Pick<TimelineInput, "actions" | "doneAt" | "clock">): boolean {
+function canReopen({ actions: { release }, doneAt, clock }: Pick<StepInput, "actions" | "doneAt" | "clock">): boolean {
   return (
     (release.allowed || release.code === "no_measurable_impact") &&
     doneAt !== null &&
@@ -81,41 +73,22 @@ function canReopen({
   );
 }
 
-type StepActionsInput = Pick<TimelineInput, "readOnly" | "actions" | "hasAgreedResult" | "noMeasurableImpact"> &
-  Partial<Pick<TimelineInput, "doneAt" | "clock">>;
+type StepActionsInput = Pick<StepInput, "readOnly" | "actions" | "hasAgreedResult" | "noMeasurableImpact"> &
+  Partial<Pick<StepInput, "doneAt" | "clock">>;
 
-function stepActions(input: StepActionsInput, status: JourneyStatus): Pick<TimelineStep, "actions" | "more"> {
+function stepActions(input: StepActionsInput, status: JourneyStatus): Pick<CurrentStep, "actions" | "more"> {
   if (input.readOnly) return { actions: [], more: [] };
   const shown: TimelineAction[] = [];
   const more: TimelineAction[] = [];
-  for (const { action, quiet, primary, more: behindMore, separated } of slotsFor(status, input.noMeasurableImpact)) {
-    // Reopen shows only while it can be used: it never says why not.
+  for (const { action, more: behindMore, separated } of slotsFor(status, input.noMeasurableImpact)) {
     if (action === "reopen") {
       if (input.clock && canReopen({ actions: input.actions, doneAt: input.doneAt ?? null, clock: input.clock }))
-        shown.push({ action, label: REOPEN_LABEL, emphasis: "secondary", available: true });
+        shown.push({ action, label: REOPEN_LABEL });
       continue;
     }
-    let availability = input.actions[action];
-    if (action === "close" && availability.allowed && !input.hasAgreedResult)
-      availability = { allowed: false, reason: "There is no agreed goal to measure against." };
-    const placed = {
-      action,
-      label: ACTION_LABELS[action],
-      emphasis: primary && availability.allowed ? ("primary" as const) : ("secondary" as const),
-      ...(separated ? { separated } : {}),
-    };
-    if (availability.allowed) {
-      (behindMore ? more : shown).push({ ...placed, available: true });
-      continue;
-    }
-    // One reason is enough: the same refusal twice in a step says nothing new. A refusal is never hidden in a menu.
-    if (quiet || shown.some((a) => !a.available && a.reason === availability.reason)) continue;
-    shown.push({
-      ...placed,
-      available: false,
-      reason: availability.reason,
-      ...(availability.opensOn ? { opensOn: availability.opensOn } : {}),
-    });
+    // A measured close needs the agreed goal to measure against.
+    if (!input.actions[action].allowed || (action === "close" && !input.hasAgreedResult)) continue;
+    (behindMore ? more : shown).push({ action, label: ACTION_LABELS[action], ...(separated ? { separated } : {}) });
   }
   return { actions: shown, more };
 }

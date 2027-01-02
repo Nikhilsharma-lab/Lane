@@ -106,10 +106,10 @@ test("comments show immediate progress, block duplicates, and preserve failed dr
       });
       await heldPost.seen;
 
-      // Plan item 2.5: the comment shows in the conversation with "Sending…"
+      // Plan item 2.5: the comment shows in the Activity stream with "Sending…"
       // before the post answers, the box is already empty and editable, and
       // the post stays locked.
-      const conversation = page.locator("#conversation");
+      const conversation = page.locator("#activity");
       const pendingRow = conversation.locator("li").filter({ hasText: slowComment });
       await expect(pendingRow).toContainText("Sending…");
       // #262: the busy button keeps its label.
@@ -148,7 +148,7 @@ test("comments show immediate progress, block duplicates, and preserve failed dr
       await submit.click();
       await expect(form.getByRole("alert")).toContainText("Your draft is still here.");
       // The pending comment goes and its text comes back into the box.
-      await expect(page.locator("#conversation li").filter({ hasText: failedComment })).toHaveCount(0);
+      await expect(page.locator("#activity li").filter({ hasText: failedComment })).toHaveCount(0);
       await expect(textarea).toHaveValue(failedComment);
       await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeEnabled();
       await expect(form).not.toHaveAttribute("aria-busy", "true");

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, cloneElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, FocusEvent, ReactElement, ReactNode } from "react";
 import * as DropdownPrimitive from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
@@ -9,12 +9,14 @@ import { motionTokens } from "../lib/motion-tokens";
 import styles from "./dropdown-menu.module.css";
 import { inertBehind } from "@/lib/inert-behind";
 
-export interface DropdownItem { label: string; onSelect?: () => void; disabled?: boolean; icon?: ReactNode; trailingIcon?: ReactNode; destructive?: boolean; separatorBefore?: boolean; /** One of a set of choices: the item is a menuitemradio and says whether it is the current one. */ checked?: boolean; }
+export interface DropdownItem { label: string; onSelect?: () => void; disabled?: boolean; icon?: ReactNode; trailingIcon?: ReactNode; destructive?: boolean; separatorBefore?: boolean; /** One of a set of choices: the item is a menuitemradio and says whether it is the current one. */ checked?: boolean; /** Lane adaptation (#718): a link the item renders as (an empty `<a>` or Link), so it opens in a new tab like any link. */ link?: ReactElement<{ children?: ReactNode }>; /** Lane adaptation (#717): words at the row's end, read with the label (a count, say). */ meta?: ReactNode; }
 export interface DropdownMenuProps {
   label: string; items: DropdownItem[]; icon?: ReactNode;
   trigger?: ReactElement;
   onCloseAutoFocus?: ComponentPropsWithoutRef<typeof DropdownPrimitive.Content>["onCloseAutoFocus"];
   onContentKeyDown?: ComponentPropsWithoutRef<typeof DropdownPrimitive.Content>["onKeyDown"];
+  /** Lane adaptation (#717): the trigger edge the menu lines up with (Arc's end by default). */
+  align?: "start" | "end";
 }
 
 type Highlight = { top: number; height: number; danger: boolean; glide: boolean };
@@ -46,7 +48,10 @@ function TriggerLabel({ text }: { text: string }) {
   </m.span>;
 }
 
-export function DropdownMenu({ label, items, icon, trigger, onCloseAutoFocus, onContentKeyDown }: DropdownMenuProps) {
+/** A link item wraps its content in the link (Radix Item asChild); any other item is the content. */
+const withLink = (item: DropdownItem, content: ReactNode) => item.link ? cloneElement(item.link, undefined, content) : content;
+
+export function DropdownMenu({ label, items, icon, trigger, onCloseAutoFocus, onContentKeyDown, align = "end" }: DropdownMenuProps) {
   const reduced = useReducedMotion();
   const [highlight, setHighlight] = useState<Highlight | null>(null);
   const pointer = useRef(false);
@@ -73,10 +78,10 @@ export function DropdownMenu({ label, items, icon, trigger, onCloseAutoFocus, on
   const chosenFrame = useRef(0);
   return <DropdownPrimitive.Root onOpenChange={open => { cancelAnimationFrame(chosenFrame.current); if (open) { window.clearTimeout(clearTimer.current); setHighlight(null); chosenFrame.current = requestAnimationFrame(focusChosen); } }}>
     <DropdownPrimitive.Trigger asChild={Boolean(trigger)} className={trigger ? undefined : styles.trigger} type="button">{trigger ?? <>{icon && <span className={styles.triggerIcon} aria-hidden="true">{icon}</span>}<TriggerLabel text={label}/><ChevronDown className={styles.chevron} strokeWidth={1.8} aria-hidden="true"/></>}</DropdownPrimitive.Trigger>
-    <DropdownPrimitive.Portal><DropdownPrimitive.Content ref={contentRef} aria-label={label} className={styles.menu} sideOffset={6} align="end" collisionPadding={12} loop onCloseAutoFocus={onCloseAutoFocus} onKeyDown={onContentKeyDown} onFocus={onMenuFocus} onPointerMoveCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
+    <DropdownPrimitive.Portal><DropdownPrimitive.Content ref={contentRef} aria-label={label} className={styles.menu} sideOffset={6} align={align} collisionPadding={12} loop onCloseAutoFocus={onCloseAutoFocus} onKeyDown={onContentKeyDown} onFocus={onMenuFocus} onPointerMoveCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
       {/* One highlight glides between items for the pointer and jumps instantly for the keyboard. */}
       <m.span className={styles.highlight} data-tone={highlight?.danger ? "danger" : undefined} aria-hidden="true" initial={false} animate={highlight ? { y: highlight.top, height: highlight.height, opacity: 1 } : { opacity: 0 }} transition={{ default: highlight?.glide && !reduced ? motionTokens.spring.snappy : { duration: 0 }, opacity: { duration: reduced ? 0 : motionTokens.duration.instant } }}/>
-      {items.map((item, index) => <Fragment key={item.label}>{item.separatorBefore && <DropdownPrimitive.Separator className={styles.separator}/>}<DropdownPrimitive.Item className={[styles.item, item.destructive ? styles.destructive : ""].filter(Boolean).join(" ")} data-tone={item.destructive ? "danger" : undefined} style={{ "--i": index } as CSSProperties} disabled={item.disabled} onSelect={item.onSelect} {...item.checked !== undefined && { role: "menuitemradio", "aria-checked": item.checked }}>{item.icon && <span className={styles.icon} aria-hidden="true">{item.icon}</span>}{item.label}{item.trailingIcon && <span className={styles.trailingIcon} aria-hidden="true">{item.trailingIcon}</span>}</DropdownPrimitive.Item></Fragment>)}
+      {items.map((item, index) => <Fragment key={item.label}>{item.separatorBefore && <DropdownPrimitive.Separator className={styles.separator}/>}<DropdownPrimitive.Item className={[styles.item, item.destructive ? styles.destructive : ""].filter(Boolean).join(" ")} data-tone={item.destructive ? "danger" : undefined} style={{ "--i": index } as CSSProperties} disabled={item.disabled} onSelect={item.onSelect} asChild={Boolean(item.link)} {...item.checked !== undefined && { role: "menuitemradio", "aria-checked": item.checked }}>{withLink(item, <>{item.icon && <span className={styles.icon} aria-hidden="true">{item.icon}</span>}{item.label}{item.meta != null && <span className={styles.meta}>{item.meta}</span>}{item.trailingIcon && <span className={styles.trailingIcon} aria-hidden="true">{item.trailingIcon}</span>}</>)}</DropdownPrimitive.Item></Fragment>)}
     </DropdownPrimitive.Content></DropdownPrimitive.Portal>
   </DropdownPrimitive.Root>;
 }

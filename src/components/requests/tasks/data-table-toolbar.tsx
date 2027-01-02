@@ -4,7 +4,6 @@ import { useRef, type RefObject } from "react";
 import { SearchField } from "@/components/arc/search-field/search-field";
 import { FilterMenu, FilterToolbar, type FilterChip } from "@/components/arc/filter-toolbar/filter-toolbar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
-import { ChipGroup } from "@/components/arc/chip-group/chip-group";
 import { Select } from "@/components/arc/select/select";
 import { Button } from "@/components/arc/button/button";
 import { Columns2, Funnel, ListFilter, PanelRight, SlidersHorizontal } from "lucide-react";
@@ -17,20 +16,17 @@ import { addedFilters } from "../added-filters";
 import { LabelDot } from "../request-labels";
 import { REQUEST_STATUS_FILTERS, REQUEST_STATUS_FILTER_LABELS } from "@/lib/request-workspace";
 import { REQUEST_TITLE_FILTER_MAX } from "@/lib/saved-view-rules";
-import {
-  matchesStatusView,
-  type OverviewRequest,
-  type RequestGrouping,
-  type RequestOrdering,
-} from "@/lib/request-overview";
+import type { ListCounts, OverviewRequest, RequestGrouping, RequestOrdering } from "@/lib/request-overview";
 import type { RequestStatusFilter } from "@/lib/request-workspace";
 import type { RequestColumn } from "./columns";
 import { StatusViewIcon } from "./status-view-icon";
+import { DisplayProperties } from "./display-properties";
 import rowStyles from "../request-rows.module.css";
 import styles from "./data-table-toolbar.module.css";
-import { StatusPills } from "./status-pills";
+import { StatusMenu } from "./status-menu";
+import { statusViewCounts } from "../status-view-counts";
 import { matchCountText } from "../request-row-label";
-import { useDueNow } from "../due-tag";
+import { useDueNow } from "../use-due-now";
 
 // A214: a funnel, as a magnifier means workspace search. list-focus.ts finds the button by this name.
 const TITLE_FILTER_LABEL = "Filter by title";
@@ -38,6 +34,7 @@ const TITLE_FILTER_LABEL = "Filter by title";
 export function DataTableToolbar({
   controls = true,
   data,
+  statusCounts,
   filter,
   title,
   project,
@@ -69,6 +66,8 @@ export function DataTableToolbar({
   onSummaryChange?: (open: boolean) => void;
   summaryTrigger?: RefObject<HTMLButtonElement | null>;
   data: OverviewRequest[];
+  /** A212, #717: the server's finished counts, the workspace's and each Project's, for the status menu. */
+  statusCounts?: ListCounts;
   filter: RequestStatusFilter;
   title: string;
   project: string;
@@ -98,11 +97,12 @@ export function DataTableToolbar({
   let noProject = "No Project";
   while (projects.some((item) => item.name === noProject))
     noProject = noProject === "No Project" ? "Requests without a Project" : `${noProject} (unassigned)`;
-  // #133: the five journey statuses and Due soon or overdue, counted the way the list filters them.
+  // #133: the five journey statuses and Due soon or overdue, counted the way the list filters them, within the shown
+  // Project (#717), the status menu's counts and Add filter's alike.
   // The rows' due clock: it turns over at UTC midnight, the only moment time alone changes a due count.
   const now = useDueNow();
-  const statusHint = (view: RequestStatusFilter) =>
-    summaryOpen !== undefined ? data.filter((row) => matchesStatusView(row, view, now)).length : undefined;
+  const viewCounts = statusViewCounts(data, project, statusCounts, now);
+  const statusHint = (view: RequestStatusFilter) => (summaryOpen !== undefined ? viewCounts[view] : undefined);
   const fields = [
     {
       id: "status",
@@ -147,7 +147,7 @@ export function DataTableToolbar({
       value: field?.options.find((option) => option.value === values[id])?.label ?? values[id],
     };
   };
-  // The Add filter menu marks each field's current value, the status pill's included.
+  // The Add filter menu marks each field's current value, the status menu's included.
   const active = fields.filter((field) => values[field.id]).map((field) => chipOf(field.id));
   // #240 decision 10 (A215): chips, and the match bar, only for filters the person added (added-filters.ts).
   const displayedChips = addedFilters({ title, project, projectAdded, requestType }).map(chipOf);
@@ -167,13 +167,13 @@ export function DataTableToolbar({
     <div className={styles.toolbarStack}>
       <div data-slot="requests-toolbar" className={styles.toolbar}>
         <div className={styles.status}>
-          <StatusPills filter={filter} onStatusChange={onStatusChange} />
+          <StatusMenu filter={filter} counts={viewCounts} onStatusChange={onStatusChange} />
         </div>
         <div className={styles.actions}>
           <Popover>
             <PopoverTrigger asChild>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 className={styles.iconButton}
                 data-active={title ? "" : undefined}
@@ -210,10 +210,11 @@ export function DataTableToolbar({
             active={active}
             onSelect={addFilter}
             triggerIcon={<ListFilter aria-hidden="true" />}
+            triggerVariant="ghost"
           />
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="secondary" size="sm" className={styles.iconButton} aria-label="Display" title="Display">
+              <Button variant="ghost" size="sm" className={styles.iconButton} aria-label="Display" title="Display">
                 <SlidersHorizontal aria-hidden="true" />
               </Button>
             </PopoverTrigger>
@@ -242,28 +243,17 @@ export function DataTableToolbar({
                     { value: "status", label: "Status" },
                   ]}
                 />
-                <div>
-                  <p className={rowStyles.displayLabel}>Properties</p>
-                  <ChipGroup
-                    label="Visible properties"
-                    options={columns
-                      .filter((item) => item.key !== "title")
-                      .map((item) => ({ value: item.key, label: item.label }))}
-                    value={columns
-                      .filter((item) => item.key !== "title" && columnVisibility[item.key] !== false)
-                      .map((item) => item.key)}
-                    onValueChange={(next) =>
-                      onVisibilityChange(
-                        Object.fromEntries(
-                          columns.map((item) => [item.key, item.key === "title" || next.includes(item.key)]),
-                        ),
-                      )
-                    }
-                  />
-                </div>
+                <DisplayProperties
+                  columns={columns}
+                  columnVisibility={columnVisibility}
+                  onVisibilityChange={onVisibilityChange}
+                />
               </div>
             </PopoverContent>
           </Popover>
+          {(previewFolded !== undefined || summaryOpen !== undefined) && (
+            <span aria-hidden="true" className={styles.divider} />
+          )}
           {/* #636: the preview's own button, beside Space. Offered only while the list is wide enough for it. */}
           {previewFolded !== undefined && (
             <Tooltip
@@ -277,7 +267,7 @@ export function DataTableToolbar({
               }
             >
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 className={styles.iconButton}
                 data-active={!previewFolded || undefined}
@@ -293,11 +283,12 @@ export function DataTableToolbar({
           {summaryOpen !== undefined && (
             <Button
               ref={summaryTrigger}
-              variant="secondary"
+              variant="ghost"
               size="sm"
               className={styles.iconButton}
               data-active={summaryOpen || undefined}
               aria-label={summaryOpen ? "Close list summary" : "Open list summary"}
+              title={summaryOpen ? "Close list summary" : "Open list summary"}
               aria-expanded={summaryOpen}
               onClick={() => onSummaryChange?.(!summaryOpen)}
             >

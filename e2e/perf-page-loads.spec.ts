@@ -11,7 +11,8 @@ import {
   type PerfWindow,
   report,
   RUNS,
-  statusChip,
+  statusButton,
+  statusView,
   STORAGE_STATE,
   throttle,
   THROTTLED_RUNS,
@@ -55,10 +56,9 @@ test("warm page load and interactions at 4x CPU stay within LCP, CLS, INP and lo
 
       let worst = 0;
       for (const label of ["Open", "All"]) {
-        const chip = statusChip(page, label);
-        if (!(await chip.isVisible())) continue;
+        await statusButton(page).click();
         const since = await now(page);
-        await chip.click();
+        await statusView(page, label).click();
         worst = Math.max(worst, await interactionDuration(page, since));
         // Long animation frames inside the 300 ms after the input.
         longFrames.push(

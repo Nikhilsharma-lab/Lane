@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import type { DropdownItem } from "@/components/arc/dropdown-menu/dropdown-menu";
 import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack";
 import { AppProviders } from "@/test/app-providers";
 import type { PeekBarSlots, RequestDetail } from "./detail-view";
@@ -20,6 +21,18 @@ vi.mock("@/app/(app)/requests/[id]/actions", () => ({
   getAttachmentDownloadUrl: vi.fn(),
 }));
 vi.mock("@/app/(app)/requests/[id]/subscription-actions", () => ({ setRequestSubscription: vi.fn() }));
+// Radix draws a menu's items only once it opens in a browser, so the test reads what More actions is given.
+const menus = vi.hoisted(() => [] as { label: string; items: DropdownItem[] }[]);
+vi.mock("@/components/arc/dropdown-menu/dropdown-menu", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/arc/dropdown-menu/dropdown-menu")>();
+  return {
+    ...actual,
+    DropdownMenu: (props: Parameters<typeof actual.DropdownMenu>[0]) => {
+      menus.push({ label: props.label, items: props.items });
+      return createElement(actual.DropdownMenu, props);
+    },
+  };
+});
 
 import { RequestDetailPane } from "./request-detail-pane";
 import { PeekStrip } from "./request-peek-content";
@@ -90,14 +103,29 @@ describe("the Subscribe button", () => {
         expect(buttons(render(role, true, preview))).toEqual(["Unsubscribe"]);
       });
 
-  it("sits in the bar's tools (#631), not in the conversation", () => {
+  it("sits in the bar's tools just before More actions (#631, #718), not in Activity", () => {
     for (const preview of [false, true]) {
       const html = render("member", false, preview);
-      const bar = html.match(/<header[^>]*data-slot="page-strip"[\s\S]*?<\/header>/)?.[0];
-      expect(buttons(bar ?? "")).toEqual(["Subscribe"]);
-      const conversation = html.match(/<section id="conversation"[\s\S]*?<\/section>/)?.[0];
-      expect(conversation).toBeDefined();
-      expect(buttons(conversation!)).toEqual([]);
+      const bar = html.match(/<header[^>]*data-slot="page-strip"[\s\S]*?<\/header>/)?.[0] ?? "";
+      expect(buttons(bar)).toEqual(["Subscribe"]);
+      const names = [...bar.matchAll(/<button[^>]*aria-label="([^"]*)"/g)].map(([, name]) => name);
+      expect(names.slice(names.indexOf("Subscribe"), names.indexOf("Subscribe") + 2)).toEqual([
+        "Subscribe",
+        "More actions",
+      ]);
+      const activity = html.slice(html.indexOf('<section id="activity"'));
+      expect(html).toContain('<section id="activity"');
+      expect(buttons(activity)).not.toContain("Subscribe");
     }
+  });
+
+  it("folds into More actions where the bar is narrow (#696), as Subscribe or Unsubscribe", () => {
+    for (const preview of [false, true])
+      for (const subscribed of [false, true]) {
+        menus.length = 0;
+        render("viewer", subscribed, preview);
+        const folded = menus.filter((menu) => menu.label === "More actions").flatMap((menu) => menu.items);
+        expect(folded.map((item) => item.label)).toContain(subscribed ? "Unsubscribe" : "Subscribe");
+      }
   });
 });

@@ -1,0 +1,83 @@
+/* #718: the bar's slot. A line says whose step it is, or what a blocked pickup waits on; the fix is a secondary button
+   in the same warning ink. A wait for a date is no problem, so it keeps the quiet ink. */
+
+/* #696: the line is never cut. A long one takes a second line, which the 44px bar holds; only a name too long for
+   two lines grows the bar. */
+.line,
+.under {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+.line {
+  max-width: calc(var(--space-1) * 80);
+  text-wrap: balance;
+}
+.line svg,
+.under svg {
+  flex: none;
+}
+.line[data-tone="warning"],
+.under[data-tone="warning"],
+.fix {
+  color: var(--state-warning-text);
+}
+.line[data-tone="warning"] svg,
+.under[data-tone="warning"] svg,
+.fix svg {
+  color: var(--state-warning-icon);
+}
+.words {
+  min-width: 0;
+}
+.avatar {
+  width: calc(var(--space-1) * 5);
+  height: calc(var(--space-1) * 5);
+  flex: none;
+}
+.under {
+  display: none;
+}
+/* Below the dock width the bar can't hold the trail, the tools and the line together, so the line moves under the
+   title and reads in full there, as on a phone (#696: it used to stay, cut to half its width). */
+@media (max-width: 1079.98px) {
+  .line {
+    display: none;
+  }
+  .under {
+    display: flex;
+  }
+}
+/* #636: so does a preview this narrow (the list's, at 1024 and 768), where the stepper, the code and the tools keep
+   the bar. */
+@container request-peek (max-width: 560px) {
+  .line {
+    display: none;
+  }
+  .under {
+    display: flex;
+  }
+}
+/* #281 (B29): 44px to tap on a touch screen, as Pick up is. */
+@media (pointer: coarse) {
+  .fix {
+    min-height: var(--size-inner-xlarge);
+  }
+}
+/* #718: on a phone "Add PRD or brief" shows "Add PRD", and "Close without a result" "No result" (not "Close", which
+   reads as Close Request), so the Request's code stays whole beside them. Their names stay whole. */
+.short {
+  display: none;
+}
+@media (max-width: 640px) {
+  .rest {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}

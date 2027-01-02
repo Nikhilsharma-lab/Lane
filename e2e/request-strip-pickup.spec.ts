@@ -3,7 +3,7 @@ import { expect, test, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase } from "./helpers/cleanup";
 import { loadedActionId } from "./helpers/held-action";
-import { answerIsItLive } from "./helpers/journey";
+import { answerIsItLive, expectStage } from "./helpers/journey";
 import { streamedIn } from "./helpers/streamed";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
@@ -11,7 +11,9 @@ import { provisionAndSignIn } from "./helpers/auth";
 /**
  * #280: the strip's Pick up and Mark Done show the next state at once (first change within 0.1s), the new button
  * can't be pressed until the move is confirmed and looks busy only past the placeholder delay, and a refusal rolls
- * back with a message. A greyed Pick up says why in visible text (B19), in an Alert under the title (#591).
+ * back with a message. A pickup that waits on the goal offers its fix, Finish the goal, in the bar to the Requester
+ * (#718: never a greyed Pick up), and says why in visible text (B19): the Goal says the current value is needed. The
+ * "Can’t pick up yet" Alert under the title is gone (#719, spec #715; it was #591's).
  */
 
 const goal = (current: number | null) => ({
@@ -110,7 +112,9 @@ async function pressAndWatch(page: Page, from: string) {
   );
 }
 
-test("a greyed Pick up says why in an Alert under the title, not only on hover (B19, #591)", async ({ page }, info) => {
+test("a pickup waiting on the goal offers Finish the goal, and the Goal says why, with no Alert (B19, #718, #719)", async ({
+  page,
+}, info) => {
   test.setTimeout(180_000);
   let user: TestUser | undefined;
   try {
@@ -120,19 +124,23 @@ test("a greyed Pick up says why in an Alert under the title, not only on hover (
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/requests/${id}`);
-      // Until the streamed page is swapped in, its hidden copy holds a second Alert, title and strip.
+      // Until the streamed page is swapped in, its hidden copy holds a second title and strip.
       await streamedIn(page);
-      const pickUp = strip(page).getByRole("button", { name: "Pick up", exact: true });
-      await expect(pickUp).toBeDisabled();
-      await expect(pickUp).toHaveAccessibleDescription("Add the metric’s current value before pickup.");
-      const alert = page.locator("[data-pickup-blocked]");
-      await expect(alert).toContainText("Can’t pick up yet");
-      await expect(alert).toContainText("Add the metric’s current value before pickup.");
-      // Its own line, under the title, as wide as the column.
+      const bar = page.locator('[data-slot="page-strip"]');
+      await expect(bar.getByRole("button", { name: "Finish the goal", exact: true })).toBeVisible();
+      await expect(bar.getByRole("button", { name: "Pick up" })).toHaveCount(0);
+      const main = page.getByRole("main");
+      await expect(main.getByText("Can’t pick up yet")).toHaveCount(0);
+      await expect(main.getByRole("alert")).toHaveCount(0);
+      // The Goal says what is missing, where it is fixed.
+      const goalSection = main.getByRole("region", { name: "Goal", exact: true });
+      await expect(goalSection).toContainText("Current value: required before pickup");
+      // The meta line follows the title, then Problem.
       const title = (await page.locator("#request-title").boundingBox())!;
-      const box = (await alert.boundingBox())!;
-      expect(box.y, `the Alert sits under the title at ${width}px`).toBeGreaterThan(title.y + title.height - 1);
-      expect(box.width, `the Alert takes the column's width at ${width}px`).toBeGreaterThan(title.width - 1);
+      const meta = (await main.locator("[data-detail-meta-line]").boundingBox())!;
+      const problem = (await main.locator("#problem-heading").boundingBox())!;
+      expect(meta.y, `the meta line sits under the title at ${width}px`).toBeGreaterThan(title.y + title.height - 1);
+      expect(problem.y, `Problem follows the meta line at ${width}px`).toBeGreaterThan(meta.y + meta.height - 1);
       // Nothing in the strip is pushed past the screen's edge.
       const edge = await page
         .locator('[data-slot="page-strip"]')
@@ -147,6 +155,13 @@ test("a greyed Pick up says why in an Alert under the title, not only on hover (
       ).toBe(true);
       await page.screenshot({ path: info.outputPath(`strip-reason-${width}.png`) });
     }
+    // Decision 3 (spec #715): it opens the goal's own form, Edit Request, on its measurement plan.
+    await page
+      .locator('[data-slot="page-strip"]')
+      .getByRole("button", { name: "Finish the goal", exact: true })
+      .click();
+    const editor = page.getByRole("dialog", { name: "Edit Request", exact: true });
+    await expect(editor.getByRole("region", { name: "Measurement plan" })).toBeFocused({ timeout: 20_000 });
   } finally {
     if (user)
       try {
@@ -213,7 +228,7 @@ test("Pick up and Mark Done show the next state at once and roll back on a refus
     await answerIsItLive(page, "not yet");
     await expect(markDone).toHaveCount(0);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator("[data-detail-panel] [data-detail-status]")).toHaveAttribute("data-status", "done");
+    await expectStage(page.getByRole("main"), "Done");
   } finally {
     if (user)
       try {

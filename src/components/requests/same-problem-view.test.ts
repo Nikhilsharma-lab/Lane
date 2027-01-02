@@ -160,10 +160,10 @@ describe("Iterations of this problem", () => {
     expect(body).toContain("Taken out of its Same problem group by Ada Admin on 21 Oct");
   });
 
-  it("says what a link is for when the Request is in no group, to someone who can link", () => {
-    const body = text(render({ state: { kind: "ready", iterations: null, history: [], canChange: true } }));
-    expect(body).toContain("No other Request is linked as Same problem yet.");
-    expect(body).toContain("Link a Request");
+  it("is one line when the Request is in no group, for someone who can link: its heading and Link a Request (#719)", () => {
+    const markup = render({ state: { kind: "ready", iterations: null, history: [], canChange: true } });
+    expect(text(markup).trim()).toMatch(/^Iterations of this problem\s+Link a Request$/);
+    expect(markup).not.toMatch(/<p(?![^>]*sr-only)[^>]*>[^<]/);
   });
 
   it("shows nothing to a reader when there are no links and no history", () => {

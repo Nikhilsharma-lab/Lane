@@ -44,7 +44,11 @@ export async function verifyPartialPickup(
     await confirmation(second).getByRole("button", { name: "Pick up anyway", exact: true }).press("Enter");
   });
   await single.finish();
-  await expect(second.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
+  await expect(
+    second
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true }),
+  ).toBeVisible();
   const batch = await beginCoordinatedChange(
     page,
     orgId,
@@ -94,7 +98,11 @@ export async function verifyPartialPickupAfterConfirmedB(
     second.getByRole("button", { name: "Pick up", exact: true }).press("Enter"),
   );
   await single.finish();
-  await expect(second.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
+  await expect(
+    second
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true }),
+  ).toBeVisible();
   const batch = await beginCoordinatedChange(page, orgId, "bulk-pickup", [fixture.a.id, fixture.c.id], recorder, () =>
     bar(page).getByRole("button", { name: "Pick up", exact: true }).press("Enter"),
   );
@@ -135,9 +143,16 @@ export async function verifyPartialBulkUndo(
     );
     await pickup.finish();
   }
-  await expect(page.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
+  await expect(
+    page
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true }),
+  ).toBeVisible();
   const done = await beginCoordinatedChange(page, orgId, "done", [fixture.c.id], recorder, () =>
-    page.getByRole("button", { name: "Mark Done", exact: true }).press("Enter"),
+    page
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true })
+      .press("Enter"),
   );
   await done.finish();
   await expect(isItLivePrompt(page)).toBeVisible();
@@ -158,7 +173,7 @@ export async function verifyPartialBulkUndo(
   await pauseStack(page);
   await second.goto(`/requests/${fixture.a.id}`);
   await second
-    .getByRole("region", { name: "Journey", exact: true })
+    .getByRole("region", { name: "Activity", exact: true })
     .getByRole("button", { name: "Record release", exact: true })
     .press("Enter");
   // #277: the release form opens in its Journey popup, dated today.

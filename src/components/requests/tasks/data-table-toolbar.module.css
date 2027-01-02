@@ -21,42 +21,41 @@
   flex: 1 1 auto;
 }
 .statusRow {
-  position: relative;
   display: flex;
   min-width: 0;
-  flex-wrap: nowrap;
   align-items: center;
-  gap: var(--space-2);
 }
-/* One line before the first measure too: wrapped chips would fold after hydration and move the list (#293). */
-.statusRow .statusChips {
-  flex-wrap: nowrap;
-}
-.statusRow:not([data-measured]) {
-  overflow: hidden;
-}
-.statusMeasure {
-  position: absolute;
-  top: 0;
-  inset-inline-start: 0;
-  display: flex;
-  width: max-content;
-  align-items: center;
-  gap: var(--space-2);
-  visibility: hidden;
-  pointer-events: none;
-}
-/* The "N more" menu trigger reads as one more pill in the row. */
-.statusMore {
-  display: inline-flex;
+/* Spec #715 (#717): the status menu's button, the same one at every width; its name is never cut. */
+.statusButton {
   flex: none;
-  --radius-control: var(--radius-pill);
+  padding-inline: var(--space-2);
+  color: var(--foreground);
+}
+.statusCount {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-normal);
+  font-variant-numeric: tabular-nums;
+}
+.statusChevron {
+  color: var(--text-muted);
+}
+/* The menu's check column is kept on every view, so the counts line up; only the current view's shows. */
+.statusCheck:not([data-on]) {
+  visibility: hidden;
 }
 .actions {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--space-1);
+}
+/* #717: Display, then a rule, then the preview toggle and the summary. */
+.divider {
+  width: var(--border-width);
+  height: var(--icon-size-md);
+  margin-inline: var(--space-1);
+  background: var(--border);
 }
 /* Studio's header icon buttons: 30px, rounded-md. */
 .iconButton {
@@ -147,7 +146,7 @@
   background: currentColor;
 }
 
-/* Status filters are a button group: Supabase's inner small control height. */
+/* The status menu's button: Supabase's inner small control height. */
 :global(:root[data-visual-system="lane"]) .status {
   --control-height-sm: var(--size-inner-small);
 }

@@ -25,8 +25,8 @@ const drawn = (column: Locator, tag: "h2" | "h3") =>
   );
 
 async function oneStyle(column: Locator, tag: "h2" | "h3", names: string[]) {
-  // The Journey's reads have arrived, so Journey and Activity are the saved sections'.
-  await expect(column.getByRole("region", { name: "Recorded Request activity" })).toBeVisible();
+  // The loaded column: the Activity stream is drawn only there, never by the skeleton (#721).
+  await expect(column.getByRole("list", { name: "What happened and what was said" })).toBeVisible();
   const found = await drawn(column, tag);
   expect(found.map(({ name }) => name)).toEqual(expect.arrayContaining(names));
   const [first] = found;
@@ -56,7 +56,8 @@ test("the reading column's section headings are one size, weight and line height
     // The newest, so the list previews it on arrival. Open and measured with no PRD: "PRD or brief" asks for one.
     const measured = await seedRoleRequest(team.orgId, admin, "Checkout asks for the card again");
     await seedComment(measured, member, "Seen on iOS too.");
-    const sections = ["Problem to solve", "Goal", "PRD or brief", "Journey", "Activity", "Conversation"];
+    // #721: Reviewers joins the brief while Open; Activity holds the stream and the comments.
+    const sections = ["Problem to solve", "Goal", "PRD or brief", "Reviewers", "Activity"];
 
     for (const { page, name } of Object.values(team.people)) {
       await test.step(name, async () => {

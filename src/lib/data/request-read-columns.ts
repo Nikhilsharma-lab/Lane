@@ -1,9 +1,10 @@
 import "server-only";
 
 import { sql } from "drizzle-orm";
-import { requestAgreements, requests } from "@/db";
+import { profiles, requestAgreementEvents, requestAgreements, requests } from "@/db";
 import { pickupBlock, type PickupBlock, type PickupFacts } from "@/lib/request-pickup";
 import type { Reviewer, ReviewerOutline } from "@/lib/request-reviewer-rules";
+import type { ReviewAnswer } from "@/components/requests/request-activity-model";
 
 // The columns and row shaping the Requests list read and the Request page read share (requests.ts).
 
@@ -13,6 +14,22 @@ export const reviewerOutline = (userId: string) => sql<ReviewerOutline[]>`coales
   'note', coalesce(r->>'note', '') <> '', 'concern', coalesce(r->'decision'->>'kind' = 'concern', false), 'mine', r->'nominee'->>'userId' = ${userId}) order by o)
   from ${requestAgreements}, jsonb_array_elements(${requestAgreements.reviewers}) with ordinality as e(r, o)
   where ${requestAgreements.requestId} = ${requests.id} and ${requestAgreements.orgId} = ${requests.orgId}), '[]'::jsonb)`;
+
+/** #721: once the work is picked up, each saved answer in the order asked, for the Activity stream: whose (the
+ * reviewer's current name, else the name they were asked by), which, when and why. None while Open: the Reviewers
+ * section shows them then. */
+export const reviewAnswers = sql<
+  ReviewAnswer[]
+>`case when ${requests.status} = 'open' then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object(
+  'name', coalesce(p.full_name, e.r->>'displayNameAtSelection'), 'kind', e.r->'decision'->>'kind', 'at', e.r->'decision'->>'at', 'reason', coalesce(e.r->'decision'->>'reason', '')) order by e.o)
+  from ${requestAgreements} cross join jsonb_array_elements(${requestAgreements.reviewers}) with ordinality as e(r, o)
+  left join ${profiles} p on p.id = e.r->'nominee'->>'userId'
+  where ${requestAgreements.requestId} = ${requests.id} and ${requestAgreements.orgId} = ${requests.orgId} and jsonb_typeof(e.r->'decision') = 'object'), '[]'::jsonb) end`;
+
+/** #721: a Follow-up Request's reason, as given when it was created, for the first row of its Activity stream. */
+export const followUpReason = sql<
+  string | null
+>`(select ${requestAgreementEvents.payload}->'input'->>'reason' from ${requestAgreementEvents} where ${requestAgreementEvents.requestId} = ${requests.id} and ${requestAgreementEvents.orgId} = ${requests.orgId} and ${requestAgreementEvents.kind} = 'follow_up_created' limit 1)`;
 
 /** An Open Request's saved reviewers; after pickup nothing is outstanding. */
 export const openReviewers = sql<

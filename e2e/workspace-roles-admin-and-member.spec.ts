@@ -1,4 +1,5 @@
 import { expect, test } from "./helpers/test";
+import { expectStage } from "./helpers/journey";
 
 import { testEmail } from "./helpers/fixtures";
 import {
@@ -19,6 +20,7 @@ import {
   teamWithRequests,
   TITLES,
 } from "./workspace-roles-fixtures";
+import { moreActionNames } from "./helpers/more-actions";
 
 /**
  * #402 (#383 stories 57–60, 68–72): what an Admin, a Member and a Viewer read, change and invite, as
@@ -41,13 +43,20 @@ test("an Admin reads everything, changes others' Requests, and invites people an
       await expect(commentBy(page, "Ada Admin")).toContainText("From the Admin.");
       await pickPriority(page, "High");
       await expect(priorityPicker(page)).toHaveAccessibleName("Priority: High");
-      await expect(button(page, "Edit Request")).toBeVisible();
-      await expect(button(page, "Delete Request")).toBeVisible();
+      expect(await moreActionNames(page)).toEqual(expect.arrayContaining(["Edit Request", "Delete Request"]));
       await button(page, "Pick up").click();
-      await expect(button(page, "Mark Done")).toBeEnabled();
+      await expect(
+        main(page)
+          .locator('[data-slot="request-lifecycle-actions"]:visible')
+          .getByRole("button", { name: "Mark Done", exact: true }),
+      ).toBeEnabled();
       await page.reload();
-      await expect(button(page, "Mark Done")).toBeVisible();
-      await expect(main(page).getByRole("heading", { name: "In progress (current step)" })).toBeVisible();
+      await expect(
+        main(page)
+          .locator('[data-slot="request-lifecycle-actions"]:visible')
+          .getByRole("button", { name: "Mark Done", exact: true }),
+      ).toBeVisible();
+      await expectStage(main(page), "In progress");
       await expect(commentBy(page, "Ada Admin")).toContainText("From the Admin.");
     });
 
@@ -96,13 +105,17 @@ test("a Member reads everything and works on Requests, and invites no one", asyn
       await comment(page, "From the Member.");
       await expect(commentBy(page, "Mina Member")).toContainText("From the Member.");
       await expect(priorityPicker(page)).toHaveCount(0);
-      await expect(button(page, "Edit Request")).toHaveCount(0);
-      await expect(button(page, "Delete Request")).toHaveCount(0);
+      expect(await moreActionNames(page)).not.toContain("Edit Request");
+      expect(await moreActionNames(page)).not.toContain("Delete Request");
       await button(page, "Pick up").click();
-      await expect(button(page, "Mark Done")).toBeEnabled();
+      await expect(
+        main(page)
+          .locator('[data-slot="request-lifecycle-actions"]:visible')
+          .getByRole("button", { name: "Mark Done", exact: true }),
+      ).toBeEnabled();
 
       await openRequest(page, team.requests.member, "Mina's request");
-      await expect(button(page, "Edit Request")).toBeVisible();
+      expect(await moreActionNames(page)).toContain("Edit Request");
       await pickPriority(page, "Low");
       await expect(priorityPicker(page)).toHaveAccessibleName("Priority: Low");
     });
@@ -110,7 +123,7 @@ test("a Member reads everything and works on Requests, and invites no one", asyn
     await test.step("an Admin sees it", async () => {
       const admin = team.people.admin.page;
       await openRequest(admin, team.requests.admin, "Ada's request");
-      await expect(main(admin).getByRole("heading", { name: "In progress (current step)" })).toBeVisible();
+      await expectStage(main(admin), "In progress");
       await expect(commentBy(admin, "Mina Member")).toContainText("From the Member.");
     });
 

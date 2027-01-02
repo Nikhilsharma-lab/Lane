@@ -6,10 +6,11 @@ import { provisionAndSignIn } from "./helpers/auth";
 import { streamedIn } from "./helpers/streamed";
 
 /**
- * #564: a Follow-up Request shows in its own group with a "Follow-up of LAN-n" pill, and again, nested without the
- * pill, under its Original Request. Each copy is its own row, at its own level; checking, previewing and acting on
- * either is the one Request. → and ← fold and unfold an original's follow-ups, and the fold travels in the address.
- * The pill, or Go to LAN-n in the row's menu (#562), jumps to the original without opening it.
+ * #564: a Follow-up Request shows in its own group with a "Follow-up of LAN-n" text button (a pill until spec #715),
+ * and again, nested without it, under its Original Request. Each copy is its own row, at its own level; checking,
+ * previewing and acting on either is the one Request. → and ← fold and unfold an original's follow-ups, and the fold
+ * travels in the address. The button, or Go to LAN-n in the row's menu (#562), jumps to the original without opening
+ * it.
  * #636: the preview follows focus between the copies, and its stepper counts each Request once.
  *
  * Seeded straight into the workspace, grouped by Status:
@@ -22,7 +23,7 @@ const TITLE = "Checkout drops at the payment step";
 const row = (page: Page, key: string) => page.locator(`[role="row"][data-grid-row="${key}"]`);
 const focusedRow = (page: Page) =>
   page.evaluate(() => document.activeElement?.closest<HTMLElement>("[data-grid-row]")?.dataset.gridRow ?? null);
-const pill = (page: Page, key: string, property: "follow-up-of" | "follow-ups") =>
+const textButton = (page: Page, key: string, property: "follow-up-of" | "follow-ups") =>
   row(page, key).locator(`[data-row-property="${property}"]`);
 
 type Seeded = Record<"o" | "f" | "g" | "o2" | "f2", { id: string; code: string }>;
@@ -79,7 +80,7 @@ test("follow-ups show under their Original Request, one Request in every copy (#
     await streamedIn(page);
     await expect(row(page, `r:${f.id}`)).toBeVisible();
 
-    await test.step("each copy has its own row and level; only the copy in its own group carries the pill", async () => {
+    await test.step("each copy has its own row and level; only the copy in its own group carries the text button", async () => {
       const levels = {
         [`r:${f2.id}`]: "2",
         [`r:${f.id}`]: "2",
@@ -90,11 +91,11 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       };
       for (const [key, level] of Object.entries(levels))
         await expect(row(page, key)).toHaveAttribute("aria-level", level);
-      await expect(pill(page, `r:${f.id}`, "follow-up-of")).toHaveText(`Follow-up of ${o.code}`);
-      await expect(pill(page, `r:${f2.id}`, "follow-up-of")).toHaveText(`Follow-up of ${o2.code}`);
+      await expect(textButton(page, `r:${f.id}`, "follow-up-of")).toHaveText(`Follow-up of ${o.code}`);
+      await expect(textButton(page, `r:${f2.id}`, "follow-up-of")).toHaveText(`Follow-up of ${o2.code}`);
       for (const key of [`r:${o.id}/${f.id}`, `r:${f.id}/${g.id}`, `r:${o.id}`])
-        await expect(pill(page, key, "follow-up-of")).toHaveCount(0);
-      await expect(pill(page, `r:${o.id}`, "follow-ups")).toHaveText("1 follow-up");
+        await expect(textButton(page, key, "follow-up-of")).toHaveCount(0);
+      await expect(textButton(page, `r:${o.id}`, "follow-ups")).toHaveText("1 follow-up");
       await expect(row(page, `r:${o.id}`)).toHaveAttribute("aria-expanded", "true");
       await expect(row(page, `r:${f2.id}`)).not.toHaveAttribute("aria-expanded", /.*/);
       // Counts are each group's own Requests: the nested copy of F doesn't count in Done.
@@ -103,29 +104,41 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await info.attach("nested", { body: await page.screenshot(), contentType: "image/png" });
     });
 
-    await test.step("a nested row's three lines share one left edge, and the group counts end at one edge (#702)", async () => {
-      // L8: the ↳ mark sits before all three lines, so the name, the title and the meta line start at one x.
+    await test.step("a nested row's lines share one left edge (#702), and each group's count sits by its name (#717)", async () => {
+      // L8: the ↳ mark sits before both lines (spec #715: the title, then the meta line), so they start at one x.
       for (const key of [`r:${o.id}/${f.id}`, `r:${o.id}/${f.id}/${g.id}`, `r:${f.id}/${g.id}`]) {
         const starts = await row(page, key).evaluate((element) => {
           const meta = element.querySelector<HTMLElement>("[data-row-meta]")!;
-          // The first line, wherever the mark is drawn: its first child is the Requester's name.
-          const top = [...meta.parentElement!.children].find((line) => line.tagName !== "svg")!;
-          const name = [...top.children].find((child) => child.tagName !== "svg")!;
           const title = element.querySelector<HTMLElement>("[data-request-title]")!;
-          return [name, title, meta].map((line) => Math.round(line.getBoundingClientRect().left));
+          const mark = meta.parentElement!.querySelector(":scope > svg")!;
+          return [title, meta, mark].map((line) => Math.round(line.getBoundingClientRect().left));
         });
-        expect(new Set(starts).size, `${key}: name, title and meta line start at ${starts.join(", ")}`).toBe(1);
+        expect(starts[2], `${key}: the ↳ mark stands before the lines`).toBeLessThan(starts[0]);
+        expect(new Set(starts.slice(0, 2)).size, `${key}: title and meta line start at ${starts.join(", ")}`).toBe(1);
       }
-      // L11: Open's count sits before its +, and every other group's count ends at the same x.
-      const ends = await page
-        .locator('[data-grid-row^="g:"]')
-        .evaluateAll((headers) =>
-          headers.map((header) =>
-            Math.round(header.querySelector("button > span:last-child")!.getBoundingClientRect().right),
-          ),
-        );
-      expect(ends.length).toBeGreaterThan(1);
-      expect(new Set(ends).size, `the group counts end at ${ends.join(", ")}`).toBe(1);
+      // #717 (replacing #702's L11): each count is a bare number right beside its group's name, and every header keeps
+      // the + cell, Open's with its button and the others empty, so the cells line up down the list.
+      const headers = await page.evaluate(() =>
+        [...document.querySelectorAll('main [data-grid-row^="g:"]')].map((header) => {
+          const [name, count] = [...header.querySelectorAll("button > span")].map((span) =>
+            span.getBoundingClientRect(),
+          );
+          const cell = header.querySelector('[role="gridcell"]:last-child')!.getBoundingClientRect();
+          return {
+            gap: count.left - name.right,
+            text: header.querySelector("button > span:last-child")!.textContent,
+            cell: [Math.round(cell.left), Math.round(cell.right)].join("–"),
+          };
+        }),
+      );
+      expect(headers.length).toBeGreaterThan(1);
+      for (const header of headers) {
+        expect(header.text).toMatch(/^\d+$/);
+        expect(header.gap, "the count follows its name").toBeGreaterThanOrEqual(0);
+        expect(header.gap, "the count follows its name").toBeLessThan(16);
+      }
+      const cells = headers.map((header) => header.cell);
+      expect(new Set(cells).size, `the + cells sit at ${cells.join(", ")}`).toBe(1);
     });
 
     await test.step("the preview's stepper counts each Request once, and Show more raises the total (#636)", async () => {
@@ -181,17 +194,17 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await expect(row(page, `r:${f.id}`)).toHaveAttribute("aria-expanded", "false");
       await page.keyboard.press("ArrowLeft");
       await expect.poll(() => focusedRow(page)).toBe(`r:${o.id}`);
-      // The pill unfolds them again.
-      await pill(page, `r:${f.id}`, "follow-ups").click();
+      // The fold button unfolds them again.
+      await textButton(page, `r:${f.id}`, "follow-ups").click();
       await expect(row(page, `r:${f.id}/${g.id}`)).toBeVisible();
       await expect(row(page, `r:${o.id}/${f.id}/${g.id}`)).toBeVisible();
     });
 
-    await test.step("the pill jumps to the original past its group's first 25, in a folded group, without opening it", async () => {
+    await test.step("the text button jumps to the original past its group's first 25, in a folded group, without opening it", async () => {
       await expect(row(page, `r:${o2.id}`)).toHaveCount(0);
       await page.getByRole("button", { name: "Collapse Done group", exact: true }).click();
       await expect(row(page, `r:${o.id}`)).toBeHidden();
-      await pill(page, `r:${f2.id}`, "follow-up-of").click();
+      await textButton(page, `r:${f2.id}`, "follow-up-of").click();
       await expect.poll(() => focusedRow(page)).toBe(`r:${o2.id}`);
       await expect(row(page, `r:${o2.id}`)).toBeInViewport();
       expect(new URL(page.url()).pathname).toBe("/");
@@ -200,10 +213,10 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await expect(page.locator('[data-grid-row="g:status:done"]')).toHaveAttribute("aria-expanded", "true");
     });
 
-    await test.step("Go to LAN-n in the row menu (Shift+F10) does the same jump, on the rows with the pill", async () => {
+    await test.step("Go to LAN-n in the row menu (Shift+F10) does the same jump, on the rows with the text button", async () => {
       const menu = page.getByRole("menu").first();
       const goTo = `Go to ${o.code}`;
-      // The nested copy of F has no pill, so no item.
+      // The nested copy of F has no text button, so no item.
       await row(page, `r:${o.id}/${f.id}`).focus();
       await page.keyboard.press("Shift+F10");
       await expect(menu.getByRole("menuitem", { name: "Copy", exact: true })).toBeVisible();
@@ -252,6 +265,29 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await page.keyboard.press("Escape");
       await expect(preview).toHaveAttribute("data-request-id", g.id);
       await expect.poll(() => focusedRow(page)).toBe(`r:${f.id}/${g.id}`);
+    });
+
+    await test.step("a follow-up's page lists its line of work only in the side panel's tree (#720)", async () => {
+      await page.goto(`/requests/${f.id}`);
+      const main = page.getByRole("main");
+      const panel = main.getByRole("complementary", { name: "Details", exact: true });
+      const tree = panel.getByRole("group", { name: "Follow-ups" });
+      // The Original Request, This Request (current, not a link), then its own follow-up.
+      await expect(tree.getByRole("listitem")).toHaveText([
+        new RegExp(`^${TITLE}${o.code}·Done·`),
+        `${f.code} This Request`,
+        new RegExp(`^${TITLE}${g.code}·Done·`),
+      ]);
+      await expect(tree.getByRole("link")).toHaveCount(2);
+      await expect(tree.locator('[aria-current="page"]')).toHaveText(`${f.code} This Request`);
+      await expect(panel.getByRole("region", { name: "Their other Requests" })).not.toContainText(
+        new RegExp(`${o.code}\\b|${g.code}\\b`),
+      );
+      // The column names the Original Request in its meta line, and its Activity lists no follow-ups (#720, #721).
+      const activity = main.getByRole("region", { name: "Activity", exact: true });
+      await expect(activity.getByText("requested this")).toBeVisible({ timeout: 30_000 });
+      await expect(activity).not.toContainText("Follow-ups");
+      await page.screenshot({ path: info.outputPath("follow-up-tree-1440.png") });
     });
   } finally {
     if (owner) {

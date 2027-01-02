@@ -5,23 +5,24 @@ import { requestLabelKeys } from "@/lib/request-labels";
 import { memo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
+  CalendarClock,
   ChevronDown,
   ChevronRight,
+  CircleAlert,
   CornerDownRight,
   CornerLeftUp,
+  MessageSquareWarning,
   PanelRight,
   SquareCheck,
 } from "lucide-react";
 import { formatRequestCode } from "@/lib/request-code";
 import { concernMarker } from "@/lib/request-reviewer-rules";
-import { Avatar } from "@/components/arc/avatar/avatar";
-import { Badge } from "@/components/arc/badge/badge";
 import { LocalTime } from "./local-time";
 import { rowBlockedTag, rowDue, rowJourney, type OverviewRequest } from "@/lib/request-overview";
 import { REQUEST_PRIORITY_LABELS } from "@/lib/request-constants";
 import { requestDetailHref } from "@/lib/request-workspace";
 import { ROW_MENU_HINTS } from "@/lib/keyboard-shortcuts";
-import type { RequestColumn } from "./tasks/columns";
+import { requestTitle, type RequestColumn } from "./tasks/columns";
 import { GlyphMenu } from "./glyph-menu";
 import { followUpCount, requestRowLabel } from "./request-row-label";
 import { withGoToOriginal } from "./request-row-menu";
@@ -33,7 +34,7 @@ import { ContextMenu, type ContextMenuItem } from "@/components/arc/context-menu
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { PriorityGlyph, StatusGlyph, useRequestRowPresentation } from "./row-presentation";
 import { statusOfJourney } from "./tasks/statuses";
-import { DueTag, useDueNow } from "./due-tag";
+import { useDueNow } from "./use-due-now";
 import { REQUEST_PREVIEW_ID, useRequestPeekOpener } from "./request-peek";
 import { useRowLoadAhead } from "./request-peek-load-ahead";
 
@@ -54,9 +55,9 @@ type RequestRowProps = {
   isHomeCopy?: boolean;
   /** #564: how many steps in it shows, under its Original Request; 0 at the top of its group. */
   depth?: number;
-  /** #564: the Original Request shown elsewhere in the list, for the "Follow-up of LAN-n" pill. */
+  /** #564: the Original Request shown elsewhere in the list, for the "Follow-up of LAN-n" button. */
   original?: OverviewRequest | null;
-  /** #564: the follow-ups shown directly under it (its "N follow-ups" pill), and whether they are folded away. */
+  /** #564: the follow-ups shown directly under it (its "N follow-ups" fold button), and whether they are folded away. */
   followUps?: number;
   folded?: boolean;
   /** #636: Inbox triage's row (beside the preview, or on a narrow list), or today's one-line row with its property
@@ -132,7 +133,7 @@ export const RequestRow = memo(function RequestRow({
     presentation?.identities[row.id]?.code ??
     "";
   const code = codeOf(request);
-  // #564: the pill names its original by code; an original without one yet (still sending) has no pill.
+  // #564: Follow-up of names its original by code; an original without one yet (still sending) has none.
   const originalCode = original ? codeOf(original) : "";
   const rowRef = useRef<HTMLDivElement>(null);
   // Plan item 2.4: keyboard focus rests on the row, so the row prefetches its detail once the person stops on it.
@@ -184,9 +185,7 @@ export const RequestRow = memo(function RequestRow({
   // #77: open concerns from saved reviews, on Open rows only. The row's name already reads it, so the marker is not read twice.
   const concerns = concernMarker(request);
   const priorityLabel = identity ? REQUEST_PRIORITY_LABELS[identity.priority] : "";
-  // #636: the Triage row names the Requester, as the side panel's card does.
   const triage = layout === "triage";
-  const requester = (request.requesterName ?? request.creatorName)?.trim() || "Unknown member";
   // An open row menu keeps the row lit while the pointer is on the menu.
   const [menuOpen, setMenuOpen] = useState(false);
   // Compact rows carry only saved facts; an unset type or Project is not one.
@@ -237,25 +236,25 @@ export const RequestRow = memo(function RequestRow({
         </span>
       </Tooltip>
     ));
-  // The signals a row carries whatever its layout: the follow-up pills, the blocked badge and concerns, then the due tag.
-  // #636: in a Triage row on a very narrow list the pills keep only their code and count (their full words are in the
-  // row's name and their own labels).
-  const pills = (
+  // Spec #715 (#716): the signals a row carries whatever its layout, as words, never bordered pills. Follow-up of and
+  // the follow-ups fold are quiet text buttons; blocked, concerns and due are an icon and a word in the warning ink.
+  // Their words never shorten (the Requester, the Project and the labels give way first); their full words are in the
+  // row's name too. #636: a Triage row on a very narrow list keeps only the fold's count and the original's code.
+  const signals = (
     <>
       {/* #564: the original this follow-up follows, shown elsewhere in the list; a click jumps there, without opening it. */}
       {showOriginal && (
         <button
           type="button"
           tabIndex={-1}
-          className={styles.propertyTrigger}
+          className={styles.quietButton}
           data-row-property="follow-up-of"
           aria-label={`Follow-up of ${originalCode}: show it`}
           onClick={showOriginal}
         >
-          <Badge size="sm" tone="neutral" icon={<CornerLeftUp data-icon-size="xs" />}>
-            <span className={triageStyles.secondaryLabel}>Follow-up of </span>
-            {originalCode}
-          </Badge>
+          <CornerLeftUp data-icon-size="xs" aria-hidden="true" />
+          <span className={triageStyles.secondaryLabel}>Follow-up of </span>
+          {originalCode}
         </button>
       )}
       {/* #564: the follow-ups shown under it fold away and back; → and ← do the same from the keyboard. */}
@@ -263,42 +262,42 @@ export const RequestRow = memo(function RequestRow({
         <button
           type="button"
           tabIndex={-1}
-          className={styles.propertyTrigger}
+          className={styles.quietButton}
           data-row-property="follow-ups"
           aria-expanded={!folded}
           aria-label={`${folded ? "Show" : "Hide"} ${followUpCount(followUps)}`}
           onClick={() => onFoldFollowUps?.(request.id, !folded)}
         >
-          <Badge size="sm" tone="neutral">
-            <span className={styles.followUpsPill}>
-              {followUps}
-              <span className={triageStyles.secondaryLabel}>{followUps === 1 ? " follow-up" : " follow-ups"}</span>
-              {folded ? <ChevronRight data-icon-size="xs" /> : <ChevronDown data-icon-size="xs" />}
-            </span>
-          </Badge>
+          {followUps}
+          <span className={triageStyles.secondaryLabel}>{followUps === 1 ? " follow-up" : " follow-ups"}</span>
+          {folded ? (
+            <ChevronRight data-icon-size="xs" aria-hidden="true" />
+          ) : (
+            <ChevronDown data-icon-size="xs" aria-hidden="true" />
+          )}
         </button>
       )}
       {/* #534: an Open, measured Request without a PRD. */}
       {blocked && (
-        <span data-row-property={blocked.property} aria-hidden="true" title={blocked.label}>
-          <Badge size="sm" tone="warning" className={styles.blockedBadge}>
-            <span className={styles.blockedWords}>{blocked.label}</span>
-          </Badge>
+        <span className={styles.signal} data-row-property={blocked.property} aria-hidden="true">
+          <CircleAlert data-icon-size="xs" />
+          {blocked.label}
         </span>
       )}
       {concerns && (
-        <span data-row-property="concerns" aria-hidden="true">
-          <Badge size="sm" tone="warning">
-            {concerns}
-          </Badge>
+        <span className={styles.signal} data-row-property="concerns" aria-hidden="true">
+          <MessageSquareWarning data-icon-size="xs" />
+          {concerns}
+        </span>
+      )}
+      {/* #133: a Measuring Request whose result is due soon, today or overdue. */}
+      {due.kind !== "none" && (
+        <span className={styles.signal} data-row-property="due" data-due={due.kind} aria-hidden="true">
+          <CalendarClock data-icon-size="xs" />
+          {due.label}
         </span>
       )}
     </>
-  );
-  const dueTag = due.kind !== "none" && (
-    <span data-row-property="due" aria-hidden="true">
-      <DueTag signal={due} />
-    </span>
   );
   const nestedMark = depth > 0 && (
     <CornerDownRight className={styles.nestedMark} data-icon-size="xs" aria-hidden="true" />
@@ -307,7 +306,7 @@ export const RequestRow = memo(function RequestRow({
   const property = (key: string) => {
     const column = columns.find((item) => item.key === key);
     return column && shownColumn(key) ? (
-      <span data-row-property={key} className={triageStyles.property}>
+      <span key={key} data-row-property={key} className={triage ? triageStyles.property : styles.property}>
         {column.render(request)}
       </span>
     ) : null;
@@ -359,45 +358,42 @@ export const RequestRow = memo(function RequestRow({
         />
       </div>
       {triage ? (
-        // #636, after Arc Pro Inbox triage's row: the Requester's avatar; their name, the code and the age; the title;
-        // then a quiet line with status, priority, the due tag, Project, the pills, the blocked badge and, at its end, the
-        // assignee.
+        // Spec #715 (#716), title first: the title on up to two lines with the age at its end; then one quiet line of the
+        // status and priority glyphs, the code, a middle that shortens (the Requester, the Project, label dots) beside the
+        // signals that don't, and the assignee's avatar at its end. The Display switches show or hide each part.
         <div role="gridcell" className={triageStyles.content}>
-          <span className={triageStyles.face} aria-hidden="true">
-            <Avatar name={requester} size="sm" />
-          </span>
-          <span className={triageStyles.main}>
-            {/* #702 (L8): the ↳ mark stands before all three lines, so they share one left edge. */}
-            {nestedMark}
-            <span className={triageStyles.top}>
-              <span className={triageStyles.name}>{requester}</span>
-              {code && (
-                <span className={triageStyles.code} data-request-code>
-                  {code}
-                </span>
-              )}
+          {/* #702 (L8): the ↳ mark stands before both lines, so they share one left edge. */}
+          {nestedMark}
+          <span className={triageStyles.titleLine}>
+            {requestTitle(request, { copy: isHomeCopy ? undefined : rowKey, tooltip: false })}
+            {visibility.createdAt !== false && (
               <LocalTime className={triageStyles.age} iso={request.createdAt} year={false} />
-            </span>
-            {columns[0].render(request, isHomeCopy ? undefined : rowKey)}
-            <span data-row-meta="" className={triageStyles.meta}>
-              <span className={triageStyles.pills}>
-                {statusControl}
-                {priorityControl}
-                {/* #133, #696: the due tag leads the pills, so it is the last to lose its place on the line. Only the
-                    follow-ups fold control is drawn before it (request-triage-row.module.css). */}
-                {dueTag}
-                {property("project")}
-                {pills}
+            )}
+          </span>
+          <span data-row-meta="" className={triageStyles.meta}>
+            {statusControl}
+            {priorityControl}
+            {code && (
+              <span className={triageStyles.code} data-request-code>
+                {code}
               </span>
-              {visibility.pickedUpBy !== false && (
-                <span data-row-property="pickedUpBy" className={triageStyles.assignee}>
-                  {columns.find((column) => column.key === "pickedUpBy")?.render(request)}
-                </span>
-              )}
+            )}
+            <span className={triageStyles.middle}>
+              {property("requester")}
+              {property("project")}
+              {property("requestType")}
+              <span className={triageStyles.signals}>{signals}</span>
             </span>
+            {visibility.pickedUpBy !== false && (
+              <span data-row-property="pickedUpBy" className={triageStyles.assignee}>
+                {columns.find((column) => column.key === "pickedUpBy")?.render(request)}
+              </span>
+            )}
           </span>
         </div>
       ) : (
+        // The one-line row keeps its own order: the code, status, the title and priority, then the right-hand cluster
+        // (the Requester, the Project, label dots, the signals, the assignee and the date).
         <div role="gridcell" className={styles.rowContent}>
           {nestedMark}
           {code && (
@@ -409,20 +405,13 @@ export const RequestRow = memo(function RequestRow({
           {columns[0].render(request, isHomeCopy ? undefined : rowKey)}
           {priorityControl}
           <div className={styles.properties}>
-            {pills}
-            {dueTag}
-            {columns
-              .filter(
-                (column) =>
-                  column.key !== "title" &&
-                  (!presentation || (column.key !== "status" && !unset(column.key))) &&
-                  visibility[column.key] !== false,
-              )
-              .map((column) => (
-                <span key={column.key} data-row-property={column.key}>
-                  {column.render(request)}
-                </span>
-              ))}
+            {!presentation && property("status")}
+            {property("requester")}
+            {property("project")}
+            {property("requestType")}
+            {signals}
+            {property("pickedUpBy")}
+            {property("createdAt")}
           </div>
         </div>
       )}

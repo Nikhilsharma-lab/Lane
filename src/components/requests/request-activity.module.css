@@ -1,0 +1,116 @@
+/* Spec #715 (#721): the column's one story. The Activity section (the stream, then the reader's step) and the comment
+ * box after it. At 640px and wider the wrapper adds no box, so the box's sticky foot is the whole column's: pinned to
+ * the column's foot while the brief scrolls. Below 640px the wrapper is a box, so the box sticks only inside
+ * Activity: at the screen's foot once Activity is in view, out of the way above it. Tokens only. */
+.activity {
+  display: contents;
+}
+/* The column's quiet rule above the section, as `.main > section` draws it for the others. */
+.section {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.dock {
+  position: sticky;
+  z-index: var(--lane-layer-sticky);
+  /* Sticky insets count from inside the column's padding (the page's and the preview's --space-6 at the foot): the box
+   * covers that band too, so nothing scrolls under it. A phone's keyboard covers the page, not the layout viewport:
+   * the focused box rides above it (useKeyboardInset). */
+  bottom: calc(var(--keyboard-inset, 0px) - var(--space-6));
+  padding-block: var(--space-3);
+  border-top: var(--border-width) solid var(--border-subtle);
+  background: var(--surface);
+}
+/* Below 640px (the page's own switch, Tailwind's `sm` in request-detail-workspace.tsx) the page scrolls (the shell's
+ * content), with no padding at its foot. */
+@media (max-width: 639.98px) {
+  .activity {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .dock {
+    bottom: var(--keyboard-inset, 0px);
+  }
+}
+
+/* A row of what happened, in the thread's own geometry: the icon in the avatar's column, so rows and comments align. */
+.event {
+  display: flex;
+  gap: calc(var(--space-1) * 2.5);
+  padding: calc(var(--space-1) * 2.5);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.icon {
+  display: inline-grid;
+  flex: none;
+  width: var(--size-inner-small);
+  height: calc(var(--text-sm) * var(--leading-body));
+  place-items: center;
+  color: var(--text-muted);
+}
+.eventMain {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-1);
+}
+.line,
+.detail {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.actor {
+  color: var(--foreground);
+  font-weight: var(--weight-medium);
+}
+.time {
+  color: var(--text-muted);
+}
+.detail {
+  white-space: pre-wrap;
+}
+/* #719: a written reason is prose and stops at the measure; the row's own line keeps the column's width. */
+.prose {
+  max-width: var(--lane-prose-width);
+}
+/* A name the journey's read brings, held one name wide on the skeleton's fill. */
+.held {
+  display: inline-block;
+  inline-size: calc(var(--space-6) * 3);
+  block-size: var(--space-3);
+  vertical-align: middle;
+  border-radius: var(--radius-control);
+  background: var(--skeleton-fill);
+}
+
+/* The reader's step, after the stream: its buttons in one wrapping row. */
+.step,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step:empty {
+  display: none;
+}
+/* #295: a button the journey's reads will show, held at its size: Arc's own button, unseen, on the skeleton's fill. */
+.heldButton {
+  display: inline-flex;
+  border-radius: var(--radius-control);
+  background: var(--skeleton-fill);
+}
+.heldButton > * {
+  visibility: hidden;
+}

@@ -14,7 +14,7 @@ import {
 import { withListFilter, withoutAddedFilters } from "@/components/requests/list-filters";
 import { usePendingMutations, usePendingRows } from "@/components/requests/pending-mutations-provider";
 import { RequestWorkspaceKeyboard } from "../request-workspace-keyboard";
-import type { FinishedCounts, OverviewRequest } from "@/lib/request-overview";
+import type { ListCounts, OverviewRequest } from "@/lib/request-overview";
 import {
   requestListHref,
   parseRequestStatusFilter,
@@ -72,7 +72,7 @@ export function DataTable({
   footer,
   welcome,
   viewer,
-  finishedCounts,
+  statusCounts,
   older,
 }: {
   columns: RequestColumn[];
@@ -83,7 +83,7 @@ export function DataTable({
   /** #285: the Open group's New Request, by the shared rule (`canCreateRequests`). */
   canCreate?: boolean;
   /** A212: every finished Request's count by status, for the group headers; without it, groups count what is loaded. */
-  finishedCounts?: FinishedCounts;
+  statusCounts?: ListCounts;
   /** A212: the older-finished reads behind Show more; without them, Show more shows loaded rows only. */
   older?: OlderReads;
   /** Plan item 2.1: shown in the records region while the workspace has no Requests at all. */
@@ -124,7 +124,7 @@ export function DataTable({
   );
   // The composer's hidden-by-filters toast reads the same filters (plan item 2.3).
   const olderMore = older?.more;
-  const server = useMemo(() => ({ finishedCounts, olderMore }), [finishedCounts, olderMore]);
+  const server = useMemo(() => ({ statusCounts, olderMore }), [statusCounts, olderMore]);
   const model = useMemo(() => listViewModel(view, data, server), [view, data, server]);
   const { groups, matching, visibleRows } = model;
   const { title, requestType } = model.filters;
@@ -245,7 +245,7 @@ export function DataTable({
     (id: string, value: string) => setView((previous) => withListFilter(previous, id, value)),
     [setView],
   );
-  // A215: Clear all and Clear filters clear what was added, never the status pill or the page's Project.
+  // A215: Clear all and Clear filters clear what was added, never the status view or the page's Project.
   const clearFilters = useCallback(() => setView(withoutAddedFilters), [setView]);
   const setStatus = useCallback(
     (next: RequestStatusFilter) => setView((previous) => withListContext(previous, { status: next })),
@@ -332,6 +332,7 @@ export function DataTable({
               <DataTableToolbar
                 controls={!workspaceEmpty}
                 data={data}
+                statusCounts={statusCounts}
                 filter={filter}
                 title={title}
                 project={projectFilter}

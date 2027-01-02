@@ -2,6 +2,7 @@ import { expect, test } from "./helpers/test";
 import { cleanupTestWorkspace, provisionTestWorkspace } from "./helpers/cleanup";
 import { createTestUser, deleteTestUser, signInTestUser } from "./helpers/test-user";
 import { behaviourReady, dialogBox, openRequest, withWorkspace } from "./focus-escape-bottom-panel-fixtures";
+import { chooseMoreAction, moreActions } from "./helpers/more-actions";
 
 // #263 (Build 2.4, spec #256 "Focus, Escape and confirmations" and "Phone bottom panel"): focus moves into what
 // opens and back to what opened it, Escape closes only the top layer and asks before dropping typed text, the
@@ -15,11 +16,11 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await withWorkspace(page, "focus-return", async (_user, id) => {
       await openRequest(page, id);
-      const strip = page.locator('[data-slot="page-strip"]');
+      // #718: Edit Request and Delete are in More actions, and their dialogs hand focus back to it.
+      const more = moreActions(page);
 
-      // B31: the permanent-action confirmation opens on Cancel; Escape hands focus back to Delete.
-      const del = strip.getByRole("button", { name: "Delete Request", exact: true });
-      await del.click();
+      // B31: the permanent-action confirmation opens on Cancel; Escape hands focus back to More actions.
+      await chooseMoreAction(page, "Delete Request");
       const confirm = page.getByRole("dialog", { name: "Delete this Request?", exact: true });
       await expect(confirm.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
       const centred = await dialogBox(confirm);
@@ -27,11 +28,10 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       expect(centred.bottom).toBeLessThan(centred.height);
       await page.keyboard.press("Escape");
       await expect(confirm).toHaveCount(0);
-      await expect(del).toBeFocused();
+      await expect(more).toBeFocused();
 
       // Edit Request: focus goes to its first field, a menu inside closes alone on Escape, then focus returns.
-      const edit = strip.getByRole("button", { name: "Edit Request", exact: true });
-      await edit.click();
+      await chooseMoreAction(page, "Edit Request");
       const editor = page.getByRole("dialog", { name: "Edit Request", exact: true });
       await expect(editor.getByRole("textbox").first()).toBeVisible({ timeout: 20_000 });
       await expect
@@ -51,7 +51,7 @@ test.describe("#263 focus, Escape and the phone bottom panel", () => {
       await expect(editor).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(editor).toHaveCount(0);
-      await expect(edit).toBeFocused();
+      await expect(more).toBeFocused();
 
       // C2-13 and B4: "Is it live?" opens on Not yet; Escape never drops focus on the page.
       const lifecycle = page.locator('[data-slot="request-lifecycle-actions"]:visible');

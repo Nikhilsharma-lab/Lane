@@ -12,11 +12,15 @@ export function RequestPriorityPicker({
   onChange,
   disabled,
   className,
+  quiet = false,
 }: {
   value: RequestPriority;
   onChange: (value: RequestPriority) => void;
   disabled: boolean;
   className?: string;
+  /** The side panel's value (spec #715, #720): a ghost trigger that reads as the glyph and text at rest and fills on
+   * hover and focus, never a chip. */
+  quiet?: boolean;
 }) {
   return (
     <Select
@@ -31,8 +35,9 @@ export function RequestPriorityPicker({
         <Button
           type="button"
           className={styles.trigger}
-          variant="secondary"
+          variant={quiet ? "ghost" : "secondary"}
           size="sm"
+          morph={quiet ? "plain" : undefined}
           disabled={disabled}
           aria-label={`Priority: ${REQUEST_PRIORITY_LABELS[value]}`}
         >

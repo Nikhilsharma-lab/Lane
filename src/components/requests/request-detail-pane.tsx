@@ -1,19 +1,18 @@
 import type { ReactNode } from "react";
 import { canChange } from "@/lib/request-access-rules";
 import { canComment, roleOfFlags } from "@/lib/role-rules";
-import { pickupRequester } from "@/lib/request-lifecycle";
 import { CommentForm } from "@/app/(app)/requests/[id]/comment-form";
 import { AttachmentDownload } from "@/app/(app)/requests/[id]/attachment-download";
-import { LifecycleButtons, PickupBlockedAlert } from "@/app/(app)/requests/[id]/lifecycle-buttons";
+import { LifecycleButtons } from "@/app/(app)/requests/[id]/lifecycle-buttons";
 import { EditRequest } from "@/app/(app)/requests/[id]/edit-request";
 import { DeleteRequest } from "@/app/(app)/requests/[id]/delete-request";
-import { closureLabel } from "@/lib/request-outcome";
 import { hasPrd, sameAsParentPrd } from "@/lib/request-prd";
 import { missingPrd } from "@/lib/request-pickup";
 import { PrdLinkControl, PrdRemoveControl } from "@/app/(app)/requests/[id]/prd-link-control";
-import { ParentPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
+import { OriginalPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
 import { RequestPrdSection } from "./request-prd-section";
-import { RequestTimeline } from "./request-timeline";
+import { RequestActivity } from "./request-activity";
+import { OpenReviewers } from "./request-reviews";
 import { SameProblemSection } from "./same-problem-section";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import {
@@ -29,8 +28,8 @@ import {
  * the Request page (a server render) and the list's peek (a client render,
  * loaded on demand). Both apply the same rules: pickup readiness, Edit and
  * Delete only for an Open Request's creator or an admin, no lifecycle action
- * for a Viewer, and the journey timeline (#134), so the peek shows exactly
- * what the page shows. Reviews never block pickup.
+ * for a Viewer, and the Activity stream with the reader's step (#721), so the
+ * peek shows exactly what the page shows. Reviews never block pickup.
  */
 export function RequestDetailPane({
   orgId,
@@ -65,16 +64,14 @@ export function RequestDetailPane({
 }) {
   const { request } = props;
   const pickupBlockedReason = request.pickupBlockedReason ?? null;
-  // Whoever can edit the plan is told what to fix; anyone else is told who can (as in the list).
   const reader = { userId: currentUserId, role: roleOfFlags({ readOnly, isAdmin }) };
   const changes = canChange(reader, request);
-  const requester = pickupRequester(request, changes);
-  const closure = closureLabel(request);
   // #532: the PRD is the Requester's or an Admin's to change, only while Open (the database refuses a closure before
   // pickup); Open measured Requests need one.
   const open = request.status === "open";
-  // #535: a Follow-up whose immediate parent has a PRD (an Iteration has no parent). Its Requester or an Admin may copy
-  // it while Open with none; anyone reads "Same as ‹parent title›’s PRD" when the PRD is the parent's.
+  // #535: a Follow-up whose Original Request has a PRD (an Iteration follows up nothing). Its Requester or an Admin may
+  // copy it while Open with none ("Use LAN-3’s PRD", #719); anyone reads "Same as ‹Original Request's title›’s PRD"
+  // when the PRD is the Original Request's.
   const parentPrd = request.parentPrd ?? null;
   const sameAs = sameAsParentPrd({ prdUrl: request.prdUrl ?? null, file: request.prdFile ?? null }, parentPrd);
   const prd = (
@@ -112,7 +109,7 @@ export function RequestDetailPane({
       remove={open && changes ? <PrdRemoveControl requestId={request.id} orgId={orgId} /> : null}
       offer={
         open && changes && !hasPrd(request) && parentPrd ? (
-          <ParentPrdControl requestId={request.id} orgId={orgId} title={parentPrd.title} />
+          <OriginalPrdControl requestId={request.id} orgId={orgId} requestNumber={parentPrd.requestNumber} />
         ) : null
       }
       sameAs={sameAs ? parentPrd : null}
@@ -127,8 +124,46 @@ export function RequestDetailPane({
       sidePanel={sidePanel}
       defaultOrder={defaultOrder}
       dockPanel={dockPanel}
-      requestPanels={
-        <RequestTimeline key={request.id} request={request} orgId={orgId} readOnly={readOnly} reader={reader} />
+      reviewers={
+        <OpenReviewers
+          key={`reviewers-${request.id}`}
+          requestId={request.id}
+          orgId={orgId}
+          revision={request.agreementRevision ?? 0}
+          status={request.status}
+          expected={{
+            reviewers: request.reviewerOutline ?? [],
+            open,
+            canAdd: open && !readOnly,
+            canRemove: open && changes,
+          }}
+        />
+      }
+      activity={
+        <RequestActivity
+          key={request.id}
+          request={request}
+          comments={props.comments}
+          orgId={orgId}
+          readOnly={readOnly}
+          markDone={
+            readOnly || request.agreementBlocked ? undefined : (
+              <LifecycleButtons
+                key="mark-done"
+                requestId={request.id}
+                status={request.status}
+                context={{ orgId }}
+                stepAction
+              />
+            )
+          }
+          // Anyone in the workspace comments, Viewers too (#661).
+          commentForm={
+            canComment(reader.role) ? (
+              <CommentForm key="comment-form" requestId={request.id} context={{ orgId }} />
+            ) : null
+          }
+        />
       }
       relatedRequests={
         <SameProblemSection
@@ -139,25 +174,14 @@ export function RequestDetailPane({
           canLink={!readOnly}
         />
       }
+      // #718: a Closed Request's slot is empty (nextStep), so the "Closed" link is gone.
       lifecycleActions={
-        request.agreementBlocked ? (
-          <a href="#journey">{closure ?? "Closed"}</a>
-        ) : (
+        request.agreementBlocked ? undefined : (
           <LifecycleButtons
             requestId={request.id}
             status={request.status}
             context={{ orgId }}
             pickupBlockedReason={pickupBlockedReason}
-            pickupRequester={requester}
-          />
-        )
-      }
-      pickupBlocked={
-        request.agreementBlocked ? null : (
-          <PickupBlockedAlert
-            status={request.status}
-            pickupBlockedReason={pickupBlockedReason}
-            pickupRequester={requester}
           />
         )
       }
@@ -170,7 +194,6 @@ export function RequestDetailPane({
           </>
         ) : undefined
       }
-      commentForm={canComment(reader.role) ? <CommentForm requestId={request.id} context={{ orgId }} /> : null}
       attachmentAction={(attachment) => (
         <AttachmentDownload attachmentId={attachment.id} fileName={attachment.fileName} context={{ orgId }} />
       )}

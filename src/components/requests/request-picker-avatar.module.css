@@ -4,7 +4,7 @@
 }
 /* Match the visible avatar, not its hit area. */
 .trigger .avatar,
-.unassigned {
+.nobody {
   width: var(--request-avatar-size);
   height: var(--request-avatar-size);
 }
@@ -13,14 +13,14 @@
   color: var(--request-property-foreground);
   border-color: var(--request-property-border);
 }
-.unassigned {
-  display: inline-grid;
+/* Spec #715: nobody assigned is a dashed circle in the avatar's place, at its size, in the muted ink (as Arc's comment
+   thread marks a deleted comment). */
+.nobody {
+  display: inline-block;
   flex: 0 0 auto;
-  place-items: center;
-  border: var(--border-width) solid var(--request-property-border);
+  box-sizing: border-box;
+  border: var(--border-width) dashed var(--text-muted);
   border-radius: var(--radius-pill);
-  background: var(--request-property-background);
-  color: var(--request-property-foreground);
 }
 
 /* Stable identity colours (the theme file's avatar tones), only in the compact list. */

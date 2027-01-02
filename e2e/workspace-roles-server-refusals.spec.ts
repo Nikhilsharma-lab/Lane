@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./helpers/test";
+import { expectStage } from "./helpers/journey";
 
 import { captureAction, sendAs, type ActionAnswer, type CapturedAction } from "./helpers/captured-action";
 import { withE2EDatabase } from "./helpers/database";
@@ -22,6 +23,7 @@ import {
   teamWithRequests,
   TITLES,
 } from "./workspace-roles-fixtures";
+import { chooseMoreAction } from "./helpers/more-actions";
 
 /**
  * #402 (#383 stories 57–60, 68–72): what an Admin, a Member and a Viewer read, change and invite, as
@@ -58,7 +60,7 @@ test("writes a role may not make are refused by the server itself, and change no
       priority: await onRequest(adas, "Ada's request", '"urgent"', () => pickPriority(page, "Urgent")),
       pickUp: await onRequest(adas, "Ada's request", adas, () => button(page, "Pick up").click()),
       delete: await onRequest(team.requests.member, "Mina's request", team.requests.member, async () => {
-        await button(page, "Delete Request").click();
+        await chooseMoreAction(page, "Delete Request");
         await page
           .getByRole("dialog", { name: "Delete this Request?" })
           .getByRole("button", { name: "Delete Request", exact: true })
@@ -146,7 +148,11 @@ test("writes a role may not make are refused by the server itself, and change no
         await openRequest(page, id, title);
         await expect(page.getByText("0 comments", { exact: true })).toBeVisible();
         await expect(priorityPicker(page)).toHaveAccessibleName("Priority: No priority");
-        await expect(button(page, "Pick up")).toBeVisible();
+        // Still Open: the bar offers Pick up, or the fix for Vera's, which waits on a PRD (#718).
+        const step = id === adas ? "Pick up" : "Add PRD or brief";
+        await expect(
+          page.locator('[data-slot="page-strip"]').getByRole("button", { name: step, exact: true }),
+        ).toBeVisible();
       }
       await openMembers(page);
       await expect(people(page).getByRole("listitem")).toHaveCount(4);
@@ -165,7 +171,7 @@ test("writes a role may not make are refused by the server itself, and change no
         expect(await sendAs(page, writes[name]), name).toMatchObject({ success: true });
       await openRequest(page, adas, "Ada's request");
       await expect(commentBy(page, "Ada Admin")).toContainText("Sent straight to the server.");
-      await expect(main(page).getByRole("heading", { name: "In progress (current step)" })).toBeVisible();
+      await expectStage(main(page), "In progress");
       await openMembers(page);
       await expect(roleOf(page, "Tara Viewer", "Admin")).toBeVisible();
       await expect(invitations(page)).toContainText(invited);

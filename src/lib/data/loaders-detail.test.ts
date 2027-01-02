@@ -8,7 +8,8 @@
  * removes them all in afterAll. Assertions on the shared workspace use
  * containment, never exact row counts, because other files seed org_test_a.
  */
-import { inArray } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // "server-only" is Next's build-time marker (aliased by the compiler, not a
@@ -25,6 +26,7 @@ import {
   notifications,
   profiles,
   projects,
+  requestAgreementEvents,
   requestAgreements,
   requestAttachments,
   requests,
@@ -347,30 +349,79 @@ describe("review state (#77)", () => {
     expect((await loadRequestDetail(member, memberRequest))?.request.reviewerOutline).toEqual([]);
   });
 
-  it("gives Request detail the journey's outline from the saved Request and the reader, with no roster read (#295)", async () => {
-    const outline = (await loadRequestDetail(member, memberRequest))?.request.journeyOutline;
-    expect(outline?.steps.map((step) => step.state)).toEqual([
-      "finished",
-      "current",
-      "upcoming",
-      "upcoming",
-      "upcoming",
-    ]);
-    // The moment stays a moment (#261), so the page shows it in the viewer's zone with LocalTime.
-    expect(outline?.steps[0].happened[0]).toEqual(["Requested by Test Member on ", { at: expect.any(String) }, "."]);
-    // In progress, filed by the Member: they may close it without a result; someone else is told who can.
-    expect(outline?.steps[1].actions).toEqual([
-      { action: "closeWithoutResult", label: "Close without a result", available: true, emphasis: "secondary" },
-    ]);
-    const other = (await loadRequestDetail({ ...member, userId: OTHER_ADMIN }, memberRequest))?.request.journeyOutline;
-    expect(other?.steps[1].actions[0]).toMatchObject({
-      available: false,
-      reason: "Only the Requester, Test Member, can close this.",
+  it("gives Request detail the reader's step actions from the saved Request and the reader, with no roster read (#295, #721)", async () => {
+    // In progress, filed by the Member: they may close it without a result.
+    expect((await loadRequestDetail(member, memberRequest))?.request.stepOutline).toEqual({
+      actions: [{ action: "closeWithoutResult", label: "Close without a result" }],
+      more: [],
     });
-    // A Viewer is offered nothing, so nothing is held.
-    expect(
-      (await loadRequestDetail({ ...member, role: "viewer" }, memberRequest))?.request.journeyOutline?.steps[1].actions,
-    ).toEqual([]);
+    // Someone else can't, and isn't told who can: nothing is held for them, nor for a Viewer.
+    for (const reader of [
+      { ...member, userId: OTHER_ADMIN },
+      { ...member, role: "viewer" as const },
+    ])
+      expect((await loadRequestDetail(reader, memberRequest))?.request.stepOutline).toEqual({ actions: [], more: [] });
+  });
+
+  it("gives Request detail the Activity stream's saved facts: each reviewer's answer once picked up, and a follow-up's reason (#721)", async () => {
+    // While Open the Reviewers section shows the answers, so the stream gets none.
+    expect((await loadRequestDetail(member, reviewedRequest))?.request.reviewAnswers).toEqual([]);
+    const pickedUp = randomUUID();
+    await db.insert(requests).values({
+      id: pickedUp,
+      orgId: ORG,
+      title: "Loader picked-up follow-up",
+      description: "Seeded by loaders-detail.test.ts",
+      createdBy: MEMBER,
+      status: "in_progress",
+      assignedTo: ADMIN,
+      pickedUpAt: new Date("2026-10-22T09:00:00Z"),
+      followUpOf: memberRequest,
+    });
+    await db.insert(requestAgreements).values({
+      requestId: pickedUp,
+      orgId: ORG,
+      reviewers: [
+        reviewer(ADMIN, "Test Admin", { kind: "concern", reason: "The API cannot page this yet." }),
+        reviewer(OTHER_ADMIN, "Other Admin", null),
+        reviewer(VIEWER, "Loader Viewer", { kind: "looks_good", reason: "" }),
+      ],
+    });
+    await db.insert(requestAgreementEvents).values({
+      orgId: ORG,
+      requestId: pickedUp,
+      revision: 1,
+      operationId: randomUUID(),
+      actorId: MEMBER,
+      kind: "follow_up_created",
+      payload: {
+        version: 1,
+        fingerprint: "f",
+        input: { reason: "Refunds still fail." },
+        result: { success: true, revision: 1 },
+      },
+    });
+    try {
+      const detail = (await loadRequestDetail(member, pickedUp))?.request;
+      expect(detail?.pickedUpAt).toBe("2026-10-22T09:00:00.000Z");
+      expect(detail?.doneAt).toBeNull();
+      expect(detail?.followUpReason).toBe("Refunds still fail.");
+      // Only the answers given, in the order asked, by each reviewer's current name.
+      expect(detail?.reviewAnswers).toEqual([
+        {
+          name: "Test Admin",
+          kind: "concern",
+          at: "2026-10-21T10:00:00.000Z",
+          reason: "The API cannot page this yet.",
+        },
+        { name: "Loader Viewer", kind: "looks_good", at: "2026-10-21T10:00:00.000Z", reason: "" },
+      ]);
+      expect((await loadRequestDetail(member, memberRequest))?.request.followUpReason).toBeNull();
+    } finally {
+      await db.delete(requestAgreementEvents).where(eq(requestAgreementEvents.requestId, pickedUp));
+      await db.delete(requestAgreements).where(eq(requestAgreements.requestId, pickedUp));
+      await db.delete(requests).where(eq(requests.id, pickedUp));
+    }
   });
 });
 

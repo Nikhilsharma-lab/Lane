@@ -12,7 +12,8 @@ import {
   type PerfWindow,
   report,
   RUNS,
-  statusChip,
+  statusButton,
+  statusView,
   STORAGE_STATE,
   throttle,
   TOLERANCE,
@@ -48,10 +49,9 @@ test("status view switch responds in the next frame with zero network", async ({
   // One unmeasured pass over the views lets those finish first (a row that leaves the screen before its prefetch
   // starts would only start it later); a switch itself must then make no request at all.
   for (const label of ["Open", "In progress", "Done", "All"]) {
-    const chip = statusChip(page, label);
-    if (!(await chip.isVisible())) continue;
-    await chip.click();
-    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    await statusButton(page).click();
+    await statusView(page, label).click();
+    await expect(statusButton(page)).toHaveAccessibleName(new RegExp(`^${label} \\(`));
     await rscQuiet(page);
   }
   const rsc: string[] = [];
@@ -62,11 +62,10 @@ test("status view switch responds in the next frame with zero network", async ({
   const durations: number[] = [];
   for (let run = 0; run < RUNS; run++) {
     for (const label of ["Open", "In progress", "Done", "All"]) {
-      const chip = statusChip(page, label);
-      if (!(await chip.isVisible())) continue; // folded into "N more" at narrow widths
+      await statusButton(page).click();
       const since = await now(page);
-      await chip.click();
-      await expect(chip).toHaveAttribute("aria-pressed", "true");
+      await statusView(page, label).click();
+      await expect(statusButton(page)).toHaveAccessibleName(new RegExp(`^${label} \\(`));
       durations.push(await interactionDuration(page, since));
     }
   }

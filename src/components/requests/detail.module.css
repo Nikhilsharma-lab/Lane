@@ -43,8 +43,7 @@
   padding-top: var(--space-4);
   border-top: var(--border-width) solid var(--border-subtle);
 }
-.main > header + section,
-.main > header + [data-pickup-blocked] + section {
+.main > header + section {
   padding-top: 0;
   border-top: 0;
 }
@@ -64,99 +63,16 @@
     border-inline-start: var(--border-width) solid var(--border-subtle);
     padding: var(--space-6) var(--space-6) var(--space-10);
   }
-  /* Docked, the panel holds Status and Priority, so the state line keeps only the jump to the Conversation. */
+  /* Docked, the meta line says the stage as text (#719); the panel holds Priority and the bar's slot the moves (#720). */
   .frame:has(> .panel) .compactProperties {
     display: none;
   }
-}
-.sidePanel {
-  display: grid;
-  gap: var(--space-5);
-}
-.sheet .sidePanel {
-  padding-bottom: var(--space-4);
-}
-.requesterCard {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--space-3);
-}
-.requesterText {
-  display: grid;
-  min-width: 0;
-  gap: calc(var(--space-1) / 2);
-}
-.requesterName {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--foreground);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
-}
-.requesterLabel {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
-.panelBlock {
-  display: grid;
-  gap: var(--space-2);
-  padding-top: var(--space-4);
-  border-top: var(--border-width) solid var(--border-subtle);
-}
-.panelHeading {
-  margin: 0;
-  color: var(--foreground);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-.panelRequests {
-  display: grid;
-  gap: calc(var(--space-1) / 4);
-  margin: 0 calc(var(--space-2) * -1);
-  padding: 0;
-  list-style: none;
-}
-.panelRequest {
-  --focus-outline-offset: calc(var(--space-1) * -0.5);
-  display: grid;
-  min-width: 0;
-  gap: calc(var(--space-1) / 2);
-  padding: var(--space-2);
-  border-radius: var(--radius-control);
-  color: var(--foreground);
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .panelRequest:hover {
-    background: var(--interaction-hover);
+  .frame:has(> .panel) .metaStage {
+    display: inline;
   }
 }
-.panelRequestTitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.panelCode {
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-.panelRequestMeta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
 
-/* Title and the line under it: Status and Priority while the panel isn't docked, then the jump to the Conversation. */
+/* Title and the line under it: Status and Priority while the panel isn't docked, then the jump to Activity. */
 .titleBlock {
   display: grid;
   justify-items: start;
@@ -169,28 +85,46 @@
   font-weight: var(--weight-medium);
   line-height: var(--leading-body);
 }
-.stateLine {
+/* #719 (spec #715): the meta line, in the secondary ink at the small size, its parts set apart by a dot. The stage is
+ * text where the panel docks and today's Status control elsewhere (the rule under .panel), so one of them always
+ * leads. */
+.metaLine {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2);
   max-width: 100%;
-}
-/* #700 (R6): on touch it takes a tap across the touch target, an invisible extension (--touch-target, 0px with a mouse). */
-.conversationJump {
-  position: relative;
-  border-radius: var(--radius-control);
   color: var(--text-secondary);
   font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.metaStage {
+  display: none;
+}
+.metaPart {
+  display: inline-flex;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.metaCountdown [data-tone="warning"] {
+  color: var(--request-warning-ink);
+}
+/* #700 (R6): on touch a link takes a tap across the touch target, an invisible extension (--touch-target, 0px with a
+ * mouse). */
+.metaLink {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
   text-decoration: none;
 }
-.conversationJump::before {
+.metaLink::after {
   position: absolute;
   inset: min(0px, calc((100% - var(--touch-target)) / 2));
   content: "";
 }
 @media (hover: hover) and (pointer: fine) {
-  .conversationJump:hover {
+  .metaLink:hover {
     color: var(--foreground);
     text-decoration: underline;
   }
@@ -236,6 +170,14 @@
 }
 .muted {
   margin: 0;
+}
+/* #719 (#692, spec #715): written prose stops at Lane's measure, aligned left, the spare width to its right. Headings,
+ * lines, numbers, rows and the comment box keep the column's width. */
+.prose,
+.description,
+.secondaryText,
+.context dd {
+  max-width: var(--lane-prose-width);
 }
 .description {
   margin: 0;
@@ -339,23 +281,16 @@
   font-size: var(--text-sm);
 }
 
-/* Conversation. */
+/* Activity. #719: a comment's words stop at the prose measure; the comment box and the rows' own lines keep the
+ * column's width (#721: a row's written reason takes the measure in request-activity.module.css). A comment's only
+ * paragraphs are its body and its deleted line (Arc comment-thread). */
+.thread article p {
+  max-width: var(--lane-prose-width);
+}
 
-/* The property panel: rows at least 32px, labels in the secondary text colour at 13px. Values wrap
- * (a long Project or submitter name stays readable); padding centres one line in the row, so a
- * value's first line stays level with its label. */
-.properties {
-  display: grid;
-  gap: var(--space-3);
-}
-.propertyGroup {
-  display: grid;
-  margin: 0;
-}
-.propertyGroup + .propertyGroup {
-  padding-top: var(--space-3);
-  border-top: var(--border-width) solid var(--border-subtle);
-}
+/* The side panel's values (detail-side-panel.module.css): rows at least 32px, labels in the secondary text colour.
+ * Values wrap (a long Project name stays readable); padding centres one line in the row, so a value's first line
+ * stays level with its label. */
 .propertyRow {
   --property-row: calc(var(--space-1) * 8);
   --property-line: calc(var(--text-sm) * var(--leading-body));
@@ -381,11 +316,6 @@
   align-items: flex-start;
   color: var(--foreground);
 }
-/* #133: Status with its due tag beside it, wrapping under it when the panel is narrow. */
-.propertyRow > dd[data-detail-status] {
-  flex-wrap: wrap;
-  column-gap: var(--space-2);
-}
 .propertyValue {
   display: inline-flex;
   min-width: 0;
@@ -408,9 +338,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.propertyMuted {
-  color: var(--text-secondary);
-}
 /* The quiet trigger keeps the value's place: the glyph sits where the read-only glyph would, and
  * the negative block margin lets the full-height button sit in the row's one line. */
 .propertyButton {
@@ -427,9 +354,6 @@
   display: inline-flex;
   flex: none;
   color: var(--foreground);
-}
-.sheet .properties {
-  padding-bottom: var(--space-4);
 }
 @media (pointer: coarse) {
   .propertyRow {
@@ -459,16 +383,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* #696: the line is never cut. A long one takes a second line, which the 44px bar holds; only a name too long for
-   two lines grows the bar. */
-.waiting {
-  max-width: calc(var(--space-1) * 80);
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  text-wrap: balance;
-}
 .iconButton {
   min-width: var(--control-height-sm);
   padding-inline: 0;
@@ -479,8 +393,9 @@
   align-items: center;
   gap: var(--space-1);
 }
-.barEdit {
-  display: contents;
+/* #718: Edit Request and Delete keep their own dialogs; More actions presses their triggers, which are never shown. */
+.hiddenEdit {
+  display: none;
 }
 .sequence {
   gap: 0;
@@ -493,7 +408,7 @@
   white-space: nowrap;
 }
 /* #696: in the narrowest previews (the list's, at 1024 and 768) the count gives way before the bar's code does: a
-   code past LAN-99 would lose letters beside Edit, Delete and Pick up. The stepper's name still says the count. */
+   code past LAN-99 would lose letters beside the slot's button. The stepper's name still says the count. */
 @container request-peek (max-width: 440px) {
   .counter {
     display: none;
@@ -504,36 +419,6 @@
 }
 .phoneOnly {
   display: none;
-}
-.editIcon {
-  display: none;
-}
-@container request-peek (max-width: 640px) {
-  .editTrigger {
-    min-width: var(--control-height-sm);
-    padding-inline: 0;
-  }
-  .editIcon {
-    display: block;
-  }
-  .editLabel {
-    display: none;
-  }
-}
-/* #696: the Request page's bar in a main area this narrow (windows from 881 to about 1056px, beside the sidebar)
-   has no room for the Project beside the tools, so Edit Request and Delete fold to their icons first, as they do in
-   the preview and on phones. */
-@container main (max-width: 800px) {
-  .editTrigger {
-    min-width: var(--control-height-sm);
-    padding-inline: 0;
-  }
-  .editIcon {
-    display: block;
-  }
-  .editLabel {
-    display: none;
-  }
 }
 .peekBody {
   padding: var(--space-4) var(--space-6) var(--space-6);
@@ -546,30 +431,13 @@
     padding-inline: var(--space-4);
   }
 }
-.waitingLine {
-  display: none;
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-}
-/* Below the dock width the bar can't hold the trail, the tools and the line together, so the line moves under the
-   title and reads in full there, as on a phone (#696: it used to stay, cut to half its width). */
-@media (max-width: 1079.98px) {
-  .waiting {
-    display: none;
-  }
-  .waitingLine {
-    display: block;
-  }
-}
-/* #636: so does a preview this narrow (the list's, at 1024 and 768), where the stepper, the code and the tools keep
-   the bar. */
-@container request-peek (max-width: 560px) {
-  .waiting {
-    display: none;
-  }
-  .waitingLine {
-    display: block;
+/* On a phone the column grows with the page, which scrolls (the shell's content). A scroll box here that never
+ * scrolls would hold the comment box's sticky foot to itself (#721), so the column draws no scroll box. From 640px the
+ * page's frame holds the column's height (Tailwind's `sm` in request-detail-workspace.tsx), so the column scrolls
+ * itself there: at exactly 640 a column with no scroll box could not scroll at all (#715 review). */
+@media (max-width: 639.98px) {
+  .body {
+    overflow: visible;
   }
 }
 @media (max-width: 640px) {
@@ -579,20 +447,16 @@
   .phoneOnly {
     display: contents;
   }
-  /* #696: the tools box goes whole. A phone's bar has no room for Edit Request and Delete beside the code, the
-     action, the panel toggle and More actions, so they are in More actions with the rest (detail-strip.tsx). */
-  .desktopTools,
-  .barEdit,
-  :global([data-slot="page-strip"]) div:has(> .desktopTools) {
+  /* #696: a phone's bar folds Subscribe and the stepper into its own More actions (detail-strip.tsx). */
+  .desktopTools {
     display: none;
   }
 }
 
-/* #281 (B29): on a touch screen Back, Copy, the sequence, More actions, Edit and Delete are 44px to tap. After the
-   width rules above, so it wins; the strip is 44px, so it doesn't grow. */
+/* #281 (B29): on a touch screen Back, the sequence, Subscribe and More actions are 44px to tap.
+   After the width rules above, so it wins; the strip is 44px, so it doesn't grow. */
 @media (pointer: coarse) {
-  .iconButton,
-  .editTrigger {
+  .iconButton {
     min-width: var(--size-inner-xlarge);
     min-height: var(--size-inner-xlarge);
   }
@@ -609,9 +473,12 @@
   display: grid;
   gap: var(--space-6);
 }
-.skeletonStateLine {
+/* The meta line (#719): Status and Priority's height where the panel doesn't dock, one line of text where it does. */
+.skeletonMetaLine {
+  display: grid;
   width: calc(var(--space-1) * 48);
-  height: var(--control-height-sm);
+  min-height: var(--control-height-sm);
+  align-content: center;
 }
 .skeletonHeading {
   width: calc(var(--space-1) * 28);
@@ -633,10 +500,10 @@
     min-height: calc(var(--space-1) * 11);
   }
 }
-/* The skeleton's state line holds Status and Priority's place only where the panel doesn't dock. */
 @media (min-width: 1080px) {
-  .skeletonStateLine {
+  .frame:has(> .panel) .skeletonMetaLine {
     width: calc(var(--space-1) * 28);
+    min-height: calc(var(--text-sm) * var(--leading-body));
   }
 }
 .dialogActions {

@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { MeasurementPlanSummary } from "@/components/requests/measurement-plan-summary";
+import { ExpectedImpactSummary } from "@/components/requests/expected-impact-summary";
 import { expectedImpactDraftSchema } from "./request-impact";
 import {
   createEmptyMeasurementPlan,
@@ -60,7 +60,7 @@ describe("a Requester-defined pass/fail result", () => {
     const draft = custom();
     draft.primary.checkDetails.result = "Download <invoice>";
     const html = renderToStaticMarkup(
-      createElement(MeasurementPlanSummary, { plan: measurementPlanSchema.parse(draft) }),
+      createElement(ExpectedImpactSummary, { impact: measurementPlanSchema.parse(draft) }),
     );
     expect(html).toContain("Download &lt;invoice&gt;");
     expect(html).toContain(details.steps);

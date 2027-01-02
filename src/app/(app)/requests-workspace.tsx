@@ -43,7 +43,7 @@ export async function RequestsWorkspace() {
       requests={list.rows.map((request) => ({ ...request, createdAt: request.createdAt.toISOString() }))}
       activeCapped={list.activeCapped}
       hasOlderFinished={list.hasOlderFinished}
-      finishedCounts={list.finishedCounts}
+      statusCounts={list.statusCounts}
       readOnly={member.role === "viewer"}
       role={member.role}
       canCreate={canCreateRequests(member.role)}

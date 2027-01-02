@@ -13,7 +13,7 @@ import {
 } from "./list-view-model";
 
 /**
- * #564: a Follow-up Request shows in its own group with a "Follow-up of LAN-n" pill, and again, without the pill,
+ * #564: a Follow-up Request shows in its own group with a "Follow-up of LAN-n" button, and again, without it,
  * nested under its Original Request wherever that row shows. The list model decides every placement; these read it
  * the way the list draws it.
  */
@@ -68,7 +68,7 @@ function request(
   };
 }
 
-/** Each group as the list draws it: one line per row, stepped in per level, with its pills. */
+/** Each group as the list draws it: one line per row, stepped in per level, with its follow-up buttons. */
 function drawn(model: ListModel) {
   return Object.fromEntries(
     model.groups.map((group) => [
@@ -84,7 +84,7 @@ function drawn(model: ListModel) {
 }
 
 describe("where a follow-up shows (#564)", () => {
-  it("grouped by Status: an Open follow-up of a Measuring original shows in Open with its pill, and nested without one under the original", () => {
+  it("grouped by Status: an Open follow-up of a Measuring original shows in Open with its Follow-up of button, and nested without one under the original", () => {
     const rows = [request(8, "measuring"), request(15, "open", { followUpOf: "r8" })];
     expect(drawn(listViewModel(view, rows))).toEqual({
       "status:open": ["LAN-15 [Follow-up of LAN-8]"],
@@ -143,7 +143,7 @@ describe("one copy per group (#564)", () => {
 
 describe("an original that isn't visible (#564, #558)", () => {
   const rows = [request(8, "measuring"), request(15, "open", { followUpOf: "r8" })];
-  it("leaves the follow-up flat with no pill when a filter hides the original", () => {
+  it("leaves the follow-up flat with no Follow-up of button when a filter hides the original", () => {
     expect(drawn(listViewModel({ ...view, status: "open" }, rows))).toEqual({ "status:open": ["LAN-15"] });
     expect(drawn(listViewModel({ ...view, title: "15" }, rows))).toEqual({ "status:open": ["LAN-15"] });
   });
@@ -163,7 +163,7 @@ describe("an original that isn't visible (#564, #558)", () => {
 });
 
 describe("what counts (#564)", () => {
-  it("applies the filters to nested copies, and the original's pill counts only the follow-ups shown under it", () => {
+  it("applies the filters to nested copies, and the original's fold button counts only the follow-ups shown under it", () => {
     const rows = [
       request(8, "measuring"),
       request(15, "open", { followUpOf: "r8", title: "Mobile checkout" }),
@@ -183,7 +183,7 @@ describe("what counts (#564)", () => {
       "status:in_progress": ["LAN-17 [Follow-up of LAN-8]"],
       "status:measuring": ["LAN-8 [2 follow-ups]", "  LAN-17", "  LAN-15"],
     });
-    // No follow-up shown under it: no pill.
+    // No follow-up shown under it: no fold button.
     expect(drawn(listViewModel({ ...view, title: "result" }, mobile("Checkout result")))).toEqual({
       "status:measuring": ["LAN-8"],
     });
@@ -237,7 +237,7 @@ describe("folding an original's follow-ups (#564)", () => {
     request(15, "open", { followUpOf: "r8" }),
     request(26, "measuring", { followUpOf: "r15" }),
   ];
-  it("starts every original unfolded, and folding one hides its follow-ups under each of its copies, keeping its pill", () => {
+  it("starts every original unfolded, and folding one hides its follow-ups under each of its copies, keeping its fold button", () => {
     const folded = withFollowUpsFolded(view, "r15", true);
     expect(folded.foldedFollowUps).toEqual(["r15"]);
     expect(drawn(listViewModel(folded, rows))).toEqual({

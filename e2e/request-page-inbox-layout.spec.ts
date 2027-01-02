@@ -1,6 +1,7 @@
 /**
  * #635: the Request page in the Inbox layout. The bar (Back, the stepper on a deep link, the one next step or who it
- * waits on, the panel toggle), the title in the bar once it scrolls away, the Conversation jump, and the side panel:
+ * waits on, the panel toggle), the title in the bar once it scrolls away, the meta line (#719) with its jump to the
+ * comments, and the side panel:
  * the Requester's card, the editable properties, the Requester's other Requests under `seeable`, ] folding it for
  * good, and the popup below the 1080px dock width.
  */
@@ -13,6 +14,9 @@ import { settled } from "./helpers/settled";
 const bar = (page: Page) => page.locator('[data-slot="page-strip"]').first();
 const panel = (page: Page) => page.getByRole("complementary", { name: "Details", exact: true });
 const stepper = (page: Page) => page.getByRole("group", { name: /^Request \d+ of \d+ in the list$/ });
+const metaLine = (page: Page) => page.getByRole("main").locator("[data-detail-meta-line]");
+/** The meta line's Status and Priority, shown while the panel isn't docked (#719). */
+const metaControls = (page: Page) => metaLine(page).getByRole("group", { name: /^Properties: / });
 
 /** Sets a Request's age and, for work in progress, who has it. */
 async function shape(id: string, daysAgo: number, assignedTo?: string) {
@@ -50,29 +54,38 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await seedComment(newer, admin, "Thanks, looking.");
     // The list's default order: Open newest first (memberNewer, newer, older, memberOlder), then In progress (working).
 
-    // Admin, from a link: Back, the stepper in the default order, the next step and the toggle.
+    // Admin, from a link: Back, the stepper in the default order, the slot and the toggle. The Request waits on a PRD,
+    // which Ada filed, so the slot offers her the fix (#718).
     const page = admin.page;
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/requests/${newer}`);
     await expect(bar(page).getByRole("link", { name: "Back to Requests" })).toBeVisible();
     await expect(stepper(page)).toHaveAccessibleName("Request 2 of 5 in the list");
     await expect(stepper(page)).toContainText("2 of 5");
-    await expect(bar(page).getByRole("button", { name: "Pick up", exact: true })).toBeVisible();
+    await expect(bar(page).getByRole("button", { name: "Add PRD or brief", exact: true })).toBeVisible();
+    await expect(bar(page).getByRole("button", { name: "Pick up" })).toHaveCount(0);
     const toggle = bar(page).getByRole("button", { name: "Hide details" });
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
-    // The side panel: the card, the properties and the Requester's other Requests, newest first.
-    await expect(panel(page)).toContainText("Ada Admin");
+    // The side panel (#720): This Request's values first, with no Status or Submitted, then the Requester's card and
+    // their other Requests, newest first.
+    await expect(panel(page).getByRole("region", { name: "This Request" })).toBeVisible();
     await expect(panel(page).getByRole("combobox", { name: /^Priority: / })).toBeVisible();
-    const others = panel(page).getByRole("region", { name: "Other Requests" });
+    await expect(panel(page)).not.toContainText(/Status|Submitted/);
+    await expect(panel(page).locator("[data-detail-requester]")).toContainText(/Ada Admin.*Requested /);
+    const others = panel(page).getByRole("region", { name: "Their other Requests" });
     await expect(others.getByRole("link")).toHaveText([/Receipts arrive twice/, /Saved cards vanish/]);
     await page.screenshot({ path: info.outputPath("admin-1440.png") });
 
-    // Conversation (2) moves focus and scroll to the Conversation.
-    await hydrated(page.getByRole("link", { name: "Conversation (2)" }));
-    await page.getByRole("link", { name: "Conversation (2)" }).click();
-    await expect(page.locator("#conversation-heading")).toBeFocused();
-    await expect(page.locator("#conversation-heading")).toBeInViewport();
+    // #719, #720: docked, the meta line says the stage as text, the panel holds Priority, and neither is repeated. "2 comments" moves focus and scroll to the Activity stream (#721).
+    await expect(metaLine(page)).toBeVisible();
+    await expect(metaControls(page)).toBeHidden();
+    await expect(metaLine(page).locator('[data-detail-meta="stage"]')).toHaveText("Open");
+    await expect(metaLine(page).locator('[data-detail-meta="stage"]')).toBeVisible();
+    await hydrated(metaLine(page).getByRole("link", { name: "2 comments" }));
+    await metaLine(page).getByRole("link", { name: "2 comments" }).click();
+    await expect(page.getByRole("main").locator("#activity-heading")).toBeFocused();
+    await expect(page.getByRole("main").locator("#activity-heading")).toBeInViewport();
 
     // The title shows in the bar once it scrolls away, and goes once it's back.
     await page.setViewportSize({ width: 1440, height: 420 });
@@ -128,8 +141,10 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await page.keyboard.press("j");
     await expect(page).toHaveURL(new RegExp(`/requests/${newer}$`));
     await expect(panel(page)).toHaveCount(0);
-    // Folded, the state line carries Status and Priority.
-    await expect(page.getByRole("group", { name: /^Properties: Open/ })).toBeVisible();
+    // Folded, the meta line carries Status and Priority, and the stage isn't said twice.
+    await expect(metaControls(page)).toHaveAccessibleName(/^Properties: Open/);
+    await expect(metaControls(page)).toBeVisible();
+    await expect(metaLine(page).locator('[data-detail-meta="stage"]')).toBeHidden();
     await page.keyboard.press("]");
     await expect(panel(page)).toBeVisible();
 
@@ -137,6 +152,9 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     for (const width of [1024, 390]) {
       await page.setViewportSize({ width, height: 800 });
       await expect(panel(page)).toBeHidden();
+      // #719: below the dock the meta line's Status and Priority stay editable, as the state line's were.
+      await expect(metaControls(page)).toBeVisible();
+      await expect(metaControls(page).getByRole("combobox", { name: /^Priority: / })).toBeVisible();
       const show = bar(page).getByRole("button", { name: "Show details" });
       await show.click();
       const dialog = page.getByRole("dialog", { name: "Details" });
@@ -204,10 +222,10 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
       await page.locator("[data-detail-body]").evaluate((body) => body.scrollTo({ top: 0 }));
     }
 
-    // A Member who isn't the one to take the next step reads who it's waiting on.
+    // A Member who isn't the one to take the next step reads whose step it is (#718).
     await member.page.setViewportSize({ width: 1440, height: 900 });
     await member.page.goto(`/requests/${working}`);
-    await expect(bar(member.page)).toContainText("Waiting on Ada Admin to mark it Done");
+    await expect(bar(member.page)).toContainText("Ada to mark it Done");
     await expect(bar(member.page).getByRole("button", { name: "Mark Done", exact: true })).toHaveCount(0);
     await member.page.screenshot({ path: info.outputPath("member-1440.png") });
     // #696 (P7): the line is never cut, whoever it names. In the bar a long one takes a second line; below the
@@ -215,7 +233,7 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await withE2EDatabase(
       (sql) => sql`update profiles set full_name = 'Adaeze Oluwaseun Okafor-Bartholomew' where id = ${admin.id}`,
     );
-    const waiting = "Waiting on Adaeze Oluwaseun Okafor-Bartholomew to mark it Done";
+    const waiting = "Adaeze to mark it Done";
     await member.page.reload();
     const inBar = bar(member.page).getByText(waiting, { exact: true });
     await expect(inBar).toBeVisible();
@@ -237,10 +255,11 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     expect((await bar(member.page).boundingBox())!.height, "the bar keeps its height").toBe(barHeight);
     await member.page.screenshot({ path: info.outputPath("member-waiting-1024.png") });
 
-    // A Viewer: their line and the comment box (#661), and no action.
+    // A Viewer: what the Request waits on, the comment box (#661), and no action or sentence about their role (#718).
     await viewer.page.setViewportSize({ width: 1440, height: 900 });
     await viewer.page.goto(`/requests/${newer}`);
-    await expect(bar(viewer.page)).toContainText("You can comment but not change this Request.");
+    await expect(bar(viewer.page)).toContainText("Needs a PRD or brief from Adaeze");
+    await expect(viewer.page.getByRole("main")).not.toContainText("You can comment but not change this Request.");
     await expect(bar(viewer.page).getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
     await expect(viewer.page.getByRole("combobox", { name: "Comment" })).toBeVisible();
     await expect(panel(viewer.page).getByRole("combobox", { name: /^Priority: / })).toHaveCount(0);

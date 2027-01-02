@@ -5,6 +5,7 @@ import { provisionAndSignIn } from "./helpers/auth";
 import {
   dropReleasedRequest,
   LOCAL_DATABASE,
+  LONG_TITLE,
   row,
   SCHEMES,
   scheme,
@@ -12,55 +13,25 @@ import {
   seedCrowdedRows,
   shot,
 } from "./request-rows-and-empty-lines-fixtures";
+import {
+  borderedChips,
+  escape,
+  previewedTint,
+  showRequester,
+  textContrast,
+} from "./request-rows-and-empty-lines-checks";
 
 /**
- * Build 5.3 of #256 (#274): Request rows, status pills, empty lines and toolbar menus, driven as a person would.
- * A22 chips never overlap at 768 and 1024; A25 selected rows and the active Project keep their colours; A28 menu
- * icons; A213 priority at every status, changeable only while Open; A228 greyed statuses say why; chip text is at
- * least 11px and the Needs a PRD badge passes contrast in light and dark; phone titles take two lines; a slow tap shows
- * it is working. A224 each pill's own empty line; A215 chips and the match bar only for added filters, and Clear all
+ * Build 5.3 of #256 (#274): Request rows, the status menu, empty lines and toolbar menus, driven as a person would.
+ * Spec #715 (#716): rows put the title first and draw no bordered chip; one-line rows at 768, 1024 and 1440 with the
+ * preview folded overlap nothing (A22); Triage rows keep their signals whole while the Requester, the Project or the
+ * labels can give way, clamp a 170-character title at two lines, draw a dashed circle for nobody, and tell the
+ * previewed row from a hovered one. A25 selected rows and the active Project keep their colours; A28 menu icons; A213
+ * priority at every status, changeable only while Open; A228 greyed statuses say why; property text is at least 11px
+ * and "Needs a PRD or brief" passes contrast in light and dark; phone titles take two lines; a slow tap shows it is
+ * working. A224 each pill's own empty line; A215 chips and the match bar only for added filters, and Clear all
  * keeps the page's Project; A226 and A227 the Display and Add filter popovers.
  */
-
-type Box = { x: number; y: number; width: number; height: number };
-const overlaps = (a: Box, b: Box) =>
-  a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
-
-/** WCAG contrast of an element's text over what is painted behind it (its see-through washes laid over the page). */
-async function textContrast(target: Locator) {
-  return target.evaluate((element) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 1;
-    const context = canvas.getContext("2d", { willReadFrequently: true })!;
-    const rgba = (colour: string) => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = colour;
-      context.fillRect(0, 0, 1, 1);
-      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
-      return [r, g, b, a / 255] as const;
-    };
-    const layers: (readonly [number, number, number, number])[] = [];
-    for (let node: Element | null = element; node; node = node.parentElement) {
-      const layer = rgba(getComputedStyle(node).backgroundColor);
-      if (layer[3] > 0) layers.push(layer);
-      if (layer[3] >= 1) break;
-    }
-    let base: [number, number, number] = [255, 255, 255];
-    for (const [r, g, b, a] of layers.reverse())
-      base = [r * a + base[0] * (1 - a), g * a + base[1] * (1 - a), b * a + base[2] * (1 - a)];
-    const [tr, tg, tb, ta] = rgba(getComputedStyle(element).color);
-    const text = [tr * ta + base[0] * (1 - ta), tg * ta + base[1] * (1 - ta), tb * ta + base[2] * (1 - ta)];
-    const luminance = (channels: number[]) =>
-      channels
-        .map((value) => {
-          const c = value / 255;
-          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-        })
-        .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index], 0);
-    const [light, dark] = [luminance(text), luminance(base)].sort((a, b) => b - a);
-    return (light + 0.05) / (dark + 0.05);
-  });
-}
 
 /** Escape closes one menu level at a time; press it until no menu is left. */
 async function closeMenus(page: Page) {
@@ -93,7 +64,8 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
     // narrow for the preview keeps Inbox triage's rows, which carry no labels; their meta line is checked instead.
     await page.addInitScript(() => window.localStorage.setItem("lane:request-preview", "folded"));
 
-    // A22: the labels "+N" chip, the first label, the Project chip and the avatar never overlap, and chip text is at least 11px.
+    // Spec #715 (#716): one-line rows, the preview folded. A22: nothing on a row overlaps (the code, the glyphs, the
+    // title and each property), property text is at least 11px, and no row draws a bordered chip.
     for (const width of [768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const colorScheme of SCHEMES) {
@@ -102,119 +74,157 @@ test("rows read clearly at every width, in light and dark (#274)", async ({ page
         await expect(open).toBeVisible();
         // The stored fold reaches the rows only once the list has hydrated; read which rows it shows after that.
         await expect(page.locator('[data-slot="request-workspace-keyboard"][data-ready="true"]')).toHaveCount(1);
-        const oneLine = (await open.getAttribute("data-compact-row")) === "true";
-        const labels = open.locator('[data-row-property="requestType"] [data-label-tag]');
-        if (oneLine) {
-          await expect(labels).toHaveCount(2);
-          await expect(labels.last()).toHaveText("+2");
-        } else await expect(open).toHaveAttribute("data-triage-row", "");
-        const parts = [
-          ...(oneLine ? [labels.first(), labels.last()] : [open.locator("[data-request-code]")]),
-          open.locator('[data-row-property="project"] button'),
-          open.locator('[data-row-property="pickedUpBy"] button'),
-        ];
-        // The stored fold reaches the rows once the page hydrates, so wait for the chips to settle into their layout.
-        const laidOut = () => Promise.all(parts.map((part) => part.boundingBox()));
-        await expect
-          .poll(async () => (await laidOut()).every(Boolean), `every chip is laid out at ${width}`)
-          .toBe(true);
-        const boxes = await laidOut();
-        for (let a = 0; a < boxes.length; a++)
-          for (let b = a + 1; b < boxes.length; b++)
-            expect(overlaps(boxes[a]!, boxes[b]!), `chips ${a} and ${b} overlap at ${width} ${colorScheme}`).toBe(
-              false,
-            );
-        const rowBox = (await open.boundingBox())!;
-        for (const box of boxes) expect(box!.x + box!.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 0.5);
-        for (const chip of [
-          ...(oneLine ? [labels.last()] : []),
-          open.locator('[data-row-property="project"] button > *'),
-        ])
+        await expect(open).toHaveAttribute("data-compact-row", "true");
+        await showRequester(page);
+        // Every row's visible parts, laid out side by side and inside the row. The right-hand cluster clips what
+        // outgrows it at its start, so each of its parts counts only where the cluster shows it.
+        const crowding = await page.locator("[data-request-grid] [data-compact-row]").evaluateAll((rows) =>
+          rows.flatMap((element) => {
+            const content = element.querySelector<HTMLElement>('[role="gridcell"]:last-child')!;
+            const cluster = content.querySelector<HTMLElement>(":scope > div")?.getBoundingClientRect();
+            const shown = (part: HTMLElement) => {
+              const box = part.getBoundingClientRect();
+              if (!cluster || part.parentElement === content) return box;
+              const left = Math.max(box.left, cluster.left);
+              const right = Math.min(box.right, cluster.right);
+              return new DOMRect(left, box.top, Math.max(0, right - left), box.height);
+            };
+            const boxes = [
+              // The code, the glyphs and the title, then each part of the right-hand cluster.
+              ...content.querySelectorAll<HTMLElement>(":scope > :not(div), :scope > div > *"),
+            ]
+              .map((part) => [part, shown(part)] as const)
+              .filter(([, box]) => box.width > 0.5);
+            const name = element.getAttribute("data-grid-row");
+            const edge = element.getBoundingClientRect();
+            // The Project and the labels shorten before a signal is cut.
+            const giving = [
+              ...content.querySelectorAll<HTMLElement>(
+                ":scope > div > :is([data-row-property='requester'], [data-row-property='project'], [data-row-property='requestType'])",
+              ),
+            ].some((part) => part.getBoundingClientRect().width > 0.5);
+            const cutSignals = [
+              ...content.querySelectorAll<HTMLElement>(
+                ":scope > div > :is([data-row-property='follow-up-of'], [data-row-property='follow-ups'], [data-row-property='needs-prd'], [data-row-property='concerns'], [data-row-property='due'])",
+              ),
+            ].filter((signal) => cluster && signal.getBoundingClientRect().left < cluster.left - 0.5);
+            return [
+              ...(giving
+                ? cutSignals.map((signal) => `${name}: ${signal.textContent} cut while others can give way`)
+                : []),
+              ...boxes.flatMap(([a, boxA], index) =>
+                boxes
+                  .slice(index + 1)
+                  .filter(
+                    ([, boxB]) =>
+                      boxA.left < boxB.right - 0.5 &&
+                      boxB.left < boxA.right - 0.5 &&
+                      boxA.top < boxB.bottom - 0.5 &&
+                      boxB.top < boxA.bottom - 0.5,
+                  )
+                  .map(([b]) => `${name}: ${a.textContent || a.tagName} over ${b.textContent || b.tagName}`),
+              ),
+              ...boxes
+                .filter(([, box]) => box.right > edge.right + 0.5)
+                .map(([part]) => `${name}: ${part.textContent} past the row's end`),
+            ];
+          }),
+        );
+        expect(crowding, `one-line rows crowd at ${width} ${colorScheme}`).toEqual([]);
+        expect(await borderedChips(page), `bordered chips on one-line rows at ${width} ${colorScheme}`).toEqual([]);
+        const project = open.locator('[data-row-property="project"] button');
+        if (await project.isVisible())
           expect(
-            Number.parseFloat(await chip.evaluate((element) => getComputedStyle(element).fontSize)),
+            Number.parseFloat(await project.evaluate((element) => getComputedStyle(element).fontSize)),
           ).toBeGreaterThanOrEqual(11);
 
-        // The "Needs a PRD or brief" badge passes AA for its small text, in both themes.
-        const needsPrdBadge = row(page, seeded.needsPrd).locator('[data-row-property="needs-prd"] > *');
-        await expect(needsPrdBadge).toHaveText("Needs a PRD or brief");
-        expect(
-          await textContrast(needsPrdBadge),
-          `Needs a PRD badge contrast at ${width} ${colorScheme}`,
-        ).toBeGreaterThanOrEqual(4.5);
+        // "Needs a PRD or brief" is a word in the warning ink, and passes AA for its small text in both themes.
+        const needsPrd = row(page, seeded.needsPrd).locator('[data-row-property="needs-prd"]');
+        await expect(needsPrd).toHaveText("Needs a PRD or brief");
+        expect(await textContrast(needsPrd), `Needs a PRD contrast at ${width} ${colorScheme}`).toBeGreaterThanOrEqual(
+          4.5,
+        );
         await shot(page, info, `list-${width}-${colorScheme}`);
       }
     }
 
-    // Inbox triage's meta line hides what spills out of it, so each pill on it must fit its height whole: a 20px line
-    // once cut every pill's top and bottom border off. Triage rows show beside an open preview, so this tab, in the
-    // same session, doesn't take the folded preview this test's own tab is given.
+    // Triage rows show beside an open preview (and on a list too narrow for one), so this tab, in the same session,
+    // doesn't take the folded preview this test's own tab is given.
     const triageTab = await page.context().newPage();
     await triageTab.addInitScript(() => window.localStorage.removeItem("lane:request-preview"));
-    for (const width of [768, 1024, 1440]) {
+    for (const width of [390, 768, 1024, 1440]) {
       await triageTab.setViewportSize({ width, height: 900 });
       for (const colorScheme of SCHEMES) {
         await triageTab.goto("/");
         await scheme(triageTab, colorScheme);
         const triageRow = row(triageTab, seeded.open);
         await expect(triageRow).toHaveAttribute("data-triage-row", "");
-        // Every bordered box drawn on the line (the pills' outlines), as [its text, how far its top and bottom pass the
-        // line's]. #696: a pill with no room on the line starts below it and isn't drawn.
-        const outlines = await triageRow.locator("[data-row-meta]").evaluate((line) => {
-          const bounds = line.getBoundingClientRect();
-          return [...line.querySelectorAll("*")]
-            .filter((element) => {
-              const style = getComputedStyle(element);
-              return (
-                style.borderTopStyle !== "none" &&
-                Number.parseFloat(style.borderTopWidth) > 0 &&
-                element.getBoundingClientRect().top < bounds.bottom
-              );
-            })
-            .map((element) => {
-              const box = element.getBoundingClientRect();
-              return [element.textContent, Math.max(0, bounds.top - box.top, box.bottom - bounds.bottom)] as const;
-            });
-        });
-        expect(outlines.length, "the meta line shows the Project's pill").toBeGreaterThanOrEqual(1);
-        expect(
-          outlines.filter(([, cut]) => cut > 0.5),
-          `pills cut off by the meta line at ${width} in ${colorScheme}`,
-        ).toEqual([]);
+        await expect(triageTab.locator('[data-slot="request-workspace-keyboard"][data-ready="true"]')).toHaveCount(1);
+        // Every give-way part has text to give: the Requester too.
+        await showRequester(triageTab);
+        expect(await borderedChips(triageTab), `bordered chips on Triage rows at ${width} ${colorScheme}`).toEqual([]);
 
-        // #696 (L1, L2): a pill is drawn whole or not on the line. No box on any row's meta line holds less than its
-        // words, and the due tag is on the line with all of its words. A long Project name still ends at its own
-        // widest (its pill opens the whole name), which is not the line squeezing it.
-        // The follow-up shows twice: under the Request it follows up, and in its own place.
+        // Spec #715: blocked, concerns and due keep their words, and Follow-up of and the fold stay whole and on the
+        // line, while the Requester, the Project or the labels still have text to give. #696: once they have none, a
+        // signal is whole or off the line, never a stub. The follow-up shows twice: under the Request it follows up,
+        // and in its own place.
         await expect(row(triageTab, crowded.followUp).first()).toHaveAttribute("data-triage-row", "");
-        const stubs = await triageTab.locator("[data-triage-row] [data-row-meta]").evaluateAll((lines) =>
-          lines.flatMap((line) =>
-            [...line.querySelectorAll("*")]
-              .filter((element) => {
-                const cap = getComputedStyle(element).maxWidth;
-                const widest = cap.endsWith("px") ? Number.parseFloat(cap) : Number.NaN;
-                return (
-                  element.textContent?.trim() &&
-                  element.scrollWidth > element.clientWidth + 0.5 &&
-                  !(element.clientWidth >= widest - 0.5)
-                );
-              })
-              .map((element) => `${element.textContent} (${element.clientWidth} of ${element.scrollWidth}px)`),
-          ),
+        const cut = await triageTab.locator("[data-triage-row] [data-row-meta]").evaluateAll((lines) =>
+          lines.flatMap((line) => {
+            const kinds = ["follow-up-of", "follow-ups", "needs-prd", "concerns", "due"];
+            const signals = [...line.querySelectorAll<HTMLElement>("[data-row-property]")].filter((part) =>
+              kinds.includes(part.dataset.rowProperty!),
+            );
+            if (!signals.length) return [];
+            // The signals' own shelf, and the line's middle around it with the parts that give way.
+            const shelf = signals[0].parentElement!.getBoundingClientRect();
+            const middle = signals[0].parentElement!.parentElement!;
+            const edge = middle.getBoundingClientRect();
+            const giving = [...middle.children]
+              .filter((part) =>
+                ["requester", "project", "requestType"].includes(part.getAttribute("data-row-property")!),
+              )
+              .some((part) => part.getBoundingClientRect().width > 0.5);
+            return signals.flatMap((signal) => {
+              const box = signal.getBoundingClientRect();
+              const off = box.top >= shelf.bottom - 0.5;
+              const stub = !off && box.right > edge.right + 0.5;
+              if (stub) return [`${signal.textContent}: a stub, ending at ${box.right} past the line's ${edge.right}`];
+              return giving && off ? [`${signal.textContent}: off the line`] : [];
+            });
+          }),
         );
-        expect(stubs, `pills shrunk to a stub at ${width} in ${colorScheme}`).toEqual([]);
-        // The pill that folds its follow-ups is a control, so it is always on the line and takes a click.
+        expect(cut, `signals cut at ${width} in ${colorScheme}`).toEqual([]);
+        // The fold is a control, so it takes a click.
         const fold = row(triageTab, crowded.original).locator('[data-row-property="follow-ups"]');
         await fold.click({ trial: true });
-        if (LOCAL_DATABASE) {
-          const dueTag = row(triageTab, crowded.original).locator('[data-row-property="due"]');
-          await expect(dueTag).toHaveText("Due in 2 days");
-          const dueBox = (await dueTag.boundingBox())!;
-          const lineBox = (await row(triageTab, crowded.original).locator("[data-row-meta]").boundingBox())!;
-          expect(overlaps(dueBox, lineBox), `the due tag is on the meta line at ${width}`).toBe(true);
-          expect(dueBox.x + dueBox.width, `the due tag ends inside the meta line at ${width}`).toBeLessThanOrEqual(
-            lineBox.x + lineBox.width + 0.5,
+        if (LOCAL_DATABASE)
+          await expect(row(triageTab, crowded.original).locator('[data-row-property="due"]')).toHaveText(
+            "Due in 2 days",
           );
-        }
+
+        // The 170-character title takes two lines, then is cut, with no tooltip; the row's name reads it whole.
+        const longRow = row(triageTab, crowded.long);
+        const longTitle = longRow.locator("a[data-request-title]");
+        await expect(longTitle).toHaveText(LONG_TITLE);
+        await expect(longTitle).not.toHaveAttribute("title", /.*/);
+        await expect(longRow).toHaveAccessibleName(new RegExp(`^LAN-\\d+, ${escape(LONG_TITLE)}\\. `));
+        const clamp = await longTitle.evaluate((element) => ({
+          lines: element.clientHeight / Number.parseFloat(getComputedStyle(element).lineHeight),
+          cut: element.scrollHeight > element.clientHeight + 0.5,
+        }));
+        expect(Math.round(clamp.lines), `the long title's lines at ${width}`).toBe(2);
+        expect(clamp.cut, `the long title is cut at ${width}`).toBe(true);
+        // Nobody is assigned: a dashed circle in the avatar's place, and one avatar on every other row.
+        await expect(longRow.locator('[data-row-property="pickedUpBy"] [data-nobody]')).toHaveCSS(
+          "border-top-style",
+          "dashed",
+        );
+        // The avatar is drawn, not read: the assignee is in the button's and the row's names.
+        await expect(triageRow.locator("[role='img']")).toHaveCount(1);
+
+        // #693: the previewed row is told from a hovered one, and keeps its tint hovered and checked.
+        if (width === 1440) await previewedTint(triageTab, row(triageTab, crowded.long), triageRow);
         await shot(triageTab, info, `triage-${width}-${colorScheme}`);
       }
     }

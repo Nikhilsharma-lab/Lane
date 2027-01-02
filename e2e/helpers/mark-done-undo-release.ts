@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { isItLivePrompt, isItLiveRelease, journeyStep } from "./journey";
+import { expectStage, isItLivePrompt, isItLiveRelease } from "./journey";
 import { observeJourneyReads } from "./journey-read-observer";
 import {
   doneToast,
@@ -123,7 +123,7 @@ export async function verifyPendingReleaseSkippedUndo(driver: UndoDriver, captur
   await expectPaletteUndo(page, false);
   await expect(
     page
-      .getByRole("region", { name: "Journey", exact: true })
+      .getByRole("region", { name: "Activity", exact: true })
       .getByRole("button", { name: "Record release", exact: true }),
   ).toBeVisible();
   await capture("failed-earlier-release-skips-undo-with-terminal-feedback");
@@ -132,20 +132,20 @@ export async function verifyPendingReleaseSkippedUndo(driver: UndoDriver, captur
 /** Real saved-status regression: no reload, unchanged agreement revision, passive read evidence. */
 export async function verifySavedStatusSkippedUndo(driver: UndoDriver, orgId: string, capture: Capture) {
   const { page } = driver;
-  await expect(journeyStep(page, "Open", "current step")).toBeVisible();
+  await expectStage(page, "Open");
   const observer = await observeJourneyReads(page, orgId, driver.request.id);
   const phases: { name: string; at: string; readCount: number }[] = [];
   const phase = (name: string) => phases.push({ name, at: new Date().toISOString(), readCount: observer.count() });
   try {
     phase("before-pickup");
     await driver.pickUp();
-    await expect(journeyStep(page, "In progress", "current step")).toBeVisible();
+    await expectStage(page, "In progress");
     phase("saved-pickup-visible");
-    // #278: the Journey shows the live step before its read; the read follows once the pickup has answered.
+    // #278, #721: the stage shows the live step before the journey read; the read follows once the pickup has answered.
     await expect.poll(() => observer.count(), { timeout: 20_000 }).toBeGreaterThan(0);
     const beforeDone = observer.count();
     await verifyPendingReleaseSkippedUndo(driver, capture);
-    await expect(journeyStep(page, "Done", "current step")).toBeVisible();
+    await expectStage(page, "Done");
     phase("saved-done-visible-after-skipped-undo");
     await expect.poll(() => observer.count(), { timeout: 20_000 }).toBeGreaterThan(beforeDone);
     // No extra read is required for the unchanged-status refresh after skipped Undo.

@@ -124,6 +124,8 @@ const journeyRequests = {
   closedInProgress: randomUUID(),
   olderDone: randomUUID(),
 };
+// #717: one journey Request sits in a Project, so the counts split by Project.
+const journeyProject = randomUUID();
 
 beforeAll(async () => {
   await db
@@ -202,6 +204,9 @@ beforeAll(async () => {
   // Released and closed Requests can never be deleted (0029, 0030), so they live in their own
   // workspace, which the test database reset removes.
   await db.insert(organizations).values({ id: JOURNEY_ORG, name: "Loaders journey", slug: "loaders-journey" });
+  await db
+    .insert(projects)
+    .values({ id: journeyProject, orgId: JOURNEY_ORG, name: "Loader journey project", createdBy: MEMBER });
   const journeyRow = (id: string, title: string, at: number, facts: Partial<typeof requests.$inferInsert>) => ({
     id,
     orgId: JOURNEY_ORG,
@@ -220,6 +225,7 @@ beforeAll(async () => {
     }),
     journeyRow(journeyRequests.dueSoon, "Loader Measuring, due in 2 days", 7, {
       releaseState: released("2026-10-30"),
+      projectId: journeyProject,
     }),
     journeyRow(journeyRequests.overdue, "Loader Measuring, overdue", 6, { releaseState: released("2026-10-20") }),
     journeyRow(journeyRequests.closedInProgress, "Loader closed without a result", 5, {
@@ -373,19 +379,32 @@ describe("loadRequestList", () => {
     expect(rows.map((row) => row.projectId)).toEqual(expect.arrayContaining([memberProject, null]));
   });
 
-  it("counts every finished Request the reader can see by status, in the same one statement (A212)", async () => {
-    const { result, statements } = await queryCounter.measure(() => loadRequestList(journeyMember));
+  it("counts every Request the reader can see by status, in the same one statement (A212)", async () => {
+    const { result, statements } = await queryCounter.measure(() => loadRequestList(journeyMember, journeyNow));
     expect(statements).toBeLessThanOrEqual(1);
-    expect(result.finishedCounts).toEqual({ done: 2, measuring: 3, closed: 1 });
+    // #717 (decision 2 on spec #715): Open, In progress and Due soon or overdue too, and each Project's own counts,
+    // from the same read. The In progress Request closed without a result counts as Closed.
+    expect(result.statusCounts).toEqual({
+      open: 1,
+      in_progress: 0,
+      done: 2,
+      measuring: 3,
+      closed: 1,
+      due: 2,
+      projects: {
+        [journeyProject]: { open: 0, in_progress: 0, done: 0, measuring: 1, closed: 0, due: 1 },
+        none: { open: 1, in_progress: 0, done: 2, measuring: 2, closed: 1, due: 1 },
+      },
+    });
     // More than the latest page: the headers count the Done Requests still on the server.
-    expect((await loadRequestList(member)).finishedCounts.done).toBeGreaterThanOrEqual(
+    expect((await loadRequestList(member)).statusCounts.done).toBeGreaterThanOrEqual(
       doneRequests.length + viewerDone.length,
     );
     // A Viewer counts what a member counts, and another workspace counts nothing of this one.
-    expect((await loadRequestList(viewer)).finishedCounts).toEqual((await loadRequestList(member)).finishedCounts);
+    expect((await loadRequestList(viewer)).statusCounts).toEqual((await loadRequestList(member)).statusCounts);
     expect(
-      (await loadRequestList({ userId: "user_nobody", orgId: "org_loaders_empty", role: "member" })).finishedCounts,
-    ).toEqual({ done: 0, measuring: 0, closed: 0 });
+      (await loadRequestList({ userId: "user_nobody", orgId: "org_loaders_empty", role: "member" })).statusCounts,
+    ).toEqual({ open: 0, in_progress: 0, done: 0, measuring: 0, closed: 0, due: 0, projects: {} });
   });
 
   it("pages older Done Requests from the oldest one shown, in one statement and inside the workspace", async () => {

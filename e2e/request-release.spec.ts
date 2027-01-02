@@ -3,12 +3,13 @@ import { nextActionResponse } from "./helpers/action-response";
 import { createReviewTeam, createRequestThroughIntake } from "./helpers/reviewers";
 import { removeTestMember, setTestMemberRole } from "./helpers/workspaces";
 import {
+  activitySection,
   answerIsItLive,
   chooseJourneyMore,
-  journey,
+  expectStage,
   journeyPopup,
-  journeyStep,
   recordReleaseInPrompt,
+  streamRow,
 } from "./helpers/journey";
 import {
   dispatchWindowReturn,
@@ -24,7 +25,7 @@ import {
 // new Requests take a measurement plan, which offers 7/14/30/90). Recorded today, the result is due in 7 days: outside
 // the 3-day due-soon range, so the list row carries no due tag. Due-soon/overdue tags are proven with a controlled
 // clock in request-journey.test.ts and release-actions-recording.test.ts.
-test("Is it live? records the release; the timeline, due tag, correction and handover survive reloads", async ({
+test("Is it live? records the release; the stream, due tag, correction and handover survive reloads", async ({
   browser,
   page,
 }, testInfo) => {
@@ -40,18 +41,24 @@ test("Is it live? records the release; the timeline, due tag, correction and han
           windowDays: 7,
         });
         lastPath = `/requests/${request.id}`;
-        const release = journey(page);
-        await expect(journeyStep(page, "Open", "current step")).toContainText("Requested by Review PM");
+        const release = activitySection(page);
+        await expect(streamRow(page, "requested this")).toContainText("Review PM requested this");
         await page.getByRole("button", { name: "Pick up", exact: true }).click();
         // Wait for the saved pickup before reloading, or the reload can cancel it.
-        await expect(page.getByRole("button", { name: "Mark Done", exact: true })).toBeEnabled({ timeout: 20_000 });
+        await expect(
+          page
+            .locator('[data-slot="request-lifecycle-actions"]:visible')
+            .getByRole("button", { name: "Mark Done", exact: true }),
+        ).toBeEnabled({ timeout: 20_000 });
         await page.reload();
-        await expect(journeyStep(page, "In progress", "current step")).toContainText(
-          "Mark Done when the work is finished.",
-        );
+        await expectStage(page.getByRole("main"), "In progress");
+        await expect(release).not.toContainText("Mark Done when the work is finished.");
         // Exposure cannot predate the agreement made moments ago, so this run records today and checks the live
         // countdown. Due/overdue boundaries are proven with a controlled clock in release-actions-recording.test.ts.
-        await page.getByRole("button", { name: "Mark Done", exact: true }).click();
+        await page
+          .locator('[data-slot="request-lifecycle-actions"]:visible')
+          .getByRole("button", { name: "Mark Done", exact: true })
+          .click();
         await answerIsItLive(page, "yes");
         await recordReleaseInPrompt(page, "Staging acceptance: agreed audience exposure log");
         // A recorded release ends Undo Done: its Marked Done toast became "Release recorded", with no Undo.
@@ -59,12 +66,13 @@ test("Is it live? records the release; the timeline, due tag, correction and han
           page.getByRole("region", { name: /^Messages/ }).getByRole("button", { name: "Undo", exact: true }),
         ).toHaveCount(0);
         await page.reload();
-        await expect(journeyStep(page, "Done", "finished")).toContainText("Marked Done on ");
-        const measuring = journeyStep(page, "Measuring", "current step");
-        await expect(measuring).toContainText(`Released to `);
-        await expect(measuring.getByRole("status")).toHaveText(/^Result due .+ · Due in 7 days$/);
-        // The countdown is in one place on the Request page: the Measuring step, not a due tag by the status.
-        await expect(page.locator("[data-detail-status] [data-due]")).toHaveCount(0);
+        await expect(streamRow(page, "marked it Done")).toBeVisible({ timeout: 30_000 });
+        await expect(streamRow(page, "Release recorded")).toContainText("Audience: ");
+        // The meta line is the one place that counts down (#719, #721).
+        await expect(page.getByRole("main").locator("[data-detail-meta-line]")).toContainText("due in 7 days");
+        await expect(release).not.toContainText("Due in 7 days");
+        // The countdown is not in the side panel, which has no Status since spec #715 (#720).
+        await expect(page.locator("[data-detail-panel]")).not.toContainText("Due in");
         // Seven days out is not due soon: the row reads Measuring, carries no due tag and is not under Due soon or overdue.
         await page.goto("/?status=measuring");
         const row = page.locator(`[role=row][data-request-id="${request.id}"]`);
@@ -97,13 +105,15 @@ test("Is it live? records the release; the timeline, due tag, correction and han
           release.getByText("Evidence: Staging acceptance: corrected exposure log link", { exact: true }),
         ).toBeVisible({ timeout: 20_000 });
         await expect(correction).toHaveCount(0);
-        await expect(release.getByRole("heading", { name: "Journey", exact: true })).toBeFocused();
+        await expect(release.getByRole("heading", { name: "Activity", exact: true })).toBeFocused();
         reads.stop();
         await page.reload();
         await expect(
           release.getByText("Evidence: Staging acceptance: corrected exposure log link", { exact: true }),
         ).toBeVisible();
-        await expect(release.getByText(/· Due in 7 days$/)).toBeVisible();
+        await expect(streamRow(page, "Release corrected")).toContainText(
+          "Acceptance fixture: evidence pointed at the wrong log",
+        );
         // #281 (B33): Priority never vanishes; once the work is picked up it reads as text.
         await expect(page.locator("[data-detail-priority]:visible").getByRole("combobox")).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -117,23 +127,24 @@ test("Is it live? records the release; the timeline, due tag, correction and han
     // The role change applies on the new Admin's next request.
     const admin = team.pages[1];
     await admin.goto(lastPath);
-    const panel = admin.getByRole("region", { name: "Journey", exact: true });
+    const panel = admin.getByRole("region", { name: "Activity", exact: true });
     await chooseJourneyMore(admin, "Hand over to a new Requester");
     const handover = journeyPopup(admin, "Hand over to a new Requester");
     await handover.getByRole("combobox", { name: "New Requester" }).click();
     await admin.getByRole("option", { name: "Review Developer" }).click();
     await handover.getByLabel("Handover reason").fill("Original owner left the acceptance workspace");
     await handover.getByRole("button", { name: "Hand over" }).click();
-    await expect(panel).toContainText("Requester: Review Developer", { timeout: 20_000 });
+    // The handover is a row of the stream, with its reason (#721); the side panel's card names the new Requester (#720).
+    await expect(streamRow(admin, "Handed over")).toContainText("Review Developer", { timeout: 20_000 });
     await admin.reload();
-    await expect(panel).toContainText("Requester: Review Developer");
-    await expect(panel.getByText(/· Due in 7 days$/)).toBeVisible();
+    await expect(streamRow(admin, "Handed over")).toContainText("Review Developer");
+    await expect(panel).toContainText("Original owner left the acceptance workspace");
   } finally {
     await team.close(testInfo);
   }
 });
 
-test("Journey rejects a read begun before editing and refreshes at the viewer's midnight or the server's, whichever comes first", async ({
+test("Activity rejects a read begun before editing and refreshes at the viewer's midnight or the server's, whichever comes first", async ({
   browser,
   page,
 }, testInfo) => {
@@ -143,12 +154,19 @@ test("Journey rejects a read begun before editing and refreshes at the viewer's 
   try {
     const request = await createRequestThroughIntake(team, "Journey refresh ordering acceptance", { windowDays: 7 });
     await page.getByRole("button", { name: "Pick up", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Mark Done", exact: true }).click();
+    await expect(
+      page
+        .locator('[data-slot="request-lifecycle-actions"]:visible')
+        .getByRole("button", { name: "Mark Done", exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
+    await page
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true })
+      .click();
     await answerIsItLive(page, "yes");
     await recordReleaseInPrompt(page, "Acceptance: original exposure evidence");
     let reads = await observeJourneyReads(page, request.id, team.orgId);
-    const panel = journey(page);
+    const panel = activitySection(page);
     // #277: the correction opens in its Journey popup.
     const correction = journeyPopup(page, "Correct release");
     const evidence = correction.getByLabel("Release evidence", { exact: true });
@@ -171,7 +189,7 @@ test("Journey rejects a read begun before editing and refreshes at the viewer's 
       await expect(evidence).toHaveValue("Acceptance: still editing this draft");
       await expect(evidence).toBeFocused();
       // The popup is modal, so the Journey behind it is hidden from the accessibility tree; read it by its id.
-      const behind = page.locator("#journey");
+      const behind = page.locator("#activity");
       await expect(behind.getByText("Evidence: Acceptance: original exposure evidence", { exact: true })).toBeVisible();
       await expect(
         behind.getByText("Evidence: Acceptance: evidence saved in the other tab", { exact: true }),
@@ -213,10 +231,9 @@ test("Journey rejects a read begun before editing and refreshes at the viewer's 
       expect(reads.count()).toBe(before + 1);
       await page.clock.setSystemTime(Date.now());
       await midnight.deliver();
-      await expect(journeyStep(page, "Measuring", "current step").getByRole("status")).toHaveText(
-        /^Result due .+ · Due in 7 days$/,
-      );
-      await expect(panel.getByRole("button", { name: "Close Request", exact: true })).toBeDisabled();
+      await expect(page.getByRole("main").locator("[data-detail-meta-line]")).toContainText("due in 7 days");
+      // Before its day Close Request isn't offered, not even greyed (#721).
+      await expect(panel.getByRole("button", { name: "Close Request", exact: true })).toHaveCount(0);
       await expect(panel.getByRole("alert")).toHaveCount(0);
       await page.clock.fastForward(5000);
       await page.waitForTimeout(300);
@@ -247,7 +264,7 @@ test("Journey rejects a read begun before editing and refreshes at the viewer's 
     // The installed clock holds the popup's exit animation, so the modal popup still hides the Journey from the
     // accessibility tree; read it by its id.
     await expect(
-      page.locator("#journey").getByText("Evidence: Acceptance: evidence saved in the other tab", { exact: true }),
+      page.locator("#activity").getByText("Evidence: Acceptance: evidence saved in the other tab", { exact: true }),
     ).toBeVisible();
     await page.waitForTimeout(300);
     expect(reads.count()).toBe(before + 1);
