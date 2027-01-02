@@ -273,7 +273,6 @@ export function DetailMetaLine({
         role="group"
         aria-label={`Properties: ${stateLineText(journey, request.priority, { kind: "none" })}`}
         data-detail-meta-controls=""
-        data-detail-state-line=""
       >
         {statusControl}
         {countdownWords}

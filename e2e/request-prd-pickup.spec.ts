@@ -3,14 +3,15 @@ import { expect, test, type Page } from "./helpers/test";
 import { withE2EDatabase } from "./helpers/database";
 import { createRoleWorkspace, hydrated, seedRoleRequest } from "./helpers/role-workspace";
 
-// #534 (#497): a measured Open Request without a PRD wears "Needs a PRD or brief" on the list, the Alert under the
-// title says "Add a PRD or brief before pickup." (#591), and adding a PRD on the Request page lets it be picked up.
+// #534 (#497): a measured Open Request without a PRD wears "Needs a PRD or brief" on the list, its PRD section says
+// "Needed before this can be picked up." (#719: the Alert under the title is gone), and adding a PRD on the Request
+// page lets it be picked up.
 // #718: the bar never greys Pick up; it offers whoever can add the PRD "Add PRD or brief", which brings the PRD
 // section's own control into the column's view and focuses it without moving the frame around the column.
 
 const LINK = "https://docs.google.com/document/d/checkout-prd";
 const NEEDS = "Needs a PRD or brief";
-const REASON = "Add a PRD or brief before pickup.";
+const NEEDED = "Needed before this can be picked up.";
 
 const row = (page: Page, id: string) =>
   page.locator(`[data-request-grid] [data-request-id="${id}"]`).filter({ visible: true });
@@ -60,7 +61,8 @@ test("#534, #718: the list badge, the bar's Add PRD or brief, and a PRD that let
       await test.step(`at ${width}, the bar offers Add PRD or brief, which focuses the section's control alone`, async () => {
         await page.setViewportSize({ width, height: 700 });
         await page.goto(`/requests/${needs}`);
-        await expect(page.locator("[data-pickup-blocked]")).toContainText(REASON);
+        await expect(page.getByRole("region", { name: "PRD or brief", exact: true })).toContainText(NEEDED);
+        await expect(page.getByRole("main").getByText("Can’t pick up yet")).toHaveCount(0);
         const bar = page.getByRole("main").locator('[data-slot="page-strip"]');
         await expect(bar.getByRole("button", { name: "Pick up" })).toHaveCount(0);
         const fix = bar.getByRole("button", { name: "Add PRD or brief", exact: true });
@@ -86,7 +88,7 @@ test("#534, #718: the list badge, the bar's Add PRD or brief, and a PRD that let
       await popover.getByRole("textbox", { name: "PRD or brief link" }).fill(LINK);
       await popover.getByRole("button", { name: "Save link", exact: true }).click();
       await expect(section.getByRole("link", { name: /docs\.google\.com/ })).toHaveAttribute("href", LINK);
-      await expect(page.locator("[data-pickup-blocked]")).toHaveCount(0);
+      await expect(section).not.toContainText(NEEDED);
       const pickUp = strip(page).getByRole("button", { name: "Pick up", exact: true });
       await expect(pickUp).toBeEnabled();
       await pickUp.click();

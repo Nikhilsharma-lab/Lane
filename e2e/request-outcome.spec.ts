@@ -38,6 +38,10 @@ async function releasedRequest(team: ReviewTeam, page: Page, title: string) {
   await form.getByRole("button", { name: "Mark as released" }).click();
   await expect(release.getByText(/· Due in 14 days$/)).toBeVisible();
   await expect(release.getByRole("heading", { name: "Journey", exact: true })).toBeFocused();
+  // #719: the meta line under the title counts down too (the Journey's countdown goes in #721).
+  await expect(page.getByRole("main").locator("[data-detail-meta-line]")).toContainText(
+    /Measuring\s*until \d{1,2} \w{3}( \d{4})? · due in 14 days/,
+  );
   return path;
 }
 test("Is it live? Not yet keeps Undo; exception closure, correction, follow-up and handover survive reloads", async ({
@@ -63,8 +67,12 @@ test("Is it live? Not yet keeps Undo; exception closure, correction, follow-up a
         await followUp.getByRole("button", { name: "Create follow-up Request" }).dblclick();
         await page.waitForURL((url) => !url.pathname.endsWith(path));
         await expect(page.getByRole("region", { name: "Journey", exact: true })).toContainText("Follow-up of");
-        // #534: a Follow-up starts without a PRD, so its Pick up says what it needs.
-        await expect(page.locator("[data-pickup-blocked]")).toContainText("Add a PRD or brief before pickup.");
+        // #534: a Follow-up starts without a PRD, so its PRD section says what pickup needs (#719: no Alert).
+        await expect(page.getByRole("region", { name: "PRD or brief", exact: true })).toContainText(
+          "Needed before this can be picked up.",
+        );
+        // #719: the follow-up's meta line names its Original Request.
+        await expect(page.getByRole("main").locator("[data-detail-meta-line]")).toContainText(`Follow-up of LAN-`);
         const reads = await observeJourneyReads(page, path.split("/").at(-1)!, team.orgId);
         await reads.focusRefresh();
         await expect(outcome.getByText(/· Due in 14 days$/)).toBeVisible();
@@ -122,6 +130,10 @@ test("Is it live? Not yet keeps Undo; exception closure, correction, follow-up a
         await page.reload();
         await expect(outcome.getByText("Acceptance: rolled back after payment errors", { exact: true })).toBeVisible();
         await expect(outcome.getByText("Reason: Rolled back after checkout timeouts")).toBeVisible();
+        // #719: the Goal holds the closure near the top: no result, its reason in the Result's place.
+        const goal = page.getByRole("region", { name: "Goal", exact: true });
+        await expect(goal).toContainText("Result Closed without a result: Rolled back");
+        await expect(goal.getByText("Acceptance: rolled back after payment errors", { exact: true })).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await testInfo.attach(`outcome-${width}-${colorScheme}`, {
           body: await page.screenshot({ fullPage: true }),

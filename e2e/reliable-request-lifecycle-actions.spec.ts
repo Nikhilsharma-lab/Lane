@@ -96,17 +96,17 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
       await expect(detail).toBeVisible();
       // Plan item 2.5: the lifecycle slot sits in the page strip at every width
       // and reports through toasts; the status reads from the panel row from
-      // 920px of content width, and from the state line below it.
+      // 920px of content width, and from the meta line's Status below it (#719).
       const toasts = page.getByRole("region", { name: /^Messages/ });
       await expect(detail.locator('[data-slot="page-strip"]').locator(lifecycle)).toHaveCount(1);
       const status =
         surface.viewport.width >= 1440
           ? detail.locator("[data-detail-panel] [data-detail-status]")
-          : detail.locator("[data-detail-state-line]");
+          : detail.locator("[data-detail-meta-controls]");
       const expectStatus = (value: "open" | "in_progress" | "done", label: string, timeout?: number) =>
         surface.viewport.width >= 1440
           ? expect(status).toHaveAttribute("data-status", value, { timeout })
-          : // The state line's name carries the status: "Properties: Open, No priority".
+          : // The meta line's Status and Priority are named for the status: "Properties: Open, No priority".
             expect(status).toHaveAttribute("aria-label", new RegExp(`^Properties: ${label}(,|$)`), { timeout });
 
       const failedPickup = await holdAndFailNextAction(page, actionPath);

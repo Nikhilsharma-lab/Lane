@@ -146,7 +146,7 @@ export async function saveRequestEdits(
         REQUEST_CONTEXT_FIELDS.filter((key) => stored[key] === null && changes[key] === "").map((key) => [key, null]),
       );
       const { prdUrl, prdFile, prdFromParent, ...content } = changes;
-      // #535: a Follow-up's "Use the PRD from ‹parent title›", copied before anything else is written, so a refusal
+      // #535: a Follow-up's "Use ‹code›’s PRD" (#719), copied before anything else is written, so a refusal
       // saves nothing.
       if (prdFromParent) {
         const copy = await copyParentPrdOnto(tx, stored, auth, copied);

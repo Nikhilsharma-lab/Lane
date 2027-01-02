@@ -7,7 +7,7 @@
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
 import { withE2EDatabase } from "./helpers/database";
-import { createRoleWorkspace, hydrated, seedRoleRequest } from "./helpers/role-workspace";
+import { createRoleWorkspace, hydrated, seedComment, seedRoleRequest } from "./helpers/role-workspace";
 import { signInTestUser, type TestUser } from "./helpers/test-user";
 
 /** Just inside the edges of a 44px target around a control's centre. */
@@ -96,7 +96,7 @@ const rowControls = (row: Locator) => ({
   assignee: row.getByRole("button", { name: /^Assignee:/ }),
 });
 
-test("on touch, the row's controls, a popup's Close and Conversation (n) each take a tap across the touch target (#700)", async ({
+test("on touch, the row's controls, a popup's Close and the comment count each take a tap across the touch target (#700)", async ({
   browser,
 }) => {
   test.setTimeout(240_000);
@@ -105,6 +105,8 @@ test("on touch, the row's controls, a popup's Close and Conversation (n) each ta
   try {
     const id = await seedRoleRequest(team.orgId, admin, "Saved cards vanish");
     await withE2EDatabase((sql) => sql`update requests set assigned_to = ${admin.id} where id = ${id}`);
+    // #719: the meta line draws its comment count only when there are comments.
+    await seedComment(id, admin, "Seen on iOS too.");
 
     await test.step("390, touch: the Triage row", async () => {
       const context = await browser.newContext({
@@ -118,11 +120,11 @@ test("on touch, the row's controls, a popup's Close and Conversation (n) each ta
         await hydrated(row);
         for (const [name, control] of Object.entries(rowControls(row))) await takesTheTouchTarget(control, name, row);
 
-        // R6: the reading column's jump to the Conversation.
+        // R6: the meta line's jump to the comments (#719).
         await page.goto(`/requests/${id}`);
         const jump = page.getByRole("main").locator("[data-detail-conversation-jump]");
         await hydrated(jump);
-        await takesTheTouchTarget(jump, "Conversation (0)");
+        await takesTheTouchTarget(jump, "1 comment");
       } finally {
         await context.close();
       }
