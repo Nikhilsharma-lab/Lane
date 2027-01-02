@@ -181,7 +181,7 @@ const enter = [...motionTokens.ease.enter] as Bezier;
 const standard = [...motionTokens.ease.standard] as Bezier;
 const HEIGHT = motionTokens.spring.smooth;
 const NO_EVENTS: ThreadEventRow[] = [];
-const DEFAULT_REACTIONS =["👍", "❤️", "🎉", "👀", "🚀", "✅"];
+const DEFAULT_REACTIONS = ["👍", "❤️", "🎉", "👀", "🚀", "✅"];
 
 const subscribe = () => () => {};
 function useReducedFlag() {

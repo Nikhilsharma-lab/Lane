@@ -527,7 +527,7 @@
     "source": "https://uiarc.dev/r/comment-thread.json",
     "file": "src/components/arc/comment-thread/comment-thread.tsx",
     "upstreamSha256": "cd6a270befb55c8190bec700e23170ce360586b09ee55d71b972b0e15a0fc442",
-    "localSha256": "614fe67492e86b809b26740e21f58d80d887fd01e6cbe9d4472c269c70d4b85b"
+    "localSha256": "15736e2748367805c145afff2d4c1de9b6d7bf66091fbdc7b111625ff3eb59dc"
   },
   {
     "id": "comment-thread",

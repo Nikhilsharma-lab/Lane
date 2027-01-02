@@ -129,7 +129,8 @@ Spec #715 ("`CommentThread` with event rows in the stream"), approved by Nikhil 
   names or after the last; with events and no comments the list shows instead of the empty line. `labels.list` names
   the list (default "Request comments", the name Lane gave it before), so the stream reads "What happened and what
   was said". Comments keep the thread's rows, `readOnly`, mentions and `renderTimestamp`; the composer is passed as
-  null and the comment box sits outside the thread, pinned to the column's foot.
+  null and the comment box sits outside the thread, pinned to the column's foot. `DEFAULT_REACTIONS` keeps
+  upstream's formatting (the #715 review reverted a formatting-only change to it; hash updated).
 - The event rows are Lane markup in `request-activity.module.css`, in the thread's own geometry (the icon in the
   avatar's column, Arc's row padding). Arc `Timeline` (`timeline.tsx`) no longer draws the Request's Activity, so its
   "1 update" day groups are gone from the column; the component stays installed (`motion-setup.test.ts` uses it).
