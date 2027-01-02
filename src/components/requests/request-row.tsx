@@ -34,7 +34,7 @@ import { ContextMenu, type ContextMenuItem } from "@/components/arc/context-menu
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { PriorityGlyph, StatusGlyph, useRequestRowPresentation } from "./row-presentation";
 import { statusOfJourney } from "./tasks/statuses";
-import { useDueNow } from "./due-tag";
+import { useDueNow } from "./use-due-now";
 import { REQUEST_PREVIEW_ID, useRequestPeekOpener } from "./request-peek";
 import { useRowLoadAhead } from "./request-peek-load-ahead";
 

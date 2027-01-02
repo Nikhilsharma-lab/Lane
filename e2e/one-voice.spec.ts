@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase, getProfileFullName, getTestWorkspaceId } from "./helpers/cleanup";
-import { activity, streamRow } from "./helpers/journey";
+import { activitySection, streamRow } from "./helpers/journey";
 import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 
@@ -139,7 +139,7 @@ test.describe("Goal wording (C2-6, Z3)", () => {
       const goal = page.getByRole("region", { name: "Goal", exact: true });
       await expect(goal).toBeVisible();
       await expect(goal).toContainText("80% (from 62%)");
-      await expect(activity(page)).toBeVisible();
+      await expect(activitySection(page)).toBeVisible();
       await expect(page.locator("main")).not.toContainText(NOT_GOAL_WORDS);
 
       await page.goto("/impact");

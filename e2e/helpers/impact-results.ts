@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { e2eDatabase, getTestWorkspaceId } from "./cleanup";
-import { activity, expectStage, journeyPopup, pickEarliestReleaseDay } from "./journey";
+import { activitySection, expectStage, journeyPopup, pickEarliestReleaseDay } from "./journey";
 import { seedConversionStarter } from "./metric-definitions";
 
 // #282, shared with #283: Requests with real results. A hosted run can't reach a result's date, so each Request was
@@ -52,7 +52,7 @@ export async function releaseAndClose(page: Page, id: string, actual: string, le
   await page.goto(`/requests/${id}`);
   await expect(page.locator("#request-title")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("html[data-popup-behaviour=ready]")).toHaveCount(1, { timeout: 30_000 });
-  await activity(page).getByRole("button", { name: "Record release", exact: true }).click();
+  await activitySection(page).getByRole("button", { name: "Record release", exact: true }).click();
   const release = journeyPopup(page, "Record release");
   await expect(release.getByLabel("Value before release (%)", { exact: true })).toHaveValue("62");
   await pickEarliestReleaseDay(page, release);
@@ -61,7 +61,7 @@ export async function releaseAndClose(page: Page, id: string, actual: string, le
   await release.getByRole("button", { name: "Mark as released", exact: true }).click();
   await expectStage(page.getByRole("main"), "Measuring");
 
-  await activity(page).getByRole("button", { name: "Close Request", exact: true }).click();
+  await activitySection(page).getByRole("button", { name: "Close Request", exact: true }).click();
   const close = journeyPopup(page, "Close Request");
   await close.getByLabel("Actual Conversion rate (%)", { exact: true }).fill(actual);
   await close.getByLabel("Evidence and source", { exact: true }).fill("Checkout dashboard, the 14 days after release");

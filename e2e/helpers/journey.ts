@@ -15,18 +15,20 @@ export const isItLiveRelease = (page: Page) =>
 export const journeyPopup = (page: Page, title: string) => page.getByRole("dialog", { name: title, exact: true });
 
 /** #721: the Request's Activity section: the stream, oldest first, then the reader's step's actions and its forms. */
-export const activity = (page: Page | Locator) => page.getByRole("region", { name: "Activity", exact: true });
+export const activitySection = (page: Page | Locator) => page.getByRole("region", { name: "Activity", exact: true });
 
 /** The stream's rows (what happened and the comments), oldest first. */
 export const streamRows = (page: Page | Locator) =>
-  activity(page).getByRole("list", { name: "What happened and what was said", exact: true }).getByRole("listitem");
+  activitySection(page)
+    .getByRole("list", { name: "What happened and what was said", exact: true })
+    .getByRole("listitem");
 
 /** The stream's row that says `text` ("picked it up", "Release recorded"), the newest first if several do. */
 export const streamRow = (page: Page | Locator, text: string | RegExp) =>
   streamRows(page).filter({ hasText: text }).last();
 
 /** The reader's step's actions after the stream: only what they can take now, the rarer ones behind More. */
-export const stepActions = (page: Page | Locator) => activity(page).locator("[data-activity-step]");
+export const stepActions = (page: Page | Locator) => activitySection(page).locator("[data-activity-step]");
 
 /** The stage's words, as the meta line under the title starts ("Measuring until 1 Nov …", "Closed without a result"). */
 export type StageWords = "Open" | "In progress" | "Done" | "Measuring" | "Closed";

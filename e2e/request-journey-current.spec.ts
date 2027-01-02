@@ -3,7 +3,7 @@ import { expect, test, type Page, type Request, type Route } from "./helpers/tes
 
 import { cleanupTestWorkspace, e2eDatabase, getTestWorkspaceId } from "./helpers/cleanup";
 import {
-  activity,
+  activitySection,
   answerIsItLive,
   expectStage,
   journeyPopup,
@@ -128,7 +128,7 @@ test.describe("Activity stays current (#278, #721)", () => {
       const reads = await journeyReads(id, orgId);
       await page.goto(`/requests/${id}`);
       await expect(streamRow(page, "Jo Journey requested this")).toBeVisible({ timeout: 30_000 });
-      await expect(activity(page).getByText("Loading activity…", { exact: true })).toHaveCount(0);
+      await expect(activitySection(page).getByText("Loading activity…", { exact: true })).toHaveCount(0);
       // A mark on this document: a reload would start a new one without it.
       await page.evaluate(() => {
         (window as Window & { journeyNoReload?: boolean }).journeyNoReload = true;
@@ -355,10 +355,10 @@ test.describe("Activity stays current (#278, #721)", () => {
       await answerIsItLive(page, "yes");
       await recordReleaseInPrompt(page, "Feature flag at 100% for every shopper");
       await expectStage(main(page), "Measuring");
-      await expect(activity(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
+      await expect(activitySection(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
       await page.reload();
       await expectStage(main(page), "Measuring", 30_000);
-      await expect(activity(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
+      await expect(activitySection(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
 
       // The window ends on the page's clock, from the saved Done time: the button goes without a reload.
       const late = await seedRequest(user.id, "Saved card survives a reload", {

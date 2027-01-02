@@ -8,15 +8,15 @@ import { usePendingMutationWriter } from "./pending-mutations-provider";
 import { useRequestMoves } from "./request-moves";
 import type { RequestDetail } from "./detail-view";
 import { createJourneyRefresh, watchJourneyDate } from "./journey-refresh";
-import type { Views } from "./request-activity";
+import type { RequestJourneyView } from "@/lib/data/request-journey";
 import { readRequestPart } from "./request-part-read";
 
 const LOAD_FAILED = "Couldn’t load the journey. Try again.";
 
 /** One shared projection, through its read route (decision 8.15): a save pressed as the page opens never waits on it. */
-async function readViews(requestId: string, orgId: string): Promise<Views | { error: string }> {
+async function readViews(requestId: string, orgId: string): Promise<RequestJourneyView | { error: string }> {
   try {
-    return await readRequestPart<Views>(requestId, "journey", orgId, LOAD_FAILED);
+    return await readRequestPart<RequestJourneyView>(requestId, "journey", orgId, LOAD_FAILED);
   } catch {
     return { error: LOAD_FAILED };
   }
@@ -35,7 +35,7 @@ export function useRequestTimelineViews({
   live: RequestDetail;
   revision: number;
 }) {
-  const [views, setViews] = useState<Views | null>(null);
+  const [views, setViews] = useState<RequestJourneyView | null>(null);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<JourneyAction | null>(null);
   // C2-4: a close this page saved, shown as Closed until the reads bring the closure back.

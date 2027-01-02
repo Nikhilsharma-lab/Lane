@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./helpers/test";
 import { createReviewTeam, createRequestThroughIntake, type ReviewTeam } from "./helpers/reviewers";
 import { removeTestMember, setTestMemberRole } from "./helpers/workspaces";
 import {
-  activity,
+  activitySection,
   answerIsItLive,
   chooseJourneyMore,
   expectStage,
@@ -40,7 +40,7 @@ async function releasedRequest(team: ReviewTeam, page: Page, title: string) {
     page.getByRole("region", { name: /^Messages/ }).getByRole("button", { name: "Undo", exact: true }),
   ).toBeVisible();
   await page.reload();
-  const release = activity(page);
+  const release = activitySection(page);
   await expectStage(page.getByRole("main"), "Done");
   await expect(streamRow(page, "Release recorded")).toHaveCount(0);
   await stepActions(page).getByRole("button", { name: "Record release", exact: true }).click();

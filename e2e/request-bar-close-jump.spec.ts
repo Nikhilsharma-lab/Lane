@@ -8,7 +8,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
 import { dropRequests, measuring } from "./request-bar-fixtures";
-import { activity, journeyPopup } from "./helpers/journey";
+import { activitySection, journeyPopup } from "./helpers/journey";
 import { createRoleWorkspace, hydrated } from "./helpers/role-workspace";
 
 // Release history is immutable, so a released Request outlives its workspace's delete; the spec drops its own first,
@@ -57,8 +57,8 @@ test("the bar says when Close Request opens, and its jump scrolls only the colum
       await expect(strip(page).getByText(new RegExp(`^Close opens on ${opens}`))).toBeVisible();
       await expect(strip(page).getByRole("button", { name: "Close Request", exact: true })).toHaveCount(0);
       // #721: the step after the stream shows no greyed Close Request and no "Opens on" of its own.
-      await expect(activity(page).getByRole("button", { name: "Close Request", exact: true })).toHaveCount(0);
-      await expect(activity(page)).not.toContainText("Opens on");
+      await expect(activitySection(page).getByRole("button", { name: "Close Request", exact: true })).toHaveCount(0);
+      await expect(activitySection(page)).not.toContainText("Opens on");
     });
 
     for (const width of [1440, 768, 390]) {
@@ -66,7 +66,7 @@ test("the bar says when Close Request opens, and its jump scrolls only the colum
         await page.setViewportSize({ width, height: 700 });
         await page.goto(`/requests/${due.id}`);
         // The journey's reads have arrived, so the jump finds the step's own Close Request after the stream (#721).
-        await expect(activity(page).locator('[data-journey-action="close"]')).toHaveCount(1);
+        await expect(activitySection(page).locator('[data-journey-action="close"]')).toHaveCount(1);
         const jump = strip(page).getByRole("button", { name: "Close Request", exact: true });
         await hydrated(jump);
         const before = await scrolls(page);

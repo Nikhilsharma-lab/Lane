@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase, getTestWorkspaceId } from "./helpers/cleanup";
-import { activity, expectStage, isItLivePrompt, journeyPopup, stepActions, streamRow } from "./helpers/journey";
+import { activitySection, expectStage, isItLivePrompt, journeyPopup, stepActions, streamRow } from "./helpers/journey";
 import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
@@ -51,13 +51,13 @@ test("#309: Pick up, Mark Done with no Is it live?, then Close without a result 
     const close = done.getByRole("button", { name: "Close without a result", exact: true });
     await expect(close).toBeEnabled({ timeout: 20_000 });
     await expect(done.getByRole("button", { name: "Record release", exact: true })).toHaveCount(0);
-    await expect(activity(page)).not.toContainText(NO_RELEASE);
-    await expect(activity(page)).not.toContainText("The Requester closes this Request without a result.");
+    await expect(activitySection(page)).not.toContainText(NO_RELEASE);
+    await expect(activitySection(page)).not.toContainText("The Requester closes this Request without a result.");
     // Mark Done asked nothing, and its toast still offers Undo.
     await expect(isItLivePrompt(page)).toHaveCount(0);
     const marked = toastRegion(page).locator("li").filter({ hasText: "is now Done." });
     await expect(marked.getByRole("button", { name: "Undo" })).toBeVisible();
-    await activity(page).screenshot({ path: test.info().outputPath("309-done-step.png") });
+    await activitySection(page).screenshot({ path: test.info().outputPath("309-done-step.png") });
 
     await close.click();
     const closing = journeyPopup(page, "Close without a result");

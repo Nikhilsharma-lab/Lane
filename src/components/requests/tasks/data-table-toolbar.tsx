@@ -26,7 +26,7 @@ import styles from "./data-table-toolbar.module.css";
 import { StatusMenu } from "./status-menu";
 import { statusViewCounts } from "../status-view-counts";
 import { matchCountText } from "../request-row-label";
-import { useDueNow } from "../due-tag";
+import { useDueNow } from "../use-due-now";
 
 // A214: a funnel, as a magnifier means workspace search. list-focus.ts finds the button by this name.
 const TITLE_FILTER_LABEL = "Filter by title";

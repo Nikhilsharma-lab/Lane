@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "./helpers/test";
 
 import { withE2EDatabase } from "./helpers/database";
-import { activity, streamRows } from "./helpers/journey";
+import { activitySection, streamRows } from "./helpers/journey";
 import { createRoleWorkspace, hydrated, seedComment, seedRoleRequest } from "./helpers/role-workspace";
 
 // Spec #715 (#721), stories 75 to 77: the comment box is pinned to the reading column's foot at 640px and wider, so it
@@ -123,7 +123,7 @@ test("#721: the comment box is pinned to the column's foot at 1440 and 640, and 
       dock = await open(small, id);
       shown = await geometry(dock);
       expect(shown.top).toBeGreaterThanOrEqual(shown.foot);
-      await activity(small.getByRole("main"))
+      await activitySection(small.getByRole("main"))
         .getByRole("heading", { name: "Activity", exact: true })
         .evaluate((heading) => heading.scrollIntoView({ block: "start" }));
       shown = await geometry(dock);

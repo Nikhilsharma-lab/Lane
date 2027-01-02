@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "./helpers/test";
-import { activity, chooseJourneyMore, streamRow } from "./helpers/journey";
+import { activitySection, chooseJourneyMore, streamRow } from "./helpers/journey";
 import {
   blurToPage,
   box,
@@ -46,7 +46,7 @@ test.describe("#277 Journey popups and the one release form", () => {
         doneAt: new Date(Date.now() - 3_600_000).toISOString(),
       });
       await openRequest(page, id);
-      const steps = activity(page);
+      const steps = activitySection(page);
       const record = steps.getByRole("button", { name: "Record release", exact: true });
 
       // B3: opening moves focus into the popup, on its first field, filled with the goal's current value (B15).

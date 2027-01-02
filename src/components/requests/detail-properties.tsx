@@ -15,7 +15,7 @@ import { formatRequestCode } from "@/lib/request-code";
 import { availableMove, canEditRequest, type LifecycleMove } from "@/lib/request-lifecycle";
 import { journeyFactsOf, journeyStatus, type Journey } from "@/lib/request-journey";
 import { releaseMeasurement } from "@/lib/request-release-facts";
-import { useDueNow } from "./due-tag";
+import { useDueNow } from "./use-due-now";
 import { useDetailRequest } from "./detail-context";
 import { useListAnnouncer } from "./list-announcer";
 import { useRequestMoves } from "./request-moves";

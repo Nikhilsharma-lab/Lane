@@ -4,7 +4,7 @@ import { cleanupTestWorkspace, e2eDatabase, getTestWorkspaceId } from "./helpers
 import { provisionAndSignIn } from "./helpers/auth";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import {
-  activity,
+  activitySection,
   chooseJourneyMore,
   expectStage,
   journeyPopup,
@@ -101,7 +101,7 @@ async function openRequest(page: Page, id: string) {
 
 /** Records the release on the pickup day, from the Done step's popup, so the result is already due. */
 async function releaseOnPickupDay(page: Page, valueBefore: boolean) {
-  await activity(page).getByRole("button", { name: "Record release", exact: true }).click();
+  await activitySection(page).getByRole("button", { name: "Record release", exact: true }).click();
   const form = journeyPopup(page, "Record release");
   if (valueBefore) await expect(form.getByLabel("Value before release (%)", { exact: true })).toHaveValue("62");
   await pickEarliestReleaseDay(page, form);
@@ -155,7 +155,7 @@ test.describe("#279 closing says it's permanent", () => {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       }, pickedUp.toISOString());
 
-      await activity(page).getByRole("button", { name: "Close Request", exact: true }).click();
+      await activitySection(page).getByRole("button", { name: "Close Request", exact: true }).click();
       const form = journeyPopup(page, "Close Request");
       await expect(form.getByText("Goal: Conversion rate, 80% (from 62%)", { exact: true })).toBeVisible();
       await expect(form).not.toContainText("Close with measured result");
@@ -193,7 +193,7 @@ test.describe("#279 closing says it's permanent", () => {
         "Evidence: Checkout dashboard, the 14 days after release",
         { timeout: 20_000 },
       );
-      await expect(activity(page)).not.toContainText(PERMANENT);
+      await expect(activitySection(page)).not.toContainText(PERMANENT);
       await page.reload();
       await expect(page.getByRole("main").locator("#expected-impact")).toContainText(
         "Reached 75%, 5 points short of the goal",
@@ -201,7 +201,7 @@ test.describe("#279 closing says it's permanent", () => {
       );
 
       // Story 41: with no guardrails agreed, Add correction never offers Guardrails.
-      await activity(page).getByRole("button", { name: "Add correction", exact: true }).click();
+      await activitySection(page).getByRole("button", { name: "Add correction", exact: true }).click();
       const correcting = journeyPopup(page, "Add correction");
       await correcting.getByRole("combobox", { name: "What needs correcting" }).click();
       const options = page.getByRole("option");
@@ -223,7 +223,7 @@ test.describe("#279 closing says it's permanent", () => {
       const check = await seedPickedUp(user.id, "Closing: pass/fail", CHECK);
       await openRequest(page, check.id);
       await releaseOnPickupDay(page, false);
-      await activity(page).getByRole("button", { name: "Close Request", exact: true }).click();
+      await activitySection(page).getByRole("button", { name: "Close Request", exact: true }).click();
       const form = journeyPopup(page, "Close Request");
       await expect(form.getByText("Goal: Complete the flow using only a keyboard", { exact: true })).toBeVisible();
       await expectPermanentClose(form, "Close Request");

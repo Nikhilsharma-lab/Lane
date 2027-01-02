@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace } from "./helpers/cleanup";
 import {
-  activity,
+  activitySection,
   answerIsItLive,
   expectStage,
   journeyPopup,
@@ -160,7 +160,7 @@ test.describe("#281 the Request pane", () => {
       await openRequest(page, id);
 
       // The comment shows in full: no Show more in the stream, and nothing in it is cut off (#721: comments sit in Activity).
-      const conversation = activity(page);
+      const conversation = activitySection(page);
       await expect(conversation.getByText("Last line of the comment.", { exact: false })).toBeVisible();
       await expect(conversation.getByRole("button", { name: /^Show (more|less)$/ })).toHaveCount(0);
       const body = conversation.locator("article p").filter({ hasText: "Support saw it too" });
@@ -180,7 +180,7 @@ test.describe("#281 the Request pane", () => {
       );
 
       // Release evidence too: recorded from the step after the stream, its address is a link in the release row.
-      await activity(page).getByRole("button", { name: "Record release", exact: true }).click();
+      await activitySection(page).getByRole("button", { name: "Record release", exact: true }).click();
       const form = journeyPopup(page, "Record release");
       await pickEarliestReleaseDay(page, form);
       await form.getByLabel("Release evidence", { exact: true }).fill(`Rollout log ${EVIDENCE_LINK}`);

@@ -9,7 +9,7 @@ import { actionButton } from "./journey-step-actions";
 import type { FormProps } from "./request-timeline-forms";
 import type { CurrentStep } from "./request-timeline-model";
 import { ACTION_LABELS, journeyPopupDescription } from "./request-timeline-model-step-actions";
-import type { Views } from "./request-activity";
+import type { RequestJourneyView } from "@/lib/data/request-journey";
 
 // The forms, their checks and the date picker load when a Journey popup first opens, or a moment earlier, when the
 // pointer or focus reaches one of the step's action buttons after the Activity stream or its More button.
@@ -34,7 +34,7 @@ export function JourneyStepForm({
   /** The Request the popup acts on, as saved: the follow-up popup names it under its heading (#563). */
   request: { requestNumber: number; title: string };
   step: Pick<CurrentStep, "actions" | "more"> | null;
-  views: Views;
+  views: RequestJourneyView;
   form: FormProps;
 }) {
   const open = mode !== null && !!step && [...step.actions, ...step.more].some((action) => action.action === mode);

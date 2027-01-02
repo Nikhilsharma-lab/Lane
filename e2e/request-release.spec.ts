@@ -3,7 +3,7 @@ import { nextActionResponse } from "./helpers/action-response";
 import { createReviewTeam, createRequestThroughIntake } from "./helpers/reviewers";
 import { removeTestMember, setTestMemberRole } from "./helpers/workspaces";
 import {
-  activity,
+  activitySection,
   answerIsItLive,
   chooseJourneyMore,
   expectStage,
@@ -41,7 +41,7 @@ test("Is it live? records the release; the stream, due tag, correction and hando
           windowDays: 7,
         });
         lastPath = `/requests/${request.id}`;
-        const release = activity(page);
+        const release = activitySection(page);
         await expect(streamRow(page, "requested this")).toContainText("Review PM requested this");
         await page.getByRole("button", { name: "Pick up", exact: true }).click();
         // Wait for the saved pickup before reloading, or the reload can cancel it.
@@ -166,7 +166,7 @@ test("Activity rejects a read begun before editing and refreshes at the viewer's
     await answerIsItLive(page, "yes");
     await recordReleaseInPrompt(page, "Acceptance: original exposure evidence");
     let reads = await observeJourneyReads(page, request.id, team.orgId);
-    const panel = activity(page);
+    const panel = activitySection(page);
     // #277: the correction opens in its Journey popup.
     const correction = journeyPopup(page, "Correct release");
     const evidence = correction.getByLabel("Release evidence", { exact: true });

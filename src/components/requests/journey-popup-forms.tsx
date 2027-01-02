@@ -11,7 +11,7 @@ import {
   VoidReleaseForm,
   type FormProps,
 } from "./request-timeline-forms";
-import type { Views } from "./request-activity";
+import type { RequestJourneyView } from "@/lib/data/request-journey";
 import { FocusOnArrival } from "./focus-on-arrival";
 
 /**
@@ -25,7 +25,7 @@ export function JourneyForm({
   form,
 }: {
   action: JourneyAction;
-  views: Views;
+  views: RequestJourneyView;
   form: FormProps;
 }) {
   const router = useRouter();

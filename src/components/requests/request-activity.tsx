@@ -42,8 +42,6 @@ import { useRequestTimelineViews } from "./use-request-timeline-views";
 import detailStyles from "./detail.module.css";
 import styles from "./request-activity.module.css";
 
-export type Views = RequestJourneyView;
-
 type Props = {
   request: RequestDetail;
   comments: RequestComment[];
@@ -232,7 +230,7 @@ function CommentDock({ children }: { children: ReactNode }) {
 type SavedFacts = Pick<ActivityFacts, "pickedUpAt" | "doneAt" | "history" | "release" | "closure" | "corrections">;
 
 /** What happened, from the journey's read once it is here (it follows the live Request, B1), the saved Request before. */
-function savedFacts(request: RequestDetail, views: Views | null): SavedFacts {
+function savedFacts(request: RequestDetail, views: RequestJourneyView | null): SavedFacts {
   if (views)
     return {
       pickedUpAt: views.release.pickedUpAt,
@@ -253,7 +251,12 @@ function savedFacts(request: RequestDetail, views: Views | null): SavedFacts {
 }
 
 /** The stream's facts. Names only the journey's read brings are held until it is here. */
-function activityFacts(request: RequestDetail, views: Views | null, live: RequestDetail, clock: number): ActivityFacts {
+function activityFacts(
+  request: RequestDetail,
+  views: RequestJourneyView | null,
+  live: RequestDetail,
+  clock: number,
+): ActivityFacts {
   const names = views ? { ...views.release.names, ...views.outcome.names } : null;
   return {
     requestedBy: request.creatorName || FORMER_MEMBER,
