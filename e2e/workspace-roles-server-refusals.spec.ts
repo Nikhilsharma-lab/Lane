@@ -170,7 +170,7 @@ test("writes a role may not make are refused by the server itself, and change no
         expect(await sendAs(page, writes[name]), name).toMatchObject({ success: true });
       await openRequest(page, adas, "Ada's request");
       await expect(commentBy(page, "Ada Admin")).toContainText("Sent straight to the server.");
-      await expect(main(page).getByRole("heading", { name: "In progress (current step)" })).toBeVisible();
+      await expect(main(page).locator('[data-detail-meta="stage"]')).toHaveAttribute("data-status", "in_progress");
       await openMembers(page);
       await expect(roleOf(page, "Tara Viewer", "Admin")).toBeVisible();
       await expect(invitations(page)).toContainText(invited);

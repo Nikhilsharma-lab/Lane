@@ -154,8 +154,15 @@ test("Activity rejects a read begun before editing and refreshes at the viewer's
   try {
     const request = await createRequestThroughIntake(team, "Journey refresh ordering acceptance", { windowDays: 7 });
     await page.getByRole("button", { name: "Pick up", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Mark Done", exact: true }).click();
+    await expect(
+      page
+        .locator('[data-slot="request-lifecycle-actions"]:visible')
+        .getByRole("button", { name: "Mark Done", exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
+    await page
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true })
+      .click();
     await answerIsItLive(page, "yes");
     await recordReleaseInPrompt(page, "Acceptance: original exposure evidence");
     let reads = await observeJourneyReads(page, request.id, team.orgId);

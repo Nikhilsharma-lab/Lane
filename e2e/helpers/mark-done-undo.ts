@@ -181,7 +181,11 @@ export async function undoDriver(
   async function pickUp() {
     const pickup = page.getByRole("button", { name: "Pick up", exact: true });
     if (await pickup.isVisible()) await move("pick-up", () => pickup.press("Enter"));
-    await expect(page.getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
+    await expect(
+      page
+        .locator('[data-slot="request-lifecycle-actions"]:visible')
+        .getByRole("button", { name: "Mark Done", exact: true }),
+    ).toBeVisible();
   }
   async function skippedUndo(trigger: () => Promise<void>, settleEarlier: () => Promise<void>) {
     const identity = await compiledUndoAction("undo");
@@ -224,7 +228,12 @@ export async function expectPaletteUndo(page: Page, present: boolean, key = "Con
 }
 export async function markDone(driver: UndoDriver, answer = true) {
   const { page, request } = driver;
-  await driver.move("done", () => page.getByRole("button", { name: "Mark Done", exact: true }).press("Enter"));
+  await driver.move("done", () =>
+    page
+      .locator('[data-slot="request-lifecycle-actions"]:visible')
+      .getByRole("button", { name: "Mark Done", exact: true })
+      .press("Enter"),
+  );
   await expect(isItLivePrompt(page)).toBeVisible();
   if (answer) {
     await isItLivePrompt(page).getByRole("button", { name: "Not yet", exact: true }).press("Enter");

@@ -2,8 +2,9 @@ import { expect, test } from "./helpers/test";
 import { createReviewTeam, createRequestThroughIntake, addReviewerThroughUI } from "./helpers/reviewers";
 import { chooseMoreAction } from "./helpers/more-actions";
 import { moreActionNames } from "./helpers/more-actions";
+import { streamRow } from "./helpers/journey";
 
-test("a reviewer added while creating raises a concern; pickup confirms, then goes ahead; the list is read-only after; an unwanted Request is deleted before pickup", async ({
+test("a reviewer added while creating raises a concern; pickup confirms, then goes ahead; the answer reads in the Activity stream after; an unwanted Request is deleted before pickup", async ({
   browser,
   page,
 }, testInfo) => {
@@ -67,12 +68,17 @@ test("a reviewer added while creating raises a concern; pickup confirms, then go
         await confirmation.getByRole("button", { name: "Pick up anyway", exact: true }).click();
         await expect(confirmation).toHaveCount(0);
         // Wait for the saved pickup before reloading, or the reload can cancel it.
-        await expect(page.getByRole("button", { name: "Mark Done", exact: true })).toBeEnabled({ timeout: 20_000 });
-        // Afterwards the list is a record.
+        await expect(
+          page
+            .locator('[data-slot="request-lifecycle-actions"]:visible')
+            .getByRole("button", { name: "Mark Done", exact: true }),
+        ).toBeEnabled({ timeout: 20_000 });
+        // Afterwards the Reviewers section goes, and each answer is a row of the Activity stream (#721).
         await page.reload();
-        const reviewers = page.getByRole("region", { name: "Reviewers", exact: true });
-        await expect(reviewers).toContainText("Recovery API is unavailable");
-        await expect(reviewers.getByRole("button")).toHaveCount(0);
+        await expect(streamRow(page, "raised a concern")).toContainText("Recovery API is unavailable", {
+          timeout: 30_000,
+        });
+        await expect(page.getByRole("region", { name: "Reviewers", exact: true })).toHaveCount(0);
         expect(await moreActionNames(page)).not.toContain("Delete Request");
 
         // An unwanted Request is deleted before pickup, for good.

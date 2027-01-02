@@ -44,10 +44,18 @@ test("an Admin reads everything, changes others' Requests, and invites people an
       await expect(priorityPicker(page)).toHaveAccessibleName("Priority: High");
       expect(await moreActionNames(page)).toEqual(expect.arrayContaining(["Edit Request", "Delete Request"]));
       await button(page, "Pick up").click();
-      await expect(button(page, "Mark Done")).toBeEnabled();
+      await expect(
+        main(page)
+          .locator('[data-slot="request-lifecycle-actions"]:visible')
+          .getByRole("button", { name: "Mark Done", exact: true }),
+      ).toBeEnabled();
       await page.reload();
-      await expect(button(page, "Mark Done")).toBeVisible();
-      await expect(main(page).getByRole("heading", { name: "In progress (current step)" })).toBeVisible();
+      await expect(
+        main(page)
+          .locator('[data-slot="request-lifecycle-actions"]:visible')
+          .getByRole("button", { name: "Mark Done", exact: true }),
+      ).toBeVisible();
+      await expect(main(page).locator('[data-detail-meta="stage"]')).toHaveAttribute("data-status", "in_progress");
       await expect(commentBy(page, "Ada Admin")).toContainText("From the Admin.");
     });
 
@@ -99,7 +107,11 @@ test("a Member reads everything and works on Requests, and invites no one", asyn
       expect(await moreActionNames(page)).not.toContain("Edit Request");
       expect(await moreActionNames(page)).not.toContain("Delete Request");
       await button(page, "Pick up").click();
-      await expect(button(page, "Mark Done")).toBeEnabled();
+      await expect(
+        main(page)
+          .locator('[data-slot="request-lifecycle-actions"]:visible')
+          .getByRole("button", { name: "Mark Done", exact: true }),
+      ).toBeEnabled();
 
       await openRequest(page, team.requests.member, "Mina's request");
       expect(await moreActionNames(page)).toContain("Edit Request");
@@ -110,7 +122,7 @@ test("a Member reads everything and works on Requests, and invites no one", asyn
     await test.step("an Admin sees it", async () => {
       const admin = team.people.admin.page;
       await openRequest(admin, team.requests.admin, "Ada's request");
-      await expect(main(admin).getByRole("heading", { name: "In progress (current step)" })).toBeVisible();
+      await expect(main(admin).locator('[data-detail-meta="stage"]')).toHaveAttribute("data-status", "in_progress");
       await expect(commentBy(admin, "Mina Member")).toContainText("From the Member.");
     });
 
