@@ -100,13 +100,24 @@ test("#721: the comment box is pinned to the column's foot at 1440 and 640, and 
     shown = await geometry(dock);
     expect(Math.abs(shown.bottom - shown.foot)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: test.info().outputPath("pinned-1440.png") });
+    // The phone below starts from the browser state the 1440 page leaves, before the narrower windows below.
+    const signedIn = await page.context().storageState();
 
-    // 640 is the first width that pins it; 639 holds it inside Activity, out of the way while the brief is read.
+    // 640 is the first width that pins it, and its column scrolls under it; 639 holds it inside Activity, out of the
+    // way while the brief is read.
     await page.setViewportSize({ width: 640, height: 900 });
     dock = await open(page, id);
     shown = await geometry(dock);
     expect(shown.headingTop).toBeGreaterThan(shown.foot);
     expect(Math.abs(shown.bottom - shown.foot), `640: ${JSON.stringify(shown)}`).toBeLessThanOrEqual(1);
+    const heading = shown.headingTop;
+    await page
+      .getByRole("main")
+      .locator("[data-detail-body]")
+      .evaluate((body) => body.scrollBy(0, 400));
+    shown = await geometry(dock);
+    expect(shown.headingTop, "640: the column scrolls").toBeLessThan(heading - 300);
+    expect(Math.abs(shown.bottom - shown.foot)).toBeLessThanOrEqual(1);
     await page.setViewportSize({ width: 639, height: 900 });
     dock = await open(page, id);
     shown = await geometry(dock);
@@ -115,7 +126,7 @@ test("#721: the comment box is pinned to the column's foot at 1440 and 640, and 
     // 390: out of the way while the brief is read, at the screen's foot once Activity is in view.
     const phone = await browser.newContext({
       viewport: { width: 390, height: 844 },
-      storageState: await page.context().storageState(),
+      storageState: signedIn,
     });
     const small = await phone.newPage();
     await small.addInitScript(standInKeyboard);

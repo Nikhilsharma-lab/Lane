@@ -24,16 +24,14 @@
   border-top: var(--border-width) solid var(--border-subtle);
   background: var(--surface);
 }
+/* Below 640px (the page's own switch, Tailwind's `sm` in request-detail-workspace.tsx) the page scrolls (the shell's
+ * content), with no padding at its foot. */
 @media (max-width: 639.98px) {
   .activity {
     display: grid;
     gap: var(--space-4);
     min-width: 0;
   }
-}
-/* At Lane's phone width (640px and below, as the shell's) the page scrolls (the shell's content), with no padding at
- * its foot. */
-@media (max-width: 640px) {
   .dock {
     bottom: var(--keyboard-inset, 0px);
   }

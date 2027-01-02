@@ -431,12 +431,16 @@
     padding-inline: var(--space-4);
   }
 }
-@media (max-width: 640px) {
-  /* On a phone the column grows with the page, which scrolls (the shell's content). A scroll box here that never
-   * scrolls would hold the comment box's sticky foot to itself (#721), so the column draws no scroll box. */
+/* On a phone the column grows with the page, which scrolls (the shell's content). A scroll box here that never
+ * scrolls would hold the comment box's sticky foot to itself (#721), so the column draws no scroll box. From 640px the
+ * page's frame holds the column's height (Tailwind's `sm` in request-detail-workspace.tsx), so the column scrolls
+ * itself there: at exactly 640 a column with no scroll box could not scroll at all (#715 review). */
+@media (max-width: 639.98px) {
   .body {
     overflow: visible;
   }
+}
+@media (max-width: 640px) {
   .barTitle {
     display: none;
   }

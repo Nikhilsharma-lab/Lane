@@ -167,7 +167,10 @@ test("each status view has its own empty line; chips only for added filters (#27
     // #717: the menu counts within the Project, as the group headers do.
     await page.goto(`/?project=${seeded.project}`);
     await expect(row(page, seeded.open)).toBeVisible();
-    const openHeader = await page.locator('[data-grid-row="g:status:open"]').getAttribute("aria-label");
+    const openHeader = await page
+      .getByRole("main")
+      .getByRole("row", { name: /^Open, / })
+      .getAttribute("aria-label");
     await statusButton(page).click();
     await expect(view(page, "Open")).toHaveAccessibleName(`Open (${openHeader!.replace(/^Open, /, "")})`);
     await page.keyboard.press("Escape");
