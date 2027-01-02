@@ -6,11 +6,15 @@ import { settled } from "./helpers/settled";
 import { streamedIn } from "./helpers/streamed";
 import { ROW, TITLES, besideList, column, listWidth, seed, shot } from "./request-preview-beside-list-fixtures";
 
+/** The list's area from which the panel docks (PANEL_DOCKS_FROM in list-panes.ts). */
+const DOCKS_FROM = 1141;
+
 /**
  * Spec #715 (#691, #720): on the Requests list the side panel docks beside the preview only where the preview's
- * reading column keeps 420px, a list area of at least 1161px (list-panes.ts). 1440 docks; 1366 and 1280 open the
- * panel in the popup with the preview kept; a folded sidebar at 1280 gives the list the area to dock. It replaced the
- * 2026-12-16 clause (the list's area "more than 680px beside it"), which docked at 1280 with a 283px column.
+ * reading column keeps 420px, a list area of at least 1141px (list-panes.ts). 1440 docks with room to spare; 1366 and
+ * 1280 open the panel in the popup with the preview kept; a folded sidebar at 1280 gives the list the area to dock.
+ * It replaced the 2026-12-16 clause (the list's area "more than 680px beside it"), which docked at 1280 with a 283px
+ * column.
  */
 test("the side panel docks beside the preview where its column keeps 420px (#720)", async ({ page }, info) => {
   test.setTimeout(240_000);
@@ -29,19 +33,29 @@ test("the side panel docks beside the preview where its column keeps 420px (#720
     await settled(preview);
 
     await test.step("the panel docks only where the preview's column keeps 420px", async () => {
-      // 1440: the list's area is at least 1161px, so the panel docks and the preview's column keeps 420px.
+      // 1440: the list's area is past 1141px, so the panel docks and the preview's column keeps more than 420px.
       await page.setViewportSize({ width: 1440, height: 900 });
-      expect(await listWidth(page)).toBeGreaterThanOrEqual(1161);
+      const area = await listWidth(page);
+      expect(area).toBeGreaterThanOrEqual(DOCKS_FROM + 20);
       await expect(panel).toBeVisible();
       await settled(preview);
-      expect(await column(preview)).toBeGreaterThanOrEqual(420);
+      expect(await column(preview)).toBeGreaterThanOrEqual(440);
       await besideList(page, preview);
       await besideList(page, panel);
+      // At the rule's own point the column is exactly the floor (the preview's padding is what the rule counts), and
+      // one pixel narrower the panel opens in the popup.
+      await page.setViewportSize({ width: 1440 - (area - DOCKS_FROM), height: 900 });
+      expect(await listWidth(page)).toBe(DOCKS_FROM);
+      await expect(panel).toBeVisible();
+      await settled(preview);
+      expect(await column(preview)).toBe(420);
+      await page.setViewportSize({ width: 1440 - (area - DOCKS_FROM) - 1, height: 900 });
+      await expect(panel).toHaveCount(0);
       // 1366, 1280, 1256, 1080 and 1079: docked, the column would fall under 420px (283px at 1280 before #720), so the
       // panel opens in the popup and the preview stays at its full width. Below 1080 the window rule says the same.
       for (const width of [1366, 1280, 1256, 1080, 1079]) {
         await page.setViewportSize({ width, height: 900 });
-        if (width >= 1080) expect(await listWidth(page)).toBeLessThan(1161);
+        if (width >= 1080) expect(await listWidth(page)).toBeLessThan(DOCKS_FROM);
         await expect(panel).toHaveCount(0);
         await settled(preview);
         await besideList(page, preview);
@@ -60,17 +74,17 @@ test("the side panel docks beside the preview where its column keeps 420px (#720
         await page.keyboard.press("Escape");
         await expect(dialog).toBeHidden();
       }
-      // 1280 with the sidebar folded: the list's area passes 1161px, so the panel docks again.
+      // 1280 with the sidebar folded: the list's area passes 1141px, so the panel docks again.
       await page.setViewportSize({ width: 1280, height: 900 });
       await row(0).focus();
       await page.keyboard.press("BracketLeft");
-      await expect.poll(() => listWidth(page)).toBeGreaterThanOrEqual(1161);
+      await expect.poll(() => listWidth(page)).toBeGreaterThanOrEqual(DOCKS_FROM);
       await expect(panel).toBeVisible();
       expect(await column(preview)).toBeGreaterThanOrEqual(420);
       await shot(page, info, "triage-1280-sidebar-folded");
       await row(0).focus();
       await page.keyboard.press("BracketLeft");
-      await expect.poll(() => listWidth(page)).toBeLessThan(1161);
+      await expect.poll(() => listWidth(page)).toBeLessThan(DOCKS_FROM);
       await expect(panel).toHaveCount(0);
       await page.setViewportSize({ width: 1080, height: 900 });
       await shot(page, info, "triage-1080");

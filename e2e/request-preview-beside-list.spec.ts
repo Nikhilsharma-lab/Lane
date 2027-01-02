@@ -11,7 +11,7 @@ import { ROW, TITLES, besideList, listWidth, right, seed, shot } from "./request
  * shows the first Request, J and K move it, a click previews without navigating and Enter opens the page. Space folds
  * the preview to today's one-line rows and the side panel with it; ] folds the panel alone; both survive a reload and
  * the panel's fold is the Request page's. The panel docks from a 1080px window where the preview's reading column keeps
- * 420px (a list area of 1161px, spec #715's #720), and otherwise opens in the popup while the preview stays; at the
+ * 420px (a list area of 1141px, spec #715's #720), and otherwise opens in the popup while the preview stays; at the
  * 680px list-area rule the list stands alone and opening goes to the page. The summary takes the
  * preview's place, sits beside the list on desktop and is the phone's bottom panel. Before #636 (#273) the preview
  * opened with Space at 1280px and wider.

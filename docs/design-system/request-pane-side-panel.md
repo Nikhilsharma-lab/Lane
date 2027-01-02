@@ -29,10 +29,11 @@ its render, the preview in `GET /api/requests/[id]`'s payload. Docked and in its
 
 - From a window of 1080px the panel docks beside the column (320px, its own scroll, one rule at its edge) on the page.
   Beside the Requests list's preview (`dockPanel`) it docks only where the preview's reading column keeps 420px
-  (#691, #720; it replaced the 2026-12-16 clause): a list area of at least 1161px, the 420px floor plus the 360px
-  list, the 320px panel and the preview's 61px of padding (`PANEL_DOCKS_FROM` in `list-panes.ts`). With the default
-  256px sidebar that is 1440 and wider; 1366 and 1280 open it in the popup with the preview kept, and a folded
-  sidebar at 1280 docks. Measured in Chromium, 1440 leaves the list 1164px and the docked preview a 443px column.
+  (#691, #720; it replaced the 2026-12-16 clause): a list area of at least 1141px, the 420px floor plus the 360px
+  list, the 320px panel and the preview's 41px of padding (`PANEL_DOCKS_FROM` in `list-panes.ts`). With the default
+  256px sidebar that is a 1417 window and wider; 1366 and 1280 open it in the popup with the preview kept, and a
+  folded sidebar at 1280 docks. Measured in Chromium, 1440 leaves the list 1164px and the docked preview a 443px
+  column.
   The list stays 312 to 360px either way. ] and the toggle fold it. The fold is kept in `localStorage` under `lane:request-side-panel` (`side-panel-fold.ts`, read through `useSyncExternalStore`, "open" on the server),
   shared by the page and the list. Nothing else goes in `localStorage` without a decision (the list's preview fold
   is the spec's own).

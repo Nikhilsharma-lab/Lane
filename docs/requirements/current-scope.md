@@ -77,7 +77,7 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   "Filed by ‹name›, ‹day›" after a handover; no email; "Former member" once they've left), then their five most recent
   other Requests the reader may see, or "First Request from ‹first name›". It docks at a window of 1080px or more and
   opens in Lane's popup below that; on the list it docks only where the preview's reading column keeps at least
-  420px (a list area of 1161px: 1440 docks, 1366 and 1280 don't), and otherwise opens in the popup while the preview
+  420px (a list area of 1141px: 1440 docks, 1366 and 1280 don't), and otherwise opens in the popup while the preview
   stays (spec #715, replacing Nikhil's 2026-12-16 rule). Its fold is remembered per browser and shared with the list. Esc goes back to the list after closing any
   open form. Every action and saved fact stays reachable, and no route is added; spec #715 (below) replaces this
   paragraph's bar, column and panel as its tickets ship.

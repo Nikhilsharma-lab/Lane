@@ -88,7 +88,7 @@ Where the panel docks, how ] and the toggle fold it and the popup below the dock
 ## The Requests list (#636, the Triage layout)
 
 ```text
-List (312–360px)                   Preview (the rest)                     Side panel (320px, from a 1161px list area)
+List (312–360px)                   Preview (the rest)                     Side panel (320px, from a 1141px list area)
 ◷ All 60 ⌄ · · · ⧩ ≡ ⚟ | ◫ ▯        stepper "3 of 36" · LAN-n · tools …    This Request · tree · Requester …
 ⌄ Open 3 · · · · · · · · · · · · +
 title, up to two lines · · · age
@@ -141,7 +141,7 @@ status · priority · LAN-n · [Requester] · Project · ●● · signals … a
 - **Priority** draws in one ink: Low, Medium and High in `--text-secondary` wherever the glyph draws; Urgent keeps
   `--state-danger-icon`, None `--text-muted` at `--lane-opacity-medium`.
 - **Which panes show** is `list-panes.ts`: the preview shows beside the list while the list's area (its page width,
-  measured) is wider than 680px, and the panel docks only where that area is at least 1161px, so the preview's
+  measured) is wider than 680px, and the panel docks only where that area is at least 1141px, so the preview's
   column keeps 420px and the panel never takes the preview's width (#720); at 680px and below the list stands alone with Triage rows and a
   click or Enter opens the page; at 440px rows drop the Project and the secondary words of Follow-up of and the fold
   ("↰ LAN-3", "2 ▾"), and the signals keep theirs. The 1280px fine-pointer gate is gone from the list; the Inbox keeps
@@ -221,6 +221,6 @@ docks or opens in the popup, ] folds it and the fold survives a reload. Verify E
 comment count's jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered,
 `request-side-panel-first-render.test.ts` the panel; `e2e/request-page-inbox-layout.spec.ts` walks it. On the list,
 `e2e/request-preview-beside-list.spec.ts` walks the panes, folds and keys across the 680px rule,
-`e2e/request-preview-dock.spec.ts` the panel's dock across 1161px, and `list-panes.test.ts` holds the rule;
+`e2e/request-preview-dock.spec.ts` the panel's dock across 1141px, and `list-panes.test.ts` holds the rule;
 `status-menu-first-render.test.ts` covers the status menu and the headers' counts. Never run database-reset
 tests for a visual review.

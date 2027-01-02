@@ -4,7 +4,7 @@
  * at 680px and below the list stands alone and opening a Request goes to its page. The side panel docks beside the
  * preview at a window of 1080px or more (`windowDocks`, ScreenShell's rule), but only where the preview's reading
  * column keeps 420px beside it (spec #715, #691; it replaced the 2026-12-16 clause, "more than 680px beside it"):
- * a list area of at least 1161px, a 1440 window with the default sidebar, or 1280 with it folded. Elsewhere the panel
+ * a list area of at least 1141px, a 1417 window with the default sidebar, or 1280 with it folded. Elsewhere the panel
  * opens in the popup and the preview stays. Folding the preview (Space) folds the panel with it and gives a wide list
  * today's one-line rows.
  */
@@ -18,10 +18,11 @@ export const PREVIEW_COLUMN_FLOOR = 420;
 /** The list's width beside the preview: `--request-list-width` in data-table-toolbar.module.css, which
  * side-panel-dock.test.ts holds to this. */
 export const LIST_WIDTH = 360;
-/** The preview's own width around its reading column: its body's padding, its edge and its scrollbar, as spec #715
- * measured them. */
-export const PREVIEW_PADDING = 61;
-/** The list's area the docked panel needs: 1161px. */
+/** The preview's own width around its reading column, as its stylesheets draw it: the body's `--space-6` (20px) on
+ * each side (`.peekBody`, detail.module.css) and the panel's 1px edge (`.panel`, request-peek.module.css). Chromium
+ * measured the same 41px (#715 review); an overlay scrollbar takes none. */
+export const PREVIEW_PADDING = 41;
+/** The list's area the docked panel needs: 1141px. */
 export const PANEL_DOCKS_FROM = PREVIEW_COLUMN_FLOOR + LIST_WIDTH + SIDE_PANEL_WIDTH + PREVIEW_PADDING;
 
 export type ListPanesInput = {

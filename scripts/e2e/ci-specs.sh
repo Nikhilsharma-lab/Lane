@@ -39,7 +39,7 @@ SPECS=(
   e2e/touch-targets.spec.ts
   # #701: the preview's error names the Request by its code and reads it again once the connection is back.
   e2e/request-preview-offline.spec.ts
-  # #721: the comment box is pinned to the column's foot at 1440, sticky inside Activity at 390, above the keyboard.
+  # #721: the comment box is pinned to the column's foot at 1440 and 640, sticky inside Activity below, above the keyboard.
   e2e/request-activity-column.spec.ts
 )
 port="${E2E_PORT:-3100}"
