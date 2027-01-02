@@ -68,10 +68,16 @@
     min-height: var(--size-inner-xlarge);
   }
 }
-/* #718: on a phone "Add PRD or brief" shows "Add PRD", and "Close without a result" "Close", so the Request's code
-   stays whole beside them. Their names stay whole. */
+/* #718: on a phone "Add PRD or brief" shows "Add PRD", and "Close without a result" "No result" (not "Close", which
+   reads as Close Request), so the Request's code stays whole beside them. Their names stay whole. */
+.short {
+  display: none;
+}
 @media (max-width: 640px) {
   .rest {
     display: none;
+  }
+  .short {
+    display: inline;
   }
 }

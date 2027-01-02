@@ -180,9 +180,9 @@ status · priority · LAN-n · [Requester] · Project · ●● · signals … a
 - Names give way last (#696). The bar's trail gives up the workspace's name first, then the Project's, and the
   Request's code stays whole; on a phone the code ends in "…" only when the buttons leave it no room. Tools fold
   before a name is cut: in a preview 560px wide or less Subscribe goes into More actions, and on a phone "Add PRD or
-  brief" shows "Add PRD" (its name stays whole, #718). In a preview 440px wide or less the stepper's count ("3 of
-  36") goes too; its name still says it. A crumb left with no room for two letters is hidden whole, from sight and
-  from Tab, never drawn as a sliver (`useSqueezedCrumbs`).
+  brief" shows "Add PRD" and "Close without a result" "No result" (their names stay whole, #718). In a preview
+  440px wide or less the stepper's count ("3 of 36") goes too; its name still says it. A crumb left with no room for
+  two letters is hidden whole, from sight and from Tab, never drawn as a sliver (`useSqueezedCrumbs`).
 
 ```css
 /* Correct: the panel docks by the window's width, and the line gives way only while it does. */

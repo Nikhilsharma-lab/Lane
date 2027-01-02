@@ -255,12 +255,14 @@ export function DetailNextStep({ lifecycle, people }: { lifecycle?: ReactNode; p
   // Pick up and Mark Done are today's lifecycle buttons, kept in one place so the move's guard (#280) holds across it.
   if (slot.step === "pickUp" || slot.step === "markDone") return lifecycle;
   const action = JUMPS[slot.step];
-  // On a phone "Close without a result" shows "Close", as "Add PRD or brief" shows "Add PRD", so the code stays whole.
+  // On a phone "Close without a result" shows "No result", as "Add PRD or brief" shows "Add PRD", so the code stays
+  // whole; "Close" alone would read as Close Request.
   if (action === "closeWithoutResult")
     return (
       <Button size="sm" data-detail-jump={action} aria-label={ACTION_LABELS[action]} onClick={() => jumpTo(action)}>
         <span>
-          Close<span className={styles.rest}> without a result</span>
+          <span className={styles.rest}>{ACTION_LABELS[action]}</span>
+          <span className={styles.short}>No result</span>
         </span>
       </Button>
     );

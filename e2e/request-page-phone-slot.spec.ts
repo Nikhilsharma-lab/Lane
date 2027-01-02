@@ -42,7 +42,7 @@ test("at 390 every slot state keeps the code whole, and its lines read in full u
       [admin, "working", { line: /^Mina to mark it Done$/ }],
       [member, "done", { button: "Record release" }],
       [viewer, "done", { line: /^Mina to record the release$/ }],
-      [admin, "noResult", { button: "Close without a result", shows: "Close" }],
+      [admin, "noResult", { button: "Close without a result", shows: "No result" }],
       [member, "noResult", { line: /^Ada to close it$/ }],
       [admin, "early", { line: /^Close opens on \d+ \w+( \d{4})?$/ }],
       [member, "early", { line: /^Ada to close it$/ }],
@@ -59,7 +59,7 @@ test("at 390 every slot state keeps the code whole, and its lines read in full u
       if ("button" in slot) {
         const button = strip.getByRole("button", { name: slot.button, exact: true });
         await expect(button).toBeVisible();
-        // Add PRD or brief shortens before the code is cut; its name stays whole.
+        // Add PRD or brief and Close without a result shorten before the code is cut; their names stay whole.
         expect((await button.innerText()).trim()).toBe(slot.shows ?? slot.button);
       } else {
         await expect(strip.getByText(slot.line)).toBeHidden();
