@@ -5,8 +5,6 @@ import { Placeholder } from "@/components/loading/placeholder";
 import { SectionHeading } from "./section-heading";
 import type { RequestReviews } from "./request-reviews";
 
-export const OPTIONAL_LINE = "Optional. People who should look at this before work starts.";
-
 export function RequestReviewsPlaceholder({ expected }: Pick<Parameters<typeof RequestReviews>[0], "expected">) {
   return (
     <section id="reviewers" aria-label="Reviewers" className={styles.reviews}>
@@ -16,7 +14,6 @@ export function RequestReviewsPlaceholder({ expected }: Pick<Parameters<typeof R
       >
         <SectionHeading level={4}>Reviewers</SectionHeading>
       </div>
-      {expected?.open && <p className={styles.muted}>{OPTIONAL_LINE}</p>}
       {expected?.reviewers.length ? (
         <>
           <p role="status" className="sr-only">
@@ -55,7 +52,8 @@ export function RequestReviewsPlaceholder({ expected }: Pick<Parameters<typeof R
           </Placeholder>
         </>
       ) : (
-        <p role="status" className={styles.muted}>
+        // #719: while Open, nobody asked shows only the heading and Add reviewer; after pickup, "No reviewers." takes a line.
+        <p role="status" className={expected?.open ? "sr-only" : styles.muted}>
           Loading reviewers…
         </p>
       )}

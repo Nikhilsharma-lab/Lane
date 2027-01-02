@@ -148,10 +148,11 @@ describe("the Request page before its reads arrive (#295)", () => {
     expect(above(render(open))).not.toMatch(/<p[^>]*data-pending/);
   });
 
-  it("starts the Reviewers in the Open step straight away, holding the Optional line and Add reviewer's height", () => {
+  it("starts the Reviewers in the Open step straight away, holding Add reviewer's height with no explainer (#719)", () => {
     const reviewers = section(render(open), "reviewers");
-    expect(text(reviewers)).toContain("Optional. People who should look at this before work starts.");
-    expect(text(reviewers)).toContain("Loading reviewers…");
+    expect(text(reviewers)).not.toContain("Optional. People who should look at this before work starts.");
+    // With nobody asked, the loaded list shows only its heading and Add reviewer: the wait is said to screen readers.
+    expect(reviewers).toMatch(/role="status" class="sr-only"[^>]*>Loading reviewers…/);
     expect(reviewers).toMatch(/data-holds-button/);
     // Each saved reviewer's row is held, with its Remove button for the Request's creator and a line for a concern's reason.
     const reviewerOutline = [
@@ -184,15 +185,12 @@ describe("the Request page before its reads arrive (#295)", () => {
     expect(journey(render(inProgress, { readOnly: true }))).not.toContain('data-pending="actions"');
   });
 
-  it("holds the Iterations at the height of their empty state, with room for Link a Request", () => {
+  it("holds the Iterations at the height of their one-line empty state, with room for Link a Request (#719)", () => {
     const iterations = section(render(open), "iterations");
-    // #279 (story 69): shaped like the section: its heading, then placeholder lines where its words will be.
+    // #279 (story 69): shaped like the section. Empty, it is one line: its heading and Link a Request.
     expect(iterations).toMatch(/<h\d[^>]*>Iterations of this problem</);
-    expect(iterations).toMatch(/role="status" aria-label="Loading Iterations" aria-busy="true"/);
-    expect(iterations).not.toContain("Loading Iterations…");
-    expect(iterations).toMatch(
-      /aria-hidden="true"[^>]*>No other Request is linked as Same problem yet. Link Requests that tackle the same problem to see each attempt and its result together.</,
-    );
+    expect(iterations).toMatch(/role="status" class="sr-only"[^>]*>Loading Iterations…/);
+    expect(text(iterations)).not.toContain("No other Request is linked as Same problem yet.");
     expect(iterations).toMatch(/data-holds-button/);
     // A Viewer sees the section only when the Request is linked, which is rare: nothing is held for them.
     expect(section(render(open, { readOnly: true }), "iterations")).toBe("");

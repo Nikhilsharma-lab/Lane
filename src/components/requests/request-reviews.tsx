@@ -9,7 +9,7 @@ import { Placeholder } from "@/components/loading/placeholder";
 import { SectionHeading } from "./section-heading";
 import { afterPageLoad } from "@/lib/after-page-load";
 import { rowControl, useRequestReviews } from "./use-request-reviews";
-import { OPTIONAL_LINE, RequestReviewsPlaceholder } from "./request-reviews-placeholder";
+import { RequestReviewsPlaceholder } from "./request-reviews-placeholder";
 import { RequestReviewsRow } from "./request-reviews-row";
 
 // The answer popup's form loads when it first opens, or a moment earlier, when the pointer or focus reaches an answer
@@ -86,7 +86,7 @@ export function RequestReviews({
         </Button>
       </section>
     );
-  // #295: laid out as the list will be (Add reviewer's height, the Optional line, a row per saved reviewer), so the
+  // #295: laid out as the list will be (Add reviewer's height, a row per saved reviewer), so the
   // journey keeps its height when the reviewers arrive.
   if (!view) return <RequestReviewsPlaceholder expected={expected} />;
 
@@ -120,7 +120,6 @@ export function RequestReviews({
             </Button>
           ))}
       </div>
-      {view.open && <p className={styles.muted}>{OPTIONAL_LINE}</p>}
 
       {view.reviewers.length ? (
         <ul className={styles.reviewerList}>
@@ -143,7 +142,8 @@ export function RequestReviews({
           })}
         </ul>
       ) : (
-        <p className={styles.muted}>{view.open ? "No reviewers yet." : "No reviewers."}</p>
+        // #719 (spec #715): while Open the section takes only the room its content needs, with no "No reviewers yet.".
+        !view.open && <p className={styles.muted}>No reviewers.</p>
       )}
       {error && <p role="alert">{error}</p>}
       {/* #279: Raise a concern and Change answer open in the Journey popup (Lane's adaptive popup). */}
