@@ -117,9 +117,12 @@ test("rows and identities keep one contract on every surface", async ({ page }) 
 
       await page.goto(`/requests/${requestId}`);
       await hidePreviewChrome(page);
-      const commentGroup = page.getByRole("list", { name: "Request comments", exact: true });
+      const commentGroup = page.getByRole("list", { name: "What happened and what was said", exact: true });
       await expect(commentGroup).toBeVisible();
-      const comment = commentGroup.getByRole("listitem").first();
+      const comment = commentGroup
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("article") })
+        .first();
       await expect(comment).toContainText("Row Identity Test");
       // Since #326 Arc's comment thread names the author on the comment itself; its initials mark is decorative.
       await expect(comment.getByRole("article", { name: "Comment by Row Identity Test", exact: true })).toBeVisible();

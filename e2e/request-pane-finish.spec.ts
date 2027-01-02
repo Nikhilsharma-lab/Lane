@@ -1,7 +1,14 @@
 import { expect, test, type Locator, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace } from "./helpers/cleanup";
-import { answerIsItLive, journey, journeyPopup, journeyStep, pickEarliestReleaseDay } from "./helpers/journey";
+import {
+  activity,
+  answerIsItLive,
+  expectStage,
+  journeyPopup,
+  pickEarliestReleaseDay,
+  streamRow,
+} from "./helpers/journey";
 import { focusInside, hiddenButFocusable } from "./helpers/menu-focus";
 import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
@@ -152,8 +159,8 @@ test.describe("#281 the Request pane", () => {
       await expect(page.locator("#problem").getByRole("button", { name: /^Show (more|less)$/ })).toHaveCount(0);
       await openRequest(page, id);
 
-      // The comment shows in full: no Show more in the conversation, and nothing in it is cut off.
-      const conversation = page.locator("#conversation");
+      // The comment shows in full: no Show more in the stream, and nothing in it is cut off (#721: comments sit in Activity).
+      const conversation = activity(page);
       await expect(conversation.getByText("Last line of the comment.", { exact: false })).toBeVisible();
       await expect(conversation.getByRole("button", { name: /^Show (more|less)$/ })).toHaveCount(0);
       const body = conversation.locator("article p").filter({ hasText: "Support saw it too" });
@@ -172,19 +179,19 @@ test.describe("#281 the Request pane", () => {
         COMMENT_LINK,
       );
 
-      // Release evidence too: recorded from the Done step, its address is a link in the Measuring step.
-      await journey(page).getByRole("button", { name: "Record release", exact: true }).click();
+      // Release evidence too: recorded from the step after the stream, its address is a link in the release row.
+      await activity(page).getByRole("button", { name: "Record release", exact: true }).click();
       const form = journeyPopup(page, "Record release");
       await pickEarliestReleaseDay(page, form);
       await form.getByLabel("Release evidence", { exact: true }).fill(`Rollout log ${EVIDENCE_LINK}`);
       await form.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
       await form.getByRole("button", { name: "Mark as released", exact: true }).click();
       await expect(form).toHaveCount(0);
-      const measuring = journeyStep(page, "Measuring", "current step");
-      await expect(measuring).toBeVisible({ timeout: 20_000 });
+      const released = streamRow(page, "recorded the release");
+      await expect(released).toBeVisible({ timeout: 20_000 });
       await expectOpensInNewTab(
         page,
-        measuring.getByRole("link", { name: new RegExp(`^${EVIDENCE_LINK}`) }),
+        released.getByRole("link", { name: new RegExp(`^${EVIDENCE_LINK}`) }),
         EVIDENCE_LINK,
       );
       await page.screenshot({ path: test.info().outputPath("281-pane-1440.png"), fullPage: true });
@@ -227,7 +234,7 @@ test.describe("#281 the Request pane", () => {
         .getByRole("button", { name: "Mark Done", exact: true })
         .click();
       await answerIsItLive(page, "not yet");
-      await expect(journeyStep(page, "Done", "current step")).toBeVisible({ timeout: 20_000 });
+      await expectStage(page.getByRole("main"), "done");
       await expect(priority).toHaveText("Medium");
       await page.reload();
       await expect(properties.locator("[data-detail-priority]")).toHaveText("Medium");

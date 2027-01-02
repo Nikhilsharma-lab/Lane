@@ -77,7 +77,10 @@ test("a Viewer reads what a Member reads except Members, comments, and finds not
         ["viewer", "Vera's request"],
       ] as const) {
         await openRequest(page, team.requests[author], title);
-        await expect(page.getByRole("region", { name: "Journey" })).toContainText("Open");
+        await expect(page.getByRole("main").locator('[data-detail-meta="stage"]')).toHaveAttribute(
+          "data-status",
+          "open",
+        );
         // #718 (#660, #661): the bar says where the Request stands, never what a Viewer can't do. Vera's waits on a PRD.
         await expect(page.locator('[data-slot="page-strip"]')).toContainText(
           author === "viewer" ? "Needs a PRD or brief from Vera" : "Waiting for someone to pick it up",

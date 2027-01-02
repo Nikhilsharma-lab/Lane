@@ -120,7 +120,7 @@ test("a removal applies on the next page: the person's other workspace opens, or
     await test.step("an Admin still sees the removed person's Request and comment, under their name", async () => {
       await admin.page.goto(`/requests/${team.harbourRequest}`);
       await expect(admin.page.getByRole("heading", { name: "Harbour request", level: 1 })).toBeVisible();
-      await expect(admin.page.getByText("Requester: Mina Member", { exact: true })).toBeVisible();
+      await expect(admin.page.getByRole("main").getByText("Mina Member requested this")).toBeVisible();
       await expect(admin.page.getByRole("article", { name: "Comment by Mina Member" })).toContainText(
         "Written before the removal.",
       );
@@ -153,7 +153,10 @@ test("a role change applies on the person's next click, up and down", async ({ b
       await expect(member.page).toHaveURL(/\/inbox$/);
       await member.page.goto(`/requests/${request}`);
       await expect(member.page.getByRole("heading", { name: "Harbour request", level: 1 })).toBeVisible();
-      await expect(member.page.getByRole("region", { name: "Journey" })).toContainText("Open");
+      await expect(member.page.getByRole("main").locator('[data-detail-meta="stage"]')).toHaveAttribute(
+        "data-status",
+        "open",
+      );
       await expect(commentBox(member.page)).toBeVisible();
       await expect(member.page.getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
       await member.page.goto("/settings/members");

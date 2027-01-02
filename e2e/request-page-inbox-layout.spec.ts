@@ -77,15 +77,15 @@ test("the Request page's bar, stepper, side panel and fold, for each role (#635)
     await expect(others.getByRole("link")).toHaveText([/Receipts arrive twice/, /Saved cards vanish/]);
     await page.screenshot({ path: info.outputPath("admin-1440.png") });
 
-    // #719, #720: docked, the meta line says the stage as text, the panel holds Priority, and neither is repeated. "2 comments" moves focus and scroll to the Conversation.
+    // #719, #720: docked, the meta line says the stage as text, the panel holds Priority, and neither is repeated. "2 comments" moves focus and scroll to the Activity stream (#721).
     await expect(metaLine(page)).toBeVisible();
     await expect(metaControls(page)).toBeHidden();
     await expect(metaLine(page).locator('[data-detail-meta="stage"]')).toHaveText("Open");
     await expect(metaLine(page).locator('[data-detail-meta="stage"]')).toBeVisible();
     await hydrated(metaLine(page).getByRole("link", { name: "2 comments" }));
     await metaLine(page).getByRole("link", { name: "2 comments" }).click();
-    await expect(page.locator("#conversation-heading")).toBeFocused();
-    await expect(page.locator("#conversation-heading")).toBeInViewport();
+    await expect(page.getByRole("main").locator("#activity-heading")).toBeFocused();
+    await expect(page.getByRole("main").locator("#activity-heading")).toBeInViewport();
 
     // The title shows in the bar once it scrolls away, and goes once it's back.
     await page.setViewportSize({ width: 1440, height: 420 });

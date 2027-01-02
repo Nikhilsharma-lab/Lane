@@ -5,13 +5,6 @@
 .activity {
   display: contents;
 }
-@media (max-width: 640px) {
-  .activity {
-    display: grid;
-    gap: var(--space-4);
-    min-width: 0;
-  }
-}
 /* The column's quiet rule above the section, as `.main > section` draws it for the others. */
 .section {
   display: grid;
@@ -23,11 +16,24 @@
 .dock {
   position: sticky;
   z-index: var(--lane-layer-sticky);
-  /* A phone's keyboard covers the page, not the layout viewport: the focused box rides above it (useKeyboardInset). */
-  bottom: var(--keyboard-inset, 0px);
+  /* Sticky insets count from inside the column's padding (the page's and the preview's --space-6 at the foot): the box
+   * covers that band too, so nothing scrolls under it. A phone's keyboard covers the page, not the layout viewport:
+   * the focused box rides above it (useKeyboardInset). */
+  bottom: calc(var(--keyboard-inset, 0px) - var(--space-6));
   padding-block: var(--space-3);
   border-top: var(--border-width) solid var(--border-subtle);
   background: var(--surface);
+}
+@media (max-width: 640px) {
+  .activity {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  /* The page scrolls here (the shell's content), with no padding at its foot. */
+  .dock {
+    bottom: var(--keyboard-inset, 0px);
+  }
 }
 
 /* A row of what happened, in the thread's own geometry: the icon in the avatar's column, so rows and comments align. */

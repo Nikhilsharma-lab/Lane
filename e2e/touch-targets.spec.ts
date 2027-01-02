@@ -122,7 +122,7 @@ test("on touch, the row's controls, a popup's Close and the comment count each t
 
         // R6: the meta line's jump to the comments (#719).
         await page.goto(`/requests/${id}`);
-        const jump = page.getByRole("main").locator("[data-detail-conversation-jump]");
+        const jump = page.getByRole("main").locator("[data-detail-comments-jump]");
         await hydrated(jump);
         await takesTheTouchTarget(jump, "1 comment");
       } finally {

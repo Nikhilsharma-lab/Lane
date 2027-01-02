@@ -56,7 +56,7 @@ export async function selectMoveRows(page: Page, requests: NavigationRequest[]) 
 export async function detail(page: Page, request: NavigationRequest) {
   await row(page, request).locator(`a[href^="/requests/${request.id}"]`).press("Enter");
   await expect(page).toHaveURL((url) => url.pathname === `/requests/${request.id}`);
-  await expect(page.getByRole("region", { name: "Journey", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Activity", exact: true })).toBeVisible();
 }
 export async function pauseStack(page: Page) {
   await toastRegion(page).locator("ol").hover();
@@ -137,7 +137,7 @@ export async function verifyMoveCancellations(
     // Sidebar scopes at / intentionally replace history. Enter the list from a
     // real detail route so native Back/Forward traverses genuine app entries.
     await page.goto(`/requests/${fixture.a.id}`);
-    await expect(page.getByRole("region", { name: "Journey", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Activity", exact: true })).toBeVisible();
     // The composer's preload marks a hydrated page: before that, Expand sidebar is drawn but doesn't answer yet.
     await expect(page.locator('[data-composer-ready="true"]')).toBeAttached({ timeout: 30_000 });
     await sidebar(page, "All Requests");

@@ -148,11 +148,21 @@ export function RequestDetailPane({
           readOnly={readOnly}
           markDone={
             readOnly || request.agreementBlocked ? undefined : (
-              <LifecycleButtons requestId={request.id} status={request.status} context={{ orgId }} stepAction />
+              <LifecycleButtons
+                key="mark-done"
+                requestId={request.id}
+                status={request.status}
+                context={{ orgId }}
+                stepAction
+              />
             )
           }
           // Anyone in the workspace comments, Viewers too (#661).
-          commentForm={canComment(reader.role) ? <CommentForm requestId={request.id} context={{ orgId }} /> : null}
+          commentForm={
+            canComment(reader.role) ? (
+              <CommentForm key="comment-form" requestId={request.id} context={{ orgId }} />
+            ) : null
+          }
         />
       }
       relatedRequests={

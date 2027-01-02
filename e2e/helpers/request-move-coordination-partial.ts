@@ -158,7 +158,7 @@ export async function verifyPartialBulkUndo(
   await pauseStack(page);
   await second.goto(`/requests/${fixture.a.id}`);
   await second
-    .getByRole("region", { name: "Journey", exact: true })
+    .getByRole("region", { name: "Activity", exact: true })
     .getByRole("button", { name: "Record release", exact: true })
     .press("Enter");
   // #277: the release form opens in its Journey popup, dated today.

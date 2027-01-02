@@ -283,10 +283,10 @@ test("follow-ups show under their Original Request, one Request in every copy (#
       await expect(panel.getByRole("region", { name: "Their other Requests" })).not.toContainText(
         new RegExp(`${o.code}\\b|${g.code}\\b`),
       );
-      // The column names the Original Request in its meta line, and lists no follow-ups once the Journey has loaded.
-      const journey = main.getByRole("region", { name: "Journey", exact: true });
-      await expect(journey.getByText(/^Requested by /)).toBeVisible({ timeout: 30_000 });
-      await expect(journey).not.toContainText("Follow-ups");
+      // The column names the Original Request in its meta line, and its Activity lists no follow-ups (#720, #721).
+      const activity = main.getByRole("region", { name: "Activity", exact: true });
+      await expect(activity.getByText("requested this")).toBeVisible({ timeout: 30_000 });
+      await expect(activity).not.toContainText("Follow-ups");
       await page.screenshot({ path: info.outputPath("follow-up-tree-1440.png") });
     });
   } finally {

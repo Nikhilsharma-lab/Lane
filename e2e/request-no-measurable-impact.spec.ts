@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase, getTestWorkspaceId } from "./helpers/cleanup";
-import { isItLivePrompt, journeyPopup, journeyStep } from "./helpers/journey";
+import { activity, expectStage, isItLivePrompt, journeyPopup, stepActions, streamRow } from "./helpers/journey";
 import { toastRegion } from "./helpers/mark-done-undo";
 import { createTestUser, deleteTestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 
 // #309: a Request whose Goal is No measurable impact has no release to record. Mark Done asks no "Is it live?" and its
-// toast keeps Undo; the Done step says why there's no release, and its Requester closes it without a result.
+// toast keeps Undo; the step after the stream offers its Requester Close without a result, and no release (#721).
 
 const REASON = "Renames the settings labels; nothing a person does changes.";
 const NO_RELEASE = "This Request has no measurable impact, so there’s no release to record.";
@@ -39,25 +39,25 @@ test("#309: Pick up, Mark Done with no Is it live?, then Close without a result 
     await provisionAndSignIn(page, user, { name: "Nia Nomeasure", workspaceName: "No measurable impact" });
     const id = await seedRequest(user.id, "One name for the settings labels");
     await page.goto(`/requests/${id}`);
-    await expect(journeyStep(page, "Open", "current step")).toBeVisible({ timeout: 30_000 });
+    await expectStage(page.getByRole("main"), "open", 30_000);
 
     await strip(page).getByRole("button", { name: "Pick up", exact: true }).click();
     await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({ timeout: 20_000 });
     await strip(page).getByRole("button", { name: "Mark Done", exact: true }).click();
 
-    // The Done step, once its reads agree: why there's no release, and Close without a result as the main button.
-    const done = journeyStep(page, "Done", "current step");
-    await expect(done.getByText(NO_RELEASE, { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(done.getByRole("button", { name: "Record release", exact: true })).toBeDisabled();
-    await expect(done).toContainText("The Requester closes this Request without a result.");
+    // The step after the stream, once its reads agree: Close without a result for the Requester, plain (the bar holds
+    // the filled copy), and no greyed Record release or line about why (#721).
+    const done = stepActions(page);
     const close = done.getByRole("button", { name: "Close without a result", exact: true });
-    await expect(close).toBeEnabled();
-    await expect(close).toHaveClass(/primary/);
+    await expect(close).toBeEnabled({ timeout: 20_000 });
+    await expect(done.getByRole("button", { name: "Record release", exact: true })).toHaveCount(0);
+    await expect(activity(page)).not.toContainText(NO_RELEASE);
+    await expect(activity(page)).not.toContainText("The Requester closes this Request without a result.");
     // Mark Done asked nothing, and its toast still offers Undo.
     await expect(isItLivePrompt(page)).toHaveCount(0);
     const marked = toastRegion(page).locator("li").filter({ hasText: "is now Done." });
     await expect(marked.getByRole("button", { name: "Undo" })).toBeVisible();
-    await done.screenshot({ path: test.info().outputPath("309-done-step.png") });
+    await activity(page).screenshot({ path: test.info().outputPath("309-done-step.png") });
 
     await close.click();
     const closing = journeyPopup(page, "Close without a result");
@@ -67,9 +67,11 @@ test("#309: Pick up, Mark Done with no Is it live?, then Close without a result 
     await closing.screenshot({ path: test.info().outputPath("309-close-popup.png") });
     await closing.getByRole("button", { name: "Close without a result", exact: true }).click();
 
-    const closed = journeyStep(page, "Closed without a result", "current step");
-    await expect(closed).toBeVisible({ timeout: 20_000 });
-    await expect(closed).toContainText("Closed without a result at Done: Can’t be measured.", { timeout: 20_000 });
+    await expectStage(page.getByRole("main"), "closed");
+    await expect(streamRow(page, "closed it without a result")).toContainText(
+      "Nia Nomeasure closed it without a result",
+      { timeout: 20_000 },
+    );
     await page.screenshot({ path: test.info().outputPath("309-closed-without-result.png"), fullPage: true });
   } finally {
     // A closed Request's rows are immutable, so its workspace stays; its person's sessions and sign-in methods go either way.

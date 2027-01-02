@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase, getProfileFullName, getTestWorkspaceId } from "./helpers/cleanup";
-import { journey } from "./helpers/journey";
+import { activity, streamRow } from "./helpers/journey";
 import { createTestUser, deleteTestUser, signInTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
 
@@ -95,7 +95,7 @@ test.describe("one name per person (D5, B6, C8)", () => {
 
       await page.goto(`/requests/${requestId}`);
       await expect(accountMenu(page)).toHaveAccessibleName(`Account menu, ${newName}`);
-      const comments = page.getByRole("list", { name: "Request comments" });
+      const comments = page.getByRole("list", { name: "What happened and what was said" });
       await expect(comments.getByText(newName, { exact: true })).toBeVisible();
       await expect(page.getByText("Name Before")).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath("D5-request-after-rename-1440-light.png"), fullPage: true });
@@ -137,7 +137,7 @@ test.describe("Goal wording (C2-6, Z3)", () => {
       const goal = page.getByRole("region", { name: "Goal", exact: true });
       await expect(goal).toBeVisible();
       await expect(goal).toContainText("80% (from 62%)");
-      await expect(journey(page)).toBeVisible();
+      await expect(activity(page)).toBeVisible();
       await expect(page.locator("main")).not.toContainText(NOT_GOAL_WORDS);
 
       await page.goto("/impact");
@@ -163,12 +163,12 @@ async function requestPageIn(browser: Browser, timeZoneId: string, user: TestUse
   const page = await context.newPage();
   await signInTestUser(page, user, orgId);
   await page.goto(`/requests/${requestId}`);
-  await expect(journey(page).getByText(/^Requested by /)).toBeVisible({ timeout: 30_000 });
+  await expect(streamRow(page, "requested this")).toBeVisible({ timeout: 30_000 });
   return { context, page };
 }
 
 test.describe("dates (B5, B7, C15)", () => {
-  test("in a non-UTC zone, the Requester's card and the Journey's moments agree, and the planned measuring days are the same in two zones", async ({
+  test("in a non-UTC zone, the Requester's card and the Activity stream's moments agree, and the planned measuring days are the same in two zones", async ({
     browser,
     page,
   }) => {
@@ -192,17 +192,14 @@ test.describe("dates (B5, B7, C15)", () => {
 
       const india = await requestPageIn(browser, "Asia/Kolkata", user, orgId, requestId);
       await expect(india.page.locator("[data-detail-requester]")).toContainText(`Requested 21 Oct ${year}`);
-      await expect(
-        journey(india.page).getByText(`Requested by Dana Dates on 21 Oct ${year}.`, { exact: true }),
-      ).toBeVisible();
-      await expect(
-        journey(india.page).getByText(`Picked up by Dana Dates on 22 Oct ${year}.`, { exact: true }),
-      ).toBeVisible();
-      await expect(journey(india.page).getByText(`Marked Done on 23 Oct ${year}.`, { exact: true })).toBeVisible();
-      // Hovering a Journey moment shows its full date and time, in the viewer's zone.
-      await expect(
-        journey(india.page).getByText(`Requested by Dana Dates on 21 Oct ${year}.`, { exact: true }).locator("time"),
-      ).toHaveAttribute("title", new RegExp(`^[A-Z][a-z]+day 21 October ${year}, 01:30$`));
+      await expect(streamRow(india.page, "requested this")).toHaveText(`Dana Dates requested this · 21 Oct ${year}`);
+      await expect(streamRow(india.page, "picked it up")).toHaveText(`Dana Dates picked it up · 22 Oct ${year}`);
+      await expect(streamRow(india.page, "marked it Done")).toHaveText(`Dana Dates marked it Done · 23 Oct ${year}`);
+      // Hovering a stream row's moment shows its full date and time, in the viewer's zone.
+      await expect(streamRow(india.page, "requested this").locator("time")).toHaveAttribute(
+        "title",
+        new RegExp(`^[A-Z][a-z]+day 21 October ${year}, 01:30$`),
+      );
       await expect(india.page.getByRole("region", { name: "Goal", exact: true })).toContainText(
         `1 Nov ${year} to 30 Nov ${year}`,
       );
@@ -211,18 +208,17 @@ test.describe("dates (B5, B7, C15)", () => {
 
       const losAngeles = await requestPageIn(browser, "America/Los_Angeles", user, orgId, requestId);
       await expect(losAngeles.page.locator("[data-detail-requester]")).toContainText(`Requested 20 Oct ${year}`);
-      await expect(
-        journey(losAngeles.page).getByText(`Requested by Dana Dates on 20 Oct ${year}.`, { exact: true }),
-      ).toBeVisible();
-      await expect(
-        journey(losAngeles.page).getByText(`Picked up by Dana Dates on 21 Oct ${year}.`, { exact: true }),
-      ).toBeVisible();
-      await expect(journey(losAngeles.page).getByText(`Marked Done on 22 Oct ${year}.`, { exact: true })).toBeVisible();
-      await expect(
-        journey(losAngeles.page)
-          .getByText(`Picked up by Dana Dates on 21 Oct ${year}.`, { exact: true })
-          .locator("time"),
-      ).toHaveAttribute("title", new RegExp(`^[A-Z][a-z]+day 21 October ${year}, 13:30$`));
+      await expect(streamRow(losAngeles.page, "requested this")).toHaveText(
+        `Dana Dates requested this · 20 Oct ${year}`,
+      );
+      await expect(streamRow(losAngeles.page, "picked it up")).toHaveText(`Dana Dates picked it up · 21 Oct ${year}`);
+      await expect(streamRow(losAngeles.page, "marked it Done")).toHaveText(
+        `Dana Dates marked it Done · 22 Oct ${year}`,
+      );
+      await expect(streamRow(losAngeles.page, "picked it up").locator("time")).toHaveAttribute(
+        "title",
+        new RegExp(`^[A-Z][a-z]+day 21 October ${year}, 13:30$`),
+      );
       // Planned days have no zone: the same calendar days in both.
       await expect(losAngeles.page.getByRole("region", { name: "Goal", exact: true })).toContainText(
         `1 Nov ${year} to 30 Nov ${year}`,

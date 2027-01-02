@@ -1,5 +1,5 @@
 import { expect, test, type Request } from "./helpers/test";
-import { isItLivePrompt, isItLiveRelease, journey } from "./helpers/journey";
+import { isItLivePrompt, isItLiveRelease, activity } from "./helpers/journey";
 import {
   blurToPage,
   box,
@@ -64,8 +64,8 @@ test.describe("#277 Journey popups and the one release form", () => {
       await expect(messages.getByText("Marked Done", { exact: true })).toBeVisible();
       await expect(messages.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
 
-      // The Journey's Record release is the bottom panel, and the calendar fits the phone.
-      const record = journey(page).getByRole("button", { name: "Record release", exact: true });
+      // The step's Record release (after the stream, #721) is the bottom panel, and the calendar fits the phone.
+      const record = activity(page).getByRole("button", { name: "Record release", exact: true });
       await record.click();
       const release = popup(page, "Record release");
       await expect(release.getByLabel("Value before release (%)", { exact: true })).toBeFocused({ timeout: 20_000 });
@@ -110,7 +110,7 @@ test.describe("#277 Journey popups and the one release form", () => {
       await expect(record).toBeFocused();
 
       // A choice picked from a menu inside the panel keeps the panel open, and a return to the tab reads nothing.
-      const closeWithout = journey(page).getByRole("button", { name: /^Close without a result/ });
+      const closeWithout = activity(page).getByRole("button", { name: /^Close without a result/ });
       await closeWithout.click();
       const close = popup(page, "Close without a result");
       await close.getByRole("combobox", { name: "Why" }).click();

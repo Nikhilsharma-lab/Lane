@@ -432,6 +432,11 @@
   }
 }
 @media (max-width: 640px) {
+  /* On a phone the column grows with the page, which scrolls (the shell's content). A scroll box here that never
+   * scrolls would hold the comment box's sticky foot to itself (#721), so the column draws no scroll box. */
+  .body {
+    overflow: visible;
+  }
   .barTitle {
     display: none;
   }

@@ -1,14 +1,14 @@
 /**
  * #699 (R2): on a Measuring Request, the bar offers the Requester Close Request only once the result is due. Before
- * then it says the day it opens, the Journey's own date. Pressing the bar's Close Request scrolls the reading column
- * to the Journey's button and opens its form: the frame around the column doesn't move, so the bar and the beta note
+ * then it says the day it opens. Pressing the bar's Close Request scrolls the reading column to the step's button after
+ * the Activity stream (#721) and opens its form: the frame around the column doesn't move, so the bar and the beta note
  * stay on screen. On a phone the column grows with the page and the page's scroll area (bar included) is what scrolls;
  * the frame around it still doesn't move.
  */
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/test";
 import { dropRequests, measuring } from "./request-bar-fixtures";
-import { journey, journeyPopup } from "./helpers/journey";
+import { activity, journeyPopup } from "./helpers/journey";
 import { createRoleWorkspace, hydrated } from "./helpers/role-workspace";
 
 // Release history is immutable, so a released Request outlives its workspace's delete; the spec drops its own first,
@@ -56,15 +56,17 @@ test("the bar says when Close Request opens, and its jump scrolls only the colum
         .replace(/ \d{4}$/, "");
       await expect(strip(page).getByText(new RegExp(`^Close opens on ${opens}`))).toBeVisible();
       await expect(strip(page).getByRole("button", { name: "Close Request", exact: true })).toHaveCount(0);
-      await expect(journey(page).getByText(new RegExp(`^Opens on ${opens}`))).toBeVisible();
+      // #721: the step after the stream shows no greyed Close Request and no "Opens on" of its own.
+      await expect(activity(page).getByRole("button", { name: "Close Request", exact: true })).toHaveCount(0);
+      await expect(activity(page)).not.toContainText("Opens on");
     });
 
     for (const width of [1440, 768, 390]) {
       await test.step(`once it is due, at ${width}: the jump moves the column alone`, async () => {
         await page.setViewportSize({ width, height: 700 });
         await page.goto(`/requests/${due.id}`);
-        // The Journey's reads have arrived, so the jump finds its own Close Request.
-        await expect(journey(page).locator('[data-journey-action="close"]')).toHaveCount(1);
+        // The journey's reads have arrived, so the jump finds the step's own Close Request after the stream (#721).
+        await expect(activity(page).locator('[data-journey-action="close"]')).toHaveCount(1);
         const jump = strip(page).getByRole("button", { name: "Close Request", exact: true });
         await hydrated(jump);
         const before = await scrolls(page);

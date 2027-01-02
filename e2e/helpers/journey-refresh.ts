@@ -1,6 +1,6 @@
 import { expect, type APIResponse, type Locator, type Page, type Request, type Route } from "@playwright/test";
 import { nextActionResponse } from "./action-response";
-import { chooseJourneyMore, journey, journeyPopup } from "./journey";
+import { activity, chooseJourneyMore, journeyPopup } from "./journey";
 import { isPartRead } from "./request-part-read";
 
 /** This Request's Journey reads: GET /api/requests/[id]/journey (decision 8.15), observed from a real response. */
@@ -19,7 +19,7 @@ export async function observeJourneyReads(page: Page, requestId: string, orgId: 
   expect(body).toContain('"outcome":');
   expect(body).toContain('"rosterUnavailable":');
   // The read is on the page: the outline's loading line has gone.
-  await expect(journey(page).getByText("Loading journey…", { exact: true })).toHaveCount(0);
+  await expect(activity(page).getByText("Loading activity…", { exact: true })).toHaveCount(0);
   let count = 0;
   const record = (request: Request) => {
     if (matches(request)) count++;
@@ -57,7 +57,7 @@ export async function expectOpenFormSurvivesReturn(page: Page, reads: JourneyRea
   await expect(field).toHaveValue(value);
   await expect(field).toBeFocused();
   // A modal Journey popup hides the Journey from the accessibility tree; read it by its id.
-  await expect(page.locator("#journey [role=alert]")).toHaveCount(0);
+  await expect(page.locator("#activity [role=alert]")).toHaveCount(0);
 }
 
 /** Delay delivery, not execution: the response and saved facts remain real. */
@@ -106,7 +106,7 @@ export async function holdNextJourneyRead(page: Page, reads: JourneyReads) {
 }
 
 export async function saveReleaseCorrection(page: Page, evidence: string) {
-  const panel = journey(page);
+  const panel = activity(page);
   await chooseJourneyMore(page, "Correct release");
   // #277: the form opens in its Journey popup.
   const form = journeyPopup(page, "Correct release");
@@ -115,5 +115,5 @@ export async function saveReleaseCorrection(page: Page, evidence: string) {
   await form.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
   await form.getByRole("button", { name: "Save correction", exact: true }).press("Enter");
   await expect(panel.getByText(`Evidence: ${evidence}`, { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(panel.getByRole("heading", { name: "Journey", exact: true })).toBeFocused();
+  await expect(panel.getByRole("heading", { name: "Activity", exact: true })).toBeFocused();
 }
