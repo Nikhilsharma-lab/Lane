@@ -142,7 +142,8 @@ test.describe("Goal wording (C2-6, Z3)", () => {
 
       await page.goto("/impact");
       await page.getByRole("tab", { name: "My work" }).click();
-      await expect(page.getByText("Goal set, not measured yet")).toBeVisible({ timeout: 20_000 });
+      // Scoped to main: while the page streams in, React keeps a hidden copy of it outside main for a moment.
+      await expect(page.getByRole("main").getByText("Goal set, not measured yet")).toBeVisible({ timeout: 20_000 });
       await expect(page.locator("main")).not.toContainText(NOT_GOAL_WORDS);
       await page.getByRole("tab", { name: "Outcome report" }).click();
       await expect(page.locator("main")).not.toContainText(NOT_GOAL_WORDS);
