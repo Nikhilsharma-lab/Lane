@@ -5,10 +5,10 @@ two widths (spec #631, #635): today's `RequestDetailPane` / `RequestDetailView` 
 Inbox triage's open item. Never build a second visual mock. For colour provenance, read [Lane tokens](lane-tokens.md);
 runtime values and editing rules are in [the theme file](theme-file.md).
 
-**Approved, being built (spec #715, approved 2026-12-23):** the column's meta line, Goal, PRD and prose measure
-(#719), the side panel's This Request, follow-up tree and 420px dock rule (#720), the Activity stream (#721), and the
-list's toolbar (#717) replace what this page describes; the list's rows (#716) and the bar's slot and More actions
-(#718) are built and described below.
+**Approved, being built (spec #715, approved 2026-12-23):** the side panel's This Request, follow-up tree and 420px
+dock rule (#720), the Activity stream (#721), and the list's toolbar (#717) replace what this page describes; the
+list's rows (#716), the bar's slot and More actions (#718) and the column's brief (#719) are built and described
+below.
 This page still describes what is built; each ticket rewrites its part as it ships. Build from the spec, not from
 the sections below, where they differ.
 
@@ -31,9 +31,9 @@ shortcut dialog.
 ```text
 Bar (sticky)    Back · stepper "29 of 32" · trail ending in LAN-n (and the title once it scrolls away)
                 Subscribe · More actions · slot · panel toggle ]   (phones: Subscribe and the stepper in More actions)
-Reading column  title · state line (Status, Priority, "Conversation (n)") · "Can’t pick up yet" Alert
-                Problem · Goal · PRD · Journey · Activity · Iterations · Files
-                design link · Conversation and its form
+Reading column  title · meta line (the stage or Status and Priority, "n comments", Follow-up of)
+                Problem · Goal · No measurable impact · PRD · the rest of the record
+                Journey · Activity · Iterations · Files · design link · Conversation and its form (until #721)
 Side panel      Requester's card · properties · Follow-up of / Follow-ups · Other Requests
 ```
 
@@ -62,6 +62,33 @@ Side panel      Requester's card · properties · Follow-up of / Follow-ups · O
   too. `pageSequence` decides.
 - **Side panel** (`detail-side-panel.tsx`), read by `loadRequestSidePanel` under `seeable`: the page reads it in its
   render, the preview in `GET /api/requests/[id]`'s payload. The card has no email.
+
+## The reading column's brief (#719)
+
+- **The meta line** (`DetailMetaLine`, `detail-properties.tsx`) replaces the state line: `--text-secondary` at
+  `--text-sm`, its parts set apart by a dot hidden from screen readers. The stage ("Open", "Closed without a
+  result"; Measuring reads "Measuring until 1 Nov · due in 3 days", "due today" or "overdue 2 days", the overdue
+  words in `--request-warning-ink`), "‹n› comments" (a link to the Conversation until #721, only when there are
+  comments, with #700's touch target), and "Follow-up of LAN-n ‹title›" as a link at every width. Below the dock
+  (or folded) the stage is today's Status control with Priority beside it, the countdown words after Status;
+  docked it is text and the panel holds them. The bar's lines read under it on phones. No "Can’t pick up yet"
+  Alert: the bar's slot says what pickup waits on, the PRD section and the Goal what is missing.
+- **The Goal** (`ExpectedImpactSummary`, the Intake review's too) has one shape: "Goal" once; the metric and its goal
+  on one line at the body's size ("Invoices paid by due date · 70% (from 58%)"), or a check's own words; the
+  current value's line when it is missing or new; each guardrail on a quiet line ("Support tickets stays at or
+  below 50"); one quiet small line for Audience · Platform · window (older goals: · Data: ‹source› · Check in ‹n›
+  days). A check's How to check and It passes when are prose. Once Closed, the Result sits beside the goal
+  (`resultAgainstGoal`; "Closed without a result: ‹reason›" with the written reason under it), guardrails add "·
+  held at" or "· breached at", and What we learned follows. It reads the saved closure; Corrections stay in the
+  Journey until #721.
+- **PRD or brief:** a link shows its domain only; the whole address is its name and its Arc `Tooltip`. The reuse
+  offer reads "Use LAN-3’s PRD" (also in Edit Request).
+- **Reviewers** (in the Journey's Open step until #721) lose the explainer and "No reviewers yet."; after pickup an
+  empty list still reads "No reviewers.". An empty **Iterations** is one line: its heading and Link a Request.
+- **The prose measure:** Problem, Original Request, Suggested change, the record's written answers, the Goal's
+  written parts, the No measurable impact reason, comment bodies and the written reason in an Activity row stop at
+  `--lane-prose-width`, aligned left. The title, the meta line, the Goal's numbers, rows and the comment box keep
+  the column's 720px. `e2e/request-prose-measure.spec.ts` checks it at 1440.
 
 Headings: the title is the page's h1 and the preview's h2; sections and the panel's blocks are one level below
 (`SectionHeading`, `PreviewHeadings`). Every section heading in the reading column takes `.sectionHeading`
@@ -140,14 +167,14 @@ status · priority · LAN-n · [Requester] · Project · ●● · signals … a
 }
 ```
 
-- While the panel isn't docked (narrower, or folded), the state line shows Status and Priority, editable as in the
-  panel. Docked, it keeps only "Conversation (n)".
+- While the panel isn't docked (narrower, or folded), the meta line shows Status and Priority, editable as in the
+  panel. Docked, it says the stage as text (#719).
 - The bar shows the title once the heading leaves the column's scroller (an intersection observer). At 640px and
   below it hides, and Subscribe and the stepper fold into More actions (#696: a phone's bar has no room for them
   beside the code, the slot and the panel toggle).
 - The slot's lines are never cut (#696). In the bar a long one takes a second line. Below a 1080px window, and in a
   preview 560px wide or less, "Needs a PRD or brief", "Needs a goal", "Close opens on" and someone else's step leave
-  the bar and read in full under the title (`DetailWaitingLine`; under the meta line once #719 ships). The filled
+  the bar and read in full under the title and its meta line (`DetailWaitingLine`). The filled
   button, "Add PRD or brief" and "Finish the goal" stay in the bar.
 - Names give way last (#696). The bar's trail gives up the workspace's name first, then the Project's, and the
   Request's code stays whole; on a phone the code ends in "…" only when the buttons leave it no room. Tools fold
@@ -167,7 +194,7 @@ status · priority · LAN-n · [Requester] · Project · ●● · signals … a
 
 ## Spacing and surfaces
 
-- The column is about 720px and centred in its scroller; title, state line and body share its inset.
+- The column is about 720px and centred in its scroller; title, meta line and body share its inset.
 - Separate content groups with `--space-4` and the quiet rule between sections; the panel's blocks use the same rule.
 - Keep Arc CommentThread's outer border and composer separator; do not wrap every comment in another card.
 - Timeline markers align to the first text line. Use the component's row padding and connector geometry together.
@@ -190,7 +217,7 @@ Replacing the Request (J and K, another row), folding the panel and the title ap
 
 Walk the page as Admin, Member and Viewer at 1440, 1024, 768 and 390, light and dark: the bar fits, the panel
 docks or opens in the popup, ] folds it and the fold survives a reload. Verify Escape and focus return, the
-Conversation jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered;
+comment count's jump, draft retention and error recovery. `request-page-bar.test.ts` covers what each reader is offered;
 `e2e/request-page-inbox-layout.spec.ts` walks it. On the list, `e2e/request-preview-beside-list.spec.ts` walks the panes,
 folds and keys across the 1080px and 680px rules, and `list-panes.test.ts` holds the rule. Never run database-reset
 tests for a visual review.

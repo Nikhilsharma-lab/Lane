@@ -78,3 +78,13 @@ orchestrator's call on the spec's decisions: it stays a real link inside the ite
   whose triggers are never shown and which the items press. The slot's "Add PRD or brief" and "Finish the goal" are
   Arc's secondary `Button` in the warning ink; someone else's step shows Arc's `Avatar` at 20px, hidden from screen
   readers beside the first name (`detail-next-step.tsx`).
+
+### The reading column's brief: meta line, one Goal, the PRD by its domain, the measure (#719, 2027-01-02)
+
+- No Arc file changes. The meta line (`detail-properties.tsx`) is text in `--text-secondary` with today's Status
+  (`RequestStatusControl`, Arc `DropdownMenu`) and Priority (Arc `Select`) controls below the dock; the Measuring due
+  tag (Arc `Badge`) leaves it for words, and stays in the panel's Status row until #720. The "Can’t pick up yet" Arc
+  `Alert` is gone from the Request view.
+- The PRD link is the trigger of Arc's `Tooltip` (`morph="plain"`), which holds the whole address.
+- Comment bodies stop at `--lane-prose-width` through `CommentThread`'s documented `className` (`.thread p` in
+  `detail.module.css`), so Arc's `comment-thread.module.css` is untouched.

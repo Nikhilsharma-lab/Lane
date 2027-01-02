@@ -60,11 +60,13 @@ Part of `REQUIREMENTS.md`, which lists every part. Its scope rule applies here: 
   Edit Request and Delete Request for the Requester or an Admin while Open; the slot holds only what the reader can
   do, or whose step it is, and never a greyed button.
   Opened from a link or after a reload, the stepper steps through the list's default order (the Requests the reader
-  may see, grouped by status, newest first). A pickup that waits on something keeps the "Can’t pick up yet" Alert
-  under the title (#591) until #719. Once
-  the title scrolls away, the bar shows it. One reading column follows: the title, the state line with a
-  "Conversation (n)" jump, the Alert, Problem, Goal, the rest of today's record, the PRD, Journey and Activity,
-  Iterations of this problem, Files, then the Conversation. The side panel holds the Requester's card (avatar, name,
+  may see, grouped by status, newest first). Once
+  the title scrolls away, the bar shows it. One reading column follows: the title, the meta line (built in #719:
+  the stage with the Measuring countdown, or Status and Priority where the panel isn't docked; a comment count when
+  there are comments; Follow-up of), Problem, the Goal in one shape (the Result beside it once Closed), No measurable
+  impact, the PRD by its domain, the rest of today's record, Journey and Activity, Iterations of this problem, Files,
+  then the Conversation. The "Can’t pick up yet" Alert is gone (#719): the bar says what pickup waits on, and the PRD
+  or Goal section what is missing. The side panel holds the Requester's card (avatar, name,
   profile label; no email; "Former member" once they've
   left), the properties (editable as today, read-only for Viewers), the follow-ups or "Follow-up of", and the
   Requester's five most recent other Requests the reader may see. It docks at a window of 1080px or more and opens in
