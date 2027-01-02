@@ -11,9 +11,17 @@ import styles from "./detail.module.css";
 
 type EditName = "Edit Request" | "Delete Request";
 
+/**
+ * A control the bar acts through, in the Request `from` belongs to: Edit Request's and Delete's hidden triggers, the
+ * PRD section's button, the step's actions after the Activity stream. Null while it isn't there.
+ */
+export function controlIn(from: Element | null, selector: string) {
+  return from?.closest("[data-detail]")?.querySelector<HTMLElement>(selector) ?? null;
+}
+
 /** Presses Edit Request's or Delete's own trigger in the Request `from` belongs to, so it opens its one dialog. */
 export function pressEdit(from: Element | null, name: EditName) {
-  from?.closest("[data-detail]")?.querySelector<HTMLElement>(`[data-detail-edit] [aria-label="${name}"]`)?.click();
+  controlIn(from, `[data-detail-edit] [aria-label="${name}"]`)?.click();
 }
 
 /** Edit Request and Delete, under today's rule (an Open Request's creator, or an Admin): their dialogs' triggers,

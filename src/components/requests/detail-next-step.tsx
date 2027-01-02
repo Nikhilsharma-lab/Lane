@@ -9,12 +9,11 @@ import { plannedDay } from "@/lib/dates";
 import { firstName } from "@/lib/name-rules";
 import { canChange } from "@/lib/request-access-rules";
 import { closeOpensOn, journeyFactsOf, journeyStatus, requesterOf } from "@/lib/request-journey";
-import { missingPrd } from "@/lib/request-pickup";
+import { missingPrd, type PickupBlock } from "@/lib/request-pickup";
 import { roleOfFlags } from "@/lib/role-rules";
 import { useDetailRequest } from "./detail-context";
-import { pressEdit } from "./detail-more-actions";
+import { controlIn, pressEdit } from "./detail-more-actions";
 import type { RequestDetail } from "./detail-view";
-import { actionButton } from "./journey-step-actions";
 import { ACTION_LABELS } from "./request-timeline-model-step-actions";
 import styles from "./detail-next-step.module.css";
 
@@ -22,15 +21,16 @@ import styles from "./detail-next-step.module.css";
  * Record release, then the Requester's Close. */
 export type Step = "pickUp" | "markDone" | "recordRelease" | "close";
 
+/** What a blocked pickup waits on: the PRD, or the goal's plan (`PickupBlock`'s codes). */
+type WaitsOn = PickupBlock["code"];
+
 /** #718 (spec #715): what the bar's slot holds. Only what the reader can do, or whose step it is. */
 export type Slot =
   | { kind: "action"; step: Step | "closeWithoutResult" }
-  /** Pickup waits on a PRD, for whoever can add one (the Requester, an Admin). */
-  | { kind: "addPrd" }
-  /** Pickup waits on the goal, for whoever can finish it (spec #715, decision 3). */
-  | { kind: "finishGoal" }
-  | { kind: "needsPrd"; firstName: string | null }
-  | { kind: "needsGoal"; firstName: string | null }
+  /** Pickup waits on the PRD or the goal, for whoever can fix it (the Requester, an Admin; spec #715, decision 3). */
+  | { kind: "fixPickup"; waitsOn: WaitsOn }
+  /** The same wait, for everyone else: "Needs a PRD or brief from ‹first name›", "Needs a goal from …". */
+  | { kind: "pickupWaits"; waitsOn: WaitsOn; firstName: string | null }
   | { kind: "closeOpens"; date: string }
   /** Someone else's step. No name when nobody is assigned or they have left: "Waiting for someone to …". */
   | { kind: "theirStep"; name: string | null; step: Step }
@@ -48,13 +48,12 @@ const PHRASES: Record<Step, string> = {
 };
 
 /** What pickup waits on, the PRD first when both are missing (decision 3), or null. */
-function pickupWaitsOn(request: RequestDetail): "prd" | "goal" | null {
+function pickupWaitsOn(request: RequestDetail): WaitsOn | null {
   const block = request.pickupBlockedReason;
   if (!block) return null;
   const prd = { expectedImpact: request.expectedImpact, prdUrl: request.prdUrl ?? null };
-  return block.code === "prd" || missingPrd({ ...prd, prdAttachmentId: request.prdAttachmentId ?? null })
-    ? "prd"
-    : "goal";
+  const noPrd = missingPrd({ ...prd, prdAttachmentId: request.prdAttachmentId ?? null });
+  return noPrd ? "prd" : block.code;
 }
 
 /**
@@ -77,9 +76,9 @@ export function nextStep(request: RequestDetail, reader: Reader, people: People)
     const waitsOn = pickupWaitsOn(request);
     if (!waitsOn) return acts ? { kind: "action", step: "pickUp" } : theirs(null, "pickUp");
     const fixes = canChange({ userId: reader.id, role: roleOfFlags(reader) }, request);
-    const first = requester ? firstName(requester) : null;
-    if (waitsOn === "prd") return fixes ? { kind: "addPrd" } : { kind: "needsPrd", firstName: first };
-    return fixes ? { kind: "finishGoal" } : { kind: "needsGoal", firstName: first };
+    return fixes
+      ? { kind: "fixPickup", waitsOn }
+      : { kind: "pickupWaits", waitsOn, firstName: requester ? firstName(requester) : null };
   }
   if (status === "in_progress") return isAssignee ? { kind: "action", step: "markDone" } : theirs(assignee, "markDone");
   if (status === "done" && request.noMeasurableImpactReason)
@@ -118,14 +117,14 @@ const JUMPS = { recordRelease: "release", close: "close", closeWithoutResult: "c
 
 /** Opens the step's own form for the action, after the Activity stream (#721), or brings Activity into view while its
  * actions load. */
-function jumpTo(action: (typeof JUMPS)[keyof typeof JUMPS]) {
-  const button = actionButton(action);
-  if (button?.dataset.journeyAction === action) {
+function jumpTo(from: Element, action: (typeof JUMPS)[keyof typeof JUMPS]) {
+  const button = controlIn(from, `#activity [data-journey-action="${action}"]`);
+  if (button) {
     scrollColumnTo(button, "center");
     button.click();
     return;
   }
-  const heading = document.getElementById("activity-heading");
+  const heading = controlIn(from, "#activity-heading");
   if (!heading) return;
   scrollColumnTo(heading, "start");
   heading.focus({ preventScroll: true });
@@ -133,7 +132,7 @@ function jumpTo(action: (typeof JUMPS)[keyof typeof JUMPS]) {
 
 /** "Add PRD or brief": the PRD section's own control, brought into the column's view and focused (#718). */
 function addPrd(event: MouseEvent<HTMLButtonElement>) {
-  const control = event.currentTarget.closest("[data-detail]")?.querySelector<HTMLElement>("#prd-button");
+  const control = controlIn(event.currentTarget, "#prd-button");
   if (!control) return;
   scrollColumnTo(control, "center");
   control.focus({ preventScroll: true });
@@ -181,9 +180,12 @@ function finishGoal(event: MouseEvent<HTMLButtonElement>) {
 function lineOf(slot: Slot): { tone?: "warning"; icon: ReactNode; words: string } | null {
   const alert = <CircleAlert data-icon-size="sm" strokeWidth={1.75} aria-hidden="true" />;
   const from = (what: string, first: string | null) => (first ? `${what} from ${first}` : what);
-  if (slot.kind === "needsPrd")
-    return { tone: "warning", icon: alert, words: from("Needs a PRD or brief", slot.firstName) };
-  if (slot.kind === "needsGoal") return { tone: "warning", icon: alert, words: from("Needs a goal", slot.firstName) };
+  if (slot.kind === "pickupWaits")
+    return {
+      tone: "warning",
+      icon: alert,
+      words: from(slot.waitsOn === "prd" ? "Needs a PRD or brief" : "Needs a goal", slot.firstName),
+    };
   if (slot.kind === "closeOpens")
     return {
       icon: <CalendarClock data-icon-size="sm" strokeWidth={1.75} aria-hidden="true" />,
@@ -227,7 +229,7 @@ export function DetailNextStep({ lifecycle, people }: { lifecycle?: ReactNode; p
         <span className={styles.words}>{line.words}</span>
       </p>
     );
-  if (slot.kind === "addPrd")
+  if (slot.kind === "fixPickup" && slot.waitsOn === "prd")
     return (
       <Button
         variant="secondary"
@@ -244,7 +246,7 @@ export function DetailNextStep({ lifecycle, people }: { lifecycle?: ReactNode; p
         </span>
       </Button>
     );
-  if (slot.kind === "finishGoal")
+  if (slot.kind === "fixPickup")
     return (
       <Button variant="secondary" size="sm" morph="plain" className={styles.fix} onClick={finishGoal}>
         <CircleAlert strokeWidth={1.75} aria-hidden="true" />
@@ -259,7 +261,12 @@ export function DetailNextStep({ lifecycle, people }: { lifecycle?: ReactNode; p
   // whole; "Close" alone would read as Close Request.
   if (action === "closeWithoutResult")
     return (
-      <Button size="sm" data-detail-jump={action} aria-label={ACTION_LABELS[action]} onClick={() => jumpTo(action)}>
+      <Button
+        size="sm"
+        data-detail-jump={action}
+        aria-label={ACTION_LABELS[action]}
+        onClick={(event) => jumpTo(event.currentTarget, action)}
+      >
         <span>
           <span className={styles.rest}>{ACTION_LABELS[action]}</span>
           <span className={styles.short}>No result</span>
@@ -267,7 +274,7 @@ export function DetailNextStep({ lifecycle, people }: { lifecycle?: ReactNode; p
       </Button>
     );
   return (
-    <Button size="sm" data-detail-jump={action} onClick={() => jumpTo(action)}>
+    <Button size="sm" data-detail-jump={action} onClick={(event) => jumpTo(event.currentTarget, action)}>
       {ACTION_LABELS[action]}
     </Button>
   );
