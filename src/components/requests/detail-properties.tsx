@@ -9,8 +9,13 @@ import { RequestPriorityPicker } from "./request-priority-picker";
 import { ProjectMarker } from "@/components/projects/project-marker";
 import { RequestLabels } from "./request-labels";
 import { REQUEST_PRIORITY_LABELS, type RequestPriority } from "@/lib/request-constants";
+import Link from "@/components/link";
+import type { RequestRef } from "@/lib/data/request-side-panel";
+import { plannedDay } from "@/lib/dates";
+import { formatRequestCode } from "@/lib/request-code";
 import { availableMove, canEditRequest, type LifecycleMove } from "@/lib/request-lifecycle";
 import { dueSignal, journeyFactsOf, journeyStatus, type DueSignal, type Journey } from "@/lib/request-journey";
+import { releaseMeasurement } from "@/lib/request-release-facts";
 import { DueTag, useDueNow } from "./due-tag";
 import { useDetailRequest } from "./detail-context";
 import { useListAnnouncer } from "./list-announcer";
@@ -103,7 +108,7 @@ function usePropertyControls(inSheet = false) {
   const { deferFocus } = useRequestNavigation();
   const { request, viewer } = useDetailRequest();
   const { move: runMove, setPriority } = useDetailMoves();
-  const { journey, due } = useDetailJourney();
+  const { journey } = useDetailJourney();
   const status = request.status;
   const priority = request.priority;
   const move = availableMove(
@@ -130,18 +135,14 @@ function usePropertyControls(inSheet = false) {
 
   // Decision 2026-10-21 (critique 2.5): a value this viewer cannot change reads as plain glyph and text, like
   // Assignee and Project; only a control that opens something keeps the chip.
-  // A pickup that isn't ready is explained by the Alert under the title (#591), so Status offers no move then.
-  // #133: a Measuring Request's due tag sits beside its status, in words, in the warning tone.
-  const statusControl = (
-    <>
-      {move && !move.blockedReason ? (
-        <RequestStatusControl journey={journey} move={move} onMove={selectMove} className={styles.propertyButton} />
-      ) : (
-        <Value icon={<StatusGlyph status={journey.status} />}>{journey.label}</Value>
-      )}
-      <DueTag signal={due} />
-    </>
-  );
+  // A pickup that isn't ready is said by the bar's slot and the PRD or Goal section (#718, #719), so Status offers no
+  // move then.
+  const statusControl =
+    move && !move.blockedReason ? (
+      <RequestStatusControl journey={journey} move={move} onMove={selectMove} className={styles.propertyButton} />
+    ) : (
+      <Value icon={<StatusGlyph status={journey.status} />}>{journey.label}</Value>
+    );
 
   // Whoever can change the Request sets its priority.
   const priorityControl = !canEditRequest(request, viewer) ? (
@@ -156,15 +157,17 @@ function usePropertyControls(inSheet = false) {
 export function DetailProperties({ inSheet = false }: { inSheet?: boolean }) {
   const { request } = useDetailRequest();
   const { statusControl, priorityControl } = usePropertyControls(inSheet);
-  const { journey } = useDetailJourney();
+  const { journey, due } = useDetailJourney();
   const priority = request.priority;
   const assignee = request.assignedTo ? request.assigneeName?.trim() || "Unknown member" : null;
   return (
     <div className={styles.properties}>
       <dl className={styles.propertyGroup}>
         {/* Sketch reservation (2026-10-11): Alignment and Outcome rows insert after Status, in this group. Nothing renders for them in Phase 2. */}
+        {/* #133: a Measuring Request's due tag sits beside its status, in words, in the warning tone. */}
         <Row label="Status" data-detail-status="" data-status={journey.status}>
           {statusControl}
+          <DueTag signal={due} />
         </Row>
       </dl>
       <dl className={styles.propertyGroup}>
@@ -199,10 +202,11 @@ export function DetailProperties({ inSheet = false }: { inSheet?: boolean }) {
   );
 }
 
-/** "Conversation (12)": the reading column's jump to the Conversation (#598, from Reader), which also takes focus. */
-function ConversationJump({ comments }: { comments: RequestComment[] }) {
+/** "2 comments": the meta line's jump to the comments (#598, from Reader), which also takes focus; nothing at none. */
+function CommentsJump({ comments }: { comments: RequestComment[] }) {
   const { request } = useDetailRequest();
   const count = usePendingComments(request.id, comments).length;
+  if (!count) return null;
   const jump = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const heading = document.getElementById("conversation-heading");
@@ -212,32 +216,84 @@ function ConversationJump({ comments }: { comments: RequestComment[] }) {
     heading.focus({ preventScroll: true });
   };
   return (
-    <a href="#conversation" className={styles.conversationJump} data-detail-conversation-jump="" onClick={jump}>
-      Conversation ({count})
-    </a>
+    <MetaPart>
+      <a
+        href="#conversation"
+        className={styles.metaLink}
+        data-detail-meta="comments"
+        data-detail-conversation-jump=""
+        onClick={jump}
+      >
+        {count === 1 ? "1 comment" : `${count} comments`}
+      </a>
+    </MetaPart>
+  );
+}
+
+/** A part after the stage, with the dot that sets it apart kept on its line. */
+function MetaPart({ children }: { children: ReactNode }) {
+  return (
+    <span className={styles.metaPart}>
+      <span aria-hidden="true">·</span>
+      {children}
+    </span>
   );
 }
 
 /**
- * #635: the line under the title. Status and Priority (editable as in the panel) show while the side panel doesn't:
- * below the 1080px dock width, or folded. Then the jump to the Conversation.
+ * #719 (spec #715): the line under the title, in the secondary ink at the small size: the stage, the comment count
+ * when there are comments, and "Follow-up of ‹code› ‹title›" at every width. While the side panel isn't docked (below
+ * the 1080px dock width, or folded) the stage is today's Status control with Priority beside it, editable as in the
+ * panel; docked it is text, and the panel holds them.
  */
-export function DetailStateLine({ comments }: { comments: RequestComment[] }) {
+export function DetailMetaLine({
+  comments,
+  followUpOf,
+}: {
+  comments: RequestComment[];
+  followUpOf: RequestRef | null;
+}) {
   const { request } = useDetailRequest();
   const { statusControl, priorityControl } = usePropertyControls();
-  const { journey, due } = useDetailJourney();
+  const { journey } = useDetailJourney();
+  const countdown = measuringCountdown(request, journey, useDueNow());
+  const countdownWords = countdown && (
+    <span className={styles.metaCountdown}>
+      until {countdown.until} · <span data-tone={countdown.overdue ? "warning" : undefined}>{countdown.due}</span>
+    </span>
+  );
   return (
-    <div className={styles.stateLine}>
+    <div className={styles.metaLine} data-detail-meta-line="">
+      <span className={styles.metaStage} data-detail-meta="stage">
+        {journey.label} {countdownWords}
+      </span>
       <div
         className={styles.compactProperties}
         role="group"
-        aria-label={`Properties: ${stateLineText(journey, request.priority, due)}`}
+        aria-label={`Properties: ${stateLineText(journey, request.priority, { kind: "none" })}`}
+        data-detail-meta-controls=""
         data-detail-state-line=""
       >
         {statusControl}
+        {countdownWords}
         {priorityControl}
       </div>
-      <ConversationJump comments={comments} />
+      <CommentsJump comments={comments} />
+      {followUpOf && (
+        <MetaPart>
+          <Link href={`/requests/${followUpOf.id}`} className={styles.metaLink} data-detail-meta="follow-up">
+            Follow-up of {formatRequestCode(followUpOf.requestNumber)} {followUpOf.title}
+          </Link>
+        </MetaPart>
+      )}
     </div>
   );
+}
+
+/** A Measuring Request's countdown: "until 1 Nov" and "due in 3 days", "due today" or "overdue 2 days". */
+function measuringCountdown(request: Parameters<typeof journeyFactsOf>[0], journey: Journey, now: Date) {
+  const release = request.releaseState?.release;
+  if (journey.status !== "measuring" || !release) return null;
+  const { days, label } = releaseMeasurement(release, now)!;
+  return { until: plannedDay(release.dueDate, { now }), due: label.toLowerCase(), overdue: days < 0 };
 }

@@ -64,9 +64,12 @@
     border-inline-start: var(--border-width) solid var(--border-subtle);
     padding: var(--space-6) var(--space-6) var(--space-10);
   }
-  /* Docked, the panel holds Status and Priority, so the state line keeps only the jump to the Conversation. */
+  /* Docked, the panel holds Status and Priority, so the meta line says the stage as text (#719). */
   .frame:has(> .panel) .compactProperties {
     display: none;
+  }
+  .frame:has(> .panel) .metaStage {
+    display: inline;
   }
 }
 .sidePanel {
@@ -169,28 +172,46 @@
   font-weight: var(--weight-medium);
   line-height: var(--leading-body);
 }
-.stateLine {
+/* #719 (spec #715): the meta line, in the secondary ink at the small size, its parts set apart by a dot. The stage is
+ * text where the panel docks and today's Status control elsewhere (the rule under .panel), so one of them always
+ * leads. */
+.metaLine {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2);
   max-width: 100%;
-}
-/* #700 (R6): on touch it takes a tap across the touch target, an invisible extension (--touch-target, 0px with a mouse). */
-.conversationJump {
-  position: relative;
-  border-radius: var(--radius-control);
   color: var(--text-secondary);
   font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.metaStage {
+  display: none;
+}
+.metaPart {
+  display: inline-flex;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.metaCountdown [data-tone="warning"] {
+  color: var(--request-warning-ink);
+}
+/* #700 (R6): on touch a link takes a tap across the touch target, an invisible extension (--touch-target, 0px with a
+ * mouse). */
+.metaLink {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
   text-decoration: none;
 }
-.conversationJump::before {
+.metaLink::after {
   position: absolute;
   inset: min(0px, calc((100% - var(--touch-target)) / 2));
   content: "";
 }
 @media (hover: hover) and (pointer: fine) {
-  .conversationJump:hover {
+  .metaLink:hover {
     color: var(--foreground);
     text-decoration: underline;
   }

@@ -9,7 +9,7 @@ import { formatAttachmentSize } from "@/lib/request-attachments";
 import { DetailConversation } from "./detail-conversation";
 import { LocalTime } from "./local-time";
 import { DetailRequestProvider, type DetailViewer } from "./detail-context";
-import { DetailStateLine } from "./detail-properties";
+import { DetailMetaLine } from "./detail-properties";
 import { DetailStrip } from "./detail-strip";
 import { DetailNextStep, DetailWaitingLine } from "./detail-next-step";
 import { DetailDefaultOrder } from "./detail-sequence";
@@ -209,7 +209,7 @@ export function RequestDetailView({
                   <RequestTitle as={Title} className={detailStyles.title}>
                     <ShownTitle saved={request.title} />
                   </RequestTitle>
-                  <DetailStateLine comments={comments} />
+                  <DetailMetaLine comments={comments} followUpOf={panelData?.followUpOf ?? null} />
                   <DetailWaitingLine people={panelData} />
                 </header>
                 {!viewer.readOnly && pickupBlocked}
