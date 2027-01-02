@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./helpers/test";
+import { expectStage } from "./helpers/journey";
 
 import { hydrated, seedComment } from "./helpers/role-workspace";
 import {
@@ -77,10 +78,7 @@ test("a Viewer reads what a Member reads except Members, comments, and finds not
         ["viewer", "Vera's request"],
       ] as const) {
         await openRequest(page, team.requests[author], title);
-        await expect(page.getByRole("main").locator('[data-detail-meta="stage"]')).toHaveAttribute(
-          "data-status",
-          "open",
-        );
+        await expectStage(page.getByRole("main"), "Open");
         // #718 (#660, #661): the bar says where the Request stands, never what a Viewer can't do. Vera's waits on a PRD.
         await expect(page.locator('[data-slot="page-strip"]')).toContainText(
           author === "viewer" ? "Needs a PRD or brief from Vera" : "Waiting for someone to pick it up",

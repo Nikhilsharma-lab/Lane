@@ -137,7 +137,7 @@ test.describe("Activity stays current (#278, #721)", () => {
       // Pick up: the stage moves with the bar while the reads are still out; the step offers nothing until they agree.
       let hold = await holdJourneyReads(page, reads);
       await strip(page).getByRole("button", { name: "Pick up", exact: true }).click();
-      await expectStage(main(page), "in_progress");
+      await expectStage(main(page), "In progress");
       await expect(stepActions(page).getByRole("button", { name: "Close without a result", exact: true })).toHaveCount(
         0,
       );
@@ -163,7 +163,7 @@ test.describe("Activity stays current (#278, #721)", () => {
       // The prompt is modal, and it can open before Done is first read: the page behind it is inert, out of reach of
       // getByRole. Once it closes, its reads still held, the stage shows what the live Request alone says.
       await answerIsItLive(page, "not yet");
-      await expectStage(main(page), "done");
+      await expectStage(main(page), "Done");
       await hold.release();
       await expect(stepActions(page).getByRole("button", { name: "Record release", exact: true })).toBeVisible({
         timeout: 20_000,
@@ -178,7 +178,7 @@ test.describe("Activity stays current (#278, #721)", () => {
       await page.getByRole("option", { name: "Rolled back" }).click();
       hold = await holdJourneyReads(page, reads);
       await closing.getByRole("button", { name: "Close without a result", exact: true }).click();
-      await expectStage(main(page), "closed");
+      await expectStage(main(page), "Closed");
       await expect(stepActions(page).getByRole("button")).toHaveCount(0);
       await expect(toastRegion(page)).toContainText("Request closed");
       await hold.release();
@@ -225,7 +225,7 @@ test.describe("Activity stays current (#278, #721)", () => {
       await releasing.getByRole("button", { name: "Mark as released", exact: true }).click();
 
       // C2-11: the meta line says how overdue the result is, in the warning ink at text contrast.
-      await expectStage(main(page), "measuring");
+      await expectStage(main(page), "Measuring");
       const overdue = main(page).locator('[data-detail-meta="stage"] [data-tone="warning"]');
       await expect(overdue).toHaveText(/^overdue \d+ days$/, { timeout: 20_000 });
       const [tone, ink] = await overdue.evaluate((element) => {
@@ -328,11 +328,11 @@ test.describe("Activity stays current (#278, #721)", () => {
 
       // Reopen: back to In progress, said in the toast's words, with no reload.
       await reopen.click();
-      await expectStage(main(page), "in_progress");
+      await expectStage(main(page), "In progress");
       await expect(toastRegion(page)).toContainText("Back to In progress", { timeout: 20_000 });
       await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible();
       await page.reload();
-      await expectStage(main(page), "in_progress", 30_000);
+      await expectStage(main(page), "In progress", 30_000);
       // Reopen cleared the Done time, so the stream has no Done row (decision 5).
       await expect(streamRow(page, "picked it up")).toBeVisible();
       await expect(streamRow(page, "marked it Done")).toHaveCount(0);
@@ -345,7 +345,7 @@ test.describe("Activity stays current (#278, #721)", () => {
       await reopen.click();
       await expect(toastRegion(page)).toContainText("Back to In progress", { timeout: 20_000 });
       await expect(toastRegion(page).getByRole("button", { name: "Undo", exact: true })).toHaveCount(0);
-      await expectStage(main(page), "in_progress");
+      await expectStage(main(page), "In progress");
 
       // Recording the release ends it: Measuring has no Reopen.
       await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({
@@ -354,10 +354,10 @@ test.describe("Activity stays current (#278, #721)", () => {
       await strip(page).getByRole("button", { name: "Mark Done", exact: true }).click();
       await answerIsItLive(page, "yes");
       await recordReleaseInPrompt(page, "Feature flag at 100% for every shopper");
-      await expectStage(main(page), "measuring");
+      await expectStage(main(page), "Measuring");
       await expect(activity(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
       await page.reload();
-      await expectStage(main(page), "measuring", 30_000);
+      await expectStage(main(page), "Measuring", 30_000);
       await expect(activity(page).getByRole("button", { name: "Reopen", exact: true })).toHaveCount(0);
 
       // The window ends on the page's clock, from the saved Done time: the button goes without a reload.

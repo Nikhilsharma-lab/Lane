@@ -105,7 +105,7 @@ test("Pick up and Mark Done recover reliably across responsive themes", async ({
           : detail.locator("[data-detail-meta-controls]");
       const expectStatus = (value: "open" | "in_progress" | "done", label: string, timeout?: number) =>
         surface.viewport.width >= 1440
-          ? expect(status).toHaveAttribute("data-status", value, { timeout })
+          ? expect(status).toHaveText(new RegExp(`^${label}( |$)`), { timeout })
           : // The meta line's Status and Priority are named for the status: "Properties: Open, No priority".
             expect(status).toHaveAttribute("aria-label", new RegExp(`^Properties: ${label}(,|$)`), { timeout });
 

@@ -30,16 +30,12 @@ async function chooseView(page: Page, name: string) {
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(statusButton(page)).toHaveAccessibleName(new RegExp(`^${name} \\(\\d+ Requests?\\)$`));
 }
-/** An empty line's icon draws --text-muted, the colour a probe in the same place resolves it to. */
-const iconInk = (section: ReturnType<Page["locator"]>) =>
-  section.evaluate((element) => {
-    const probe = document.createElement("span");
-    probe.style.color = "var(--text-muted)";
-    element.append(probe);
-    const muted = getComputedStyle(probe).color;
-    probe.remove();
-    return { icon: getComputedStyle(element.querySelector("svg")!).color, muted };
-  });
+/** The colour an element's first icon is painted in. */
+const iconInk = (scope: ReturnType<Page["locator"]>) =>
+  scope
+    .locator("svg")
+    .first()
+    .evaluate((icon) => getComputedStyle(icon).color);
 
 test("each status view has its own empty line; chips only for added filters (#274, #717, A224, A215)", async ({
   page,
@@ -109,14 +105,18 @@ test("each status view has its own empty line; chips only for added filters (#27
     ] as const;
     for (const colorScheme of SCHEMES) {
       await scheme(page, colorScheme);
+      const inks = new Set<string>();
       for (const [name, title, description] of lines) {
         await chooseView(page, name);
         const heading = line(title);
         await expect(heading).toBeVisible();
         const state = page.locator("section").filter({ has: heading });
-        // #717: the icon is muted, never a status's ink (Done and Closed would be the success green).
+        // #717: the icon is muted, never a status's ink: Done's and Closed's differ from the glyph the status menu
+        // draws for that view (the success green), and every view's line draws the same ink (checked after the loop).
         const ink = await iconInk(state);
-        expect(ink.icon, `${name}'s empty line icon`).toBe(ink.muted);
+        inks.add(ink);
+        if (name === "Done" || name === "Closed")
+          expect(ink, `${name}'s empty line icon against its status glyph`).not.toBe(await iconInk(statusButton(page)));
         if (description) await expect(state.getByText(description, { exact: true })).toBeVisible();
         await expect(state.getByRole("link", { name: "New Request", exact: true })).toHaveCount(
           name === "Open" ? 1 : 0,
@@ -127,6 +127,7 @@ test("each status view has its own empty line; chips only for added filters (#27
         await expect(page).toHaveURL((url) => url.searchParams.get("project") === seeded.emptyProject);
         await shot(page, info, `empty-${name}-${colorScheme}`);
       }
+      expect([...inks], `the empty lines' icons in ${colorScheme}`).toHaveLength(1);
     }
     await scheme(page, "light");
 

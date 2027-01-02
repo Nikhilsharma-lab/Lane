@@ -41,7 +41,7 @@ async function releasedRequest(team: ReviewTeam, page: Page, title: string) {
   ).toBeVisible();
   await page.reload();
   const release = activity(page);
-  await expectStage(page.getByRole("main"), "done");
+  await expectStage(page.getByRole("main"), "Done");
   await expect(streamRow(page, "Release recorded")).toHaveCount(0);
   await stepActions(page).getByRole("button", { name: "Record release", exact: true }).click();
   // #277: the release form opens in its Journey popup, dated today and starting from the goal's current value.

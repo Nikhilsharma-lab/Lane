@@ -3,7 +3,7 @@ import { expect, test, type Page } from "./helpers/test";
 
 import { cleanupTestWorkspace, e2eDatabase } from "./helpers/cleanup";
 import { loadedActionId } from "./helpers/held-action";
-import { answerIsItLive } from "./helpers/journey";
+import { answerIsItLive, expectStage } from "./helpers/journey";
 import { streamedIn } from "./helpers/streamed";
 import { createTestUser, deleteTestUser, type TestUser } from "./helpers/test-user";
 import { provisionAndSignIn } from "./helpers/auth";
@@ -228,7 +228,7 @@ test("Pick up and Mark Done show the next state at once and roll back on a refus
     await answerIsItLive(page, "not yet");
     await expect(markDone).toHaveCount(0);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator('[data-detail-meta="stage"]')).toHaveAttribute("data-status", "done");
+    await expectStage(page.getByRole("main"), "Done");
   } finally {
     if (user)
       try {

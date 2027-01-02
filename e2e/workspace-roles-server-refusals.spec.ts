@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./helpers/test";
+import { expectStage } from "./helpers/journey";
 
 import { captureAction, sendAs, type ActionAnswer, type CapturedAction } from "./helpers/captured-action";
 import { withE2EDatabase } from "./helpers/database";
@@ -170,7 +171,7 @@ test("writes a role may not make are refused by the server itself, and change no
         expect(await sendAs(page, writes[name]), name).toMatchObject({ success: true });
       await openRequest(page, adas, "Ada's request");
       await expect(commentBy(page, "Ada Admin")).toContainText("Sent straight to the server.");
-      await expect(main(page).locator('[data-detail-meta="stage"]')).toHaveAttribute("data-status", "in_progress");
+      await expectStage(main(page), "In progress");
       await openMembers(page);
       await expect(roleOf(page, "Tara Viewer", "Admin")).toBeVisible();
       await expect(invitations(page)).toContainText(invited);

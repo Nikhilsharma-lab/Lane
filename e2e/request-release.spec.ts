@@ -51,7 +51,7 @@ test("Is it live? records the release; the stream, due tag, correction and hando
             .getByRole("button", { name: "Mark Done", exact: true }),
         ).toBeEnabled({ timeout: 20_000 });
         await page.reload();
-        await expectStage(page.getByRole("main"), "in_progress");
+        await expectStage(page.getByRole("main"), "In progress");
         await expect(release).not.toContainText("Mark Done when the work is finished.");
         // Exposure cannot predate the agreement made moments ago, so this run records today and checks the live
         // countdown. Due/overdue boundaries are proven with a controlled clock in release-actions-recording.test.ts.

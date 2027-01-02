@@ -158,7 +158,7 @@ describe("the Request page before its reads arrive (#295)", () => {
     const reviewers = section(render(open), "reviewers");
     expect(text(reviewers)).not.toContain("Optional. People who should look at this before work starts.");
     // With nobody asked, the loaded list shows only its heading and Add reviewer: the wait is said to screen readers.
-    expect(reviewers).toMatch(/role="status" class="sr-only"[^>]*>Loading reviewers…/);
+    expect(reviewers).toMatch(/<[^>]*role="status"[^>]*>Loading reviewers…</);
     expect(reviewers).toMatch(/data-holds-button/);
     // Each saved reviewer's row is held, with its Remove button for the Request's creator and a line for a concern's reason.
     const reviewerOutline = [

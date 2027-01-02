@@ -28,9 +28,11 @@ export const streamRow = (page: Page | Locator, text: string | RegExp) =>
 /** The reader's step's actions after the stream: only what they can take now, the rarer ones behind More. */
 export const stepActions = (page: Page | Locator) => activity(page).locator("[data-activity-step]");
 
-/** Where the Request is on its journey, as the meta line under the title says it ("in_progress", "measuring", …). */
-export const expectStage = (scope: Page | Locator, status: string, timeout = 20_000) =>
-  expect(scope.locator('[data-detail-meta="stage"]').first()).toHaveAttribute("data-status", status, { timeout });
+/** The stage's words, as the meta line under the title starts ("Measuring until 1 Nov …", "Closed without a result"). */
+export type StageWords = "Open" | "In progress" | "Done" | "Measuring" | "Closed";
+/** Where the Request is on its journey, as the meta line under the title says it in words. */
+export const expectStage = (scope: Page | Locator, stage: StageWords, timeout = 20_000) =>
+  expect(scope.locator('[data-detail-meta="stage"]').first()).toHaveText(new RegExp(`^${stage}( |$)`), { timeout });
 
 /** Asserts the question and its copy, then answers it. */
 export async function answerIsItLive(page: Page, answer: "not yet" | "yes") {

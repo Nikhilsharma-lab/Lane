@@ -77,7 +77,8 @@ test("the list's title filter is a filter, kept in the address and in saved view
       [...document.querySelectorAll('main [data-slot="requests-toolbar"] button')].map((button) => ({
         name: button.getAttribute("aria-label") ?? button.textContent,
         border: getComputedStyle(button).borderTopColor,
-        glyph: button.querySelector("svg")?.getAttribute("class"),
+        // The glyph as drawn: its shapes, not its name.
+        glyph: button.querySelector("svg")?.innerHTML,
         tip: button.hasAttribute("title") || button.hasAttribute("data-preview-toggle"),
         status: button.hasAttribute("data-status-menu"),
       })),
@@ -90,7 +91,7 @@ test("the list's title filter is a filter, kept in the address and in saved view
       if (!button.status) expect(button.tip, `${button.name}'s tooltip`).toBe(true);
     }
     const glyphs = buttons.map((button) => button.glyph);
-    expect(new Set(glyphs).size, glyphs.join(", ")).toBe(buttons.length);
+    expect(new Set(glyphs).size, buttons.map((button) => button.name).join(", ")).toBe(buttons.length);
     await titleButton(page).click();
     const popover = page.getByRole("dialog", { name: "Filter by title", exact: true });
     await expect(popover).toBeVisible();

@@ -39,7 +39,7 @@ test("#309: Pick up, Mark Done with no Is it live?, then Close without a result 
     await provisionAndSignIn(page, user, { name: "Nia Nomeasure", workspaceName: "No measurable impact" });
     const id = await seedRequest(user.id, "One name for the settings labels");
     await page.goto(`/requests/${id}`);
-    await expectStage(page.getByRole("main"), "open", 30_000);
+    await expectStage(page.getByRole("main"), "Open", 30_000);
 
     await strip(page).getByRole("button", { name: "Pick up", exact: true }).click();
     await expect(strip(page).getByRole("button", { name: "Mark Done", exact: true })).toBeVisible({ timeout: 20_000 });
@@ -67,7 +67,7 @@ test("#309: Pick up, Mark Done with no Is it live?, then Close without a result 
     await closing.screenshot({ path: test.info().outputPath("309-close-popup.png") });
     await closing.getByRole("button", { name: "Close without a result", exact: true }).click();
 
-    await expectStage(page.getByRole("main"), "closed");
+    await expectStage(page.getByRole("main"), "Closed");
     await expect(streamRow(page, "closed it without a result")).toContainText(
       "Nia Nomeasure closed it without a result",
       { timeout: 20_000 },

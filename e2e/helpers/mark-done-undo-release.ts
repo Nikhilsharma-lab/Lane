@@ -132,20 +132,20 @@ export async function verifyPendingReleaseSkippedUndo(driver: UndoDriver, captur
 /** Real saved-status regression: no reload, unchanged agreement revision, passive read evidence. */
 export async function verifySavedStatusSkippedUndo(driver: UndoDriver, orgId: string, capture: Capture) {
   const { page } = driver;
-  await expectStage(page, "open");
+  await expectStage(page, "Open");
   const observer = await observeJourneyReads(page, orgId, driver.request.id);
   const phases: { name: string; at: string; readCount: number }[] = [];
   const phase = (name: string) => phases.push({ name, at: new Date().toISOString(), readCount: observer.count() });
   try {
     phase("before-pickup");
     await driver.pickUp();
-    await expectStage(page, "in_progress");
+    await expectStage(page, "In progress");
     phase("saved-pickup-visible");
     // #278, #721: the stage shows the live step before the journey read; the read follows once the pickup has answered.
     await expect.poll(() => observer.count(), { timeout: 20_000 }).toBeGreaterThan(0);
     const beforeDone = observer.count();
     await verifyPendingReleaseSkippedUndo(driver, capture);
-    await expectStage(page, "done");
+    await expectStage(page, "Done");
     phase("saved-done-visible-after-skipped-undo");
     await expect.poll(() => observer.count(), { timeout: 20_000 }).toBeGreaterThan(beforeDone);
     // No extra read is required for the unchanged-status refresh after skipped Undo.

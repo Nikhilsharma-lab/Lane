@@ -234,7 +234,7 @@ test.describe("#281 the Request pane", () => {
         .getByRole("button", { name: "Mark Done", exact: true })
         .click();
       await answerIsItLive(page, "not yet");
-      await expectStage(page.getByRole("main"), "done");
+      await expectStage(page.getByRole("main"), "Done");
       await expect(priority).toHaveText("Medium");
       await page.reload();
       await expect(properties.locator("[data-detail-priority]")).toHaveText("Medium");

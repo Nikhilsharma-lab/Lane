@@ -59,7 +59,7 @@ export async function releaseAndClose(page: Page, id: string, actual: string, le
   await release.getByLabel("Release evidence", { exact: true }).fill("Rollout log: every shopper has the new checkout");
   await release.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
   await release.getByRole("button", { name: "Mark as released", exact: true }).click();
-  await expectStage(page.getByRole("main"), "measuring");
+  await expectStage(page.getByRole("main"), "Measuring");
 
   await activity(page).getByRole("button", { name: "Close Request", exact: true }).click();
   const close = journeyPopup(page, "Close Request");
@@ -67,5 +67,5 @@ export async function releaseAndClose(page: Page, id: string, actual: string, le
   await close.getByLabel("Evidence and source", { exact: true }).fill("Checkout dashboard, the 14 days after release");
   if (learned) await close.getByLabel("What we learned (optional)", { exact: true }).fill(learned);
   await close.getByRole("button", { name: "Close Request", exact: true }).click();
-  await expectStage(page.getByRole("main"), "closed");
+  await expectStage(page.getByRole("main"), "Closed");
 }

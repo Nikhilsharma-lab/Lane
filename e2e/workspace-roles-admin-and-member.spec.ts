@@ -1,4 +1,5 @@
 import { expect, test } from "./helpers/test";
+import { expectStage } from "./helpers/journey";
 
 import { testEmail } from "./helpers/fixtures";
 import {
@@ -55,7 +56,7 @@ test("an Admin reads everything, changes others' Requests, and invites people an
           .locator('[data-slot="request-lifecycle-actions"]:visible')
           .getByRole("button", { name: "Mark Done", exact: true }),
       ).toBeVisible();
-      await expect(main(page).locator('[data-detail-meta="stage"]')).toHaveAttribute("data-status", "in_progress");
+      await expectStage(main(page), "In progress");
       await expect(commentBy(page, "Ada Admin")).toContainText("From the Admin.");
     });
 
@@ -122,7 +123,7 @@ test("a Member reads everything and works on Requests, and invites no one", asyn
     await test.step("an Admin sees it", async () => {
       const admin = team.people.admin.page;
       await openRequest(admin, team.requests.admin, "Ada's request");
-      await expect(main(admin).locator('[data-detail-meta="stage"]')).toHaveAttribute("data-status", "in_progress");
+      await expectStage(main(admin), "In progress");
       await expect(commentBy(admin, "Mina Member")).toContainText("From the Member.");
     });
 

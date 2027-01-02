@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "./helpers/test";
+import { expectStage } from "./helpers/journey";
 
 import { captureAction, sendAs } from "./helpers/captured-action";
 import { finishFirstRuns } from "./helpers/cleanup";
@@ -153,10 +154,7 @@ test("a role change applies on the person's next click, up and down", async ({ b
       await expect(member.page).toHaveURL(/\/inbox$/);
       await member.page.goto(`/requests/${request}`);
       await expect(member.page.getByRole("heading", { name: "Harbour request", level: 1 })).toBeVisible();
-      await expect(member.page.getByRole("main").locator('[data-detail-meta="stage"]')).toHaveAttribute(
-        "data-status",
-        "open",
-      );
+      await expectStage(member.page.getByRole("main"), "Open");
       await expect(commentBox(member.page)).toBeVisible();
       await expect(member.page.getByRole("button", { name: "Pick up", exact: true })).toHaveCount(0);
       await member.page.goto("/settings/members");

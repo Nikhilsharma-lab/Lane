@@ -109,7 +109,7 @@ async function releaseOnPickupDay(page: Page, valueBefore: boolean) {
   await form.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
   await form.getByRole("button", { name: "Mark as released", exact: true }).click();
   await expect(form).toHaveCount(0);
-  await expectStage(page.getByRole("main"), "measuring");
+  await expectStage(page.getByRole("main"), "Measuring");
 }
 
 /** A close form's final button: red, named, with the permanence line under it, and the only way to close. */
@@ -185,7 +185,7 @@ test.describe("#279 closing says it's permanent", () => {
       await form.getByRole("button", { name: "Close Request", exact: true }).click();
       await expect(form).toHaveCount(0);
       await expect(page.getByRole("alertdialog")).toHaveCount(0);
-      await expectStage(page.getByRole("main"), "closed");
+      await expectStage(page.getByRole("main"), "Closed");
       const goal = page.getByRole("main").locator("#expected-impact");
       await expect(goal).toContainText("Reached 75%, 5 points short of the goal", { timeout: 20_000 });
       await expect(goal).toContainText("Shoppers come back when their card is kept.");
@@ -239,7 +239,7 @@ test.describe("#279 closing says it's permanent", () => {
       await page.screenshot({ path: test.info().outputPath("close-request-phone.png") });
       await form.getByRole("button", { name: "Close Request", exact: true }).click();
       await expect(form).toHaveCount(0);
-      await expectStage(page.getByRole("main"), "closed");
+      await expectStage(page.getByRole("main"), "Closed");
       const closed = page.getByRole("main").locator("#expected-impact");
       await expect(closed).toContainText("Didn’t pass", { timeout: 20_000 });
       await expect(closed).toContainText("Complete the flow using only a keyboard");
@@ -257,7 +257,7 @@ test.describe("#279 closing says it's permanent", () => {
       await expect(page.getByRole("listbox")).toHaveCount(0);
       await without.getByRole("button", { name: "Close without a result", exact: true }).click();
       await expect(without).toHaveCount(0);
-      await expectStage(page.getByRole("main"), "closed");
+      await expectStage(page.getByRole("main"), "Closed");
       await expect(streamRow(page, "closed it without a result")).toBeVisible({ timeout: 20_000 });
     });
   });
