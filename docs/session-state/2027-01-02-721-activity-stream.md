@@ -82,3 +82,7 @@ branch, not `main`. Notes, run scripts, suite logs and walk screenshots: `~/Docu
 - **Not done:** a physical phone (the keyboard is a stand-in visual viewport), WebKit, VoiceOver itself, the Lane
   Staging check after merge.
 - **Next:** review, merge into `feat/715-requests-polish`, then the spec's PR to `main`.
+- **Corrected by the review pass** (`2027-01-02-715-review-fixes.md`): the history rows keep today's `historyLine`
+  words ("Release recorded by ‹name›"), and handover and void rows keep their audience and evidence; the comment box
+  pins from 640px (and the column scrolls at exactly 640); a closure without a result shows its reason code, reason and
+  What we learned in the No measurable impact section.
