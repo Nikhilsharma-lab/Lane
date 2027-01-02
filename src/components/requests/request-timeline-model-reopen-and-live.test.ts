@@ -2,37 +2,21 @@ import { describe, expect, it } from "vitest";
 import { journeyStatus, type JourneyViewer } from "@/lib/request-journey";
 import type { RequestStatus } from "@/lib/request-lifecycle";
 import { reopenEndsAt } from "@/lib/reopen-window";
-import { liveJourney, timelineSteps, type TimelineInput } from "./request-timeline-model";
-import {
-  ANA,
-  DEV,
-  actionsOf,
-  input,
-  release,
-  releaseState,
-  said,
-  step,
-  type Facts,
-} from "./request-timeline-model-fixtures";
+import { currentStep, liveJourney, type StepInput } from "./request-timeline-model";
+import { ANA, DEV, actionsOf, input, release, releaseState, type Facts } from "./request-timeline-model-fixtures";
 
-// Reopen (#241 d2): the Done step's way back to In progress, for 15 minutes from the saved Done time, offered to whoever
-// may record the release (the server's undo rule: an active Member or Admin), and never once a release is recorded.
+// B32, Reopen (#241 d2): the Done step's way back to In progress, for 15 minutes from the saved Done time, offered to
+// whoever may record the release (the server's undo rule: an active Member or Admin), and never once a release is
+// recorded. Since #721 it is one of the step's plain buttons after the Activity stream.
 describe("Reopen", () => {
   const DONE_AT = "2026-10-25T11:50:00Z";
   const at = (iso: string) => ({ doneAt: DONE_AT, clock: new Date(iso) });
-  const done = (viewer: JourneyViewer, more: Partial<TimelineInput>) =>
-    step(timelineSteps(input({ status: "done" }, viewer, more)), "done");
+  const done = (viewer: JourneyViewer, more: Partial<StepInput>) =>
+    currentStep(input({ status: "done" }, viewer, more));
 
-  it("offers Reopen on the Done step for 15 minutes after Mark Done, beside Record release and never filled", () => {
-    expect(done(DEV, at("2026-10-25T12:04:59Z")).actions.map((a) => [a.label, a.emphasis])).toEqual([
-      ["Record release", "primary"],
-      ["Reopen", "secondary"],
-      ["Close without a result", "secondary"],
-    ]);
-    expect(actionsOf(done(DEV, at("2026-10-25T12:05:00Z")))).toEqual([
-      "Record release",
-      "Close without a result: Only the Requester, Ana, can close this.",
-    ]);
+  it("B32: offers Reopen on Done for 15 minutes after Mark Done, beside Record release", () => {
+    expect(actionsOf(done(DEV, at("2026-10-25T12:04:59Z")))).toEqual(["Record release", "Reopen"]);
+    expect(actionsOf(done(DEV, at("2026-10-25T12:05:00Z")))).toEqual(["Record release"]);
     expect(reopenEndsAt(DONE_AT)).toBe(Date.parse("2026-10-25T12:05:00Z"));
   });
 
@@ -43,8 +27,8 @@ describe("Reopen", () => {
   it("isn't offered to a Viewer or a former member, nor once the release is recorded or the Request closed", () => {
     expect(done({ id: "ana", role: "viewer", active: false }, { ...at(DONE_AT), readOnly: true }).actions).toEqual([]);
     expect(actionsOf(done({ id: "dev", role: "member", active: false }, at(DONE_AT)))).not.toContain("Reopen");
-    const released = timelineSteps(input({ status: "done", releaseState: releaseState(release) }, DEV, at(DONE_AT)));
-    expect(released.flatMap((s) => [...s.actions, ...s.more]).map((a) => a.label)).not.toContain("Reopen");
+    const released = currentStep(input({ status: "done", releaseState: releaseState(release) }, DEV, at(DONE_AT)));
+    expect([...released.actions, ...released.more].map((a) => a.label)).not.toContain("Reopen");
     const closure = {
       kind: "exception" as const,
       reasonCode: "rolled_back" as const,
@@ -53,44 +37,12 @@ describe("Reopen", () => {
       closedAt: DONE_AT,
       release: null,
     };
-    const closed = timelineSteps(input({ status: "done", exceptionClosure: closure }, ANA, at(DONE_AT)));
-    expect(closed.flatMap((s) => [...s.actions, ...s.more]).map((a) => a.label)).not.toContain("Reopen");
+    const closed = currentStep(input({ status: "done", exceptionClosure: closure }, ANA, at(DONE_AT)));
+    expect([...closed.actions, ...closed.more].map((a) => a.label)).not.toContain("Reopen");
   });
 });
 
-// B16: the audience in the plan's own words. Lane's own labels read lower-case mid-sentence; a name someone typed stays as typed.
-describe("Journey audience", () => {
-  it("names Lane's audience labels in lower case mid-sentence, and a typed name as typed", () => {
-    const doneNext = (audience: string) =>
-      step(timelineSteps(input({ status: "done" }, DEV, { audience })), "done").next;
-    expect(doneNext("All users")).toBe(
-      "Record the release once the work reaches all users. Anyone working on this Request can record it.",
-    );
-    expect(doneNext("Returning users")).toBe(
-      "Record the release once the work reaches returning users. Anyone working on this Request can record it.",
-    );
-    expect(doneNext("EU beta testers")).toBe(
-      "Record the release once the work reaches EU beta testers. Anyone working on this Request can record it.",
-    );
-  });
-
-  it("words an older release's saved audience the same way, without changing it", () => {
-    const released = (audience: string) =>
-      said(
-        step(
-          timelineSteps(input({ status: "done", releaseState: releaseState({ ...release, audience }) }, ANA)),
-          "measuring",
-        ),
-      );
-    expect(released("Everyone this Request is for")).toEqual([
-      "Released to everyone this Request is for on 21 Oct, recorded by Dev.",
-    ]);
-    expect(released("All users")).toEqual(["Released to all users on 21 Oct, recorded by Dev."]);
-  });
-});
-
-// B1, C2-4: the Journey shows the live Request's step (the strip's) while its reads catch up, holding what only they can say.
-describe("Live journey", () => {
+describe("Live journey (B1, C2-4)", () => {
   const read = (facts: Facts) => ({
     journey: journeyStatus({
       status: facts.status,
@@ -103,7 +55,7 @@ describe("Live journey", () => {
   });
   const live = (status: RequestStatus, closed: { withoutResult: boolean } | null = null) => ({ status, closed });
 
-  it("follows Pick up, Mark Done and Reopen before the reads do, and holds until they agree", () => {
+  it("B1: follows Pick up, Mark Done and Reopen before the reads do, and holds until they agree", () => {
     expect(liveJourney(read({ status: "open" }), live("in_progress"))).toEqual({
       journey: { status: "in_progress", label: "In progress", withoutResult: false },
       workStatus: "in_progress",
@@ -124,7 +76,7 @@ describe("Live journey", () => {
     });
   });
 
-  it("shows Closed straight after a close saves, until the reads bring the closure", () => {
+  it("C2-4: shows Closed straight after a close saves, until the reads bring the closure", () => {
     expect(
       liveJourney(read({ status: "done", releaseState: releaseState(release) }), live("done", { withoutResult: true })),
     ).toEqual({
@@ -150,21 +102,12 @@ describe("Live journey", () => {
     });
   });
 
-  it("offers nothing on a held step, and a held close still says where it stopped and that it can't be reopened", () => {
-    const pickedUp = timelineSteps(
-      input({ status: "open" }, ANA, {
-        ...liveJourney(read({ status: "open" }), live("in_progress")),
-        assigneeName: "Dev",
-      }),
+  it("B1, C2-4: offers nothing on a held step, picked up or closed here", () => {
+    const pickedUp = currentStep(
+      input({ status: "open" }, ANA, liveJourney(read({ status: "open" }), live("in_progress"))),
     );
-    expect(step(pickedUp, "in_progress")).toMatchObject({
-      state: "current",
-      actions: [],
-      more: [],
-      next: "Dev is working on this. Mark Done when the work is finished.",
-    });
-    expect(said(step(pickedUp, "in_progress"))).toEqual(["Picked up by Dev."]);
-    const closing = timelineSteps(
+    expect(pickedUp).toMatchObject({ status: "in_progress", actions: [], more: [] });
+    const closing = currentStep(
       input(
         { status: "done", releaseState: releaseState(release) },
         ANA,
@@ -174,18 +117,6 @@ describe("Live journey", () => {
         ),
       ),
     );
-    expect(closing.map((s) => [s.label, s.state])).toEqual([
-      ["Open", "finished"],
-      ["In progress", "finished"],
-      ["Done", "finished"],
-      ["Measuring", "finished"],
-      ["Closed without a result", "current"],
-    ]);
-    expect(step(closing, "closed")).toMatchObject({
-      happened: [],
-      next: "Closed Requests can’t be reopened.",
-      actions: [],
-      more: [],
-    });
+    expect(closing).toMatchObject({ status: "closed", label: "Closed without a result", actions: [], more: [] });
   });
 });

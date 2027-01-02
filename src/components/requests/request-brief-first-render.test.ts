@@ -139,10 +139,10 @@ describe("the meta line under the title (#719)", () => {
     expect(metaControls(render(open, { role: "viewer" }))).not.toMatch(/<button/);
   });
 
-  it("replaces the state line's Conversation (n) jump", () => {
+  it("replaces the state line's Conversation (n) jump with one to the Activity stream (#721)", () => {
     const markup = render(open, {}, panel, [comment("c1")]);
     expect(text(markup)).not.toContain("Conversation (1)");
-    expect(element(markup, 'data-detail-meta="comments"')).toMatch(/^<a[^>]*href="#conversation"/);
+    expect(element(markup, 'data-detail-meta="comments"')).toMatch(/^<a[^>]*href="#activity"/);
   });
 });
 

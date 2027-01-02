@@ -1,17 +1,11 @@
 /**
- * What each step of the Request page's timeline says to whoever is looking (#134).
- *
- *   Open → In progress → Done → Measuring → Closed
- *
- * Finished steps say what happened, when and who. The current step says what happens next and who does it.
- * Actions come from the journey module with their reasons, so the page never offers what the server refuses
- * and never hides an action without saying why. Viewers follow along without actions. Pure and client-safe.
+ * The reader's own step on the Request's journey (#134), Open → In progress → Done → Measuring → Closed, as the Activity
+ * section offers it after the stream (spec #715, #721): only the actions the reader can take now, each plain (the bar
+ * holds the filled copy), the rarer ones behind More. Actions come from the journey module, so the page never offers
+ * what the server refuses. Viewers get none. Pure and client-safe.
  */
 import { plannedDay } from "@/lib/dates";
-import { audienceInSentence } from "@/lib/measurement-audience";
 import {
-  FORMER_MEMBER,
-  JOURNEY_STATUSES,
   journeyOf,
   type Journey,
   type JourneyAction,
@@ -20,225 +14,60 @@ import {
   type JourneyStatus,
 } from "@/lib/request-journey";
 import type { RequestStatus } from "@/lib/request-lifecycle";
-import { EXCEPTION_REASON_OPTIONS, type ExceptionReason } from "@/lib/request-outcome-options";
-import type { OutcomeClosure, OutcomeException } from "@/lib/request-outcome";
-import { releaseMeasurement } from "@/lib/request-release-facts";
-import type { ReleaseEvent, ReleaseFact, ReleaseState } from "@/lib/request-release";
+import type { OutcomeClosure } from "@/lib/request-outcome";
+import type { ReleaseFact } from "@/lib/request-release";
 import { stepActions } from "./request-timeline-model-step-actions";
-
-export type TimelineClosure =
-  | { kind: "measured"; actorId: string; closedAt: string; release: ReleaseFact }
-  | {
-      kind: "exception";
-      reasonCode: ExceptionReason;
-      reason: string;
-      actorId: string;
-      closedAt: string;
-      release: ReleaseFact | null;
-    };
-
-export type TimelineInput = {
-  journey: Journey;
-  /** The saved work status: where a Request closed without a result stopped. */
-  workStatus: RequestStatus;
-  /** A Viewer (#210): every step reads, and no step offers an action. */
-  readOnly?: boolean;
-  /** The agreed audience a release must reach. */
-  audience: string;
-  requesterName: string;
-  requestedBy: string;
-  requestedAt: string;
-  assigneeName: string | null;
-  /** When the work was picked up; unknown (null) for work picked up before Lane kept it. */
-  pickedUpAt: string | null;
-  doneAt: string | null;
-  /** The current release (none once voided). */
-  release: ReleaseFact | null;
-  releaseHistory: Pick<ReleaseEvent, "actorId" | "input">[];
-  closure: TimelineClosure | null;
-  names: Record<string, string>;
-  /** A measured close needs the agreed Expected impact to measure against. */
-  hasAgreedResult: boolean;
-  /** #309: the Goal is No measurable impact, so there's no release to record and the Requester closes it without a result. */
-  noMeasurableImpact: boolean;
-  actions: JourneyActions;
-  /** The day planned days and the countdown are read against. */
-  now: Date;
-  /** The viewer's clock, to the moment: Reopen's 15 minutes run on it. */
-  clock: Date;
-  /** The reads are behind the live Request (`liveJourney`): the current step offers nothing until they agree. */
-  held?: boolean;
-};
-
-/**
- * One line of what happened. A moment stays a moment (`{ at }`), so the page shows it as Lane shows every moment
- * (`LocalTime`): the zone-free day on the server and the first render, then the viewer's zone, with the full date
- * and time on hover (B5). Planned days are already text: the same day for everyone.
- */
-export type JourneyLine = (string | { at: string })[];
 
 /** A step's action: a journey action's form, or Reopen (the undo of Mark Done, not a journey action). */
 export type StepAction = JourneyAction | "reopen";
 
-/** `primary` is the step's one filled button; a `separated` item in a More menu sits apart, at its end. */
-export type TimelineAction = {
-  action: StepAction;
-  label: string;
-  emphasis: "primary" | "secondary";
-  separated?: true;
-} & ({ available: true } | { available: false; reason: string; opensOn?: string });
+/** An action the reader can take now; a `separated` item in a More menu sits apart, at its end. */
+export type TimelineAction = { action: StepAction; label: string; separated?: true };
 
-export type TimelineStep = {
+export type CurrentStep = {
   status: JourneyStatus;
   label: JourneyLabel;
-  /** Skipped: the Request closed without a result before reaching this step. */
-  state: "finished" | "current" | "upcoming" | "skipped";
-  /** What happened, when and who. */
-  happened: JourneyLine[];
-  /** The current step only: what happens next and who does it. */
-  next: string | null;
-  /** The current Measuring step only. */
-  countdown: string | null;
-  /** An overdue result's countdown is a warning. */
-  countdownTone: "warning" | null;
   actions: TimelineAction[];
-  /** The step's less common actions, behind one "More" button. Only ones the viewer can take; a refusal shows above. */
+  /** The step's less common actions, behind one "More" button. */
   more: TimelineAction[];
 };
 
-const ORDER = JOURNEY_STATUSES.map((s) => s.status);
+export type StepInput = {
+  journey: Journey;
+  /** A Viewer (#210): no step offers an action. */
+  readOnly?: boolean;
+  actions: JourneyActions;
+  /** A measured close needs the agreed Expected impact to measure against. */
+  hasAgreedResult: boolean;
+  /** #309: the Goal is No measurable impact, so there's no release to record and the Requester closes it without a result. */
+  noMeasurableImpact: boolean;
+  doneAt: string | null;
+  /** The viewer's clock, to the moment: Reopen's 15 minutes run on it. */
+  clock: Date;
+  /** The reads are behind the live Request (`liveJourney`): the step offers nothing until they agree. */
+  held?: boolean;
+};
 
-/** Where a Request closed without a result stopped: the last step it reached. */
-function stoppedAt(
-  input: Pick<TimelineInput, "workStatus"> & {
-    closure: { release?: ReleaseFact | null } | null;
-    release?: ReleaseFact | null;
-  },
-): JourneyStatus {
-  // A close not read back yet (`liveJourney`) stopped where the release, if any, had taken it.
-  if (input.closure?.release || input.release) return "measuring";
-  return input.workStatus === "done" ? "done" : "in_progress";
+/** The reader's current step and what they can do on it. */
+export function currentStep(input: StepInput): CurrentStep {
+  const { status, label } = input.journey;
+  return { status, label, ...(input.held ? { actions: [], more: [] } : stepActions(input, status)) };
 }
 
-const inProgressNext = (assigneeName: string | null) =>
-  `${assigneeName ?? "The assignee"} is working on this. Mark Done when the work is finished.`;
-/** Lines the timeline and its outline word alike. */
-export const evidenceLine = (evidence: string) => `Evidence: ${evidence}`;
-// Planned days (#261): the same day for everyone, so no zone to name.
+// Lines the stream's rows word alike (request-activity-model.ts). Planned days (#261): the same day for everyone.
 export const observedLine = (closure: Pick<OutcomeClosure, "observedFrom" | "observedTo">, now = new Date()) =>
   `Observed ${plannedDay(closure.observedFrom, { now })} to ${plannedDay(closure.observedTo, { now })}.`;
-export const learnedLine = (learned: string) => `What we learned: ${learned}`;
 export const fixedWindowLine = (fact: ReleaseFact, now = new Date()) =>
   `Agreed fixed window: ${plannedDay(fact.startDate, { now })} to ${plannedDay(fact.dueDate, { now })}. Release timing does not move these dates.`;
 export const DUE_DATE_LINE = "The due date does not close this Request automatically.";
-/** The Closed step reads "Closed without a result" once a Request closed that way. */
-const stepLabel = (journey: Journey, status: JourneyStatus, label: JourneyLabel) =>
-  status === "closed" && journey.status === "closed" ? journey.label : label;
-/** The Closed step's last line, and the line under both close forms' buttons (#279). */
+/** The line under both close forms' buttons (#279): closing is permanent. */
 export const CLOSED_NEXT = "Closed Requests can’t be reopened.";
-const withoutResultLine = (stop: number, reasonCode: ExceptionReason) =>
-  `Closed without a result at ${JOURNEY_STATUSES[stop].label}: ${EXCEPTION_REASON_OPTIONS.find((o) => o.value === reasonCode)?.label ?? reasonCode}.`;
-const doneNext = (audience: string, noMeasurableImpact: boolean) =>
-  noMeasurableImpact
-    ? "The Requester closes this Request without a result."
-    : `Record the release once the work reaches ${audienceInSentence(audience)}. Anyone working on this Request can record it.`;
-const OPEN_NEXT = "Waiting for someone to pick this up. Reviews are optional and never block pickup.";
-
-/** Each step's place in the journey: finished, current, not reached yet, or skipped by a close without a result. */
-function stepStates(
-  input: Pick<TimelineInput, "journey" | "workStatus"> & { closure: { release?: ReleaseFact | null } | null },
-): TimelineStep["state"][] {
-  const current = ORDER.indexOf(input.journey.status);
-  const stop = input.journey.withoutResult ? ORDER.indexOf(stoppedAt(input)) : -1;
-  return ORDER.map((_, index) =>
-    index === current ? "current" : index < current ? (stop >= 0 && index > stop ? "skipped" : "finished") : "upcoming",
-  );
-}
-
-export function timelineSteps(input: TimelineInput): TimelineStep[] {
-  const { journey, names } = input;
-  const stop = journey.withoutResult ? ORDER.indexOf(stoppedAt(input)) : -1;
-  const states = stepStates(input);
-  const release = input.release ?? input.closure?.release ?? null;
-  const day = (iso: string) => ({ at: iso });
-  const planned = (day: string) => plannedDay(day, { now: input.now });
-  const recordedBy = [...input.releaseHistory]
-    .reverse()
-    .find((e) => e.input.kind === "release" || e.input.kind === "correct")?.actorId;
-
-  return JOURNEY_STATUSES.map(({ status, label }, index) => {
-    const state = states[index];
-    const reached = state === "finished" || state === "current";
-    const isCurrent = state === "current";
-    const happened: JourneyLine[] = [];
-    let next: string | null = null;
-    let countdown: string | null = null;
-    let countdownTone: TimelineStep["countdownTone"] = null;
-
-    if (status === "open") {
-      happened.push([`Requested by ${input.requestedBy} on `, day(input.requestedAt), "."]);
-      if (isCurrent) next = OPEN_NEXT;
-    }
-    if (status === "in_progress" && reached) {
-      const by = input.assigneeName ? `Picked up by ${input.assigneeName}` : "Picked up";
-      happened.push(input.pickedUpAt ? [`${by} on `, day(input.pickedUpAt), "."] : [`${by}.`]);
-      if (isCurrent) next = inProgressNext(input.assigneeName);
-    }
-    if (status === "done" && reached) {
-      if (input.doneAt) happened.push(["Marked Done on ", day(input.doneAt), "."]);
-      if (isCurrent) next = doneNext(input.audience, input.noMeasurableImpact);
-    }
-    if (status === "measuring" && reached && release) {
-      happened.push([
-        `Released to ${audienceInSentence(release.audience)} on ${planned(release.exposureDate)}${recordedBy ? `, recorded by ${names[recordedBy] ?? FORMER_MEMBER}` : ""}.`,
-      ]);
-      if (isCurrent) {
-        const measurement = releaseMeasurement(release, input.now)!;
-        // C2-11: past the due date the step says the result was due, and the countdown says by how long, as a warning.
-        if (measurement.days < 0) {
-          countdown = measurement.label;
-          countdownTone = "warning";
-          next = `The result was due on ${planned(release.dueDate)}. ${input.requesterName} records it and closes this Request.`;
-        } else {
-          countdown = `Result due ${planned(release.dueDate)} · ${measurement.label}`;
-          next = `On ${planned(release.dueDate)} the Requester, ${input.requesterName}, records the measured result and closes this Request.`;
-        }
-      }
-    }
-    if (status === "closed" && isCurrent) {
-      // A close not read back yet has no closure to describe; it is Closed all the same.
-      const closure = input.closure;
-      if (closure) {
-        const by = names[closure.actorId] ?? FORMER_MEMBER;
-        if (closure.kind === "measured")
-          happened.push([`Closed with a measured result by ${by} on `, day(closure.closedAt), "."]);
-        else
-          happened.push(
-            [withoutResultLine(stop, closure.reasonCode)],
-            [`Closed by ${by} on `, day(closure.closedAt), "."],
-          );
-      }
-      next = CLOSED_NEXT;
-    }
-
-    return {
-      status,
-      label: stepLabel(journey, status, label),
-      state,
-      happened: reached ? happened : [],
-      next,
-      countdown,
-      countdownTone,
-      ...(isCurrent && !input.held ? stepActions(input, status) : { actions: [], more: [] }),
-    };
-  });
-}
 
 /**
- * B1, C2-4: the Journey's step as the live Request has it. The strip and the properties move the Request in the same
- * frame (the pending-mutation overlay), and a saved close is known before the Journey's reads bring it back. Until the
- * reads agree, the Journey shows that step `held`: what only the reads can say (who, when, which actions) waits for them.
- * Pick up, Mark Done and Reopen only change the work status; a release and a closure come from the reads.
+ * B1, C2-4: the step as the live Request has it. The bar and the properties move the Request in the same frame (the
+ * pending-mutation overlay), and a saved close is known before the journey's reads bring it back. Until the reads
+ * agree, the step is `held`: its actions wait for them. Pick up, Mark Done and Reopen only change the work status; a
+ * release and a closure come from the reads.
  */
 export function liveJourney(
   read: { journey: Journey; workStatus: RequestStatus; release: ReleaseFact | null },
@@ -252,48 +81,5 @@ export function liveJourney(
   return { journey: journeyOf(status, false), workStatus: live.status, held: true };
 }
 
-/** A line of the outline: its words when the Request already holds them (a Journey line when it names a moment, so it
- * reads as the read journey will), or null where the journey's reads fill it in. */
-export type OutlineLine = string | JourneyLine | null;
-
-export type OutlineStep = Pick<TimelineStep, "status" | "label" | "state"> & {
-  happened: OutlineLine[];
-  /** The Open step's reviewers, which read on their own and so can start straight away. */
-  reviews: boolean;
-  /** What follows the reviewers: saved facts, the countdown and what is next, in the order the step shows them. */
-  after: OutlineLine[];
-  /** The step's buttons, and each refusal's reason, as the read journey will show them: held at their size. */
-  actions: TimelineAction[];
-  /** What the read journey puts behind its "More" button; the outline holds the button. */
-  more: TimelineAction[];
-};
-
-export type OutlineInput = Pick<
-  TimelineInput,
-  | "journey"
-  | "workStatus"
-  | "readOnly"
-  | "requestedBy"
-  | "requestedAt"
-  | "assigneeName"
-  | "audience"
-  | "hasAgreedResult"
-  | "noMeasurableImpact"
-> & {
-  /** The reader's actions, decided on the server from the saved Request; none are held without them. */
-  actions: JourneyActions | null;
-  releaseState: ReleaseState | null;
-  closure: OutcomeClosure | OutcomeException | null;
-  /** The clock planned days are read against (this year's days without the year); now unless a fixture sets it. */
-  now?: Date;
-};
-
-/**
- * The journey as the Request alone draws it (#295), shown until the journey's reads arrive. Those read
- * the workspace's people too, so the page doesn't wait for them. The outline has the timeline's
- * steps and lines in the same places, holding the ones that need a name, a date or the reader's actions, so the
- * Journey keeps its height when the reads fill it in and nothing below it moves.
- */
-export type JourneyOutline = { steps: OutlineStep[]; history: boolean };
-
-export { ORDER, stoppedAt, stepStates, OPEN_NEXT, inProgressNext, doneNext, stepLabel, withoutResultLine };
+/** The step's buttons as the server decides them from the saved Request, held at their size until the reads arrive (#295). */
+export type StepOutline = Pick<CurrentStep, "actions" | "more">;

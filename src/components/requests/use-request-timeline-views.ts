@@ -8,7 +8,7 @@ import { usePendingMutationWriter } from "./pending-mutations-provider";
 import { useRequestMoves } from "./request-moves";
 import type { RequestDetail } from "./detail-view";
 import { createJourneyRefresh, watchJourneyDate } from "./journey-refresh";
-import type { Views } from "./request-timeline";
+import type { Views } from "./request-activity";
 import { readRequestPart } from "./request-part-read";
 
 const LOAD_FAILED = "Couldn’t load the journey. Try again.";

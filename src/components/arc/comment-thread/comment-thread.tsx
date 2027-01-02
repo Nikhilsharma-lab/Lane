@@ -35,6 +35,14 @@ export interface ThreadComment {
   replies?: ThreadComment[];
 }
 
+/** Lane (#721): a row the thread lists among its comments without treating it as one. */
+export interface ThreadEventRow {
+  id: string;
+  /** The top-level comment it sits before, or null for after the last one. */
+  before: string | null;
+  node: ReactNode;
+}
+
 /** What changed, for syncing to a server. `comments` on `onCommentsChange` is always the full next tree. */
 export type CommentThreadEvent =
   | { type: "reply"; comment: ThreadComment; parentId: string | null }
@@ -46,6 +54,8 @@ export type CommentThreadEvent =
 export interface CommentThreadLabels {
   /** Accessible name of the whole thread. */
   thread?: string;
+  /** Lane: accessible name of the list of comments (and any event rows). */
+  list?: string;
   /** Header and resolved chip, such as "3 comments". */
   commentCount?: (count: number) => string;
   /** Resolved chip, such as "2 people". */
@@ -91,6 +101,7 @@ export interface CommentThreadLabels {
 
 const DEFAULT_LABELS: Required<CommentThreadLabels> = {
   thread: "Comment thread",
+  list: "Request comments",
   commentCount: count => `${count} ${count === 1 ? "comment" : "comments"}`,
   peopleCount: count => `${count} ${count === 1 ? "person" : "people"}`,
   resolve: "Resolve",
@@ -138,6 +149,9 @@ export interface CommentThreadProps {
   renderTimestamp?: (comment: ThreadComment) => ReactNode;
   /** Lane: draws a body's plain text between @mentions, such as web addresses as links. Without it the text shows as is. */
   renderText?: (text: string) => ReactNode;
+  /** Lane (#721): rows that aren't comments (what happened on a Request), each its own list item among them: before the
+   * top-level comment `before` names, or after the last comment when it names none. */
+  events?: ThreadEventRow[];
   comments?: ThreadComment[];
   defaultComments?: ThreadComment[];
   onCommentsChange?: (comments: ThreadComment[], event: CommentThreadEvent) => void;
@@ -166,7 +180,8 @@ type Bezier = [number, number, number, number];
 const enter = [...motionTokens.ease.enter] as Bezier;
 const standard = [...motionTokens.ease.standard] as Bezier;
 const HEIGHT = motionTokens.spring.smooth;
-const DEFAULT_REACTIONS = ["👍", "❤️", "🎉", "👀", "🚀", "✅"];
+const NO_EVENTS: ThreadEventRow[] = [];
+const DEFAULT_REACTIONS =["👍", "❤️", "🎉", "👀", "🚀", "✅"];
 
 const subscribe = () => () => {};
 function useReducedFlag() {
@@ -382,7 +397,7 @@ function StaticHeight({ children }: { children: ReactNode; reduced: boolean; mor
 type Ui = { editing: string | null; confirming: string | null; picker: string | null; collapsed: Record<string, boolean> };
 
 export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(function CommentThread({
-  readOnly = false, composer, renderTimestamp, renderText, comments, defaultComments = [], onCommentsChange, currentUser, people, resolved, defaultResolved = false, onResolvedChange,
+  readOnly = false, composer, renderTimestamp, renderText, events = NO_EVENTS, comments, defaultComments = [], onCommentsChange, currentUser, people, resolved, defaultResolved = false, onResolvedChange,
   title, reactions = DEFAULT_REACTIONS, placeholder = "Reply, or @mention someone", maxDepth = 2, nowLabel = "Just now", labels, className,
 }, forwardedRef) {
   const t = withDefaults(DEFAULT_LABELS, labels);
@@ -550,6 +565,8 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
     </m.li>;
   };
 
+  const eventsBefore = (id: string | null) => events.filter(event => event.before === id).map(event => <li key={`event-${event.id}`} className={styles.item}>{event.node}</li>);
+
   const face = { initial: readOnly ? false as const : reduced ? { opacity: 0 } : { opacity: 0, filter: `blur(${motionTokens.blur.subtle}px)` }, animate: { opacity: 1, filter: "blur(0px)" }, exit: { opacity: 0, filter: reduced ? "blur(0px)" : `blur(${motionTokens.blur.subtle}px)` }, transition: { duration: reduced ? 0 : motionTokens.duration.standard, ease: enter } };
 
   return <section ref={rootRef} className={[styles.root, className].filter(Boolean).join(" ")} data-resolved={isResolved || undefined} aria-label={t.thread}>
@@ -574,8 +591,8 @@ export const CommentThread = forwardRef<HTMLElement, CommentThreadProps>(functio
               {!readOnly && <button type="button" className={styles.resolve} data-resolve disabled={!total} onClick={() => setResolved(true)}><Check data-icon-size="sm" strokeWidth={1.75} aria-hidden="true" />{t.resolve}</button>}
             </header>
 
-            {list.length > 0
-              ? <ul className={styles.list} aria-label="Request comments"><AnimatePresence initial={false}>{list.map(comment => renderComment(comment, 0))}</AnimatePresence></ul>
+            {list.length > 0 || events.length > 0
+              ? <ul className={styles.list} aria-label={t.list}><AnimatePresence initial={false}>{[...list.flatMap(comment => [...eventsBefore(comment.id), renderComment(comment, 0)]), ...eventsBefore(null)]}</AnimatePresence></ul>
               : <p className={styles.empty}>{t.empty}</p>}
 
             {composer !== undefined ? (composer && <div className={styles.composerArea}>{composer}</div>) : !readOnly && <div className={styles.composerArea}>

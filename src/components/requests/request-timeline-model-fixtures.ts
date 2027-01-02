@@ -1,10 +1,10 @@
 import { journeyActions, journeyStatus, type JourneyViewer } from "@/lib/request-journey";
 import type { RequestStatus } from "@/lib/request-lifecycle";
+import type { OutcomeClosure, OutcomeException } from "@/lib/request-outcome";
 import type { ReleaseFact, ReleaseState } from "@/lib/request-release";
-import { momentDay } from "@/lib/dates";
-import type { TimelineInput, TimelineStep } from "./request-timeline-model";
+import type { CurrentStep, StepInput } from "./request-timeline-model";
 
-// The Request page's timeline: what each step says to whoever is looking (#134).
+// The reader's step after the Activity stream: what it offers whoever is looking (#134, #721).
 const NOW = new Date("2026-10-25T12:00:00Z");
 const release: ReleaseFact = {
   exposureDate: "2026-10-21",
@@ -35,67 +35,49 @@ const releaseState = (fact: ReleaseFact | null): ReleaseState => ({
       ]
     : [],
 });
-const NAMES: Record<string, string> = { ana: "Ana", dev: "Dev", sam: "Sam" };
 const ANA: JourneyViewer = { id: "ana", role: "member", active: true };
 const DEV: JourneyViewer = { id: "dev", role: "member", active: true };
 const ADMIN: JourneyViewer = { id: "sam", role: "admin", active: true };
 const VIEWER: JourneyViewer = { id: "ana", role: "viewer", active: false };
 
+type Closure = Pick<OutcomeClosure, "kind" | "actorId" | "closedAt" | "release"> | Partial<OutcomeException>;
 type Facts = {
   status: RequestStatus;
   releaseState?: ReleaseState | null;
-  outcomeClosure?: TimelineInput["closure"];
-  exceptionClosure?: TimelineInput["closure"];
+  outcomeClosure?: Closure;
+  exceptionClosure?: Closure;
   noMeasurableImpactReason?: string;
 };
+/** What the step reads for `viewer` on a Request filed by Ana, at the fixture's moment unless a test moves it. */
 function input(
   facts: Facts,
   viewer: JourneyViewer,
-  more: Partial<TimelineInput> = {},
+  more: Partial<StepInput> & { now?: Date } = {},
   requesterActive = true,
-): TimelineInput {
+): StepInput {
   const saved = {
     status: facts.status,
     releaseState: facts.releaseState ?? null,
-    outcomeClosure: facts.outcomeClosure ?? null,
-    exceptionClosure: facts.exceptionClosure ?? null,
+    outcomeClosure: (facts.outcomeClosure ?? null) as OutcomeClosure | null,
+    exceptionClosure: (facts.exceptionClosure ?? null) as OutcomeException | null,
     createdBy: "ana",
     noMeasurableImpactReason: facts.noMeasurableImpactReason ?? null,
   };
-  const closure = facts.outcomeClosure ?? facts.exceptionClosure ?? null;
+  const { now = NOW, ...rest } = more;
   return {
     journey: journeyStatus(saved),
-    workStatus: facts.status,
     readOnly: viewer.role === "viewer",
-    audience: "All shoppers",
-    requesterName: "Ana",
-    requestedBy: "Ana",
-    requestedAt: "2026-10-01T10:00:00Z",
-    assigneeName: facts.status === "open" ? null : "Dev",
-    pickedUpAt: null,
-    doneAt: facts.status === "done" ? "2026-10-20T15:00:00Z" : null,
-    release: facts.releaseState?.release ?? null,
-    releaseHistory: facts.releaseState?.history ?? [],
-    closure,
-    names: NAMES,
     hasAgreedResult: !facts.noMeasurableImpactReason,
     noMeasurableImpact: Boolean(facts.noMeasurableImpactReason),
-    now: NOW,
-    clock: NOW,
-    // The server decides the actions on its own clock: the fixture's day, unless a test moves it.
-    actions: journeyActions(saved, viewer, { requesterName: "Ana", requesterActive }, more.now ?? NOW),
-    ...more,
+    doneAt: facts.status === "done" ? "2026-10-20T15:00:00Z" : null,
+    clock: now,
+    // The server decides the actions on its own clock.
+    actions: journeyActions(saved, viewer, { requesterName: "Ana", requesterActive }, now),
+    ...rest,
   };
 }
-const step = (steps: TimelineStep[], status: TimelineStep["status"]) => steps.find((s) => s.status === status)!;
-/** A step's lines as a viewer in `timeZone` reads them: each moment as its day there. */
-const said = (s: TimelineStep, timeZone = "UTC") =>
-  s.happened.map((line) =>
-    line.map((part) => (typeof part === "string" ? part : momentDay(part.at, { now: NOW, timeZone }))).join(""),
-  );
-const actionsOf = (s: Pick<TimelineStep, "actions">) =>
-  s.actions.map((a) => (a.available ? a.label : `${a.label}: ${a.reason}`));
+const actionsOf = (s: Pick<CurrentStep, "actions">) => s.actions.map((a) => a.label);
 /** The More menu's items, in order; the one set apart from the rest says so. */
-const moreOf = (s: Pick<TimelineStep, "more">) => s.more.map((a) => (a.separated ? `${a.label} (set apart)` : a.label));
+const moreOf = (s: Pick<CurrentStep, "more">) => s.more.map((a) => (a.separated ? `${a.label} (set apart)` : a.label));
 
-export { ADMIN, ANA, DEV, NOW, VIEWER, actionsOf, input, moreOf, release, releaseState, said, step, type Facts };
+export { ADMIN, ANA, DEV, NOW, VIEWER, actionsOf, input, moreOf, release, releaseState, type Facts };

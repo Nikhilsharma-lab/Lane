@@ -266,17 +266,18 @@ describe("the Request page's reading column (#635)", () => {
     const markup = render(needsPrd, {}, panel, comments);
     expect(markup).not.toContain('role="tab"');
     expect(markup).toMatch(/<h1[^>]*tabindex="-1"[^>]*>Checkout fails on mobile</);
-    const jump = markup.match(/<a[^>]*href="#conversation"[^>]*>([\s\S]*?)<\/a>/);
+    const jump = markup.match(/<a[^>]*href="#activity"[^>]*>([\s\S]*?)<\/a>/);
     expect(text(jump?.[1] ?? "").trim()).toBe("1 comment");
-    // The spec's order: title, meta line, Problem, Goal, PRD, then today's Journey, Activity and Conversation (#721).
+    // The spec's order: title, meta line, Problem, Goal, PRD, Reviewers while Open, then Activity last (#721).
     const order = [
       "<h1",
       "data-detail-meta-line",
       'id="problem"',
       'id="expected-impact"',
       'id="prd"',
-      'id="journey"',
-      'id="conversation"',
+      'id="reviewers"',
+      'id="activity"',
+      'aria-label="Comment"',
     ].map((mark) => markup.indexOf(mark));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -287,7 +288,7 @@ describe("the Request page's reading column (#635)", () => {
     expect(markup).toMatch(/<h2[^>]*tabindex="-1"[^>]*>Checkout fails on mobile</);
     expect(markup).not.toContain('role="tab"');
     expect(markup).not.toContain('aria-label="Back to Requests"');
-    expect(markup).toContain('id="conversation"');
+    expect(markup).toContain('id="activity"');
   });
 });
 

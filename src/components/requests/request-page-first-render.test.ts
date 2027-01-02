@@ -4,11 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { ToastStackProvider } from "@/components/arc/toast-stack/toast-stack";
 import { AppProviders } from "@/test/app-providers";
 import { journeyActions, journeyFactsOf, journeyStatus } from "@/lib/request-journey";
-import { journeyOutline } from "./request-timeline-model-outline";
+import { stepActions } from "./request-timeline-model-step-actions";
 import type { RequestDetail } from "./detail-view";
 
 // #295: what the Request page draws before the Journey's, the Reviewers' and the Iterations' reads arrive. Those reads
-// take longer, so the first render holds their shape and Conversation does not move.
+// take longer, so the first render holds their shape and Activity does not move.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -51,7 +51,7 @@ const open = {
 } as unknown as RequestDetail;
 const inProgress = { ...open, status: "in_progress", assignedTo: "user_dev", assigneeName: "Dev" } as RequestDetail;
 
-/** The outline arrives with the Request, drawn on the server for its reader (loadRequestDetail); here, for the reader below. */
+/** The step outline arrives with the Request, drawn on the server for its reader (loadRequestDetail); here, for the reader below. */
 function withOutline(request: RequestDetail, reader: { readOnly?: boolean }): RequestDetail {
   const facts = {
     ...journeyFactsOf(request),
@@ -61,25 +61,20 @@ function withOutline(request: RequestDetail, reader: { readOnly?: boolean }): Re
   const role = reader.readOnly ? "viewer" : "member";
   return {
     ...request,
-    journeyOutline: journeyOutline({
-      journey: journeyStatus(facts),
-      workStatus: request.status,
-      readOnly: !!reader.readOnly,
-      requestedBy: request.creatorName!,
-      requestedAt: request.createdAt.toISOString(),
-      assigneeName: request.assigneeName,
-      audience: "Everyone this Request is for",
-      hasAgreedResult: false,
-      noMeasurableImpact: Boolean(request.noMeasurableImpactReason),
-      releaseState: null,
-      closure: null,
-      actions: journeyActions(
-        facts,
-        { id: "user_reader", role, active: true },
-        { requesterName: "Robin", requesterActive: true },
-        new Date(),
-      ),
-    }),
+    stepOutline: stepActions(
+      {
+        readOnly: !!reader.readOnly,
+        hasAgreedResult: false,
+        noMeasurableImpact: Boolean(request.noMeasurableImpactReason),
+        actions: journeyActions(
+          facts,
+          { id: "user_reader", role, active: true },
+          { requesterName: "Robin", requesterActive: true },
+          new Date(),
+        ),
+      },
+      journeyStatus(facts).status,
+    ),
   };
 }
 
@@ -108,12 +103,8 @@ const render = (request: RequestDetail, reader: { readOnly?: boolean; peek?: boo
   );
 const section = (markup: string, id: string) =>
   markup.match(new RegExp(`<section id="${id}"[\\s\\S]*?</section>`))?.[0] ?? "";
-/** The Journey's section, up to the end of its steps (the reviewers' section nests inside it). */
-const journey = (markup: string) =>
-  markup.slice(
-    markup.indexOf('<section id="journey"'),
-    markup.indexOf("</ol>", markup.indexOf('<section id="journey"')),
-  );
+/** The Activity section and the comment box after it: the column's last part. */
+const activity = (markup: string) => markup.slice(markup.lastIndexOf("<", markup.indexOf('data-activity=""')));
 const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("the Request page before its reads arrive (#295)", () => {
@@ -121,34 +112,49 @@ describe("the Request page before its reads arrive (#295)", () => {
     for (const markup of [render(open, { peek: true }), render(open)]) {
       expect(markup).not.toContain('role="tab');
       expect(markup).toContain('aria-label="Comment"');
-      expect(markup).toContain('id="journey"');
-      expect(markup).toContain('id="conversation"');
+      expect(markup).toContain('id="activity"');
+      expect(markup).not.toContain('id="journey"');
+      expect(markup).not.toContain('id="conversation"');
     }
   });
-  it("draws the Journey's five steps from the Request, who asked and when, and what is next", () => {
-    const shown = journey(render(open));
-    expect(text(shown)).toMatch(/Open .*In progress .*Done .*Measuring .*Closed/);
+  it("draws the Activity stream from the Request itself, holding only the names its read brings (#721)", () => {
+    const shown = activity(render(inProgress));
     // The day is a moment (#261): the zone-free day on the server, swapped for the viewer's once in the browser.
-    expect(text(shown)).toMatch(/Requested by Robin on 20 Oct( 2026)? \./);
+    expect(text(shown)).toMatch(/Robin requested this · 20 Oct( 2026)?/);
     expect(shown).toMatch(/<time dateTime="2026-10-20T10:00:00.000Z"[^>]*>20 Oct( 2026)?<\/time>/);
-    expect(text(shown)).toContain("Waiting for someone to pick this up. Reviews are optional and never block pickup.");
-    expect(shown).toMatch(/<li[^>]*data-state="current"[^>]*aria-current="step"[^>]*>[\s\S]*?Open/);
-    // Screen readers still hear that it is loading; the Requester's name is held until it arrives.
-    expect(shown).toMatch(/role="status"[^>]*>Loading journey…/);
-    expect(shown).toMatch(/Requester: <span[^>]*data-pending/);
+    // No Journey outline: no steps, no next-step copy, no "Requester:" line.
+    expect(shown).not.toContain('aria-current="step"');
+    expect(text(shown)).not.toMatch(/Waiting for someone to pick this up|Requester:/);
+    // Screen readers still hear that it is loading.
+    expect(shown).toMatch(/role="status"[^>]*>Loading activity…/);
+    // Who voided a release is held until the read brings the name.
+    const voided = {
+      ...inProgress,
+      status: "done",
+      releaseState: {
+        version: 1,
+        ownerId: "user_reader",
+        release: null,
+        history: [
+          {
+            operationId: "op",
+            fingerprint: "f",
+            actorId: "user_dev",
+            at: "2026-10-22T10:00:00Z",
+            input: { kind: "void", reason: "Never shipped.", neverExposed: true },
+            previousRelease: null,
+            release: null,
+            previousOwnerId: "user_reader",
+            ownerId: "user_reader",
+            revision: 2,
+          },
+        ],
+      },
+    } as unknown as RequestDetail;
+    expect(activity(render(voided))).toMatch(/<span[^>]*data-pending=""[^>]*><\/span> voided an incorrect release/);
   });
 
-  it('holds a follow-up\'s "Follow-up of" line above the steps until its code and title arrive', () => {
-    const above = (markup: string) =>
-      markup.slice(
-        markup.indexOf('<section id="journey"'),
-        markup.indexOf("<ol", markup.indexOf('<section id="journey"')),
-      );
-    expect(above(render({ ...open, followUpOf: "request-0" } as RequestDetail))).toContain("data-pending");
-    expect(above(render(open))).not.toMatch(/<p[^>]*data-pending/);
-  });
-
-  it("starts the Reviewers in the Open step straight away, holding Add reviewer's height with no explainer (#719)", () => {
+  it("starts the Reviewers after the PRD straight away, holding Add reviewer's height with no explainer (#719, #721)", () => {
     const reviewers = section(render(open), "reviewers");
     expect(text(reviewers)).not.toContain("Optional. People who should look at this before work starts.");
     // With nobody asked, the loaded list shows only its heading and Add reviewer: the wait is said to screen readers.
@@ -179,10 +185,10 @@ describe("the Request page before its reads arrive (#295)", () => {
     expect(section(render(open, { readOnly: true }), "reviewers")).not.toMatch(/data-holds-button/);
   });
 
-  it("holds a row of buttons on the current step for a Member, and none for a Viewer", () => {
-    expect(journey(render(inProgress))).toMatch(/aria-current="step"[\s\S]*data-pending="actions"/);
-    expect(text(journey(render(inProgress)))).toContain("Dev is working on this. Mark Done when the work is finished.");
-    expect(journey(render(inProgress, { readOnly: true }))).not.toContain('data-pending="actions"');
+  it("holds the step's buttons after the stream for a Member, and none for a Viewer (#295, #721)", () => {
+    expect(activity(render(inProgress))).toMatch(/data-pending="actions"/);
+    expect(text(activity(render(inProgress)))).not.toContain("Mark Done when the work is finished");
+    expect(activity(render(inProgress, { readOnly: true }))).not.toContain('data-pending="actions"');
   });
 
   it("holds the Iterations at the height of their one-line empty state, with room for Link a Request (#719)", () => {

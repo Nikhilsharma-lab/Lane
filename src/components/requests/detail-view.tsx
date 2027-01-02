@@ -6,7 +6,6 @@ import type { SavedDesignReview } from "@/lib/request-design-link";
 import { RequestDesignLink, isFigmaLink } from "./request-design-link";
 import { ExpectedImpactSummary } from "./expected-impact-summary";
 import { formatAttachmentSize } from "@/lib/request-attachments";
-import { DetailConversation } from "./detail-conversation";
 import { LocalTime } from "./local-time";
 import { DetailRequestProvider, type DetailViewer } from "./detail-context";
 import { DetailMetaLine } from "./detail-properties";
@@ -37,10 +36,18 @@ export type RequestDetail = {
   answeredReviews: AnsweredReviews | null;
   /** Each saved reviewer's shape, so the reviewers' loading state holds their rows (#295). Optional only for older fixtures. */
   reviewerOutline?: import("@/lib/request-reviewer-rules").ReviewerOutline[];
-  /** The journey as the saved Request and its reader draw it, decided on the server: shown until the journey's reads arrive (#295). */
-  journeyOutline?: import("@/components/requests/request-timeline-model").JourneyOutline;
-  /** The Request this one follows up, if any: the journey holds its "Follow-up of" line while it loads (#295). */
+  /** The reader's step actions as the saved Request draws them, decided on the server: held until the journey's reads arrive (#295). */
+  stepOutline?: import("@/components/requests/request-timeline-model").StepOutline;
+  /** The Request this one follows up, if any. */
   followUpOf?: string | null;
+  /** #721: the Activity stream's saved facts, so its rows are drawn in the first render. Optional only for older fixtures. */
+  pickedUpAt?: string | null;
+  doneAt?: string | null;
+  closureCorrections?: import("@/lib/request-outcome").ClosureCorrection[];
+  /** A Follow-up Request's reason, given as it was created: the stream's first row carries it. */
+  followUpReason?: string | null;
+  /** Each reviewer's answer, once the work is picked up (the Reviewers section shows them while Open). */
+  reviewAnswers?: import("@/components/requests/request-activity-model").ReviewAnswer[];
   exceptionClosure?: import("@/lib/request-outcome").OutcomeException | null;
   outcomeClosure?: import("@/lib/request-outcome").OutcomeClosure | null;
   /** The release record: with the closures, what the one journey status reads from (#133). */
@@ -110,10 +117,10 @@ export type RequestAttachment = {
 
 /**
  * Plan item 2.5, rebuilt for #635 in the Inbox layout (after Arc Pro Inbox triage's open item): one bar, one reading
- * column and the side panel. The column holds, in order (#719, spec #715): the title and its meta line (the stage, the
+ * column and the side panel. The column holds, in order (spec #715): the title and its meta line (the stage, the
  * comment count, Follow-up of; the bar's lines under it on phones), Problem, the Goal (with the Result once Closed), No
- * measurable impact, the PRD, the rest of the record, then the Journey and Activity, Iterations, Files, the design link
- * and the Conversation until #721. The page and the preview are this one component at two widths: the preview passes
+ * measurable impact, the PRD, the Reviewers while Open, the rest of the record, Files, the design link, Iterations, then
+ * Activity: the stream, the reader's step and the comment box (#721). The page and the preview are this one component at two widths: the preview passes
  * its own bar (`peekStrip`) and opens the side panel in the popup.
  * Design reviews happen in Figma; Lane only exposes the saved design reference.
  *
@@ -129,11 +136,11 @@ export function RequestDetailView({
   orgId,
   returnHref = "/",
   lifecycleActions,
-  commentForm,
   attachmentAction,
   currentValues,
   editRequest,
-  requestPanels,
+  reviewers,
+  activity,
   relatedRequests,
   prd,
   sidePanel,
@@ -150,11 +157,13 @@ export function RequestDetailView({
   returnHref?: string;
   /** Pick up and Mark Done (LifecycleButtons), for the bar's slot when the step is the reader's. */
   lifecycleActions?: ReactNode;
-  commentForm: ReactNode;
   attachmentAction: (attachment: RequestAttachment) => ReactNode;
   currentValues?: ReactNode;
   editRequest?: ReactNode;
-  requestPanels?: ReactNode;
+  /** #721: the Reviewers, after the PRD, while Open only. */
+  reviewers?: ReactNode;
+  /** #721: the Activity section (the stream, the reader's step) and the comment box, the column's last part. */
+  activity?: ReactNode;
   relatedRequests?: ReactNode;
   /** #532: the "PRD or brief" section, under the goal summary. */
   prd?: ReactNode;
@@ -285,9 +294,8 @@ export function RequestDetailView({
                   </section>
                 )}
                 {prd}
+                {reviewers}
                 {currentValues}
-                {requestPanels}
-                {relatedRequests}
                 {attachments.length > 0 && (
                   <section id="files" aria-labelledby="files-heading" className={detailStyles.section}>
                     <div className={detailStyles.sectionHeader}>
@@ -322,7 +330,8 @@ export function RequestDetailView({
                   </section>
                 )}
                 <RequestDesignLink relatedLink={request.usefulLink} reviews={request.designReviews} />
-                <DetailConversation comments={comments}>{commentForm}</DetailConversation>
+                {relatedRequests}
+                {activity}
               </div>
             </div>
             {(!peekStrip || dockPanel) && <DetailSidePanelDock data={panelData} />}

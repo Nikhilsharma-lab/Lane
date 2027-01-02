@@ -23,6 +23,7 @@ import { useRequestNavigation } from "./request-navigation";
 import { PriorityGlyph } from "./row-presentation";
 import type { RequestComment } from "./detail-view";
 import { usePendingComments } from "./pending-mutations-provider";
+import { scrollColumnTo } from "./detail-next-step";
 import avatarStyles from "./request-picker-avatar.module.css";
 import panelStyles from "./detail-side-panel.module.css";
 import styles from "./detail.module.css";
@@ -209,26 +210,27 @@ export function DetailProperties() {
   );
 }
 
-/** "2 comments": the meta line's jump to the comments (#598, from Reader), which also takes focus; nothing at none. */
+/** "2 comments": the meta line's jump to the Activity stream (#598, from Reader; #721), which also takes focus;
+ * nothing at none. It scrolls only the column (#699). */
 function CommentsJump({ comments }: { comments: RequestComment[] }) {
   const { request } = useDetailRequest();
   const count = usePendingComments(request.id, comments).length;
   if (!count) return null;
   const jump = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const heading = document.getElementById("conversation-heading");
+    const heading = event.currentTarget.closest("[data-detail]")?.querySelector<HTMLElement>("#activity-heading");
     if (!heading) return;
     event.preventDefault();
-    heading.scrollIntoView({ block: "start" });
+    scrollColumnTo(heading, "start");
     heading.focus({ preventScroll: true });
   };
   return (
     <MetaPart>
       <a
-        href="#conversation"
+        href="#activity"
         className={styles.metaLink}
         data-detail-meta="comments"
-        data-detail-conversation-jump=""
+        data-detail-comments-jump=""
         onClick={jump}
       >
         {count === 1 ? "1 comment" : `${count} comments`}

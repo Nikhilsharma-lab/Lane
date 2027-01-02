@@ -106,6 +106,7 @@ export default defineConfig({
       "src/components/requests/request-page-bar.test.ts",
       "src/components/requests/request-brief-first-render.test.ts",
       "src/components/requests/request-side-panel-first-render.test.ts",
+      "src/components/requests/request-activity-first-render.test.ts",
       "src/components/requests/request-prd-section.test.ts",
       "src/components/requests/request-prd-reuse.test.ts",
       "src/components/requests/same-problem-view.test.ts",

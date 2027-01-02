@@ -37,12 +37,16 @@ export function LifecycleButtons({
   status,
   context,
   pickupBlockedReason = null,
+  stepAction = false,
 }: {
   requestId: string;
   status: RequestStatus;
   context: { orgId: string };
   /** Why pickup isn't possible yet (the loader's measurementReadiness). */
   pickupBlockedReason?: PickupBlock | null;
+  /** #721 (decision 4): Mark Done among the step's actions after the Activity stream, plain, for whoever may move the
+   * work. Pick up stays the bar's. */
+  stepAction?: boolean;
 }) {
   const { pending: running, run } = useRecoverableAction();
   const overlay = usePendingMutations();
@@ -80,8 +84,10 @@ export function LifecycleButtons({
       return;
     }
     const next = slot.current?.querySelector<HTMLButtonElement>("button:not(:disabled)");
-    (next ?? document.getElementById("request-title"))?.focus({ preventScroll: true });
-  }, [shown]);
+    (next ?? document.getElementById(stepAction ? "activity-heading" : "request-title"))?.focus({
+      preventScroll: true,
+    });
+  }, [shown, stepAction]);
 
   async function runMove(kind: LifecycleMove) {
     if (kind === "pick-up" && pickupBlockedReason) return;
@@ -107,13 +113,18 @@ export function LifecycleButtons({
   }
 
   // #718: a pickup that waits on something is never a greyed button; the bar's slot says what it waits on instead.
-  if (!move || move.blockedReason) return null;
+  if (!move || move.blockedReason || (stepAction && move.move !== "done")) return null;
 
   return (
-    <div ref={slot} data-slot="request-lifecycle-actions" className="flex items-center">
+    <div
+      ref={slot}
+      data-slot={stepAction ? "request-step-lifecycle" : "request-lifecycle-actions"}
+      className="flex items-center"
+    >
       <Button
         key={move.move}
-        size="sm"
+        variant={stepAction ? "secondary" : "primary"}
+        size={stepAction ? "md" : "sm"}
         className={styles.move}
         // The move it follows isn't confirmed yet: pressing would act on a state the server hasn't saved.
         aria-disabled={unconfirmed || undefined}

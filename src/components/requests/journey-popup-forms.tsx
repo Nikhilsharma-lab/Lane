@@ -11,7 +11,7 @@ import {
   VoidReleaseForm,
   type FormProps,
 } from "./request-timeline-forms";
-import type { Views } from "./request-timeline";
+import type { Views } from "./request-activity";
 import { FocusOnArrival } from "./focus-on-arrival";
 
 /**

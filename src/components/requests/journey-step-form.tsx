@@ -7,9 +7,9 @@ import { focusWithoutScroll } from "@/components/popup/focus";
 import { Placeholder } from "@/components/loading/placeholder";
 import { actionButton } from "./journey-step-actions";
 import type { FormProps } from "./request-timeline-forms";
-import type { TimelineStep } from "./request-timeline-model";
+import type { CurrentStep } from "./request-timeline-model";
 import { ACTION_LABELS, journeyPopupDescription } from "./request-timeline-model-step-actions";
-import type { Views } from "./request-timeline";
+import type { Views } from "./request-activity";
 
 // The forms, their checks and the date picker load when a Journey popup first opens, or a moment earlier, when the
 // pointer or focus reaches one of the Journey's action buttons or its More button.
@@ -26,25 +26,23 @@ type FormsCode = NonNullable<ReturnType<typeof formsCode.current>>;
 export function JourneyStepForm({
   mode,
   request,
-  steps,
+  step,
   views,
   form,
 }: {
   mode: JourneyAction | null;
   /** The Request the popup acts on, as saved: the follow-up popup names it under its heading (#563). */
   request: { requestNumber: number; title: string };
-  steps: Pick<TimelineStep, "actions" | "more">[];
+  step: Pick<CurrentStep, "actions" | "more"> | null;
   views: Views;
   form: FormProps;
 }) {
-  const open =
-    mode !== null &&
-    steps.some((step) => [...step.actions, ...step.more].some((action) => action.action === mode && action.available));
+  const open = mode !== null && !!step && [...step.actions, ...step.more].some((action) => action.action === mode);
   useEffect(() => {
     const ahead = (event: Event) => {
       if (
         event.target instanceof Element &&
-        event.target.closest("#journey :is([data-journey-action], [data-journey-more])")
+        event.target.closest("#activity :is([data-journey-action], [data-journey-more])")
       )
         formsCode.preload();
     };
@@ -62,8 +60,8 @@ export function JourneyStepForm({
       request={request}
       onCancel={form.onCancel}
       returnFocus={actionButton}
-      // The action's button may be about to go: the saved step moves on once the Journey re-reads.
-      focusAfterSave={() => document.getElementById("journey-heading")}
+      // The action's button may be about to go: the saved step moves on once the journey re-reads.
+      focusAfterSave={() => document.getElementById("activity-heading")}
       retry={(shown) => actionButton(shown)?.click()}
     >
       {(code, shown, saved) => (

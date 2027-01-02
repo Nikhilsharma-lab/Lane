@@ -14,7 +14,14 @@ import { outstandingReviewers, reviewerStanding, reviewStateFrom, reviewStatesOf
 import { currentMetricNames } from "@/lib/metrics-library-resolve";
 import { FORMER_MEMBER, journeyStatus } from "@/lib/request-journey";
 import { outlineFor } from "./request-detail-outline";
-import { openReviewers, pickupBlockedReason, reviewerOutline, withoutReviewers } from "./request-read-columns";
+import {
+  followUpReason,
+  openReviewers,
+  pickupBlockedReason,
+  reviewAnswers,
+  reviewerOutline,
+  withoutReviewers,
+} from "./request-read-columns";
 import { dueSoonOrOverdueCondition, journeyStatusCondition, requesterColumn } from "@/lib/request-journey-sql";
 import type { FinishedView } from "@/lib/request-workspace";
 import { isUuid } from "@/lib/uuid";
@@ -251,6 +258,12 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
         exceptionClosure: requests.exceptionClosure,
         outcomeClosure: requests.outcomeClosure,
         releaseState: requests.releaseState,
+        // #721: the saved facts the Activity stream draws from the first render.
+        pickedUpAt: requests.pickedUpAt,
+        doneAt: requests.doneAt,
+        closureCorrections: requests.closureCorrections,
+        followUpReason,
+        reviewAnswers,
         agreementRevision: requests.agreementRevision,
         // Plan item 2.5: the strip's LAN-n and the panel's priority. Same
         // statement and joins, so no extra round trip.
@@ -345,7 +358,10 @@ export async function loadRequestDetail(auth: MemberAuth, requestId: string): Pr
       reviewState,
       answeredReviews,
       metricNames,
-      journeyOutline: outlineFor(auth, request),
+      // Moments as ISO strings, as the journey's read gives them; the preview reads this copy as JSON.
+      pickedUpAt: request.pickedUpAt?.toISOString() ?? null,
+      doneAt: request.doneAt?.toISOString() ?? null,
+      stepOutline: outlineFor(auth, request),
       pickupBlockedReason: pickupBlockedReason(request),
     },
     comments: requestComments,

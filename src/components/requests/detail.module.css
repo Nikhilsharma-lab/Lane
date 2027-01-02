@@ -281,9 +281,10 @@
   font-size: var(--text-sm);
 }
 
-/* Conversation. #719: a comment's words stop at the prose measure; the comment box keeps the column's width. The
- * thread's only paragraphs are its comments' bodies and its empty and deleted lines (Arc comment-thread). */
-.thread p {
+/* Activity. #719: a comment's words stop at the prose measure; the comment box and the rows' own lines keep the
+ * column's width (#721: a row's written reason takes the measure in request-activity.module.css). A comment's only
+ * paragraphs are its body and its deleted line (Arc comment-thread). */
+.thread article p {
   max-width: var(--lane-prose-width);
 }
 

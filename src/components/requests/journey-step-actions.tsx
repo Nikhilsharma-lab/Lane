@@ -2,27 +2,25 @@ import { useRef } from "react";
 import { Button } from "@/components/arc/button/button";
 import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu";
 import type { JourneyAction } from "@/lib/request-journey";
-import type { StepAction, TimelineStep } from "./request-timeline-model";
-import styles from "./request-timeline.module.css";
+import type { CurrentStep, StepAction } from "./request-timeline-model";
+import styles from "./request-activity.module.css";
 
 /** #263: a step's action button, where focus goes back when its form closes: the More button for an action in its menu. */
 export const actionButton = (action: JourneyAction) =>
-  document.querySelector<HTMLElement>(`#journey [data-journey-action="${action}"]`) ??
-  document.querySelector<HTMLElement>("#journey [data-journey-more]");
+  document.querySelector<HTMLElement>(`#activity [data-journey-action="${action}"]`) ??
+  document.querySelector<HTMLElement>("#activity [data-journey-more]");
 
 /**
- * A Journey step's actions: one filled button at most (the step model's `primary`), each other one plain, and the less
- * common ones behind "More" (#241), Void incorrect release last and set apart. Each one the viewer can take opens its
- * form, Reopen moves the Request back at once, and one they can't says why beside it.
+ * The reader's step actions after the Activity stream (spec #715, #721): only the ones they can take now, each plain
+ * (the bar's slot holds the filled copy), and the less common ones behind "More" (#241), Void incorrect release last
+ * and set apart. Each opens its form, and Reopen moves the Request back at once. Never a greyed button, never a reason.
  */
 export function JourneyStepActions({
   step,
-  headingId,
   onOpen,
   onReopen,
 }: {
-  step: Pick<TimelineStep, "label" | "actions" | "more">;
-  headingId: string;
+  step: Pick<CurrentStep, "label" | "actions" | "more">;
   onOpen: (action: JourneyAction) => void;
   onReopen: () => void;
 }) {
@@ -33,25 +31,14 @@ export function JourneyStepActions({
   return (
     <ul className={styles.actions} aria-label={`${step.label} actions`}>
       {step.actions.map((action) => (
-        <li key={action.action} className={styles.action}>
-          {action.available ? (
-            <Button variant={action.emphasis} data-journey-action={action.action} onClick={() => run(action.action)}>
-              {action.label}
-            </Button>
-          ) : (
-            <>
-              <Button variant="secondary" disabled aria-describedby={`${headingId}-${action.action}`}>
-                {action.label}
-              </Button>
-              <span id={`${headingId}-${action.action}`} className={styles.muted}>
-                {action.reason}
-              </span>
-            </>
-          )}
+        <li key={action.action}>
+          <Button variant="secondary" data-journey-action={action.action} onClick={() => run(action.action)}>
+            {action.label}
+          </Button>
         </li>
       ))}
       {step.more.length > 0 && (
-        <li className={styles.action}>
+        <li>
           <DropdownMenu
             label="More"
             trigger={

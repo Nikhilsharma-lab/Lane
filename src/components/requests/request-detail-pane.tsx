@@ -11,7 +11,8 @@ import { missingPrd } from "@/lib/request-pickup";
 import { PrdLinkControl, PrdRemoveControl } from "@/app/(app)/requests/[id]/prd-link-control";
 import { ParentPrdControl } from "@/app/(app)/requests/[id]/prd-reuse-control";
 import { RequestPrdSection } from "./request-prd-section";
-import { RequestTimeline } from "./request-timeline";
+import { RequestActivity } from "./request-activity";
+import { OpenReviewers } from "./request-reviews";
 import { SameProblemSection } from "./same-problem-section";
 import type { RequestSidePanelData } from "@/lib/data/request-side-panel";
 import {
@@ -27,8 +28,8 @@ import {
  * the Request page (a server render) and the list's peek (a client render,
  * loaded on demand). Both apply the same rules: pickup readiness, Edit and
  * Delete only for an Open Request's creator or an admin, no lifecycle action
- * for a Viewer, and the journey timeline (#134), so the peek shows exactly
- * what the page shows. Reviews never block pickup.
+ * for a Viewer, and the Activity stream with the reader's step (#721), so the
+ * peek shows exactly what the page shows. Reviews never block pickup.
  */
 export function RequestDetailPane({
   orgId,
@@ -123,8 +124,36 @@ export function RequestDetailPane({
       sidePanel={sidePanel}
       defaultOrder={defaultOrder}
       dockPanel={dockPanel}
-      requestPanels={
-        <RequestTimeline key={request.id} request={request} orgId={orgId} readOnly={readOnly} reader={reader} />
+      reviewers={
+        <OpenReviewers
+          key={`reviewers-${request.id}`}
+          requestId={request.id}
+          orgId={orgId}
+          revision={request.agreementRevision ?? 0}
+          status={request.status}
+          expected={{
+            reviewers: request.reviewerOutline ?? [],
+            open,
+            canAdd: open && !readOnly,
+            canRemove: open && changes,
+          }}
+        />
+      }
+      activity={
+        <RequestActivity
+          key={request.id}
+          request={request}
+          comments={props.comments}
+          orgId={orgId}
+          readOnly={readOnly}
+          markDone={
+            readOnly || request.agreementBlocked ? undefined : (
+              <LifecycleButtons requestId={request.id} status={request.status} context={{ orgId }} stepAction />
+            )
+          }
+          // Anyone in the workspace comments, Viewers too (#661).
+          commentForm={canComment(reader.role) ? <CommentForm requestId={request.id} context={{ orgId }} /> : null}
+        />
       }
       relatedRequests={
         <SameProblemSection
@@ -155,7 +184,6 @@ export function RequestDetailPane({
           </>
         ) : undefined
       }
-      commentForm={canComment(reader.role) ? <CommentForm requestId={request.id} context={{ orgId }} /> : null}
       attachmentAction={(attachment) => (
         <AttachmentDownload attachmentId={attachment.id} fileName={attachment.fileName} context={{ orgId }} />
       )}

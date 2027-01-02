@@ -1,6 +1,7 @@
 "use client";
 import { Button } from "@/components/arc/button/button";
 import styles from "./request-timeline.module.css";
+import detailStyles from "./detail.module.css";
 import { Placeholder } from "@/components/loading/placeholder";
 import { SectionHeading } from "./section-heading";
 import type { RequestReviews } from "./request-reviews";
@@ -12,7 +13,9 @@ export function RequestReviewsPlaceholder({ expected }: Pick<Parameters<typeof R
         className={expected?.canAdd ? `${styles.header} ${styles.holdsButton}` : styles.header}
         data-holds-button={expected?.canAdd ? "" : undefined}
       >
-        <SectionHeading level={4}>Reviewers</SectionHeading>
+        <SectionHeading level={2} className={detailStyles.sectionHeading}>
+          Reviewers
+        </SectionHeading>
       </div>
       {expected?.reviewers.length ? (
         <>

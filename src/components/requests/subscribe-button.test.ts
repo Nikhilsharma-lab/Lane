@@ -103,7 +103,7 @@ describe("the Subscribe button", () => {
         expect(buttons(render(role, true, preview))).toEqual(["Unsubscribe"]);
       });
 
-  it("sits in the bar's tools just before More actions (#631, #718), not in the conversation", () => {
+  it("sits in the bar's tools just before More actions (#631, #718), not in Activity", () => {
     for (const preview of [false, true]) {
       const html = render("member", false, preview);
       const bar = html.match(/<header[^>]*data-slot="page-strip"[\s\S]*?<\/header>/)?.[0] ?? "";
@@ -113,9 +113,9 @@ describe("the Subscribe button", () => {
         "Subscribe",
         "More actions",
       ]);
-      const conversation = html.match(/<section id="conversation"[\s\S]*?<\/section>/)?.[0];
-      expect(conversation).toBeDefined();
-      expect(buttons(conversation!)).toEqual([]);
+      const activity = html.slice(html.indexOf('<section id="activity"'));
+      expect(html).toContain('<section id="activity"');
+      expect(buttons(activity)).not.toContain("Subscribe");
     }
   });
 

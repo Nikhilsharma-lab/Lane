@@ -109,8 +109,8 @@ describe("a Request page for a Viewer (#210)", () => {
     expect(viewer.markup).not.toContain(`aria-label="Delete Request"`);
     expect(viewer.markup).not.toContain(`aria-label="Priority: `);
     expect(text(bar(viewer.markup))).not.toMatch(/You can comment|can’t change/);
-    expect(viewer.markup).toContain("No comments yet.");
-    expect(member.markup).toContain("No comments yet.");
+    // With no comments yet, the Activity stream still reads who requested it, for both.
+    for (const { markup } of [viewer, member]) expect(text(markup)).toMatch(/requested this ·/);
   });
   it("renders saved comments through Arc without exposing unsupported thread mutations", () => {
     const comments = [
@@ -123,8 +123,9 @@ describe("a Request page for a Viewer (#210)", () => {
     ];
     for (const readOnly of [true, false]) {
       const { markup } = render(readOnly, comments);
-      const conversation = markup.match(/<section id="conversation"[\s\S]*?<\/section>/)?.[0];
-      expect(conversation).toBeDefined();
+      // The Activity section and the comment box after it.
+      const conversation = markup.slice(markup.indexOf('<section id="activity"'), markup.indexOf("</form>"));
+      expect(markup).toContain('<section id="activity"');
       expect(conversation).toContain('aria-label="Comment by Robin"');
       expect(conversation).toContain("The checkout problem is reproducible.");
       expect(conversation).toContain('dateTime="2026-10-20T11:00:00.000Z"');

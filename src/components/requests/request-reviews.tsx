@@ -5,6 +5,9 @@ import { MAX_REVIEWERS, type ReviewerOutline } from "@/lib/request-reviewer-rule
 import { Dialog, DialogContent } from "@/components/popup/adaptive-dialog";
 import { couldNotOpen, popupCode, usePopupCode } from "@/components/popup/lazy-popup";
 import styles from "./request-timeline.module.css";
+import detailStyles from "./detail.module.css";
+import { useOptionalDetailRequest } from "./detail-context";
+import type { RequestDetail } from "./detail-view";
 import { Placeholder } from "@/components/loading/placeholder";
 import { SectionHeading } from "./section-heading";
 import { afterPageLoad } from "@/lib/after-page-load";
@@ -20,10 +23,22 @@ const answerCode = popupCode(() => import("./review-answer-form"));
 const addCode = popupCode(() => import("./add-reviewer-popover"));
 
 /**
- * The timeline's Open step: reviews (#134).
+ * #721 (spec #715): the brief's Reviewers, after the PRD, while the live Request is Open. Once it is picked up the
+ * section goes, and each answer reads as a row of the Activity stream (request-activity-model.ts).
+ */
+export function OpenReviewers({
+  status,
+  ...props
+}: Parameters<typeof RequestReviews>[0] & { status: RequestDetail["status"] }) {
+  const detail = useOptionalDetailRequest();
+  const live = detail?.request.id === props.requestId ? detail.request.status : status;
+  return live === "open" ? <RequestReviews {...props} /> : null;
+}
+
+/**
+ * Reviews (#134).
  * Optional reviewers look at an Open Request before work starts. Each answers
- * Looks good or raises a concern with a reason. Reviews never block pickup;
- * once work starts the list is a read-only record.
+ * Looks good or raises a concern with a reason. Reviews never block pickup.
  *
  * #279: every change shows at once and goes back if the server refuses: adding (an Arc popover), removing (with Undo
  * for 10 seconds, which puts the reviewer back exactly as they were), Looks good and Raise a concern (in the Journey
@@ -74,7 +89,9 @@ export function RequestReviews({
   if (!view && error)
     return (
       <section id="reviewers" aria-label="Reviewers" className={styles.reviews}>
-        <SectionHeading level={4}>Reviewers</SectionHeading>
+        <SectionHeading level={2} className={detailStyles.sectionHeading}>
+          Reviewers
+        </SectionHeading>
         <p role="alert">{error}</p>
         <Button
           variant="secondary"
@@ -93,7 +110,7 @@ export function RequestReviews({
   return (
     <section id="reviewers" aria-labelledby="reviewers-heading" className={styles.reviews}>
       <div className={styles.header}>
-        <SectionHeading level={4} id="reviewers-heading" tabIndex={-1}>
+        <SectionHeading level={2} id="reviewers-heading" tabIndex={-1} className={detailStyles.sectionHeading}>
           Reviewers
         </SectionHeading>
         {view.canAdd &&
