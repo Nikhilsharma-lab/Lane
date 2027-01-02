@@ -112,6 +112,8 @@ function ActivityRow({ event }: { event: ActivityEvent }) {
                 {/* #281 (B21): web addresses open in a new tab. */}
                 Evidence: <LinkedText text={line.text} />
               </>
+            ) : line.kind === "people" ? (
+              <Words words={line.words} />
             ) : (
               line.text
             )}
@@ -227,6 +229,30 @@ function CommentDock({ children }: { children: ReactNode }) {
 }
 
 /** The stream's facts: the journey's read once it is here (it follows the live Request, B1), the saved Request before. */
+type SavedFacts = Pick<ActivityFacts, "pickedUpAt" | "doneAt" | "history" | "release" | "closure" | "corrections">;
+
+/** What happened, from the journey's read once it is here (it follows the live Request, B1), the saved Request before. */
+function savedFacts(request: RequestDetail, views: Views | null): SavedFacts {
+  if (views)
+    return {
+      pickedUpAt: views.release.pickedUpAt,
+      doneAt: views.release.doneAt,
+      history: views.release.history,
+      release: views.release.release,
+      closure: views.outcome.closure,
+      corrections: views.outcome.corrections,
+    };
+  return {
+    pickedUpAt: request.pickedUpAt ?? null,
+    doneAt: request.doneAt ?? null,
+    history: request.releaseState?.history ?? [],
+    release: request.releaseState?.release ?? null,
+    closure: request.outcomeClosure ?? request.exceptionClosure ?? null,
+    corrections: request.closureCorrections ?? [],
+  };
+}
+
+/** The stream's facts. Names only the journey's read brings are held until it is here. */
 function activityFacts(request: RequestDetail, views: Views | null, live: RequestDetail, clock: number): ActivityFacts {
   const names = views ? { ...views.release.names, ...views.outcome.names } : null;
   return {
@@ -234,12 +260,7 @@ function activityFacts(request: RequestDetail, views: Views | null, live: Reques
     requestedAt: new Date(request.createdAt).toISOString(),
     followUpReason: request.followUpReason ?? null,
     assigneeName: live.assigneeName,
-    pickedUpAt: views ? views.release.pickedUpAt : (request.pickedUpAt ?? null),
-    doneAt: views ? views.release.doneAt : (request.doneAt ?? null),
-    history: views ? views.release.history : (request.releaseState?.history ?? []),
-    release: views ? views.release.release : (request.releaseState?.release ?? null),
-    closure: views ? views.outcome.closure : (request.outcomeClosure ?? request.exceptionClosure ?? null),
-    corrections: views ? views.outcome.corrections : (request.closureCorrections ?? []),
+    ...savedFacts(request, views),
     reviewAnswers: request.reviewAnswers ?? [],
     name: (id) => (names ? (names[id] ?? FORMER_MEMBER) : null),
     now: new Date(`${viewerToday(new Date(clock))}T00:00:00Z`),

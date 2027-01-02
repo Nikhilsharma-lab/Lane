@@ -151,7 +151,7 @@ describe("the Request page before its reads arrive (#295)", () => {
         ],
       },
     } as unknown as RequestDetail;
-    expect(activity(render(voided))).toMatch(/<span[^>]*data-pending=""[^>]*><\/span> voided an incorrect release/);
+    expect(activity(render(voided))).toMatch(/Incorrect release voided by <span[^>]*data-pending=""[^>]*><\/span>/);
   });
 
   it("starts the Reviewers after the PRD straight away, holding Add reviewer's height with no explainer (#719, #721)", () => {

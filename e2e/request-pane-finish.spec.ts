@@ -187,7 +187,7 @@ test.describe("#281 the Request pane", () => {
       await form.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
       await form.getByRole("button", { name: "Mark as released", exact: true }).click();
       await expect(form).toHaveCount(0);
-      const released = streamRow(page, "recorded the release");
+      const released = streamRow(page, "Release recorded");
       await expect(released).toBeVisible({ timeout: 20_000 });
       await expectOpensInNewTab(
         page,

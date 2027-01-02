@@ -113,7 +113,7 @@ test.describe("#277 Journey popups and the one release form", () => {
       await release.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
       await release.getByRole("button", { name: "Mark as released", exact: true }).click();
       await expect(release).toHaveCount(0, { timeout: 20_000 });
-      await expect(streamRow(page, "recorded the release")).toContainText(
+      await expect(streamRow(page, "Release recorded")).toContainText(
         "Evidence: Rollout log: every shopper has the new checkout",
         { timeout: 20_000 },
       );

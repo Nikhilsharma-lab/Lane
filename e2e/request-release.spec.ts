@@ -67,7 +67,7 @@ test("Is it live? records the release; the stream, due tag, correction and hando
         ).toHaveCount(0);
         await page.reload();
         await expect(streamRow(page, "marked it Done")).toBeVisible({ timeout: 30_000 });
-        await expect(streamRow(page, "recorded the release")).toContainText("Audience: ");
+        await expect(streamRow(page, "Release recorded")).toContainText("Audience: ");
         // The meta line is the one place that counts down (#719, #721).
         await expect(page.getByRole("main").locator("[data-detail-meta-line]")).toContainText("due in 7 days");
         await expect(release).not.toContainText("Due in 7 days");
@@ -111,7 +111,7 @@ test("Is it live? records the release; the stream, due tag, correction and hando
         await expect(
           release.getByText("Evidence: Staging acceptance: corrected exposure log link", { exact: true }),
         ).toBeVisible();
-        await expect(streamRow(page, "corrected the release")).toContainText(
+        await expect(streamRow(page, "Release corrected")).toContainText(
           "Acceptance fixture: evidence pointed at the wrong log",
         );
         // #281 (B33): Priority never vanishes; once the work is picked up it reads as text.
@@ -135,9 +135,9 @@ test("Is it live? records the release; the stream, due tag, correction and hando
     await handover.getByLabel("Handover reason").fill("Original owner left the acceptance workspace");
     await handover.getByRole("button", { name: "Hand over" }).click();
     // The handover is a row of the stream, with its reason (#721); the side panel's card names the new Requester (#720).
-    await expect(streamRow(admin, "handed it over")).toContainText("Review Developer", { timeout: 20_000 });
+    await expect(streamRow(admin, "Handed over")).toContainText("Review Developer", { timeout: 20_000 });
     await admin.reload();
-    await expect(streamRow(admin, "handed it over")).toContainText("Review Developer");
+    await expect(streamRow(admin, "Handed over")).toContainText("Review Developer");
     await expect(panel).toContainText("Original owner left the acceptance workspace");
   } finally {
     await team.close(testInfo);

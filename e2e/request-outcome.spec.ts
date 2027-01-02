@@ -42,7 +42,7 @@ async function releasedRequest(team: ReviewTeam, page: Page, title: string) {
   await page.reload();
   const release = activity(page);
   await expectStage(page.getByRole("main"), "done");
-  await expect(streamRow(page, "recorded the release")).toHaveCount(0);
+  await expect(streamRow(page, "Release recorded")).toHaveCount(0);
   await stepActions(page).getByRole("button", { name: "Record release", exact: true }).click();
   // #277: the release form opens in its Journey popup, dated today and starting from the goal's current value.
   const form = journeyPopup(page, "Record release");
@@ -50,7 +50,7 @@ async function releasedRequest(team: ReviewTeam, page: Page, title: string) {
   await form.getByLabel("Release evidence", { exact: true }).fill("Staging acceptance: agreed audience exposure log");
   await form.getByRole("checkbox", { name: "The agreed audience received this work" }).check();
   await form.getByRole("button", { name: "Mark as released" }).click();
-  await expect(streamRow(page, "recorded the release")).toContainText(
+  await expect(streamRow(page, "Release recorded")).toContainText(
     "Evidence: Staging acceptance: agreed audience exposure log",
     { timeout: 20_000 },
   );
@@ -120,7 +120,7 @@ test("Is it live? Not yet keeps Undo; exception closure, correction, follow-up a
         await page.reload();
         await expect(streamRow(page, "closed it without a result")).toBeVisible();
         await expect(outcome).not.toContainText("Closed Requests can’t be reopened.");
-        await expect(streamRow(page, "recorded the release")).toBeVisible();
+        await expect(streamRow(page, "Release recorded")).toBeVisible();
         await expect(outcome.getByRole("button", { name: "Correct release" })).toHaveCount(0);
         await outcome.getByRole("button", { name: "Add correction" }).click();
         const correcting = journeyPopup(page, "Add correction");
@@ -175,7 +175,7 @@ test("Is it live? Not yet keeps Undo; exception closure, correction, follow-up a
     await handover.getByLabel("Handover reason").fill("Original owner left the acceptance workspace");
     await handover.getByRole("button", { name: "Hand over" }).click();
     // Wait for the saved handover before the new Requester opens the Request: the stream writes it as a row.
-    await expect(streamRow(admin, "handed it over")).toContainText("Review Developer", { timeout: 20_000 });
+    await expect(streamRow(admin, "Handed over")).toContainText("Review Developer", { timeout: 20_000 });
     await expect(release).toContainText("Original owner left the acceptance workspace");
     const developer = team.pages[2];
     await developer.goto(path);

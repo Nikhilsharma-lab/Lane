@@ -237,7 +237,7 @@ test.describe("Activity stays current (#278, #721)", () => {
         return colours;
       });
       expect(tone).toBe(ink);
-      await expect(streamRow(page, "recorded the release")).toContainText(
+      await expect(streamRow(page, "Release recorded")).toContainText(
         "Evidence: Feature flag at 100% since the day it was filed",
       );
 

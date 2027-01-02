@@ -211,21 +211,25 @@ describe("the Activity stream (#721)", () => {
     expect(rows[3]).toMatch(/^Ana Analyst .*Seen on iOS too\.$/);
   });
 
-  it("writes a release with its audience, evidence and value before it, and a handover with its reason", () => {
+  it("writes a release with its audience, evidence and value before it, and a handover with its reason, audience and evidence", () => {
     const rows = stream(render(measuring));
     expect(rows.map((row) => row.replace(/ · .*/, ""))).toEqual([
       "Robin Requester requested this",
       "Dev Designer picked it up",
       "Dev Designer marked it Done",
-      // Who recorded it is a name the journey's read brings; the words, the day and the facts are the saved Request's.
-      "recorded the release",
-      "handed it over to",
+      // The release history's own words (historyLine). Who did it is a name the journey's read brings; the words, the
+      // day and the facts are the saved Request's.
+      "Release recorded by",
+      "Handed over by",
     ]);
     expect(rows[3]).toContain("Released: 1 Oct. Audience: All shoppers. Due: 1 Nov.");
     expect(rows[3]).toContain("Evidence: See https://status.example.test/rollout");
     expect(rows[3]).toContain("Value before release: 58%.");
     expect(rows[3]).toContain("The due date does not close this Request automatically.");
     expect(rows[4]).toContain("Robin moved to the payments team.");
+    // A handover keeps the release facts the history list gave it (spec #715: reason, audience and evidence).
+    expect(rows[4]).toContain("Released: 1 Oct. Audience: All shoppers. Due: 1 Nov.");
+    expect(rows[4]).toContain("Evidence: See https://status.example.test/rollout");
     // The evidence's web address opens in a new tab (B21).
     const rowsMarkup = element(activity(render(measuring)), 'aria-label="What happened and what was said"');
     expect(rowsMarkup).toMatch(/<a[^>]*href="https:\/\/status.example.test\/rollout"[^>]*target="_blank"/);
@@ -240,8 +244,8 @@ describe("the Activity stream (#721)", () => {
       "Lee Looker said it looks good",
       "Dev Designer picked it up",
       "Dev Designer marked it Done",
-      "recorded the release",
-      "handed it over to",
+      "Release recorded by",
+      "Handed over by",
       "closed it with the result",
       "corrected the evidence",
     ]);
@@ -253,6 +257,29 @@ describe("the Activity stream (#721)", () => {
     // Once Closed, the release no longer says its due date won't close it.
     expect(rows[5]).not.toContain("The due date does not close this Request automatically.");
     expect(render(closedWithResult)).not.toContain('id="reviewers"');
+  });
+});
+
+describe("a voided release's row (spec #715)", () => {
+  it("keeps its reason, and the voided release's audience and evidence, in the history's own words", () => {
+    const voided = {
+      ...releaseEvent,
+      operationId: "op-void",
+      at: "2026-10-27T09:00:00.000Z",
+      input: { kind: "void", reason: "Recorded on the wrong Request.", neverExposed: true },
+      previousRelease: releaseEvent.release,
+      release: null,
+      revision: 3,
+    };
+    const request = at("done", {
+      pickedUpAt: "2026-10-21T09:00:00.000Z",
+      doneAt,
+      releaseState: { version: 1, ownerId: "user_robin", release: null, history: [releaseEvent, voided] },
+    } as unknown as Partial<RequestDetail>);
+    const row = stream(render(request)).at(-1)!;
+    expect(row).toMatch(/^Incorrect release voided by · 27 Oct Recorded on the wrong Request\./);
+    expect(row).toContain("Released: 1 Oct. Audience: All shoppers. Due: 1 Nov.");
+    expect(row).toContain("Evidence: See https://status.example.test/rollout");
   });
 });
 

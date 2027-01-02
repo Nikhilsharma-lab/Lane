@@ -25,7 +25,10 @@ export type ActivityFacts = {
   assigneeName: string | null;
   pickedUpAt: string | null;
   doneAt: string | null;
-  history: Pick<ReleaseEvent, "revision" | "at" | "actorId" | "input" | "release" | "previousOwnerId" | "ownerId">[];
+  history: Pick<
+    ReleaseEvent,
+    "revision" | "at" | "actorId" | "input" | "previousRelease" | "release" | "previousOwnerId" | "ownerId"
+  >[];
   /** The current release, none once voided or closed. */
   release: ReleaseFact | null;
   closure:
@@ -40,13 +43,17 @@ export type ActivityFacts = {
   now: Date;
 };
 
-/** A line under a row: a written reason (prose, at the measure), a quiet fact, or the evidence with its links (B21). */
+/** A row's words: text, and the people it names, each held until their name is known. */
+export type ActivityWords = (string | { person: string | null })[];
+/**
+ * A line under a row: a written reason (prose, at the measure), a quiet fact, the evidence with its links (B21), or
+ * a quiet line naming people (a handover's "‹from› → ‹to›").
+ */
 export type ActivityLine =
   | { kind: "prose"; text: string }
   | { kind: "fact"; text: string }
-  | { kind: "evidence"; text: string };
-/** A row's words: text, and the people it names, each held until their name is known. */
-export type ActivityWords = (string | { person: string | null })[];
+  | { kind: "evidence"; text: string }
+  | { kind: "people"; words: ActivityWords };
 export type ActivityIcon =
   | "requested"
   | "picked"
@@ -72,27 +79,42 @@ export type ActivityEvent = {
 const prose = (text: string): ActivityLine => ({ kind: "prose", text });
 const fact = (text: string): ActivityLine => ({ kind: "fact", text });
 
-function releaseWords(event: ActivityFacts["history"][number], facts: ActivityFacts): ActivityWords {
-  if (event.input.kind === "transfer") {
-    const to = { person: facts.name(event.ownerId) };
-    return event.previousOwnerId === event.actorId
-      ? ["handed it over to ", to]
-      : ["handed it over from ", { person: facts.name(event.previousOwnerId) }, " to ", to];
-  }
-  if (event.input.kind === "void") return ["voided an incorrect release"];
-  return [event.input.kind === "correct" ? "corrected the release" : "recorded the release"];
-}
+type HistoryEvent = ActivityFacts["history"][number];
 
-/** Decision 6: a release row carries its facts; the last one, while Measuring, says the due date won't close it. */
-function releaseDetail(event: ActivityFacts["history"][number], facts: ActivityFacts, latest: boolean): ActivityLine[] {
+/**
+ * Each kind of release history event: its icon, the history's own words (the "Release and handover history" list's,
+ * spec #715), and the release whose facts it keeps (a void keeps the release it voided).
+ */
+const HISTORY: Record<
+  HistoryEvent["input"]["kind"],
+  { icon: ActivityIcon; line: string; shows: (event: HistoryEvent) => ReleaseFact | null }
+> = {
+  release: { icon: "release", line: "Release recorded", shows: (event) => event.release },
+  correct: { icon: "release", line: "Release corrected", shows: (event) => event.release },
+  transfer: { icon: "handover", line: "Handed over", shows: (event) => event.release },
+  void: { icon: "void", line: "Incorrect release voided", shows: (event) => event.previousRelease },
+};
+
+/**
+ * Spec #715: every history row keeps its reason, audience and evidence; a handover says who to whom. Decision 6: a
+ * release row also carries its value before release and fixed window, and the last one, while Measuring, says the due
+ * date won't close it.
+ */
+function releaseDetail(event: HistoryEvent, facts: ActivityFacts, latest: boolean): ActivityLine[] {
   const lines: ActivityLine[] = "reason" in event.input ? [prose(event.input.reason)] : [];
-  const shown = event.release;
-  if (!shown || event.input.kind === "void" || event.input.kind === "transfer") return lines;
+  if (event.input.kind === "transfer")
+    lines.push({
+      kind: "people",
+      words: [{ person: facts.name(event.previousOwnerId) }, " → ", { person: facts.name(event.ownerId) }],
+    });
+  const shown = HISTORY[event.input.kind].shows(event);
+  if (!shown) return lines;
   const day = (value: string) => plannedDay(value, { now: facts.now });
   lines.push(fact(`Released: ${day(shown.exposureDate)}. Audience: ${shown.audience}. Due: ${day(shown.dueDate)}.`), {
     kind: "evidence",
     text: shown.evidence,
   });
+  if (event.input.kind !== "release" && event.input.kind !== "correct") return lines;
   const before = event.input.valueBeforeRelease;
   if (before) lines.push(fact(`Value before release: ${resultValue(before.value, before.unit)}.`));
   if (shown.windowKind === "fixed") lines.push(fact(fixedWindowLine(shown, facts.now)));
@@ -158,14 +180,9 @@ export function activityEvents(facts: ActivityFacts): ActivityEvent[] {
     ...facts.history.map((event) => ({
       id: `release-${event.revision}`,
       at: event.at,
-      icon:
-        event.input.kind === "transfer"
-          ? ("handover" as const)
-          : event.input.kind === "void"
-            ? ("void" as const)
-            : ("release" as const),
-      actor: { person: facts.name(event.actorId) },
-      words: releaseWords(event, facts),
+      icon: HISTORY[event.input.kind].icon,
+      actor: null,
+      words: [HISTORY[event.input.kind].line, " by ", { person: facts.name(event.actorId) }],
       detail: releaseDetail(event, facts, event === lastRelease),
     })),
     ...(facts.closure

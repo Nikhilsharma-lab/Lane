@@ -21,7 +21,7 @@ export const activity = (page: Page | Locator) => page.getByRole("region", { nam
 export const streamRows = (page: Page | Locator) =>
   activity(page).getByRole("list", { name: "What happened and what was said", exact: true }).getByRole("listitem");
 
-/** The stream's row that says `text` ("picked it up", "recorded the release"), the newest first if several do. */
+/** The stream's row that says `text` ("picked it up", "Release recorded"), the newest first if several do. */
 export const streamRow = (page: Page | Locator, text: string | RegExp) =>
   streamRows(page).filter({ hasText: text }).last();
 

@@ -19,13 +19,15 @@ it arrives (it follows the live Request, B1); a name only the read brings is hel
 | ‹reviewer› said it looks good / raised a concern | The concern's text; only after pickup, while the Reviewers section has gone                                                                                                                                    |
 | ‹assignee› picked it up                          | The current assignee names it (decision 5)                                                                                                                                                                     |
 | ‹assignee› marked it Done                        | Drawn only while the Done time is saved (Reopen clears it)                                                                                                                                                     |
-| recorded / corrected the release                 | A correction's reason; Released, Audience, Due; Evidence (links open in a new tab, B21); the value before release; a fixed window; while Measuring, the last one says the due date won't close it (decision 6) |
-| handed it over to ‹Requester›                    | The reason                                                                                                                                                                                                     |
-| voided an incorrect release                      | The reason                                                                                                                                                                                                     |
+| Release recorded / Release corrected by ‹name›   | A correction's reason; Released, Audience, Due; Evidence (links open in a new tab, B21); the value before release; a fixed window; while Measuring, the last one says the due date won't close it (decision 6) |
+| Handed over by ‹name›                            | The reason; "‹from› → ‹to›"; Released, Audience, Due; Evidence                                                                                                                                                 |
+| Incorrect release voided by ‹name›               | The reason; the voided release's Released, Audience, Due and Evidence                                                                                                                                          |
 | closed it with the result / without a result     | A measured close's evidence and observed window (the result itself sits beside the Goal, #719)                                                                                                                 |
 | corrected the ‹field›                            | The corrected value and the correction, then "Reason: …"                                                                                                                                                       |
 
-Steps that haven't happened have no row. There are no day groups. Written reasons stop at `--lane-prose-width`; the
+The release history's rows keep its old list's words (`historyLine`, now `HISTORY` in the model) and, as that list
+did, each keeps its reason, audience and evidence. Steps that haven't happened have no row. There are no day groups.
+Written reasons stop at `--lane-prose-width`; the
 rows' own lines keep the column's width. "requested this" names whoever filed it: a handover is its own row, so the
 current Requester isn't written back into the past. Comments keep the thread's rows, `readOnly`, mentions, links in a
 new tab, "Sending…" while posting and failure recovery (`usePendingComments`).
