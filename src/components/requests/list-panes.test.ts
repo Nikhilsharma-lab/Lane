@@ -5,10 +5,12 @@ const open = { previewFolded: false, panelFolded: false };
 
 // #636 (spec #631): which of the list, the preview and the side panel show, by Lane's main area (`width`) and the
 // window's 1080px dock rule. The widths are the main area a 256px sidebar and the page's gutter leave at each window
-// (1440: 1168, 1280: 1008, 1256: 984, 1080: 808, 1079: 807).
+// (1440: 1168, 1417: 1145, 1366: 1094, 1280: 1008, 1256: 984, 1080: 808, 1079: 807); folded, the sidebar leaves
+// 1280: 1264. Spec #715 (#691, #720): the panel docks only where the preview's reading column keeps 420px, a list
+// area of at least 1161px (the 360px list, the 320px panel and the preview's 61px of padding beside it).
 describe("listPanes", () => {
-  it("shows all three panes at 1440 and 1280", () => {
-    for (const width of [1168, 1008])
+  it("docks the panel beside the preview at 1440, and at 1280 with the sidebar folded", () => {
+    for (const width of [1168, 1264])
       expect(listPanes({ width, windowDocks: true, ...open })).toEqual({
         measured: true,
         beside: true,
@@ -18,11 +20,14 @@ describe("listPanes", () => {
       });
   });
 
-  it("keeps the preview and opens the panel in the popup at 1079, 1080 and 1256, where all three don't fit", () => {
+  it("keeps the preview and opens the panel in the popup at 1079, 1080, 1256, 1280, 1366 and 1417", () => {
     for (const [width, windowDocks] of [
       [807, false],
       [808, true],
       [984, true],
+      [1008, true],
+      [1094, true],
+      [1145, true],
     ] as const)
       for (const panelFolded of [false, true])
         expect(listPanes({ width, windowDocks, previewFolded: false, panelFolded })).toEqual({
@@ -34,13 +39,14 @@ describe("listPanes", () => {
         });
   });
 
-  it("docks the panel only where the list's area keeps more than 680px beside it", () => {
-    expect(listPanes({ width: 1001, windowDocks: true, ...open })).toMatchObject({ preview: true, panel: "docked" });
-    expect(listPanes({ width: 1000, windowDocks: true, ...open })).toMatchObject({ preview: true, panel: "popup" });
-    expect(listPanes({ width: 1001, windowDocks: true, previewFolded: false, panelFolded: true })).toMatchObject({
+  it("docks the panel only where the list's area is at least 1161px, so the preview's column keeps 420px", () => {
+    expect(listPanes({ width: 1161, windowDocks: true, ...open })).toMatchObject({ preview: true, panel: "docked" });
+    expect(listPanes({ width: 1160, windowDocks: true, ...open })).toMatchObject({ preview: true, panel: "popup" });
+    expect(listPanes({ width: 1161, windowDocks: true, previewFolded: false, panelFolded: true })).toMatchObject({
       preview: true,
       panel: "folded",
     });
+    expect(listPanes({ width: 1161, windowDocks: false, ...open })).toMatchObject({ preview: true, panel: "popup" });
   });
 
   it("never gives the panel width when no preview shows", () => {
