@@ -92,7 +92,8 @@ test("Is it live? Not yet keeps Undo; exception closure, correction, follow-up a
         await expect(page.getByRole("main").locator("[data-detail-meta-line]")).toContainText(`Follow-up of LAN-`);
         const reads = await observeJourneyReads(page, path.split("/").at(-1)!, team.orgId);
         await reads.focusRefresh();
-        await expect(page.getByRole("main").locator('[data-detail-meta="follow-up"]')).toHaveCount(1);
+        // Back on the original: its Activity lists no follow-ups (the side panel's tree does, #720).
+        await expect(outcome).not.toContainText("Follow-ups");
         // Closing without a result by keyboard, early, with a reason and no invented numbers.
         // #278: it sits first in Measuring's More menu, which the keyboard opens onto it.
         await outcome.getByRole("button", { name: "More", exact: true }).focus();

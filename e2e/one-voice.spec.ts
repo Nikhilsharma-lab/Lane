@@ -96,7 +96,9 @@ test.describe("one name per person (D5, B6, C8)", () => {
       await page.goto(`/requests/${requestId}`);
       await expect(accountMenu(page)).toHaveAccessibleName(`Account menu, ${newName}`);
       const comments = page.getByRole("list", { name: "What happened and what was said" });
-      await expect(comments.getByText(newName, { exact: true })).toBeVisible();
+      // The comment and the stream's "requested this" row both read the new name (#721).
+      await expect(comments.getByRole("article").getByText(newName, { exact: true })).toBeVisible();
+      await expect(comments.getByText(`${newName} requested this`)).toBeVisible();
       await expect(page.getByText("Name Before")).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath("D5-request-after-rename-1440-light.png"), fullPage: true });
     } finally {
